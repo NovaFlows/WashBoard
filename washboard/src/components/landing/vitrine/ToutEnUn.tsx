@@ -46,7 +46,7 @@ export const ET_AUSSI = [
   'Appli installable',
   'Devis et factures sans rendez-vous',
   'Clients pros et entreprises',
-  `Multi-laveurs (${requiredPlanLabel('multi_laveurs')})`,
+  `Rendez-vous simultanés (${requiredPlanLabel('multi_laveurs')})`,
   'Plusieurs prestations par réservation',
   'Remise sur un rendez-vous',
   'Centre auto ou à domicile',

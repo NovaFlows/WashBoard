@@ -773,7 +773,7 @@ ${details([
   offre(PLAN_COULEURS.decouverte, 'Découverte', 'gratuite', `${BOOKING_QUOTA.decouverte} résa/mois`),
   offre(PLAN_COULEURS.starter, 'Starter', `${formatEuros(PLAN_PRICES.starter)}€/mois`, `${BOOKING_QUOTA.starter} résa/mois, page perso, CRM`),
   offre(PLAN_COULEURS.pro, 'Pro', `${formatEuros(PLAN_PRICES.pro)}€/mois`, 'résa illimitées, compta, avis Google'),
-  offre(PLAN_COULEURS.business, 'Business', 'sur devis', '3 laveurs inclus, planning collectif'),
+  offre(PLAN_COULEURS.business, 'Business', 'sur devis', 'SMS d&apos;avis illimités, rendez-vous simultanés'),
 ])}
 ${bouton('Voir le détail des offres →', `${url}/dashboard/abonnement`, 'accent', '0')}
 ${paragraphe('Aucune action requise · Vous restez sur votre offre actuelle si vous ne changez rien', { ton: 'petit', marge: '16px 0 0' })}`,

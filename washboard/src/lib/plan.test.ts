@@ -6,7 +6,7 @@ import { quotaSmsEnClair,
   quotaReservations, quotaPrestations, quotaDepasse, debutDuMoisParis,
   debutPeriodeQuota, finPeriodeQuota, libelleRemiseAZero,
   PLAN_PRICES, PLAN_LABELS, PLAN_CARDS, PLAN_COULEURS, SMS_QUOTA, BOOKING_QUOTA, SERVICE_QUOTA,
-  TEAM_SIZE_INCLUS, PLAN_ESSAI, PLAN_HISTORIQUE,
+  SMS_ILLIMITES, PLAN_ESSAI, PLAN_HISTORIQUE,
   RETOUR_GRATUIT_POUR_COMPTES_CREES_DES, COMPTES_TEST_RETOUR_GRATUIT,
   suitRetourGratuit, essaiTermineSansFormule,
   planEffectif, doitChoisirFormule, offreQuiCouvre,
@@ -230,7 +230,7 @@ describe('SMS d’avis inclus', () => {
 
   it('en donne 150 au Pro et au Business', () => {
     expect(SMS_QUOTA.pro).toBe(150)
-    expect(SMS_QUOTA.business).toBe(150)
+    expect(SMS_QUOTA.business).toBe(SMS_ILLIMITES)
   })
 
   it('n’accorde de quota qu’aux offres qui ouvrent les avis SMS', () => {
@@ -242,18 +242,19 @@ describe('SMS d’avis inclus', () => {
   })
 })
 
-describe('taille d’équipe incluse', () => {
-  it('donne 3 laveurs au Business et un seul ailleurs', () => {
-    expect(TEAM_SIZE_INCLUS.business).toBe(3)
-    expect(TEAM_SIZE_INCLUS.decouverte).toBe(1)
-    expect(TEAM_SIZE_INCLUS.starter).toBe(1)
-    expect(TEAM_SIZE_INCLUS.pro).toBe(1)
+describe('Business : sans plafond de SMS, sans prix par laveur', () => {
+  it('ne plafonne pas les SMS d’avis', () => {
+    expect(SMS_QUOTA.business).toBeGreaterThanOrEqual(SMS_ILLIMITES)
   })
 
-  it('ne promet plusieurs laveurs que là où le multi-laveurs est ouvert', () => {
-    for (const p of OFFRES) {
-      if (TEAM_SIZE_INCLUS[p] > 1) expect(hasFeature({ plan: p }, 'multi_laveurs')).toBe(true)
-    }
+  it('ne parle d’aucun montant dans sa carte', () => {
+    const carte = PLAN_CARDS.find(c => c.key === 'business')!
+    expect(carte.features.join(' ')).not.toMatch(/€|\d+ laveurs/)
+  })
+
+  it('garde le multi-laveurs réservé à Business', () => {
+    expect(hasFeature({ plan: 'pro' }, 'multi_laveurs')).toBe(false)
+    expect(hasFeature({ plan: 'business' }, 'multi_laveurs')).toBe(true)
   })
 })
 

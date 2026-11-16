@@ -137,7 +137,7 @@ export async function PATCH(request: NextRequest) {
       { status: 403 },
     )
 
-  // Plusieurs laveurs simultanés : réservé au Pro.
+  // Plusieurs laveurs simultanés : réservé à l'offre Business (MIN_PLAN.multi_laveurs).
   if (team_size !== undefined && Number(team_size) > 1 && !hasFeature(profil, 'multi_laveurs')) {
     return refuserOffre('multi_laveurs')
   }

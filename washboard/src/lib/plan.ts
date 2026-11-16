@@ -10,8 +10,9 @@
 //   - pro        (49 €)  : + réservations illimitées, créneaux et trajets
 //                          intelligents, comptabilité et facturation, avis
 //                          Google (email et SMS, 150 inclus), relances.
-//   - business   (sur devis) : + planning collectif, 3 laveurs inclus, tarif établi
-//                          selon la taille de l'équipe. Aucun montant n'est affiché.
+//   - business   (sur devis) : + SMS d'avis illimités et rendez-vous simultanés (jusqu'à la
+//                          taille d'équipe réglée dans le profil). Le tarif se fixe avec nous, par
+//                          téléphone : aucun montant ni prix par laveur n'est affiché.
 //
 // Deux mécanismes distincts, à ne pas confondre :
 //   - `hasFeature` : la fonctionnalité existe-t-elle dans l'offre ? (oui/non)
@@ -144,12 +145,15 @@ export const SERVICE_QUOTA: Record<Plan, number | null> = {
   business:   null,
 }
 
-/** SMS d'avis inclus par mois (0 = email uniquement). */
+/** Valeur « sans plafond » pour un quota de SMS (même convention que GRANDFATHERED_SMS_QUOTA). */
+export const SMS_ILLIMITES = 100000
+
+/** SMS d'avis inclus par mois (0 = email uniquement, SMS_ILLIMITES = sans plafond). */
 export const SMS_QUOTA: Record<Plan, number> = {
   decouverte: 0,
   starter:    30,
   pro:        150,
-  business:   150,
+  business:   SMS_ILLIMITES,
 }
 
 /** Le quota de SMS d'avis en clair, tiré de SMS_QUOTA : « 30 SMS par mois en Starter, 150
@@ -160,6 +164,8 @@ export function quotaSmsEnClair(): string {
   let precedent = 0
   for (const p of PLANS) {
     const n = SMS_QUOTA[p]
+    // Business (illimité, sur devis) n'entre pas dans cette phrase : elle décrit les offres à tarif public.
+    if (n >= SMS_ILLIMITES) continue
     if (n > 0 && n !== precedent) {
       morceaux.push(morceaux.length ? `${n} dès le ${PLAN_LABELS[p]}` : `${n} SMS par mois en ${PLAN_LABELS[p]}`)
       precedent = n
@@ -167,18 +173,6 @@ export function quotaSmsEnClair(): string {
   }
   return morceaux.join(', ')
 }
-
-/** Laveurs simultanés compris dans l'offre. Au-delà, c'est facturé
- *  (PRIX_LAVEUR_SUPPLEMENTAIRE) — ce n'est pas un blocage technique, mais le
- *  chiffre affiché au laveur avant qu'il augmente son équipe. */
-export const TEAM_SIZE_INCLUS: Record<Plan, number> = {
-  decouverte: 1,
-  starter:    1,
-  pro:        1,
-  business:   3,
-}
-
-export const PRIX_LAVEUR_SUPPLEMENTAIRE = 19
 
 /** Offre dont dispose un laveur pendant son essai gratuit.
  *
@@ -593,13 +587,13 @@ export const PLAN_CARDS: PlanCard[] = [
     tagline: 'Pour une équipe sur la route.',
     features: [
       'Tout le Pro',
-      '3 laveurs inclus',
-      // Le montant par laveur n'est plus annoncé : une carte qui dit
-      // « Nous contacter » et imprime un tarif deux lignes plus bas se
-      // contredit toute seule. PRIX_LAVEUR_SUPPLEMENTAIRE reste la référence
-      // interne, pour le devis et la facturation.
-      'Tarif selon la taille de votre équipe',
-      'Planning collectif (rendez-vous simultanés)',
+      'SMS d’avis illimités',
+      // « Planning collectif » promettait plus que le produit : il n'y a ni compte par employé ni
+      // rendez-vous attribué à une personne. Ce qui existe : plusieurs rendez-vous en même temps
+      // (réglage « laveurs simultanés » du profil, plafond posé par le laveur).
+      'Plusieurs rendez-vous en même temps',
+      // Aucun montant, ni par laveur : le tarif se fixe avec nous, par téléphone.
+      'Tarif fixé avec nous, par téléphone',
     ],
   },
 ]
