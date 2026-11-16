@@ -18,7 +18,7 @@ import PersonnaliserV2 from '@/components/dashboard/PersonnaliserV2'
 import ChoixItineraireV2 from '@/components/dashboard/ChoixItineraireV2'
 import MeteoAccueilV2, { STYLE_VERRE } from '@/components/dashboard/MeteoAccueilV2'
 import { LigneRdvVerrouilleeV2, type ReservationMasquee } from '@/components/dashboard/ReservationVerrouilleeV2'
-import { PLAN_LABELS, PLAN_COULEURS, PLAN_PRICES, PLAN_CARDS, type Plan } from '@/lib/plan'
+import { PLAN_LABELS, PLAN_COULEURS, PLAN_PRICES, PLAN_CARDS, LIBELLE_CONTACT, type Plan } from '@/lib/plan'
 import type { JourSemaine } from '@/lib/semaineAccueil'
 import { adresseAvecLieu } from '@/lib/centreAuto'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
@@ -767,7 +767,7 @@ function CarteMonteeOffreV2({ jauge, offreDeblocage }: {
             {t('Offre')} {offreDeblocage}
           </span>
           <span className={`text-[18px] ${hero} tabular-nums`}>
-            {PLAN_PRICES[cle]} €<span className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('/mois')}</span>
+            {carte?.surDevis ? t(LIBELLE_CONTACT) : <>{PLAN_PRICES[cle]} €<span className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('/mois')}</span></>}
           </span>
         </div>
 
@@ -792,7 +792,7 @@ function CarteMonteeOffreV2({ jauge, offreDeblocage }: {
           className={`mt-4 flex h-11 items-center justify-center rounded-[var(--v2-radius-bouton)] text-[14px] ${corpsFort} text-[color:var(--v2-color-sur-accent)] transition-transform active:scale-[.97] motion-reduce:transition-none`}
           style={{ background: 'var(--v2-color-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
         >
-          {t('Passer à {offre} — {prix} €/mois', { offre: PLAN_LABELS[cle], prix: PLAN_PRICES[cle] })}
+          {carte?.surDevis ? t('Découvrir l’offre {offre}', { offre: PLAN_LABELS[cle] }) : t('Passer à {offre} — {prix} €/mois', { offre: PLAN_LABELS[cle], prix: PLAN_PRICES[cle] })}
         </Link>
         <Link
           href="/dashboard/abonnement"

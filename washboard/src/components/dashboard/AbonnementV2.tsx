@@ -178,7 +178,7 @@ export default function AbonnementV2({
             </p>
           </div>
           <p className={`shrink-0 text-right text-[26px] leading-none ${hero}`}>
-            {prixActuel === 0 ? t('Gratuit') : <>{prixActuel} €<span className={`block text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('par mois')}</span></>}
+            {!grandfathered && PLAN_CARDS.find(c => c.key === plan)?.surDevis ? t(LIBELLE_CONTACT) : prixActuel === 0 ? t('Gratuit') : <>{prixActuel} €<span className={`block text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('par mois')}</span></>}
           </p>
         </div>
 

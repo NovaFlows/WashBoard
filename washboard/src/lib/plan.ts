@@ -10,8 +10,8 @@
 //   - pro        (49 €)  : + réservations illimitées, créneaux et trajets
 //                          intelligents, comptabilité et facturation, avis
 //                          Google (email et SMS, 150 inclus), relances.
-//   - business   (129 €) : + planning collectif, 3 laveurs inclus,
-//                          19 €/mois par laveur supplémentaire.
+//   - business   (sur devis) : + planning collectif, 3 laveurs inclus, tarif établi
+//                          selon la taille de l'équipe. Aucun montant n'est affiché.
 //
 // Deux mécanismes distincts, à ne pas confondre :
 //   - `hasFeature` : la fonctionnalité existe-t-elle dans l'offre ? (oui/non)

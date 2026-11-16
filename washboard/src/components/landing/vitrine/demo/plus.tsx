@@ -232,7 +232,7 @@ function SousProfil({ c }: { c: Ctrl }) {
 
 function SousAbonnement({ c }: { c: Ctrl }) {
   const tr = useT()
-  const o = [['Découverte', '0 €', '5 réservations par mois'], ['Starter', '19 €/mois', 'Compta, factures, avis, relances'], ['Pro', '49 €/mois', 'Illimité, créneaux groupés'], ['Business', 'dès 129 €/mois', 'Équipe, planning collectif']]
+  const o = [['Découverte', '0 €', '5 réservations par mois'], ['Starter', '19 €/mois', 'Compta, factures, avis, relances'], ['Pro', '49 €/mois', 'Illimité, créneaux groupés'], ['Business', 'Sur devis', 'Équipe, planning collectif']]
   return (
     <>
       <RetourPlus c={c} />
