@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { errorResponse } from '@/lib/apiError'
 import { requireManager } from '@/lib/requireManager'
 import { logger } from '@/lib/logger'
-import { MOT_DE_PASSE_MIN } from '@/lib/membres'
+import { MOT_DE_PASSE_MIN, estUuid } from '@/lib/membres'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -18,10 +18,11 @@ async function membreDeLEntreprise(admin: SupabaseClient, washerId: string, id: 
 
 // Désactiver / réactiver un employé, ou lui donner un nouveau mot de passe.
 export async function PATCH(request: NextRequest, { params }: Ctx) {
-  const garde = await requireManager()
+  const garde = await requireManager({ exigerOffre: false })
   if (!garde.ok) return garde.response
   const { admin, washerId } = garde.ctx
   const { id } = await params
+  if (!estUuid(id)) return NextResponse.json({ error: 'Laveur introuvable' }, { status: 404 })
 
   const membre = await membreDeLEntreprise(admin, washerId, id)
   if (!membre) return NextResponse.json({ error: 'Laveur introuvable' }, { status: 404 })
@@ -43,10 +44,11 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
 
 // Supprimer un employé : son compte de connexion disparaît (la ligne `washer_members` suit en cascade).
 export async function DELETE(_request: NextRequest, { params }: Ctx) {
-  const garde = await requireManager()
+  const garde = await requireManager({ exigerOffre: false })
   if (!garde.ok) return garde.response
   const { admin, washerId } = garde.ctx
   const { id } = await params
+  if (!estUuid(id)) return NextResponse.json({ error: 'Laveur introuvable' }, { status: 404 })
 
   const membre = await membreDeLEntreprise(admin, washerId, id)
   if (!membre) return NextResponse.json({ error: 'Laveur introuvable' }, { status: 404 })

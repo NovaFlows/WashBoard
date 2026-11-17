@@ -15,10 +15,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from './logger'
 import { createAdminClient } from './supabase/admin'
-import { MOT_DE_PASSE_MIN, NOM_MAX, MEMBRES_MAX } from './membresRegles'
+import { MOT_DE_PASSE_MIN, NOM_MAX, estUuid } from './membresRegles'
 
 export const DOMAINE_EMPLOYES = 'employes.washboard.fr'
-export { MOT_DE_PASSE_MIN, NOM_MAX, MEMBRES_MAX }
+export { MOT_DE_PASSE_MIN, NOM_MAX, estUuid }
 
 // Sans 0/o/1/l/i : l'identifiant se dicte au téléphone et se tape sur un clavier de téléphone.
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { requireManager } from '@/lib/requireManager'
-import { genererIdentifiant, verifierNouveauMembre, MEMBRES_MAX } from '@/lib/membres'
+import { genererIdentifiant, verifierNouveauMembre } from '@/lib/membres'
 
 // Les employés d'une entreprise Business. Réservé au compte manager (voir requireManager).
 
@@ -32,16 +32,6 @@ export async function POST(request: NextRequest) {
   const nom = (corps!.nom as string).trim()
   const motDePasse = corps!.motDePasse as string
 
-  const { count, error: errCount } = await admin
-    .from('washer_members').select('id', { count: 'exact', head: true }).eq('washer_id', washerId)
-  if (errCount) {
-    if (errCount.code === '42P01' || errCount.code === 'PGRST205') {
-      return NextResponse.json({ error: 'La gestion d’équipe n’est pas encore activée sur WashBoard. Réessayez plus tard.' }, { status: 503 })
-    }
-    return errorResponse('equipe.membres.compte', errCount, { washerId })
-  }
-  if ((count ?? 0) >= MEMBRES_MAX) return NextResponse.json({ error: `Vous avez atteint ${MEMBRES_MAX} laveurs.` }, { status: 400 })
-
   // Quelques tentatives : l'identifiant contient 4 caractères au hasard, une collision est possible (rare).
   let login = ''
   let userId = ''
@@ -67,6 +57,9 @@ export async function POST(request: NextRequest) {
   if (errInsert) {
     // Pas de compte orphelin : si la ligne n'a pas pu être écrite, on retire le compte de connexion.
     await admin.auth.admin.deleteUser(userId)
+    if (errInsert.code === '42P01' || errInsert.code === 'PGRST205') {
+      return NextResponse.json({ error: 'La gestion d’équipe n’est pas encore activée sur WashBoard. Réessayez plus tard.' }, { status: 503 })
+    }
     return errorResponse('equipe.membres.insertion', errInsert, { washerId })
   }
   // L'identifiant est rendu ici ET dans la liste : le manager doit pouvoir le retrouver et le redonner.

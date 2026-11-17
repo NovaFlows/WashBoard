@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { requireManager } from '@/lib/requireManager'
+import { estUuid } from '@/lib/membresRegles'
 
 // Attribution d'un rendez-vous à un employé (offre Business, tranche 2 du multi-laveurs). Réservé au manager.
 // Le rendez-vous ET l'employé sont relus filtrés sur le washer_id du manager connecté : on ne peut ni attribuer
@@ -14,6 +15,7 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
   if (!garde.ok) return garde.response
   const { admin, washerId } = garde.ctx
   const { id } = await params
+  if (!estUuid(id)) return NextResponse.json({ error: 'Rendez-vous introuvable' }, { status: 404 })
 
   const { data, error } = await admin
     .from('bookings').select('assigned_member_id').eq('id', id).eq('washer_id', washerId).maybeSingle()
@@ -29,10 +31,11 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   if (!garde.ok) return garde.response
   const { admin, washerId } = garde.ctx
   const { id } = await params
+  if (!estUuid(id)) return NextResponse.json({ error: 'Rendez-vous introuvable' }, { status: 404 })
 
   const corps = await request.json().catch(() => null) as { membreId?: unknown } | null
   const membreId = corps?.membreId
-  if (membreId !== null && typeof membreId !== 'string') {
+  if (membreId !== null && !estUuid(membreId)) {
     return NextResponse.json({ error: 'Laveur invalide' }, { status: 400 })
   }
 

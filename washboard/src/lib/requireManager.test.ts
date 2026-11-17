@@ -42,6 +42,20 @@ describe('requireManager', () => {
     if (!r.ok) expect(r.response.status).toBe(404)
   })
 
+  it('exigerOffre:false : une entreprise repassée en Pro peut encore désactiver ses employés', async () => {
+    fiche = { data: { id: 'w1', plan: 'pro', grandfathered: false }, error: null }
+    const r = await requireManager({ exigerOffre: false })
+    expect(r.ok).toBe(true)
+  })
+
+  it('exigerOffre:false n’ouvre rien à un employé (pas de fiche) ni à une session absente', async () => {
+    fiche = { data: null, error: { code: 'PGRST116' } }
+    const r = await requireManager({ exigerOffre: false })
+    expect(r.ok).toBe(false)
+    utilisateur = null
+    expect((await requireManager({ exigerOffre: false })).ok).toBe(false)
+  })
+
   it.each(['decouverte', 'starter', 'pro'])('refuse l’offre %s (403)', async plan => {
     fiche = { data: { id: 'w1', plan, grandfathered: false }, error: null }
     const r = await requireManager()

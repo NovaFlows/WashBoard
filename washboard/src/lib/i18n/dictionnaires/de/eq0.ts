@@ -25,4 +25,6 @@ export const eq0: Dictionnaire = {
   'Mon agenda': 'Mein Terminplan',
   'Ce compte est désactivé. Contactez votre responsable.': 'Dieses Konto ist deaktiviert. Bitte wende dich an deine Leitung.',
   'Aucun rendez-vous à venir. Votre responsable vous en attribuera ici.': 'Keine anstehenden Termine. Deine Leitung weist sie dir hier zu.',
+  'Votre agenda n’est plus disponible. Contactez votre responsable.': 'Dein Kalender ist nicht mehr verfügbar. Bitte wende dich an deine Leitung.',
+  'Ce compte est un compte laveur : demandez un nouveau mot de passe à votre responsable.': 'Dies ist ein Wäscher-Konto: Bitte deine Leitung um ein neues Passwort.',
 }

@@ -12,7 +12,7 @@ export type ManagerContext = { admin: SupabaseClient; washerId: string }
  * Les écritures passent par le client admin : `washer_members` n'a aucune policy, seul le serveur y touche,
  * et chaque requête est filtrée sur `washer_id` ici, jamais sur une valeur venue du navigateur.
  */
-export async function requireManager(): Promise<
+export async function requireManager(options: { exigerOffre?: boolean } = {}): Promise<
   { ok: true; ctx: ManagerContext } | { ok: false; response: NextResponse }
 > {
   const supabase = await createClient()
@@ -26,7 +26,9 @@ export async function requireManager(): Promise<
     .single()
   if (error || !washer) return { ok: false, response: NextResponse.json({ error: 'Profil introuvable' }, { status: 404 }) }
 
-  if (!hasFeature(washer, 'multi_laveurs')) {
+  // Désactiver, supprimer un employé ou changer son mot de passe reste possible si l'entreprise a quitté le
+  // Business : sinon elle ne pourrait plus couper l'accès de ses anciens laveurs. Créer exige l'offre.
+  if (options.exigerOffre !== false && !hasFeature(washer, 'multi_laveurs')) {
     return {
       ok: false,
       response: NextResponse.json({ error: `Le multi-laveurs fait partie de l’offre ${requiredPlanLabel('multi_laveurs')}` }, { status: 403 }),

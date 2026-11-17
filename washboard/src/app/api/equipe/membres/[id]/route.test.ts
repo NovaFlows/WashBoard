@@ -30,8 +30,8 @@ vi.mock('@/lib/requireManager', () => ({
 
 import { PATCH, DELETE } from './route'
 
-const ctx = { params: Promise.resolve({ id: 'membre-1' }) }
-const requete = (corps?: unknown) => new NextRequest('http://localhost/api/equipe/membres/membre-1', {
+const ctx = { params: Promise.resolve({ id: '11111111-1111-4111-8111-111111111111' }) }
+const requete = (corps?: unknown) => new NextRequest('http://localhost/api/equipe/membres/11111111-1111-4111-8111-111111111111', {
   method: 'PATCH', body: corps ? JSON.stringify(corps) : undefined,
 })
 
@@ -41,7 +41,7 @@ describe('/api/equipe/membres/[id]', () => {
   it('cherche le membre filtré sur l’entreprise du manager', async () => {
     await DELETE(requete(), ctx)
     expect(filtres).toContainEqual(['washer_id', 'entreprise-A'])
-    expect(filtres).toContainEqual(['id', 'membre-1'])
+    expect(filtres).toContainEqual(['id', '11111111-1111-4111-8111-111111111111'])
   })
 
   it('DELETE : membre d’une autre entreprise → 404, aucun compte supprimé', async () => {
@@ -58,15 +58,23 @@ describe('/api/equipe/membres/[id]', () => {
     expect(majMotDePasse).not.toHaveBeenCalled()
   })
 
+  it('identifiant qui n’est pas un UUID → 404 sans toucher la base', async () => {
+    const mauvais = { params: Promise.resolve({ id: 'pas-un-uuid' }) }
+    expect((await DELETE(requete(), mauvais)).status).toBe(404)
+    expect((await PATCH(requete({ actif: false }), mauvais)).status).toBe(404)
+    expect(filtres).toHaveLength(0)
+    expect(supprimerCompte).not.toHaveBeenCalled()
+  })
+
   it('PATCH : refuse un mot de passe trop court (400)', async () => {
-    membreTrouve = { id: 'membre-1', user_id: 'u9' }
+    membreTrouve = { id: '11111111-1111-4111-8111-111111111111', user_id: 'u9' }
     const r = await PATCH(requete({ motDePasse: 'court' }), ctx)
     expect(r.status).toBe(400)
     expect(majMotDePasse).not.toHaveBeenCalled()
   })
 
   it('DELETE : supprime le compte de connexion du bon employé', async () => {
-    membreTrouve = { id: 'membre-1', user_id: 'u9' }
+    membreTrouve = { id: '11111111-1111-4111-8111-111111111111', user_id: 'u9' }
     const r = await DELETE(requete(), ctx)
     expect(r.status).toBe(200)
     expect(supprimerCompte).toHaveBeenCalledWith('u9')

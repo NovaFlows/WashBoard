@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { logger } from '@/lib/logger'
 import { trustedOrigin } from '@/lib/appOrigin'
+import { estIdentifiantEmploye } from '@/lib/membres'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
 
 // Chaque appel envoie un vrai email depuis noreply@washboard.fr, sans qu'on
@@ -17,6 +18,14 @@ const FENETRE_MS     = 15 * 60 * 1000
 export async function POST(req: NextRequest) {
   const { email } = await req.json()
   if (!email?.trim()) return NextResponse.json({ error: 'Email requis' }, { status: 400 })
+
+  // Identifiant d'employé : son domaine ne reçoit aucun courrier. Son mot de passe est changé par son manager.
+  if (estIdentifiantEmploye(email.trim())) {
+    return NextResponse.json(
+      { error: 'Ce compte est un compte laveur : demandez un nouveau mot de passe à votre responsable.' },
+      { status: 400 },
+    )
+  }
 
   cleanupRateLimit()
   const cible = email.trim().toLowerCase()
