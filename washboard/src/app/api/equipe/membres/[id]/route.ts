@@ -2,14 +2,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { errorResponse } from '@/lib/apiError'
 import { requireManager } from '@/lib/requireManager'
+import { logger } from '@/lib/logger'
 import { MOT_DE_PASSE_MIN } from '@/lib/membres'
 
 type Ctx = { params: Promise<{ id: string }> }
 
 /** Le membre, SEULEMENT s'il appartient à l'entreprise du manager connecté. */
 async function membreDeLEntreprise(admin: SupabaseClient, washerId: string, id: string) {
-  const { data } = await admin.from('washer_members').select('id, user_id').eq('id', id).eq('washer_id', washerId).maybeSingle()
-  return data as { id: string; user_id: string } | null
+  const { data, error } = await admin.from('washer_members').select('id, user_id').eq('id', id).eq('washer_id', washerId).maybeSingle()
+  // Échec de lecture : on refuse (404, rien n'est modifié), mais on le trace au lieu de le confondre en silence
+  // avec « laveur d'une autre entreprise ».
+  if (error) logger.error('equipe.membres.lecture_membre', { washerId, id }, error)
+  return error ? null : (data as { id: string; user_id: string } | null)
 }
 
 // Désactiver / réactiver un employé, ou lui donner un nouveau mot de passe.
