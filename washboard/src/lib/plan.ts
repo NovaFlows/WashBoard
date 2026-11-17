@@ -9,7 +9,7 @@
 //                          personnalisée, CRM, suivi simple du chiffre d'affaires.
 //   - pro        (49 €)  : + réservations illimitées, créneaux et trajets
 //                          intelligents, comptabilité et facturation, avis
-//                          Google (email et SMS, 250 inclus), relances.
+//                          Google (email et SMS, 150 inclus), relances.
 //   - business   (sur devis) : + SMS d'avis illimités et rendez-vous simultanés (jusqu'à la
 //                          taille d'équipe réglée dans le profil). Le tarif se fixe avec nous, par
 //                          téléphone : aucun montant ni prix par laveur n'est affiché.
@@ -151,12 +151,12 @@ export const SMS_ILLIMITES = 100000
 /** SMS d'avis inclus par mois (0 = email uniquement, SMS_ILLIMITES = sans plafond). */
 export const SMS_QUOTA: Record<Plan, number> = {
   decouverte: 0,
-  starter:    45,
-  pro:        250,
+  starter:    30,
+  pro:        150,
   business:   SMS_ILLIMITES,
 }
 
-/** Le quota de SMS d'avis en clair, tiré de SMS_QUOTA : « 45 SMS par mois en Starter, 250
+/** Le quota de SMS d'avis en clair, tiré de SMS_QUOTA : « 30 SMS par mois en Starter, 150
  *  dès le Pro ». Pour les pages publiques, qui écrivaient « 150 par mois » quand seul le Pro
  *  en avait. */
 export function quotaSmsEnClair(): string {
