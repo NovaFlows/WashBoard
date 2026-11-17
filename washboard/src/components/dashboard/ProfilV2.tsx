@@ -52,7 +52,7 @@ type Feuille =
   | 'nom' | 'telephone' | 'adresse' | 'deplacement' | 'centre' | 'equipe' | 'facturation' | 'email' | 'motDePasse'
   | 'pause' | 'suppression' | null
 
-export default function ProfilV2({ washer, email, peutEquipe, centreAuto = null }: { washer: Washer; email: string; peutEquipe: boolean; centreAuto?: unknown }) {
+export default function ProfilV2({ washer, email, peutEquipe, peutComptes = false, centreAuto = null }: { washer: Washer; email: string; peutEquipe: boolean; peutComptes?: boolean; centreAuto?: unknown }) {
   const t = useT()
   const router = useRouter()
   const grandEcran = useGrandEcran()
@@ -165,7 +165,7 @@ export default function ProfilV2({ washer, email, peutEquipe, centreAuto = null 
               valeur={equipe.texte}
               onClick={() => (peutEquipe ? setFeuille('equipe') : router.push('/dashboard/abonnement'))}
             />
-            {peutEquipe && (
+            {peutComptes && (
               <Ligne label={t('Mes laveurs')} valeur={t('Comptes et mots de passe')} onClick={() => router.push('/dashboard/parametres/equipe')} />
             )}
           </ul>
