@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { minuitParisUTC } from './dateUtils'
 import { quotaSmsEnClair,
-  hasFeature, washerPlan, requiredPlanLabel, yearlyPrice, yearlyMonthlyEquivalent,
+  hasFeature, aComptesEmployes, washerPlan, requiredPlanLabel, yearlyPrice, yearlyMonthlyEquivalent,
   formatEuros, graceEnded, monthsOwed, ajouterMois, YEARLY_FREE_MONTHS, freeMonthsLabel,
   quotaReservations, quotaPrestations, quotaDepasse, debutDuMoisParis,
   debutPeriodeQuota, finPeriodeQuota, libelleRemiseAZero,
@@ -127,6 +127,23 @@ describe('hasFeature — client historique (grandfathered)', () => {
   it('ouvre tout même avec un plan illisible en base', () => {
     const w = { plan: 'valeur_corrompue', grandfathered: true }
     expect(hasFeature(w, 'multi_laveurs')).toBe(true)
+  })
+})
+
+describe('aComptesEmployes — réservé au vrai Business', () => {
+  it('Business oui, autres offres non', () => {
+    expect(aComptesEmployes({ plan: 'business', grandfathered: false })).toBe(true)
+    for (const plan of ['decouverte', 'starter', 'pro']) expect(aComptesEmployes({ plan, grandfathered: false })).toBe(false)
+  })
+
+  it('le statut grandfathered n’ouvre rien : un client historique en Pro est refusé', () => {
+    expect(aComptesEmployes({ plan: 'pro', grandfathered: true })).toBe(false)
+    expect(aComptesEmployes({ plan: 'decouverte', grandfathered: true })).toBe(false)
+    expect(aComptesEmployes({ plan: 'business', grandfathered: true })).toBe(true)
+  })
+
+  it('les laveurs simultanés (team_size) restent ouverts aux clients historiques', () => {
+    expect(hasFeature({ plan: 'pro', grandfathered: true }, 'multi_laveurs')).toBe(true)
   })
 })
 

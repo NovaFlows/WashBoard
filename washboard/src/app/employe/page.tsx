@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getT, getLangue } from '@/lib/i18n/serveur'
 import { membreDuUtilisateur } from '@/lib/membres'
 import { logger } from '@/lib/logger'
-import { hasFeature } from '@/lib/plan'
+import { aComptesEmployes } from '@/lib/plan'
 
 // Agenda d'un employé d'une entreprise Business (tranche 1 du multi-laveurs) : LECTURE SEULE, uniquement les
 // rendez-vous qui lui sont attribués. Aucune donnée de l'entreprise (facturation, clients, réglages) n'est lue ici.
@@ -71,7 +71,7 @@ export default async function EmployePage() {
   // L'entreprise n'a plus le multi-laveurs (retour sur une autre offre) ou son compte n'est plus actif
   // (désactivé, suppression en cours) : plus aucune donnée client n'est montrée à ses laveurs.
   const actif = !!entreprise && (!entreprise.account_status || entreprise.account_status === 'active')
-  if (!actif || !hasFeature(entreprise, 'multi_laveurs')) {
+  if (!actif || !aComptesEmployes(entreprise)) {
     return (
       <main className="mx-auto max-w-xl px-4 py-10 text-zinc-900 dark:text-zinc-100">
         <h1 className="text-2xl font-bold">{t('Mon agenda')}</h1>

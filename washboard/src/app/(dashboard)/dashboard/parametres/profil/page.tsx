@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import ProfilV2 from '@/components/dashboard/ProfilV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
-import { hasFeature } from '@/lib/plan'
+import { aComptesEmployes } from '@/lib/plan'
 import type { Washer } from '@/types'
 
 // Refonte 2026 — « Mon profil » : l'entreprise (nom, téléphone, adresse de départ, nombre de
@@ -44,7 +44,7 @@ export default async function ProfilPage() {
         washer={washer as Washer}
         email={user.email ?? ''}
         // Décidé côté serveur : le plan ne doit pas se deviner dans le navigateur.
-        peutEquipe={hasFeature(washer, 'multi_laveurs')}
+        peutEquipe={aComptesEmployes(washer)}
         centreAuto={(ficheCentre as { centre_auto?: unknown } | null)?.centre_auto ?? null}
       />
     </DashboardShell>

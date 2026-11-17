@@ -613,6 +613,14 @@ export function hasFeature(w: AbonnementInfo | null | undefined, feature: Featur
   return RANK[planEffectif(w)] >= RANK[MIN_PLAN[feature]]
 }
 
+/** Comptes employés (« Mes laveurs », agenda employé, attribution des rendez-vous) : réservés à l'offre
+ *  Business RÉELLE. Contrairement à `hasFeature`, le statut `grandfathered` n'ouvre rien ici : c'est une
+ *  fonction vendue sur devis, pas un acquis historique. Le réglage « laveurs simultanés » (`team_size`),
+ *  lui, reste sous `hasFeature(…, 'multi_laveurs')` pour ne retirer aucun acquis aux clients historiques. */
+export function aComptesEmployes(w: AbonnementInfo | null | undefined): boolean {
+  return RANK[planEffectif(w)] >= RANK.business
+}
+
 /** L'offre minimale qui ouvre cette fonctionnalité.
  *
  *  Exposée en plus du libellé : un écran qui propose de changer d'offre a

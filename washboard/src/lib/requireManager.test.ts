@@ -56,6 +56,18 @@ describe('requireManager', () => {
     expect((await requireManager({ exigerOffre: false })).ok).toBe(false)
   })
 
+  it('refuse un compte historique (grandfathered) resté en Pro : le statut n’ouvre pas les comptes employés (403)', async () => {
+    fiche = { data: { id: 'w1', plan: 'pro', grandfathered: true }, error: null }
+    const r = await requireManager()
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.response.status).toBe(403)
+  })
+
+  it('laisse passer un compte historique réellement en Business', async () => {
+    fiche = { data: { id: 'w1', plan: 'business', grandfathered: true }, error: null }
+    expect((await requireManager()).ok).toBe(true)
+  })
+
   it.each(['decouverte', 'starter', 'pro'])('refuse l’offre %s (403)', async plan => {
     fiche = { data: { id: 'w1', plan, grandfathered: false }, error: null }
     const r = await requireManager()

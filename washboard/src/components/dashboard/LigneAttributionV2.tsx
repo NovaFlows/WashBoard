@@ -13,8 +13,8 @@ type Membre = { id: string; name: string; active: boolean }
 
 /** N'interroge rien tant que l'offre n'a pas le multi-laveurs : les autres comptes n'ont aucun appel de plus. */
 export default function LigneAttributionV2({ rdvId }: { rdvId: string }) {
-  const { peut } = useOffre()
-  if (!peut('multi_laveurs')) return null
+  const { offre } = useOffre()
+  if (offre !== 'business') return null
   return <Corps rdvId={rdvId} />
 }
 

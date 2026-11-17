@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { hasFeature, requiredPlanLabel } from '@/lib/plan'
+import { aComptesEmployes, requiredPlanLabel } from '@/lib/plan'
 
 export type ManagerContext = { admin: SupabaseClient; washerId: string }
 
@@ -21,14 +21,14 @@ export async function requireManager(options: { exigerOffre?: boolean } = {}): P
 
   const { data: washer, error } = await supabase
     .from('washers')
-    .select('id, plan, grandfathered')
+    .select('id, plan, grandfathered, subscription_status, trial_ends_at, subscription_ends_at, created_at, slug')
     .eq('user_id', user.id)
     .single()
   if (error || !washer) return { ok: false, response: NextResponse.json({ error: 'Profil introuvable' }, { status: 404 }) }
 
   // Désactiver, supprimer un employé ou changer son mot de passe reste possible si l'entreprise a quitté le
   // Business : sinon elle ne pourrait plus couper l'accès de ses anciens laveurs. Créer exige l'offre.
-  if (options.exigerOffre !== false && !hasFeature(washer, 'multi_laveurs')) {
+  if (options.exigerOffre !== false && !aComptesEmployes(washer)) {
     return {
       ok: false,
       response: NextResponse.json({ error: `Le multi-laveurs fait partie de l’offre ${requiredPlanLabel('multi_laveurs')}` }, { status: 403 }),

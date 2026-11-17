@@ -25,6 +25,9 @@ export default function EquipeLaveursV2() {
   const [motDePasse, setMotDePasse] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
+  // Action en cours sur un laveur, affichée sous sa fiche : plus de boîte de dialogue du navigateur.
+  const [action, setAction] = useState<{ id: string; type: 'mot_de_passe' | 'suppression' } | null>(null)
+  const [nouveauMdp, setNouveauMdp] = useState('')
   const [cree, setCree] = useState<{ nom: string; login: string; motDePasse: string } | null>(null)
 
   const recharger = useCallback(async () => {
@@ -77,16 +80,25 @@ export default function EquipeLaveursV2() {
     await recharger()
   }
 
-  async function nouveauMotDePasse(m: Membre) {
-    const mdp = window.prompt(t('Nouveau mot de passe pour {nom} ({min} caractères minimum)', { nom: m.name, min: MOT_DE_PASSE_MIN }))
-    if (mdp) await modifier(m.id, { motDePasse: mdp })
+  function ouvrir(id: string, type: 'mot_de_passe' | 'suppression') {
+    setErreur(null); setNouveauMdp(''); setAction({ id, type })
+  }
+
+  async function validerMotDePasse(e: React.FormEvent, m: Membre) {
+    e.preventDefault()
+    if (nouveauMdp.length < MOT_DE_PASSE_MIN) {
+      setErreur(t('Le mot de passe doit faire au moins 8 caractères.'))
+      return
+    }
+    await modifier(m.id, { motDePasse: nouveauMdp })
+    setAction(null); setNouveauMdp('')
   }
 
   async function supprimer(m: Membre) {
-    if (!window.confirm(t('Supprimer le compte de {nom} ? Il ne pourra plus se connecter.', { nom: m.name }))) return
     setErreur(null)
     const r = await fetch(`/api/equipe/membres/${m.id}`, { method: 'DELETE' })
     if (!r.ok) setErreur(t('Suppression impossible, réessayez.'))
+    setAction(null)
     await recharger()
   }
 
@@ -141,9 +153,30 @@ export default function EquipeLaveursV2() {
             <p className="mt-0.5 select-all font-mono text-[12.5px] text-[color:var(--v2-color-gris)]">{m.login}</p>
             <div className="mt-3 flex flex-wrap gap-4 text-[13px]">
               <button type="button" className="underline" onClick={() => modifier(m.id, { actif: !m.active })}>{m.active ? t('Désactiver') : t('Réactiver')}</button>
-              <button type="button" className="underline" onClick={() => nouveauMotDePasse(m)}>{t('Nouveau mot de passe')}</button>
-              <button type="button" className="text-[color:var(--v2-color-rouge)] underline" onClick={() => supprimer(m)}>{t('Supprimer')}</button>
+              <button type="button" className="underline" onClick={() => ouvrir(m.id, 'mot_de_passe')}>{t('Nouveau mot de passe')}</button>
+              <button type="button" className="text-[color:var(--v2-color-rouge)] underline" onClick={() => ouvrir(m.id, 'suppression')}>{t('Supprimer')}</button>
             </div>
+            {action?.id === m.id && action.type === 'mot_de_passe' && (
+              <form onSubmit={e => void validerMotDePasse(e, m)} className="mt-3 space-y-2">
+                <label className={`block text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`} htmlFor={`mdp-${m.id}`}>
+                  {t('Nouveau mot de passe pour {nom} ({min} caractères minimum)', { nom: m.name, min: MOT_DE_PASSE_MIN })}
+                </label>
+                <input id={`mdp-${m.id}`} className={CHAMP} value={nouveauMdp} onChange={e => setNouveauMdp(e.target.value)} minLength={MOT_DE_PASSE_MIN} maxLength={72} required autoFocus autoComplete="new-password" />
+                <div className="flex gap-2">
+                  <button type="submit" className={`${BOUTON} flex-1`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)' }}>{t('Enregistrer')}</button>
+                  <button type="button" className={`${BOUTON} border border-[color:var(--v2-filet-fort)]`} onClick={() => setAction(null)}>{t('Annuler')}</button>
+                </div>
+              </form>
+            )}
+            {action?.id === m.id && action.type === 'suppression' && (
+              <div className="mt-3 space-y-2" role="alertdialog">
+                <p className="text-[13.5px]">{t('Supprimer le compte de {nom} ? Il ne pourra plus se connecter.', { nom: m.name })}</p>
+                <div className="flex gap-2">
+                  <button type="button" className={`${BOUTON} flex-1`} style={{ background: 'var(--v2-color-rouge)', color: '#fff' }} onClick={() => void supprimer(m)}>{t('Oui, supprimer')}</button>
+                  <button type="button" className={`${BOUTON} border border-[color:var(--v2-filet-fort)]`} onClick={() => setAction(null)}>{t('Annuler')}</button>
+                </div>
+              </div>
+            )}
           </li>
         ))}
       </ul>
