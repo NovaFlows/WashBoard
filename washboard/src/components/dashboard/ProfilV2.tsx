@@ -165,6 +165,9 @@ export default function ProfilV2({ washer, email, peutEquipe, centreAuto = null 
               valeur={equipe.texte}
               onClick={() => (peutEquipe ? setFeuille('equipe') : router.push('/dashboard/abonnement'))}
             />
+            {peutEquipe && (
+              <Ligne label={t('Mes laveurs')} valeur={t('Comptes et mots de passe')} onClick={() => router.push('/dashboard/parametres/equipe')} />
+            )}
           </ul>
         </CarteListe>
       </Section>

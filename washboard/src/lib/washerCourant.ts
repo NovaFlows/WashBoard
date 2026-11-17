@@ -17,6 +17,7 @@
 import { redirect } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from './logger'
+import { estEmploye } from './membres'
 
 /** Code PostgREST « aucune ligne » : le seul cas où le profil manque vraiment. */
 const AUCUNE_LIGNE = 'PGRST116'
@@ -50,7 +51,11 @@ export async function washerDuUtilisateur(
 
   // Session orpheline (fiche supprimée, session encore active) : on déconnecte
   // pour éviter la boucle « profil introuvable ».
-  if (!washer) redirect('/api/auth/logout')
+  // Un employé (offre Business) n'a pas de fiche laveur : son écran est son agenda, pas le tableau de bord.
+  if (!washer) {
+    if (await estEmploye(userId)) redirect('/employe')
+    redirect('/api/auth/logout')
+  }
 
   return washer
 }

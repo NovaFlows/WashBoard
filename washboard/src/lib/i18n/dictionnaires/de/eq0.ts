@@ -1,0 +1,28 @@
+import type { Dictionnaire } from '../../traduire'
+
+export const eq0: Dictionnaire = {
+  'Chargement impossible, réessayez.': 'Laden nicht möglich, bitte erneut versuchen.',
+  'Création impossible, réessayez.': 'Konto konnte nicht erstellt werden, bitte erneut versuchen.',
+  'Action impossible, réessayez.': 'Aktion nicht möglich, bitte erneut versuchen.',
+  'Suppression impossible, réessayez.': 'Löschen nicht möglich, bitte erneut versuchen.',
+  'Nouveau mot de passe pour {nom} ({min} caractères minimum)': 'Neues Passwort für {nom} (mindestens {min} Zeichen)',
+  'Supprimer le compte de {nom} ? Il ne pourra plus se connecter.': 'Konto von {nom} löschen? Die Person kann sich dann nicht mehr anmelden.',
+  'Mes laveurs': 'Meine Autowäscher',
+  'Comptes et mots de passe': 'Konten und Passwörter',
+  'Créez un compte pour chacun de vos laveurs. Ils se connectent avec l’identifiant généré par WashBoard et le mot de passe que vous choisissez, puis voient leur propre agenda.': 'Lege für jeden deiner Autowäscher ein Konto an. Sie melden sich mit der von WashBoard erzeugten Kennung und dem von dir gewählten Passwort an und sehen ihren eigenen Terminplan.',
+  'La gestion d’équipe n’est pas encore activée sur WashBoard. Réessayez plus tard.': 'Die Teamverwaltung ist bei WashBoard noch nicht aktiviert. Bitte versuche es später erneut.',
+  'Compte créé pour {nom}': 'Konto für {nom} erstellt',
+  'Identifiant': 'Kennung',
+  'Notez-les et transmettez-les à votre laveur : le mot de passe ne sera plus affiché.': 'Notiere sie und gib sie an deinen Autowäscher weiter: Das Passwort wird nicht mehr angezeigt.',
+  'Ajouter un laveur': 'Autowäscher hinzufügen',
+  'Mot de passe ({min} caractères minimum)': 'Passwort (mindestens {min} Zeichen)',
+  'Créer le compte': 'Konto erstellen',
+  'Vos laveurs': 'Deine Autowäscher',
+  'Aucun laveur pour le moment.': 'Noch keine Autowäscher.',
+  'désactivé': 'deaktiviert',
+  'Indiquez le nom du laveur (2 à 60 caractères).': 'Gib den Namen des Autowäschers an (2 bis 60 Zeichen).',
+  'Le mot de passe doit faire au moins 8 caractères.': 'Das Passwort muss mindestens 8 Zeichen lang sein.',
+  'Mon agenda': 'Mein Terminplan',
+  'Ce compte est désactivé. Contactez votre responsable.': 'Dieses Konto ist deaktiviert. Bitte wende dich an deine Leitung.',
+  'Aucun rendez-vous à venir. Votre responsable vous en attribuera ici.': 'Keine anstehenden Termine. Deine Leitung weist sie dir hier zu.',
+}

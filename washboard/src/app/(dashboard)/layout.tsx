@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { quotaPrestations, planEffectif } from '@/lib/plan'
 import { aMettreEnVeille, estVisibleParLesClients } from '@/lib/prestation'
 import { COOKIE_REPORT } from '@/lib/veilleReport'
+import { estEmploye } from '@/lib/membres'
 import { ChoixVeilleModal } from '@/components/dashboard/ChoixVeilleModal'
 
 /** Enveloppe commune à tout le tableau de bord.
@@ -52,6 +53,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     .select('id, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at')
     .eq('user_id', user.id)
     .maybeSingle()
+
+  // Pas de fiche laveur : un employé d'une entreprise Business va à son agenda (ailleurs, on laisse faire la page).
+  if (!washer && await estEmploye(user.id)) redirect('/employe')
 
   const plafond = quotaPrestations(washer)
   if (!washer || plafond === null) return <>{children}</>

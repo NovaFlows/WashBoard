@@ -1,0 +1,28 @@
+import type { Dictionnaire } from '../../traduire'
+
+export const eq0: Dictionnaire = {
+  'Chargement impossible, réessayez.': 'No se pudo cargar, inténtalo de nuevo.',
+  'Création impossible, réessayez.': 'No se pudo crear la cuenta, inténtalo de nuevo.',
+  'Action impossible, réessayez.': 'No se pudo realizar la acción, inténtalo de nuevo.',
+  'Suppression impossible, réessayez.': 'No se pudo eliminar, inténtalo de nuevo.',
+  'Nouveau mot de passe pour {nom} ({min} caractères minimum)': 'Nueva contraseña para {nom} (mínimo {min} caracteres)',
+  'Supprimer le compte de {nom} ? Il ne pourra plus se connecter.': '¿Eliminar la cuenta de {nom}? Ya no podrá iniciar sesión.',
+  'Mes laveurs': 'Mis lavadores',
+  'Comptes et mots de passe': 'Cuentas y contraseñas',
+  'Créez un compte pour chacun de vos laveurs. Ils se connectent avec l’identifiant généré par WashBoard et le mot de passe que vous choisissez, puis voient leur propre agenda.': 'Crea una cuenta para cada uno de tus lavadores. Inician sesión con el identificador generado por WashBoard y la contraseña que elijas, y ven su propia agenda.',
+  'La gestion d’équipe n’est pas encore activée sur WashBoard. Réessayez plus tard.': 'La gestión de equipo aún no está activada en WashBoard. Inténtalo más tarde.',
+  'Compte créé pour {nom}': 'Cuenta creada para {nom}',
+  'Identifiant': 'Identificador',
+  'Notez-les et transmettez-les à votre laveur : le mot de passe ne sera plus affiché.': 'Anótalos y entrégaselos a tu lavador: la contraseña no se volverá a mostrar.',
+  'Ajouter un laveur': 'Añadir un lavador',
+  'Mot de passe ({min} caractères minimum)': 'Contraseña (mínimo {min} caracteres)',
+  'Créer le compte': 'Crear cuenta',
+  'Vos laveurs': 'Tus lavadores',
+  'Aucun laveur pour le moment.': 'Todavía no hay lavadores.',
+  'désactivé': 'desactivado',
+  'Indiquez le nom du laveur (2 à 60 caractères).': 'Indica el nombre del lavador (de 2 a 60 caracteres).',
+  'Le mot de passe doit faire au moins 8 caractères.': 'La contraseña debe tener al menos 8 caracteres.',
+  'Mon agenda': 'Mi agenda',
+  'Ce compte est désactivé. Contactez votre responsable.': 'Esta cuenta está desactivada. Contacta con tu responsable.',
+  'Aucun rendez-vous à venir. Votre responsable vous en attribuera ici.': 'No hay citas próximas. Tu responsable te las asignará aquí.',
+}

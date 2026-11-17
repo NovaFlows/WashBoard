@@ -1,3 +1,4 @@
+import { estEmploye } from '@/lib/membres'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
@@ -54,7 +55,7 @@ export default async function DashboardPage() {
 
   // Session orpheline (ligne washer supprimée mais session auth encore active) :
   // on déconnecte pour éviter la boucle "profil non trouvé".
-  if (!washer) redirect('/api/auth/logout')
+  if (!washer) redirect((await estEmploye(user.id)) ? '/employe' : '/api/auth/logout')
 
   // `bookings` se lit par le client admin : le rôle `authenticated` n'y a plus
   // accès, sinon le laveur lisait en direct ce que `masquerVerrouillees` cache.

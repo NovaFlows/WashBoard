@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import { Suspense } from 'react'
 import AssistanceV2 from '@/components/dashboard/AssistanceV2'
+import { estEmploye } from '@/lib/membres'
 
 // Un lien direct `?fil=<id>` (notification, email) doit toujours retomber
 // sur les vraies données du laveur qui clique, jamais sur un instantané mis
@@ -19,7 +20,7 @@ export default async function AssistancePage() {
   // toutes celles que le châssis lit (created_at, slug…) pour le badge de
   // plan et les bandeaux d'offres.
   const { data: washer } = await supabase.from('washers').select('*').eq('user_id', user.id).single()
-  if (!washer) redirect('/login')
+  if (!washer) redirect((await estEmploye(user.id)) ? '/employe' : '/login')
 
   return (
     <DashboardShell
