@@ -22,8 +22,8 @@ import type { FaqItem } from '@/components/blog/Prose'
 //   configurable) : src/app/api/slots/smart/route.ts, src/lib/slots.ts,
 //   src/components/dashboard/admin/IdentiteForm.tsx
 // - multi-laveurs réservé à la formule Business : src/lib/plan.ts (MIN_PLAN)
-// - avis Google (email et SMS), facturation et relances dès Starter (30 SMS
-//   par mois, 150 en Pro), créneaux intelligents réservés au Pro, frais de
+// - avis Google (email et SMS), facturation et relances dès Starter (45 SMS
+//   par mois, 250 en Pro), créneaux intelligents réservés au Pro, frais de
 //   déplacement, acompte, promotions et carte de fidélité ouverts dès l'offre
 //   gratuite : src/lib/plan.ts (MIN_PLAN, SMS_QUOTA)
 // - acompte (montant fixe ou %, délai pour payer, annulation automatique d'une
