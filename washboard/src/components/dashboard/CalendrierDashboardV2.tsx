@@ -21,7 +21,8 @@ import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ConfirmerClotureV2 from '@/components/dashboard/ConfirmerClotureV2'
 import LigneAcompteV2 from '@/components/dashboard/LigneAcompteV2'
 import LigneRemiseV2 from '@/components/dashboard/LigneRemiseV2'
-import LigneAttributionV2 from '@/components/dashboard/LigneAttributionV2'
+import LigneAttributionV2, { EVENEMENT_ATTRIBUTION } from '@/components/dashboard/LigneAttributionV2'
+import FiltreLaveurV2, { TOUS_LES_LAVEURS, NON_ATTRIBUE } from '@/components/dashboard/FiltreLaveurV2'
 import { Feuille } from '@/components/dashboard/FeuilleV2'
 import RendezVousManuelV2 from '@/components/dashboard/RendezVousManuelV2'
 import ProposerCreneauV2, { type OrigineCreneau } from '@/components/dashboard/ProposerCreneauV2'
@@ -303,6 +304,16 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
   const [today] = useState(() => new Date())
   const [dayDate, setDayDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), today.getDate()))
   const [bookings, setBookings] = useState(initialBookings)
+  // Filtre « Laveur » (offre Business) : n'agit que sur l'affichage des jours, jamais sur les vérifications de disponibilité.
+  const [laveurFiltre, setLaveurFiltre] = useState(TOUS_LES_LAVEURS)
+  useEffect(() => {
+    function surAttribution(e: Event) {
+      const { id, membreId } = (e as CustomEvent<{ id: string; membreId: string | null }>).detail
+      setBookings(prev => prev.map(b => (b.id === id ? { ...b, assigned_member_id: membreId } : b)))
+    }
+    window.addEventListener(EVENEMENT_ATTRIBUTION, surAttribution)
+    return () => window.removeEventListener(EVENEMENT_ATTRIBUTION, surAttribution)
+  }, [])
   const [menuAjout, setMenuAjout] = useState(false)
   // Vue d'arrivée = le bandeau de 7 jours (« semaine ») ; « mois » = la couche
   // plein écran de `MoisV2.tsx`.
@@ -436,13 +447,16 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
 
   const byDate = useMemo(() => {
     const m = new Map<string, Booking[]>()
-    bookings.forEach(b => {
+    const affiches = laveurFiltre === TOUS_LES_LAVEURS
+      ? bookings
+      : bookings.filter(b => (laveurFiltre === NON_ATTRIBUE ? !b.assigned_member_id : b.assigned_member_id === laveurFiltre))
+    affiches.forEach(b => {
       const k = dayKey(new Date(b.scheduled_at))
       if (!m.has(k)) m.set(k, [])
       m.get(k)!.push(b)
     })
     return m
-  }, [bookings])
+  }, [bookings, laveurFiltre])
 
   const jourBrut = useMemo(
     () => [...(byDate.get(dayKey(dayDate)) ?? [])].sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at)),
@@ -536,6 +550,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
           <div>
             <h1 className={`text-[22px] ${titre}`}>{tr('Agenda')}</h1>
             <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>{sousTitreBureau}</p>
+            <FiltreLaveurV2 valeur={laveurFiltre} onChange={setLaveurFiltre} />
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {/* Flèches ‹ › + « Aujourd'hui » : seulement en Jour/Semaine (l'onglet Mois a les
@@ -923,6 +938,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
             </button>
           </h1>
           <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] mt-1 capitalize`}>{sousTitre}</p>
+          <FiltreLaveurV2 valeur={laveurFiltre} onChange={setLaveurFiltre} />
         </div>
         <div className="-mt-1 flex shrink-0 items-center gap-2">
           <button

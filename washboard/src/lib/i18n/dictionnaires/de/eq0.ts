@@ -28,4 +28,6 @@ export const eq0: Dictionnaire = {
   'Votre agenda n’est plus disponible. Contactez votre responsable.': 'Dein Kalender ist nicht mehr verfügbar. Bitte wende dich an deine Leitung.',
   'Ce compte est un compte laveur : demandez un nouveau mot de passe à votre responsable.': 'Dies ist ein Wäscher-Konto: Bitte deine Leitung um ein neues Passwort.',
   'Oui, supprimer': 'Ja, löschen',
+  'Laveur': 'Wäscher',
+  'Tous les laveurs': 'Alle Wäscher',
 }

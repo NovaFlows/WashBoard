@@ -34,6 +34,8 @@ export type Booking = {
   facture_numero?: string | null
   // Clôture tardive et type de client : la fenêtre de confirmation en a besoin
   // pour dire ce qui va se passer, et le badge « Délai dépassé » pour s'afficher.
+  /** Laveur (employé) à qui le manager a attribué ce rendez-vous (offre Business), sinon null. */
+  assigned_member_id?: string | null
   closed_late?: boolean | null
   is_professional?: boolean | null
 }

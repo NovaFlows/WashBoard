@@ -11,6 +11,9 @@ import { useOffre } from '@/components/dashboard/OffreContext'
 
 type Membre = { id: string; name: string; active: boolean }
 
+/** Émis après chaque attribution réussie : { id: rendez-vous, membreId: laveur ou null }. */
+export const EVENEMENT_ATTRIBUTION = 'washboard:attribution'
+
 /** N'interroge rien tant que l'offre n'a pas le multi-laveurs : les autres comptes n'ont aucun appel de plus. */
 export default function LigneAttributionV2({ rdvId }: { rdvId: string }) {
   const { offre } = useOffre()
@@ -49,7 +52,9 @@ function Corps({ rdvId }: { rdvId: string }) {
     const r = await fetch(`/api/bookings/${rdvId}/assignation`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ membreId: valeur || null }),
     })
-    if (!r.ok) {
+    // L'agenda (filtre « Laveur ») met son rendez-vous à jour sans recharger la page.
+    if (r.ok) window.dispatchEvent(new CustomEvent(EVENEMENT_ATTRIBUTION, { detail: { id: rdvId, membreId: valeur || null } }))
+    else {
       setCourant(avant)
       const j = await r.json().catch(() => ({}))
       setErreur(typeof j.error === 'string' ? t(j.error) : t('Action impossible, réessayez.'))
