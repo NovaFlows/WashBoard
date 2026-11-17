@@ -105,6 +105,25 @@ export async function GET(request: NextRequest) {
       logger.error('purge.factures_importees.remove_failed', { washerId: w.id }, e)
     }
 
+    // 2 ter. Comptes de connexion des employés (offre Business) : sans fiche `washers` à leur nom, ils
+    // survivraient à celle de leur manager. Leur suppression emporte aussi leur ligne `washer_members`.
+    // Table absente (SQL pas encore passé) : aucun employé possible, on passe.
+    {
+      const { data: membres, error: errMembres } = await admin.from('washer_members').select('user_id').eq('washer_id', w.id)
+      if (errMembres && errMembres.code !== '42P01' && errMembres.code !== 'PGRST205') {
+        logger.error('purge.members.read_failed', { washerId: w.id }, errMembres)
+        failed++
+        continue
+      }
+      let membreEchoue = false
+      for (const m of (membres ?? []) as { user_id: string }[]) {
+        const { error: errSuppr } = await admin.auth.admin.deleteUser(m.user_id)
+        if (errSuppr) { logger.error('purge.member_delete_failed', { washerId: w.id, userId: m.user_id }, errSuppr); membreEchoue = true }
+      }
+      // Un compte employé resté en place : on n'efface pas le manager, la purge reprendra au prochain passage.
+      if (membreEchoue) { failed++; continue }
+    }
+
     // 3. Utilisateur auth → cascade sur washers + services/bookings/dispos/catégories
     if (w.user_id) {
       const { error: delErr } = await admin.auth.admin.deleteUser(w.user_id)
@@ -148,7 +167,11 @@ export async function GET(request: NextRequest) {
     for (let page = 1; page <= 100; page++) {
       const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 })
       if (error) throw error
-      utilisateurs.push(...data.users.map(u => ({ id: u.id, created_at: u.created_at })))
+      // Un employé (offre Business) n'a jamais de fiche `washers` : ce n'est pas un fantôme. Marqueur posé à la
+      // création (app_metadata, non modifiable par l'utilisateur) ; la table `washer_members` double ce garde-fou plus bas.
+      utilisateurs.push(...data.users
+        .filter(u => (u.app_metadata as { role?: string } | undefined)?.role !== 'employee')
+        .map(u => ({ id: u.id, created_at: u.created_at })))
       if (data.users.length < 200) break
     }
 
@@ -158,6 +181,18 @@ export async function GET(request: NextRequest) {
         .from('washers').select('user_id').range(debut, debut + 999)
       if (error) throw error
       rattaches.push(...(data ?? []).map(w => w.user_id).filter(Boolean))
+      if (!data || data.length < 1000) break
+    }
+
+    // Les employés inscrits dans `washer_members` comptent aussi comme rattachés. Une erreur autre que « table
+    // absente » arrête tout : une liste incomplète ferait passer des employés pour des fantômes.
+    for (let debut = 0; ; debut += 1000) {
+      const { data, error } = await admin.from('washer_members').select('user_id').range(debut, debut + 999)
+      if (error) {
+        if (error.code === '42P01' || error.code === 'PGRST205') break
+        throw error
+      }
+      rattaches.push(...(data ?? []).map(m => m.user_id).filter(Boolean))
       if (!data || data.length < 1000) break
     }
 

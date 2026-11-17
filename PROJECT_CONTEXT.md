@@ -240,5 +240,5 @@ Manager = la fiche `washers` d'une entreprise Business ; chaque employé = un co
 - Tranche 1 : `lib/membres.ts`, `lib/requireManager.ts`, `/api/equipe/membres[/id]`, écran « Mes laveurs » (`/dashboard/parametres/equipe`), agenda employé `/employe` (lecture seule), redirections (layout, `washerDuUtilisateur`, dashboard, assistance), `/employe` dans le matcher du proxy.
 - Tranche 2 : `bookings.assigned_member_id`, `/api/bookings/[id]/assignation`, ligne « Attribué à » dans la fiche de rendez-vous (`LigneAttributionV2`).
 - SQL à passer (table + colonne) : voir la conversation du 2026-11-17 ; tant qu'il n'est pas passé, tout reste inerte et sans erreur visible.
-- Reste : vue du manager sur tous les calendriers (filtre/colonnes par employé), capacité des créneaux = employés actifs, suppression des comptes auth des employés quand le manager est supprimé (purge), Google Calendar par employé, revue sécurité (agent cyber).
+- Purge : les employés sont exclus des « comptes fantômes » et supprimés avec leur manager (fait). Reste : vue du manager sur tous les calendriers (filtre/colonnes par employé), capacité des créneaux = employés actifs, Google Calendar par employé, revue sécurité (agent cyber).
 - Business : plus aucun montant affiché, SMS d'avis illimités (`SMS_ILLIMITES`), tarif fixé par téléphone.
