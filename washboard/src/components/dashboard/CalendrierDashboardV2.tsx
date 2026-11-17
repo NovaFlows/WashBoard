@@ -21,6 +21,7 @@ import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ConfirmerClotureV2 from '@/components/dashboard/ConfirmerClotureV2'
 import LigneAcompteV2 from '@/components/dashboard/LigneAcompteV2'
 import LigneRemiseV2 from '@/components/dashboard/LigneRemiseV2'
+import LigneAttributionV2 from '@/components/dashboard/LigneAttributionV2'
 import { Feuille } from '@/components/dashboard/FeuilleV2'
 import RendezVousManuelV2 from '@/components/dashboard/RendezVousManuelV2'
 import ProposerCreneauV2, { type OrigineCreneau } from '@/components/dashboard/ProposerCreneauV2'
@@ -1520,6 +1521,7 @@ function DetailRendezVous({
           <DetailPrixV2 b={b} className="mt-3 space-y-1.5 px-1" />
 
           <LigneRemiseV2 rdv={b} onMaj={champs => majPrix(b.id, champs)} />
+        <LigneAttributionV2 rdvId={b.id} />
 
           <LigneAcompteV2 rdv={b} modifiable={b.status !== 'cancelled'} />
 
@@ -2010,6 +2012,7 @@ function FicheRdvBureauV2({
         <DetailPrixV2 b={b} className="mt-4 space-y-1.5" />
 
         <LigneRemiseV2 rdv={b} onMaj={champs => majPrix(b.id, champs)} />
+        <LigneAttributionV2 rdvId={b.id} />
 
           <LigneAcompteV2 rdv={b} modifiable={b.status !== 'cancelled'} />
 
