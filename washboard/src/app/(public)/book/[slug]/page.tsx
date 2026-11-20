@@ -4,6 +4,7 @@ import { cache, Suspense } from 'react'
 import BookingHero from '@/components/booking/BookingHero'
 import RetourApercu from '@/components/booking/RetourApercu'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { capaciteEquipe } from '@/lib/capaciteEquipe'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import BookingForm from '@/components/booking/BookingForm'
@@ -320,7 +321,7 @@ export default async function BookingPage({ params }: Props) {
             id: washer.id,
             name: washer.name,
             base_address: washer.base_address ?? null,
-            team_size: washer.team_size ?? null,
+            team_size: await capaciteEquipe(admin, washer),
             travel_fee_mode: washer.travel_fee_mode ?? 'base',
             travel_fee_tiers: washer.travel_fee_tiers ?? null,
             reservation_jour_meme: washer.reservation_jour_meme ?? false,

@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import HorairesV2 from '@/components/dashboard/HorairesV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
+import { capaciteEquipe } from '@/lib/capaciteEquipe'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
 import type { Availability, Unavailability } from '@/types'
 
@@ -47,7 +49,7 @@ export default async function HorairesPage() {
       <HorairesV2
         availabilities={(availabilities ?? []) as Availability[]}
         unavailabilities={(unavailabilities ?? []) as Unavailability[]}
-        teamSize={washer.team_size ?? 1}
+        teamSize={await capaciteEquipe(createAdminClient(), washer)}
         jourMemeAutorise={!!washer.reservation_jour_meme}
         adresseDepart={!!washer.base_address?.trim()}
         lectureIncomplete={!!errDispos || !!errConges}

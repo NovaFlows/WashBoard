@@ -6,6 +6,7 @@ import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import CalendrierDashboardV2 from '@/components/dashboard/CalendrierDashboardV2'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { logger } from '@/lib/logger'
+import { capaciteEquipe } from '@/lib/capaciteEquipe'
 import { infosFacturationManquantes } from '@/lib/facture'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { quotaReservations, planEffectif, offreQuiCouvre, PLAN_LABELS } from '@/lib/plan'
@@ -119,7 +120,7 @@ export default async function CalendrierPage() {
         <CalendrierDashboardV2
           bookings={visibles}
           unavailabilities={unavailabilities ?? []}
-          teamSize={washer.team_size ?? 1}
+          teamSize={await capaciteEquipe(admin, washer)}
           services={services ?? []}
           categories={categories ?? []}
           washerId={washer.id}

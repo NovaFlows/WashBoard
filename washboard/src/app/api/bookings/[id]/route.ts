@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { capaciteEquipe } from '@/lib/capaciteEquipe'
 import { createClient } from '@/lib/supabase/server'
 import { createCalendarEvent, patchCalendarEvent, deleteCalendarEvent } from '@/lib/google-calendar'
 import { sendBookingConfirmation, sendFacture } from '@/lib/email'
@@ -158,7 +159,7 @@ export async function PATCH(
         logger.error('bookings.id.prolonger_acompte.creneau_failed', { bookingId: id }, errCreneau)
         return NextResponse.json({ error: 'Impossible de vérifier le créneau. Réessayez dans un instant.' }, { status: 503 })
       }
-      if ((count ?? 0) >= Math.max(1, washer.team_size ?? 1)) {
+      if ((count ?? 0) >= await capaciteEquipe(admin, washer)) {
         return NextResponse.json({ error: 'Ce créneau a été repris par un autre rendez-vous : impossible de rétablir cette réservation.' }, { status: 409 })
       }
       updates.status = 'pending'

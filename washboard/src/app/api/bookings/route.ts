@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { capaciteEquipe } from '@/lib/capaciteEquipe'
 import { normalizePhone, paysDuTelephone } from '@/lib/phone'
 import { createClient as createSessionClient } from '@/lib/supabase/server'
 import { sendBookingRequest, sendWasherNotification, sendWasherBookingLocked } from '@/lib/email'
@@ -478,9 +479,11 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
 
   const dateStr  = new Date(bookingData.scheduled_at).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' })
   const heureStr = new Date(bookingData.scheduled_at).toLocaleTimeString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-  const capaciteJour = effectiveTeamSize(washer?.team_size ?? 1, unavs ?? [], dateStr)
+  // Offre Business : les employés actifs font monter la capacité (lib/capaciteEquipe.ts) ; sinon, le réglage manuel.
+  const laveursDispo = washer ? await capaciteEquipe(admin, { ...washer, id: bookingData.washer_id }) : 1
+  const capaciteJour = effectiveTeamSize(laveursDispo, unavs ?? [], dateStr)
   // Plage horaire bloquée par le laveur (8h-12h « Autre activité »…) : comptée sur toute la durée du rendez-vous.
-  const capacite = capaciteCreneau(washer?.team_size ?? 1, unavs ?? [], dateStr, heureStr, dureeMinutes)
+  const capacite = capaciteCreneau(laveursDispo, unavs ?? [], dateStr, heureStr, dureeMinutes)
 
   // ── Le moment et le lieu demandés sont-ils réservables ? ─────────────────
   //
