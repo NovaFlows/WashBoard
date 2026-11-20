@@ -52,4 +52,10 @@ export const eq0: Dictionnaire = {
   'Google Agenda non connecté': 'Google Calendar not connected',
   'Chevauchement': 'Overlap',
   'Plus de rendez-vous en même temps que de laveurs disponibles': 'More appointments at the same time than washers available',
+  'Laveur introuvable': 'Washer not found',
+  'Rendez-vous introuvable': 'Appointment not found',
+  'Laveur invalide': 'Invalid washer',
+  'Non autorisé': 'Not authorized',
+  'Profil introuvable': 'Profile not found',
+  'Le multi-laveurs fait partie de l’offre Business.': 'Multiple washers is part of the Business plan.',
 }

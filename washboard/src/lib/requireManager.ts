@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { aComptesEmployes, requiredPlanLabel } from '@/lib/plan'
+import { aComptesEmployes } from '@/lib/plan'
 
 export type ManagerContext = { admin: SupabaseClient; washerId: string }
 
@@ -31,7 +31,8 @@ export async function requireManager(options: { exigerOffre?: boolean } = {}): P
   if (options.exigerOffre !== false && !aComptesEmployes(washer)) {
     return {
       ok: false,
-      response: NextResponse.json({ error: `Le multi-laveurs fait partie de l’offre ${requiredPlanLabel('multi_laveurs')}` }, { status: 403 }),
+      // Phrase fixe (clé de dictionnaire) : l'offre exigée est toujours Business pour les comptes employés.
+      response: NextResponse.json({ error: 'Le multi-laveurs fait partie de l’offre Business.' }, { status: 403 }),
     }
   }
   return { ok: true, ctx: { admin: createAdminClient(), washerId: washer.id as string } }

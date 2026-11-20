@@ -30,7 +30,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   const corps = await request.json().catch(() => null) as { actif?: unknown; motDePasse?: unknown } | null
   if (corps?.motDePasse !== undefined) {
     if (typeof corps.motDePasse !== 'string' || corps.motDePasse.length < MOT_DE_PASSE_MIN || corps.motDePasse.length > 72) {
-      return NextResponse.json({ error: `Le mot de passe doit faire au moins ${MOT_DE_PASSE_MIN} caractères.` }, { status: 400 })
+      return NextResponse.json({ error: 'Le mot de passe doit faire au moins 8 caractères.' }, { status: 400 })
     }
     const { error } = await admin.auth.admin.updateUserById(membre.user_id, { password: corps.motDePasse })
     if (error) return errorResponse('equipe.membres.mot_de_passe', error, { washerId, id })
