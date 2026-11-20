@@ -246,6 +246,37 @@ describe('joursDureeIncompatible — quels jours précisément (laveur avec des 
 })
 
 // ─────────────────────────────────────────────────────────────────────────
+describe('isSlotFeasible — plusieurs laveurs', () => {
+  const chevauche = { start: iso(12, 0), end: iso(13, 0), travelToNew: 1500, travelFromNew: 1500 }
+  const autre = { start: iso(12, 0), end: iso(13, 30), travelToNew: 1500, travelFromNew: 1500 }
+
+  it('un seul laveur : un créneau qui chevauche un rendez-vous reste refusé (comportement inchangé)', () => {
+    expect(isSlotFeasible('12:00', date, 45, [chevauche])).toBe(false)
+    expect(isSlotFeasible('12:00', date, 45, [chevauche], 1)).toBe(false)
+  })
+
+  it('deux laveurs : un rendez-vous déjà pris laisse l’autre laveur libre', () => {
+    expect(isSlotFeasible('12:00', date, 45, [chevauche], 2)).toBe(true)
+  })
+
+  it('deux laveurs, deux rendez-vous qui gênent : plus personne de libre', () => {
+    expect(isSlotFeasible('12:00', date, 45, [chevauche, autre], 2)).toBe(false)
+  })
+
+  it('trois laveurs : deux rendez-vous gênants laissent encore un laveur', () => {
+    expect(isSlotFeasible('12:00', date, 45, [chevauche, autre], 3)).toBe(true)
+  })
+
+  it('un rendez-vous éloigné qui ne gêne personne n’est pas compté', () => {
+    const loin = { start: iso(18, 0), end: iso(18, 45), travelToNew: 600, travelFromNew: 600 }
+    expect(isSlotFeasible('12:00', date, 45, [chevauche, loin], 2)).toBe(true)
+  })
+
+  it('nombre de laveurs absurde (0) : traité comme un seul laveur', () => {
+    expect(isSlotFeasible('12:00', date, 45, [chevauche], 0)).toBe(false)
+  })
+})
+
 describe('isSlotFeasible — temps de trajet entre RDV', () => {
   it('toujours faisable sans contrainte', () => {
     expect(isSlotFeasible('10:00', date, 60, [])).toBe(true)

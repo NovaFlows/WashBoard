@@ -219,15 +219,24 @@ export function derniereLocalisation(
   return null
 }
 
-/** Vrai si le créneau est physiquement faisable vu les temps de trajet entre RDV. */
-export function isSlotFeasible(slotTime: string, date: Date, durationMin: number, constraints: FeasibilityConstraint[]): boolean {
+/**
+ * Vrai si le créneau est physiquement faisable vu les temps de trajet entre RDV.
+ *
+ * `laveurs` : nombre de laveurs disponibles sur ce créneau (1 par défaut : un seul laveur ne peut ni être à deux
+ * endroits, ni enchaîner deux rendez-vous sans le trajet). Chaque rendez-vous qui gêne (chevauchement ou trajet
+ * trop court) immobilise au plus un laveur : le créneau reste faisable tant qu'il y a moins de rendez-vous genants
+ * que de laveurs, donc qu'au moins un laveur est libre. Un même laveur gêné par deux rendez-vous (un avant, un
+ * après) est compté deux fois : on refuse parfois un créneau faisable, jamais l'inverse.
+ */
+export function isSlotFeasible(slotTime: string, date: Date, durationMin: number, constraints: FeasibilityConstraint[], laveurs = 1): boolean {
   if (constraints.length === 0) return true
   const { start: slotStart, end: slotEnd } = slotRange(slotTime, date, durationMin)
-  return constraints.every(c => {
+  const genants = constraints.filter(c => {
     const bStart = new Date(c.start).getTime()
     const bEnd = new Date(c.end).getTime()
-    if (bEnd <= slotStart) return bEnd + c.travelToNew * 1000 <= slotStart   // RDV avant → trajet vers le nouveau
-    if (bStart >= slotEnd) return slotEnd + c.travelFromNew * 1000 <= bStart  // RDV après → trajet depuis le nouveau
-    return false // chevauchement direct
-  })
+    if (bEnd <= slotStart) return bEnd + c.travelToNew * 1000 > slotStart    // RDV avant → trajet vers le nouveau
+    if (bStart >= slotEnd) return slotEnd + c.travelFromNew * 1000 > bStart   // RDV après → trajet depuis le nouveau
+    return true // chevauchement direct
+  }).length
+  return genants < Math.max(1, laveurs)
 }

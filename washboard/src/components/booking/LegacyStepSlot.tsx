@@ -286,7 +286,7 @@ export default function LegacyStepSlot({
         // matin quand le jour même est réservable et qu'il est déjà l'après-midi.
         .filter(slot => !slotEstPasse(slot, selectedDate))
         .filter(slot => countOverlaps(slot, selectedDate, serviceDuration, overlapBookings) < capaciteCreneau(teamSize, unavailabilities, toDateStr(selectedDate), slot, serviceDuration))
-        .filter(slot => isSlotFeasible(slot, selectedDate, serviceDuration, bookingConstraints))
+        .filter(slot => isSlotFeasible(slot, selectedDate, serviceDuration, bookingConstraints, capaciteCreneau(teamSize, unavailabilities, toDateStr(selectedDate), slot, serviceDuration)))
     : []
 
   // Distingue « la prestation ne rentre nulle part ce jour-là » de « tout est
