@@ -79,7 +79,13 @@ interface CalendarEvent {
   endIso: string
 }
 
-export async function createCalendarEvent(refreshToken: string, event: CalendarEvent, washerId?: string): Promise<string | null> {
+export async function createCalendarEvent(
+  refreshToken: string,
+  event: CalendarEvent,
+  washerId?: string,
+  /** Appelé si Google a révoqué l'accès (employé : son jeton est effacé, il doit se reconnecter). */
+  surJetonInvalide?: () => Promise<void>,
+): Promise<string | null> {
   try {
     const client = oauthClient()
     client.setCredentials({ refresh_token: refreshToken })
@@ -97,7 +103,10 @@ export async function createCalendarEvent(refreshToken: string, event: CalendarE
     return res.data.id ?? null
   } catch (e) {
     logger.error('gcal.event.create_failed', {}, e)
-    if (isInvalidGrant(e) && washerId) await clearWasherToken(washerId)
+    if (isInvalidGrant(e)) {
+      if (washerId) await clearWasherToken(washerId)
+      if (surJetonInvalide) await surJetonInvalide().catch(() => {})
+    }
     return null
   }
 }

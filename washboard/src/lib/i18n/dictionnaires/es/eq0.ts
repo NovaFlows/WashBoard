@@ -42,4 +42,12 @@ export const eq0: Dictionnaire = {
   'Attention : ce laveur a encore {n} rendez-vous prévus dans l’agenda.': 'Atención: este lavador aún tiene {n} citas previstas en la agenda.',
   'Désactivé, il n’aura plus accès à son agenda. Pensez à réattribuer ses rendez-vous. Voulez-vous vraiment le désactiver ?': 'Una vez desactivado, ya no tendrá acceso a su agenda. Recuerda reasignar sus citas. ¿Seguro que quieres desactivarlo?',
   'Oui, désactiver': 'Sí, desactivar',
+  'Google Agenda connecté.': 'Google Calendar conectado.',
+  'Google n’a pas renvoyé d’autorisation durable. Réessayez.': 'Google no devolvió una autorización duradera. Inténtalo de nuevo.',
+  'La connexion à Google Agenda a échoué. Réessayez.': 'La conexión con Google Calendar ha fallado. Inténtalo de nuevo.',
+  'Connecté : vos rendez-vous confirmés s’ajoutent à votre agenda Google.': 'Conectado: tus citas confirmadas se añaden a tu calendario de Google.',
+  'Pas connecté : reliez votre agenda Google pour y retrouver vos rendez-vous.': 'No conectado: vincula tu calendario de Google para ver tus citas allí.',
+  'Déconnecter': 'Desconectar',
+  'Google Agenda connecté': 'Google Calendar conectado',
+  'Google Agenda non connecté': 'Google Calendar no conectado',
 }

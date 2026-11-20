@@ -8,6 +8,8 @@
 // comparaison comme n'importe quel `state` inconnu.
 
 export const SUFFIXE_RETOUR_AGENDA = '.agenda'
+/** Connexion lancée par un EMPLOYÉ depuis son agenda (`/employe`) : le jeton va sur sa ligne `washer_members`. */
+export const SUFFIXE_RETOUR_EMPLOYE = '.employe'
 
 /** Cookie httpOnly qui porte le `state` attendu au retour de Google.
  *
@@ -23,6 +25,19 @@ export function etatConnexionGoogle(jetonAleatoire: string, versAgenda: boolean)
 
 export function retourVersAgenda(etat: string): boolean {
   return etat.endsWith(SUFFIXE_RETOUR_AGENDA)
+}
+
+export function etatConnexionGoogleEmploye(jetonAleatoire: string): string {
+  return `${jetonAleatoire}${SUFFIXE_RETOUR_EMPLOYE}`
+}
+
+export function retourVersEmploye(etat: string): boolean {
+  return etat.endsWith(SUFFIXE_RETOUR_EMPLOYE)
+}
+
+/** Adresse de retour d'un employé : son agenda, avec l'issue dans `?google=`. */
+export function destinationRetourEmploye(base: string, issue: IssueConnexionGoogle): string {
+  return `${base}/employe?google=${issue}`
 }
 
 export type IssueConnexionGoogle = 'ok' | 'erreur' | 'sans-jeton'

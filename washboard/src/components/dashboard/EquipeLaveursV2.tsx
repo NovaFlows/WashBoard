@@ -11,7 +11,7 @@ import { MOT_DE_PASSE_MIN } from '@/lib/membresRegles'
 // l'identifiant technique généré par WashBoard + le mot de passe qu'il a choisi. Tranche 1 : création,
 // désactivation, nouveau mot de passe, suppression. Les écritures passent par /api/equipe/membres.
 
-type Membre = { id: string; name: string; login: string; active: boolean; rdvAVenir?: number; prochainRdvId?: string | null }
+type Membre = { id: string; name: string; login: string; active: boolean; rdvAVenir?: number; prochainRdvId?: string | null; googleRelie?: boolean }
 
 const CHAMP = 'h-11 w-full rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] px-3 text-[14px] text-[color:var(--v2-color-encre)]'
 const BOUTON = 'h-11 rounded-[var(--v2-radius-bouton)] px-4 text-[14px] font-semibold'
@@ -151,6 +151,9 @@ export default function EquipeLaveursV2() {
               {m.name}{!m.active && <span className="ml-2 text-[12px] font-normal text-[color:var(--v2-color-gris)]">· {t('désactivé')}</span>}
             </p>
             <p className="mt-0.5 select-all font-mono text-[12.5px] text-[color:var(--v2-color-gris)]">{m.login}</p>
+            <p className={`mt-1 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+              {m.googleRelie ? t('Google Agenda connecté') : t('Google Agenda non connecté')}
+            </p>
             {!m.active && (m.rdvAVenir ?? 0) > 0 && (
               <div className="mt-2 rounded-lg px-3 py-2 text-[13px] leading-snug" style={{ background: 'color-mix(in srgb, var(--v2-color-ambre) 12%, transparent)' }} role="status">
                 <p className={corpsFort}>

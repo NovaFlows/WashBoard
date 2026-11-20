@@ -3,7 +3,9 @@ import { randomBytes } from 'crypto'
 import { createClient } from '@/lib/supabase/server'
 import { getGoogleAuthUrl } from '@/lib/google-calendar'
 import { logger } from '@/lib/logger'
-import { etatConnexionGoogle, STATE_COOKIE } from '@/lib/googleAgendaRetour'
+import { etatConnexionGoogle, etatConnexionGoogleEmploye, STATE_COOKIE } from '@/lib/googleAgendaRetour'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { membreDuUtilisateur } from '@/lib/membres'
 
 // Départ de la connexion Google Agenda.
 //
@@ -28,10 +30,18 @@ export async function GET(request: NextRequest) {
   const { data: washer, error: errWasher } = await supabase
     .from('washers').select('id').eq('user_id', user.id).single()
 
-  if (errWasher) logger.error('auth.google-calendar.washer.read_failed', {}, errWasher)
-  if (!washer) return NextResponse.redirect(new URL('/login', process.env.NEXT_PUBLIC_APP_URL))
+  if (errWasher && errWasher.code !== 'PGRST116') logger.error('auth.google-calendar.washer.read_failed', {}, errWasher)
 
-  const state = etatConnexionGoogle(randomBytes(32).toString('hex'), versAgenda)
+  // Pas de fiche laveur : seul un EMPLOYÉ actif peut relier SON agenda Google (état marqué « .employe »).
+  let versEmploye = false
+  if (!washer) {
+    const membre = await membreDuUtilisateur(createAdminClient(), user.id)
+    if (!membre || !membre.active) return NextResponse.redirect(new URL('/login', process.env.NEXT_PUBLIC_APP_URL))
+    versEmploye = true
+  }
+
+  const jeton = randomBytes(32).toString('hex')
+  const state = versEmploye ? etatConnexionGoogleEmploye(jeton) : etatConnexionGoogle(jeton, versAgenda)
   const response = NextResponse.redirect(getGoogleAuthUrl(state))
 
   response.cookies.set(STATE_COOKIE, state, {

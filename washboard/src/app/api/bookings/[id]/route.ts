@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { capaciteEquipe } from '@/lib/capaciteEquipe'
 import { createClient } from '@/lib/supabase/server'
 import { createCalendarEvent, patchCalendarEvent, deleteCalendarEvent } from '@/lib/google-calendar'
+import { evenementApresConfirmation, evenementApresAnnulation, evenementApresDeplacement } from '@/lib/agendaEmploye'
 import { sendBookingConfirmation, sendFacture } from '@/lib/email'
 import { logger } from '@/lib/logger'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -188,6 +189,11 @@ export async function PATCH(
 
   const vehicleCount = Math.max(1, booking.vehicle_count ?? 1)
 
+  // Déplacement d'horaire : l'événement de l'employé auquel il est attribué suit (Google Agenda de l'employé).
+  if (scheduled_at !== undefined && scheduled_at !== booking.scheduled_at && booking.assigned_member_id) {
+    await evenementApresDeplacement(admin, washer.id, id, scheduled_at, updates.ends_at as string)
+  }
+
   // ── Déplacement d'horaire : mettre à jour l'événement Google Calendar ────
   if (scheduled_at !== undefined && scheduled_at !== booking.scheduled_at
       && booking.google_calendar_event_id && washer.google_refresh_token) {
@@ -208,6 +214,9 @@ export async function PATCH(
     const eventTitle = `🚗 ${svc?.name ?? 'Lavage'} — ${booking.client_name}`
 
     if (status === 'confirmed') {
+      // 0. Événement dans l'agenda Google de l'employé attribué, s'il en a relié un
+      await evenementApresConfirmation(admin, washer.id, id)
+
       // 1. Créer l'événement Google Calendar
       if (washer.google_refresh_token) {
         const eventId = await createCalendarEvent(washer.google_refresh_token, {
@@ -274,6 +283,8 @@ export async function PATCH(
         .eq('washer_id', washer.id)
       if (errAvis) logger.error('bookings.id.review_request_at.write_failed', { bookingId: id }, errAvis)
     }
+
+    if (status === 'cancelled') await evenementApresAnnulation(admin, washer.id, id)
 
     if (status === 'cancelled' && booking.google_calendar_event_id && washer.google_refresh_token) {
       await deleteCalendarEvent(washer.google_refresh_token, booking.google_calendar_event_id)

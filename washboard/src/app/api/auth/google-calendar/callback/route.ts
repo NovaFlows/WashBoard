@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { exchangeCode } from '@/lib/google-calendar'
 import { logger } from '@/lib/logger'
-import { STATE_COOKIE, destinationRetourGoogle, retourVersAgenda } from '@/lib/googleAgendaRetour'
+import { STATE_COOKIE, destinationRetourGoogle, destinationRetourEmploye, retourVersAgenda, retourVersEmploye } from '@/lib/googleAgendaRetour'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { membreDuUtilisateur } from '@/lib/membres'
+import { aComptesEmployes } from '@/lib/plan'
 
 const BASE = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
 
@@ -29,9 +32,11 @@ export async function GET(request: NextRequest) {
   // le contrôle du code, pour qu'un refus dans l'écran de Google (pas de `code`)
   // ramène aussi à l'Agenda.
   const versAgenda = !!attendu && !!state && attendu === state && retourVersAgenda(state)
+  const versEmploye = !!attendu && !!state && attendu === state && retourVersEmploye(state)
+  const retour = (issue: 'ok' | 'erreur' | 'sans-jeton') => (versEmploye ? destinationRetourEmploye(BASE, issue) : destinationRetourGoogle(BASE, versAgenda, issue))
 
   if (!code || !state) {
-    return NextResponse.redirect(destinationRetourGoogle(BASE, versAgenda, 'erreur'))
+    return NextResponse.redirect(retour('erreur'))
   }
 
   if (!attendu || attendu !== state) {
@@ -39,7 +44,7 @@ export async function GET(request: NextRequest) {
     // vieux lien. Mais il doit se voir dans les journaux, car c'est aussi la
     // signature d'une tentative.
     logger.warn('google_calendar.state_mismatch', { avecCookie: !!attendu })
-    return NextResponse.redirect(destinationRetourGoogle(BASE, versAgenda, 'erreur'))
+    return NextResponse.redirect(retour('erreur'))
   }
 
   const supabase = await createClient()
@@ -50,13 +55,38 @@ export async function GET(request: NextRequest) {
   // l'URL ne decide plus de rien.
   const { data: washer, error: washerError } = await supabase
     .from('washers').select('id').eq('user_id', user.id).single()
+
+  // Connexion lancée par un employé : le jeton va sur SA ligne `washer_members`, jamais sur l'entreprise.
+  // L'état doit porter la marque « .employe » ET la session doit être celle d'un employé actif d'une entreprise Business.
+  if (versEmploye) {
+    const admin = createAdminClient()
+    const membre = await membreDuUtilisateur(admin, user.id)
+    if (!membre || !membre.active) return NextResponse.redirect(retour('erreur'))
+    const { data: entreprise } = await admin
+      .from('washers').select('plan, grandfathered, subscription_status, trial_ends_at, subscription_ends_at, created_at, account_status')
+      .eq('id', membre.washer_id).maybeSingle()
+    if (!entreprise || !aComptesEmployes(entreprise)) return NextResponse.redirect(retour('erreur'))
+
+    const jetonEmploye = await exchangeCode(code)
+    if (!jetonEmploye) return NextResponse.redirect(retour('sans-jeton'))
+    const { error: errEmploye } = await admin
+      .from('washer_members').update({ google_refresh_token: jetonEmploye }).eq('id', membre.id).eq('user_id', user.id)
+    if (errEmploye) {
+      logger.error('google_calendar.employe_token_save_failed', { membreId: membre.id }, errEmploye)
+      return NextResponse.redirect(retour('erreur'))
+    }
+    const reponse = NextResponse.redirect(retour('ok'))
+    reponse.cookies.delete(STATE_COOKIE)
+    return reponse
+  }
+
   if (washerError || !washer) {
-    return NextResponse.redirect(destinationRetourGoogle(BASE, versAgenda, 'erreur'))
+    return NextResponse.redirect(retour('erreur'))
   }
 
   const refreshToken = await exchangeCode(code)
   if (!refreshToken) {
-    return NextResponse.redirect(destinationRetourGoogle(BASE, versAgenda, 'sans-jeton'))
+    return NextResponse.redirect(retour('sans-jeton'))
   }
 
   const { error } = await supabase
@@ -69,10 +99,10 @@ export async function GET(request: NextRequest) {
     // Sans cette trace, un echec d'ecriture affichait « connecte » alors que
     // l'agenda ne l'etait pas.
     logger.error('google_calendar.token_save_failed', { washerId: washer.id }, error)
-    return NextResponse.redirect(destinationRetourGoogle(BASE, versAgenda, 'erreur'))
+    return NextResponse.redirect(retour('erreur'))
   }
 
-  const response = NextResponse.redirect(destinationRetourGoogle(BASE, versAgenda, 'ok'))
+  const response = NextResponse.redirect(retour('ok'))
   // Jeton consomme : il ne doit plus servir.
   response.cookies.delete(STATE_COOKIE)
   return response

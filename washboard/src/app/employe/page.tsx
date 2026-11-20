@@ -34,7 +34,7 @@ function nomPrestation(s: Rdv['services']): string {
   return Array.isArray(s) ? (s[0]?.name ?? '') : (s?.name ?? '')
 }
 
-export default async function EmployePage() {
+export default async function EmployePage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -46,6 +46,7 @@ export default async function EmployePage() {
 
   const t = await getT()
   const langue = await getLangue()
+  const { google: issueGoogle } = await searchParams
 
   const sortie = (
     <form action="/api/auth/logout" method="POST" className="mt-8">
@@ -81,6 +82,13 @@ export default async function EmployePage() {
     )
   }
 
+  // Google Agenda de l'employé : relié ou non (le jeton ne quitte jamais le serveur). Colonne absente = « pas relié ».
+  const { data: ficheGoogle } = await admin.from('washer_members').select('google_refresh_token').eq('id', membre.id).maybeSingle()
+  const googleRelie = !!(ficheGoogle as { google_refresh_token?: string | null } | null)?.google_refresh_token
+  const messageGoogle = issueGoogle === 'ok' ? t('Google Agenda connecté.')
+    : issueGoogle === 'sans-jeton' ? t('Google n’a pas renvoyé d’autorisation durable. Réessayez.')
+    : issueGoogle === 'erreur' ? t('La connexion à Google Agenda a échoué. Réessayez.') : null
+
   const depuis = debutAgenda()
   const { data, error } = await admin
     .from('bookings')
@@ -107,6 +115,25 @@ export default async function EmployePage() {
     <main className="mx-auto max-w-xl px-4 py-10 text-zinc-900 dark:text-zinc-100">
       <h1 className="text-2xl font-bold">{t('Mon agenda')}</h1>
       <p className="mt-1 text-sm text-zinc-500">{membre.name}{entreprise?.name ? ` · ${entreprise.name}` : ''}</p>
+
+      <section className="mt-5 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800" aria-label={t('Google Agenda')}>
+        <p className="font-semibold">{t('Google Agenda')}</p>
+        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          {googleRelie
+            ? t('Connecté : vos rendez-vous confirmés s’ajoutent à votre agenda Google.')
+            : t('Pas connecté : reliez votre agenda Google pour y retrouver vos rendez-vous.')}
+        </p>
+        {messageGoogle && <p className="mt-2 text-sm font-medium" role="status">{messageGoogle}</p>}
+        {googleRelie ? (
+          <form action="/api/employe/google-agenda" method="POST" className="mt-3">
+            <button type="submit" className="text-sm font-semibold text-red-700 dark:text-red-400">{t('Déconnecter')}</button>
+          </form>
+        ) : (
+          <a href="/api/auth/google-calendar" className="mt-3 inline-block rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+            {t('Connecter mon Google Agenda')}
+          </a>
+        )}
+      </section>
 
       {rdvs.length === 0 ? (
         <p className="mt-8 rounded-xl border border-zinc-200 p-4 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">

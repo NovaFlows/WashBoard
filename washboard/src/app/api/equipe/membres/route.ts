@@ -44,8 +44,23 @@ export async function GET() {
       }
     }
   }
+  // Google Agenda relié ? Booléen seulement : le jeton ne sort jamais du serveur. Colonne absente = non relié.
+  const relies = new Set<string>()
+  const { data: jetons, error: errJetons } = await admin
+    .from('washer_members').select('id, google_refresh_token').eq('washer_id', washerId).not('google_refresh_token', 'is', null)
+  if (errJetons) {
+    if (errJetons.code !== '42703') logger.error('equipe.membres.google', { washerId }, errJetons)
+  } else {
+    for (const j of (jetons ?? []) as Array<{ id: string }>) relies.add(j.id)
+  }
+
   return NextResponse.json({
-    membres: membres.map(m => ({ ...m, rdvAVenir: restants.get(m.id)?.nombre ?? 0, prochainRdvId: restants.get(m.id)?.prochain ?? null })),
+    membres: membres.map(m => ({
+      ...m,
+      rdvAVenir: restants.get(m.id)?.nombre ?? 0,
+      prochainRdvId: restants.get(m.id)?.prochain ?? null,
+      googleRelie: relies.has(m.id),
+    })),
     pret: true,
   })
 }

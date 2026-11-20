@@ -3,6 +3,7 @@ import { errorResponse } from '@/lib/apiError'
 import { requireManager } from '@/lib/requireManager'
 import { estUuid } from '@/lib/membresRegles'
 import { laveursOccupes, COLONNES_PLAGE_RDV, type RdvPlage } from '@/lib/occupationLaveur'
+import { synchroniserAttribution } from '@/lib/agendaEmploye'
 
 // Attribution d'un rendez-vous à un employé (offre Business, tranche 2 du multi-laveurs). Réservé au manager.
 // Le rendez-vous ET l'employé sont relus filtrés sur le washer_id du manager connecté : on ne peut ni attribuer
@@ -68,11 +69,18 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     }
   }
 
+  // Laveur précédent, pour retirer son événement Google si le rendez-vous change de mains.
+  const { data: avant } = await admin
+    .from('bookings').select('assigned_member_id').eq('id', id).eq('washer_id', washerId).maybeSingle()
+  const ancienMembreId = (avant as { assigned_member_id?: string | null } | null)?.assigned_member_id ?? null
+
   const { error } = await admin
     .from('bookings').update({ assigned_member_id: membreId }).eq('id', id).eq('washer_id', washerId)
   if (error && error.code === COLONNE_ABSENTE) {
     return NextResponse.json({ error: 'L’attribution des rendez-vous n’est pas encore activée sur WashBoard. Réessayez plus tard.' }, { status: 503 })
   }
   if (error) return errorResponse('bookings.assignation.ecriture', error, { washerId, id })
+  // Google Agenda de l'employé (jamais bloquant : une panne Google ne défait pas l'attribution).
+  await synchroniserAttribution(admin, washerId, id, ancienMembreId, membreId)
   return NextResponse.json({ ok: true })
 }
