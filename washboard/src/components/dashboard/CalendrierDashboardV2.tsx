@@ -3,12 +3,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MutableRefObject, RefObject } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { CalendarX2, ChevronLeft, ChevronRight, Mail, Navigation, Phone, Plus, Users2, X } from 'lucide-react'
+import { CalendarX2, ChevronLeft, ChevronRight, Mail, Navigation, Phone, Plus, TriangleAlert, Users2, X } from 'lucide-react'
 import MoisV2 from '@/components/dashboard/MoisV2'
 import { effectiveDuration, addonsDuration, formatPrice } from '@/lib/pricing'
 import { detailUtile, lignesDetailPrix, nomsPrestations } from '@/lib/detailRendezVous'
 import { toDateStr } from '@/lib/dateUtils'
-import { estJourneeEntiere, journeeBloquee, minutesDepuisMinuit } from '@/lib/slots'
+import { estJourneeEntiere, journeeBloquee, minutesDepuisMinuit, effectiveTeamSize } from '@/lib/slots'
+import { rdvEnSurcapacite, type RdvSurcapacite } from '@/lib/surcapacite'
 import { plageBloquee } from '@/lib/horaires'
 import { dayKey, formatHeure, isSameDay, layoutDayBookings } from '@/lib/calendarLayout'
 import { villeDepuisAdresse } from '@/lib/adresse'
@@ -447,6 +448,13 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
     ))
   }, [dayDate])
 
+  // Rendez-vous qui dépassent la capacité du moment (ex. deux simultanés alors qu'un laveur a été désactivé) : signalés,
+  // jamais déplacés ni supprimés. Calculé sur TOUS les rendez-vous, pas seulement ceux que le filtre « Laveur » affiche.
+  const enSurcapacite = useMemo(
+    () => rdvEnSurcapacite(bookings as unknown as RdvSurcapacite[], jour => effectiveTeamSize(teamSize, unavails, jour)),
+    [bookings, teamSize, unavails],
+  )
+
   const byDate = useMemo(() => {
     const m = new Map<string, Booking[]>()
     const affiches = laveurFiltre === TOUS_LES_LAVEURS
@@ -682,6 +690,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
                           <li key={b.id}>
                             <LigneRdvBureauV2
                               booking={b}
+                              conflit={enSurcapacite.has(b.id)}
                               estompe={cancelled}
                               selectionnee={selected?.id === b.id}
                               onOuvrir={() => openBooking(b)}
@@ -748,6 +757,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
                   // Aucune fiche ouverte : la journée en grille horaire (rendez-vous simultanés côte à côte).
                   <GrilleSemaineV2
                     unJour
+                    conflits={enSurcapacite}
                     weekDays={[dayDate]}
                     byDate={byDate}
                     getUnavail={getUnavail}
@@ -812,6 +822,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
 
         {vueBureau === 'semaine' && (
           <GrilleSemaineV2
+            conflits={enSurcapacite}
             weekDays={semaineBureau}
             byDate={byDate}
             getUnavail={getUnavail}
@@ -1073,7 +1084,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
             const villeTrou = villeDepuisAdresse(b.address)
             return (
               <div key={b.id}>
-                <RendezVousCarte booking={b} onOuvrir={() => openBooking(b)} estompe={cancelled} />
+                <RendezVousCarte booking={b} onOuvrir={() => openBooking(b)} estompe={cancelled} conflit={enSurcapacite.has(b.id)} />
                 {gapMin !== null && gapMin >= SEUIL_LIBRE_MIN && suivant && (
                   <div className="flex items-center gap-3 py-1.5">
                     <span className={`w-10 shrink-0 text-right text-[12px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>
@@ -1306,7 +1317,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
   )
 }
 
-function RendezVousCarte({ booking: b, onOuvrir, estompe }: { booking: Booking; onOuvrir: () => void; estompe: boolean }) {
+function RendezVousCarte({ booking: b, onOuvrir, estompe, conflit = false }: { booking: Booking; onOuvrir: () => void; estompe: boolean; conflit?: boolean }) {
   const tr = useT()
   const statut = STATUT[statutAffiche(b)]
   const ville = b.lieu === 'centre' ? 'Centre auto' : villeDepuisAdresse(b.address)
@@ -1332,6 +1343,7 @@ function RendezVousCarte({ booking: b, onOuvrir, estompe }: { booking: Booking; 
           <span className={`shrink-0 text-[14.5px] ${corpsFort} tabular-nums`}>{prixAffiche(b)}</span>
         </span>
         <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] truncate`}>{lignePrestation(b)}</span>
+        {conflit && <RepereChevauchement />}
         <span className="flex items-center justify-between gap-2 pt-0.5">
           {/* La ville ne s'affiche que si l'adresse la donne sans ambiguïté
               (voir `villeDepuisAdresse`) : sinon, rien plutôt qu'un lieu faux. */}
@@ -1799,13 +1811,30 @@ function BandeauSemaineBureauV2({
 /** Ligne d'un rendez-vous dans le panneau de gauche bureau (planche Agenda, `.client-row`) —
  *  même donnée que `RendezVousCarte` (nom, prestation, prix, statut), présentation en ligne de
  *  liste plutôt qu'en carte : c'est le même patron que `LigneClient` de ClientsViewV2.tsx. */
+/** Petit repère rouge sous un rendez-vous qui dépasse la capacité du moment. */
+function RepereChevauchement({ className = '' }: { className?: string }) {
+  const tr = useT()
+  return (
+    <span
+      className={`flex items-center gap-1 text-[11.5px] ${corpsFort} ${className}`}
+      style={{ color: 'var(--v2-color-rouge)' }}
+      title={tr('Plus de rendez-vous en même temps que de laveurs disponibles')}
+    >
+      <TriangleAlert size={12} strokeWidth={2.2} aria-hidden />
+      {tr('Chevauchement')}
+    </span>
+  )
+}
+
 function LigneRdvBureauV2({
-  booking: b, estompe, selectionnee, onOuvrir,
+  booking: b, estompe, selectionnee, onOuvrir, conflit = false,
 }: {
   booking: Booking
   estompe: boolean
   selectionnee: boolean
   onOuvrir: () => void
+  /** Dépasse la capacité du moment (plus de rendez-vous simultanés que de laveurs). */
+  conflit?: boolean
 }) {
   const tr = useT()
   const statut = STATUT[statutAffiche(b)]
@@ -1825,6 +1854,7 @@ function LigneRdvBureauV2({
       <span className="min-w-0 flex-1">
         <span className={`block text-[14.5px] ${nom} truncate`}>{b.client_name}</span>
         <span className={`block text-[12.5px] ${corps} text-[color:var(--v2-color-gris)] truncate`}>{lignePrestation(b)}</span>
+        {conflit && <RepereChevauchement className="mt-0.5" />}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
         <span className={`text-[13px] ${corpsFort} tabular-nums`}>{prixAffiche(b)}</span>
@@ -2163,7 +2193,7 @@ function FicheRdvBureauV2({
  *  ouverture de cet onglet, pour un gain que l'onglet Jour donne déjà sur le jour qui compte. */
 function GrilleSemaineV2({
   weekDays, byDate, getUnavail, isFullyUnavailable, unavails, dayDate, today, trajetEntre,
-  onOuvrirJour, onOuvrirRdv, unJour = false,
+  onOuvrirJour, onOuvrirRdv, unJour = false, conflits,
 }: {
   weekDays: Date[]
   byDate: Map<string, Booking[]>
@@ -2179,6 +2209,8 @@ function GrilleSemaineV2({
   /** Une seule journée, dans le panneau de droite de la vue Jour quand aucune fiche n'est ouverte :
    *  prend la hauteur du panneau, sans cadre propre, et détaille chaque rendez-vous. */
   unJour?: boolean
+  /** Rendez-vous qui dépassent la capacité du moment : contour rouge sur la grille. */
+  conflits?: Set<string>
 }) {
   const loc = useLocale()
   const tr = useT()
@@ -2296,9 +2328,17 @@ function GrilleSemaineV2({
                           onClick={() => onOuvrirRdv(b, d)}
                           aria-label={`${formatHeure(deb)} ${b.client_name}, ${lignePrestation(b)}`}
                           className="flex h-full w-full flex-col overflow-hidden rounded-[6px] px-1.5 py-1 text-left transition-transform active:scale-[.98] motion-reduce:transition-none"
-                          style={{ background: `color-mix(in srgb, ${statut.couleur} 16%, var(--v2-color-surface))`, borderLeft: `2.5px solid ${statut.couleur}` }}
+                          style={{
+                            background: `color-mix(in srgb, ${statut.couleur} 16%, var(--v2-color-surface))`,
+                            borderLeft: `2.5px solid ${statut.couleur}`,
+                            outline: conflits?.has(b.id) ? '1.5px solid var(--v2-color-rouge)' : undefined,
+                            outlineOffset: '-1.5px',
+                          }}
                         >
-                          <span className={`block truncate ${unJour ? 'text-[12.5px]' : 'text-[10.5px]'} ${corpsFort}`}>{formatHeure(deb)} {b.client_name}</span>
+                          <span className={`flex items-center gap-1 ${unJour ? 'text-[12.5px]' : 'text-[10.5px]'} ${corpsFort}`}>
+                            {conflits?.has(b.id) && <TriangleAlert size={unJour ? 13 : 10} strokeWidth={2.4} aria-label={tr('Chevauchement')} style={{ color: 'var(--v2-color-rouge)' }} className="shrink-0" />}
+                            <span className="truncate">{formatHeure(deb)} {b.client_name}</span>
+                          </span>
                           {unJour && (
                             <span className={`mt-0.5 block truncate text-[11.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{lignePrestation(b)}</span>
                           )}

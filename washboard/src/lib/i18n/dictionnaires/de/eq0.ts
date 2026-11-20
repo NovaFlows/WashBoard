@@ -50,4 +50,6 @@ export const eq0: Dictionnaire = {
   'Déconnecter': 'Trennen',
   'Google Agenda connecté': 'Google Kalender verbunden',
   'Google Agenda non connecté': 'Google Kalender nicht verbunden',
+  'Chevauchement': 'Überschneidung',
+  'Plus de rendez-vous en même temps que de laveurs disponibles': 'Mehr gleichzeitige Termine als verfügbare Wäscher',
 }
