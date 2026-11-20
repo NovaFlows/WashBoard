@@ -26,7 +26,7 @@ export default function EquipeLaveursV2() {
   const [erreur, setErreur] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
   // Action en cours sur un laveur, affichée sous sa fiche : plus de boîte de dialogue du navigateur.
-  const [action, setAction] = useState<{ id: string; type: 'mot_de_passe' | 'suppression' } | null>(null)
+  const [action, setAction] = useState<{ id: string; type: 'mot_de_passe' | 'suppression' | 'desactivation' } | null>(null)
   const [nouveauMdp, setNouveauMdp] = useState('')
   const [cree, setCree] = useState<{ nom: string; login: string; motDePasse: string } | null>(null)
 
@@ -80,7 +80,7 @@ export default function EquipeLaveursV2() {
     await recharger()
   }
 
-  function ouvrir(id: string, type: 'mot_de_passe' | 'suppression') {
+  function ouvrir(id: string, type: 'mot_de_passe' | 'suppression' | 'desactivation') {
     setErreur(null); setNouveauMdp(''); setAction({ id, type })
   }
 
@@ -170,7 +170,7 @@ export default function EquipeLaveursV2() {
               </div>
             )}
             <div className="mt-3 flex flex-wrap gap-4 text-[13px]">
-              <button type="button" className="underline" onClick={() => modifier(m.id, { actif: !m.active })}>{m.active ? t('Désactiver') : t('Réactiver')}</button>
+              <button type="button" className="underline" onClick={() => (m.active && (m.rdvAVenir ?? 0) > 0 ? ouvrir(m.id, 'desactivation') : modifier(m.id, { actif: !m.active }))}>{m.active ? t('Désactiver') : t('Réactiver')}</button>
               <button type="button" className="underline" onClick={() => ouvrir(m.id, 'mot_de_passe')}>{t('Nouveau mot de passe')}</button>
               <button type="button" className="text-[color:var(--v2-color-rouge)] underline" onClick={() => ouvrir(m.id, 'suppression')}>{t('Supprimer')}</button>
             </div>
@@ -185,6 +185,22 @@ export default function EquipeLaveursV2() {
                   <button type="button" className={`${BOUTON} border border-[color:var(--v2-filet-fort)]`} onClick={() => setAction(null)}>{t('Annuler')}</button>
                 </div>
               </form>
+            )}
+            {action?.id === m.id && action.type === 'desactivation' && (
+              <div className="mt-3 space-y-2 rounded-lg px-3 py-3" style={{ background: 'color-mix(in srgb, var(--v2-color-ambre) 12%, transparent)' }} role="alertdialog">
+                <p className={`text-[13.5px] leading-snug ${corpsFort}`}>
+                  {m.rdvAVenir === 1
+                    ? t('Attention : ce laveur a encore 1 rendez-vous prévu dans l’agenda.')
+                    : t('Attention : ce laveur a encore {n} rendez-vous prévus dans l’agenda.', { n: m.rdvAVenir })}
+                </p>
+                <p className={`text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
+                  {t('Désactivé, il n’aura plus accès à son agenda. Pensez à réattribuer ses rendez-vous. Voulez-vous vraiment le désactiver ?')}
+                </p>
+                <div className="flex gap-2">
+                  <button type="button" className={`${BOUTON} flex-1`} style={{ background: 'var(--v2-color-encre)', color: 'var(--v2-color-surface)' }} onClick={() => { setAction(null); void modifier(m.id, { actif: false }) }}>{t('Oui, désactiver')}</button>
+                  <button type="button" className={`${BOUTON} border border-[color:var(--v2-filet-fort)]`} onClick={() => setAction(null)}>{t('Annuler')}</button>
+                </div>
+              </div>
             )}
             {action?.id === m.id && action.type === 'suppression' && (
               <div className="mt-3 space-y-2" role="alertdialog">

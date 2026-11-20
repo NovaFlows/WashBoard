@@ -56,8 +56,16 @@ describe('GET /api/equipe/membres', () => {
     expect(filtresRdv).toContainEqual(['washer_id', 'entreprise-A'])
   })
 
-  it('aucun désactivé : pas de lecture des rendez-vous', async () => {
-    membres = [alex2]
+  it('compte aussi les rendez-vous à venir d’un laveur actif (pour prévenir avant de le désactiver)', async () => {
+    rdvs = [{ id: 'r9', assigned_member_id: 'm2' }]
+    const j = await (await GET()).json()
+    const a2 = j.membres.find((m: Membre) => m.id === 'm2')
+    expect(a2.rdvAVenir).toBe(1)
+    expect(a2.prochainRdvId).toBe('r9')
+  })
+
+  it('aucun laveur : pas de lecture des rendez-vous', async () => {
+    membres = []
     await GET()
     expect(tablesLues).not.toContain('bookings')
   })

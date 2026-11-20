@@ -38,4 +38,8 @@ export const eq0: Dictionnaire = {
   'Il n’a plus accès à son agenda : réattribuez-les à un autre laveur.': 'Er hat keinen Zugriff mehr auf seinen Kalender: Weise sie einem anderen Wäscher zu.',
   'Voir ses rendez-vous dans l’agenda': 'Seine Termine im Kalender ansehen',
   '{n} laveurs actifs dans « Mes laveurs » : ce nombre monte tout seul quand vous en ajoutez ou en réactivez un.': '{n} aktive Wäscher in „Meine Wäscher“: Diese Zahl steigt von selbst, wenn du einen hinzufügst oder reaktivierst.',
+  'Attention : ce laveur a encore 1 rendez-vous prévu dans l’agenda.': 'Achtung: Dieser Wäscher hat noch 1 geplanten Termin im Kalender.',
+  'Attention : ce laveur a encore {n} rendez-vous prévus dans l’agenda.': 'Achtung: Dieser Wäscher hat noch {n} geplante Termine im Kalender.',
+  'Désactivé, il n’aura plus accès à son agenda. Pensez à réattribuer ses rendez-vous. Voulez-vous vraiment le désactiver ?': 'Nach der Deaktivierung hat er keinen Zugriff mehr auf seinen Kalender. Denk daran, seine Termine neu zuzuweisen. Möchtest du ihn wirklich deaktivieren?',
+  'Oui, désactiver': 'Ja, deaktivieren',
 }

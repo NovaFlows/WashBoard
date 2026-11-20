@@ -38,4 +38,8 @@ export const eq0: Dictionnaire = {
   'Il n’a plus accès à son agenda : réattribuez-les à un autre laveur.': 'Ya no tiene acceso a su agenda: reasígnalas a otro lavador.',
   'Voir ses rendez-vous dans l’agenda': 'Ver sus citas en la agenda',
   '{n} laveurs actifs dans « Mes laveurs » : ce nombre monte tout seul quand vous en ajoutez ou en réactivez un.': '{n} lavadores activos en «Mis lavadores»: este número sube solo cuando añades o reactivas uno.',
+  'Attention : ce laveur a encore 1 rendez-vous prévu dans l’agenda.': 'Atención: este lavador aún tiene 1 cita prevista en la agenda.',
+  'Attention : ce laveur a encore {n} rendez-vous prévus dans l’agenda.': 'Atención: este lavador aún tiene {n} citas previstas en la agenda.',
+  'Désactivé, il n’aura plus accès à son agenda. Pensez à réattribuer ses rendez-vous. Voulez-vous vraiment le désactiver ?': 'Una vez desactivado, ya no tendrá acceso a su agenda. Recuerda reasignar sus citas. ¿Seguro que quieres desactivarlo?',
+  'Oui, désactiver': 'Sí, desactivar',
 }

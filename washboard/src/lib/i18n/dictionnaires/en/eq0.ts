@@ -38,4 +38,8 @@ export const eq0: Dictionnaire = {
   'Il n’a plus accès à son agenda : réattribuez-les à un autre laveur.': 'They can no longer see their schedule: reassign them to another washer.',
   'Voir ses rendez-vous dans l’agenda': 'See their appointments in the agenda',
   '{n} laveurs actifs dans « Mes laveurs » : ce nombre monte tout seul quand vous en ajoutez ou en réactivez un.': '{n} active washers in “My washers”: this number goes up by itself when you add or reactivate one.',
+  'Attention : ce laveur a encore 1 rendez-vous prévu dans l’agenda.': 'Warning: this washer still has 1 appointment scheduled in the agenda.',
+  'Attention : ce laveur a encore {n} rendez-vous prévus dans l’agenda.': 'Warning: this washer still has {n} appointments scheduled in the agenda.',
+  'Désactivé, il n’aura plus accès à son agenda. Pensez à réattribuer ses rendez-vous. Voulez-vous vraiment le désactiver ?': 'Once deactivated, they will no longer have access to their schedule. Remember to reassign their appointments. Do you really want to deactivate them?',
+  'Oui, désactiver': 'Yes, deactivate',
 }

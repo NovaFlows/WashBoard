@@ -19,17 +19,18 @@ export async function GET() {
   if (error && (error.code === '42P01' || error.code === 'PGRST205')) return NextResponse.json({ membres: [], pret: false })
   if (error) return errorResponse('equipe.membres.liste', error, { washerId })
 
-  // Un laveur désactivé n'a plus accès à son agenda : s'il lui reste des rendez-vous à venir, le manager doit
-  // pouvoir le voir (nombre + le prochain) pour les réattribuer. Lecture facultative : en cas d'échec, pas de compteur.
+  // Rendez-vous à venir encore attribués à chaque laveur (nombre + le prochain) : le manager est prévenu avant de
+  // désactiver un laveur qui en a, et revoit ceux d'un laveur désactivé pour les réattribuer. Lecture facultative :
+  // en cas d'échec, pas de compteur.
   const membres = (data ?? []) as Array<{ id: string; active: boolean }>
-  const desactives = membres.filter(m => !m.active).map(m => m.id)
+  const ids = membres.map(m => m.id)
   const restants = new Map<string, { nombre: number; prochain: string }>()
-  if (desactives.length > 0) {
+  if (ids.length > 0) {
     const { data: rdvs, error: errRdv } = await admin
       .from('bookings')
       .select('id, assigned_member_id')
       .eq('washer_id', washerId)
-      .in('assigned_member_id', desactives)
+      .in('assigned_member_id', ids)
       .not('status', 'in', '(cancelled,done)')
       .gte('scheduled_at', new Date().toISOString())
       .order('scheduled_at')
