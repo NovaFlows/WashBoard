@@ -30,4 +30,6 @@ export const eq0: Dictionnaire = {
   'Oui, supprimer': 'Ja, löschen',
   'Laveur': 'Wäscher',
   'Tous les laveurs': 'Alle Wäscher',
+  'Occupé jusqu’à {heure}': 'Beschäftigt bis {heure}',
+  'Ce laveur est déjà occupé sur ce créneau.': 'Dieser Wäscher ist zu dieser Zeit bereits belegt.',
 }

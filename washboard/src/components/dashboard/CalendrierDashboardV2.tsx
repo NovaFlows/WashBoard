@@ -10,7 +10,7 @@ import { detailUtile, lignesDetailPrix, nomsPrestations } from '@/lib/detailRend
 import { toDateStr } from '@/lib/dateUtils'
 import { estJourneeEntiere, journeeBloquee, minutesDepuisMinuit } from '@/lib/slots'
 import { plageBloquee } from '@/lib/horaires'
-import { dayKey, formatHeure, isSameDay } from '@/lib/calendarLayout'
+import { dayKey, formatHeure, isSameDay, layoutDayBookings } from '@/lib/calendarLayout'
 import { villeDepuisAdresse } from '@/lib/adresse'
 import { doitDemanderConfirmation, montantPrevu, statutAffiche, type StatutAffiche } from '@/lib/cloture'
 import { useTrajetsRdv } from '@/hooks/useTrajetsRdv'
@@ -740,6 +740,21 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
                     emettreFactureManuelle={emettreFactureManuelle}
                     majPrix={majPrix}
           majAcompte={majAcompte}
+                  />
+                ) : jour.length > 0 ? (
+                  // Aucune fiche ouverte : la journée en grille horaire (rendez-vous simultanés côte à côte).
+                  <GrilleSemaineV2
+                    unJour
+                    weekDays={[dayDate]}
+                    byDate={byDate}
+                    getUnavail={getUnavail}
+                    isFullyUnavailable={isFullyUnavailable}
+                    unavails={unavails}
+                    dayDate={dayDate}
+                    today={today}
+                    trajetEntre={trajetEntre}
+                    onOuvrirJour={() => {}}
+                    onOuvrirRdv={(b, d) => { setDayDate(d); openBooking(b) }}
                   />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-2.5 px-6 text-center">
@@ -2134,7 +2149,7 @@ function FicheRdvBureauV2({
  *  ouverture de cet onglet, pour un gain que l'onglet Jour donne déjà sur le jour qui compte. */
 function GrilleSemaineV2({
   weekDays, byDate, getUnavail, isFullyUnavailable, unavails, dayDate, today, trajetEntre,
-  onOuvrirJour, onOuvrirRdv,
+  onOuvrirJour, onOuvrirRdv, unJour = false,
 }: {
   weekDays: Date[]
   byDate: Map<string, Booking[]>
@@ -2147,6 +2162,9 @@ function GrilleSemaineV2({
   trajetEntre: (a: Booking, b: Booking) => Trajet
   onOuvrirJour: (d: Date) => void
   onOuvrirRdv: (b: Booking, d: Date) => void
+  /** Une seule journée, dans le panneau de droite de la vue Jour quand aucune fiche n'est ouverte :
+   *  prend la hauteur du panneau, sans cadre propre, et détaille chaque rendez-vous. */
+  unJour?: boolean
 }) {
   const loc = useLocale()
   const tr = useT()
@@ -2154,14 +2172,18 @@ function GrilleSemaineV2({
     () => weekDays.map(d => (byDate.get(dayKey(d)) ?? []).filter(b => b.status !== 'cancelled').sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))),
     [weekDays, byDate],
   )
+  // Rendez-vous simultanés (plusieurs laveurs, offre Business) : placés côte à côte, pas empilés.
+  const placesParJour = useMemo(() => joursActifs.map(j => layoutDayBookings(j)), [joursActifs])
   const { debut, fin } = useMemo(() => plageHeuresSemaine(joursActifs), [joursActifs])
   const heures = useMemo(() => Array.from({ length: fin - debut }, (_, i) => debut + i), [debut, fin])
   const pct = (h: number) => ((h - debut) / (fin - debut)) * 100
 
   return (
     <div
-      className="flex min-h-0 flex-1 overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]"
-      style={{ height: 'max(460px, calc(100vh - 300px))' }}
+      className={unJour
+        ? 'flex h-full min-h-0 flex-1 overflow-hidden bg-[color:var(--v2-color-surface)]'
+        : 'flex min-h-0 flex-1 overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]'}
+      style={unJour ? undefined : { height: 'max(460px, calc(100vh - 300px))' }}
     >
       <div className="flex w-12 shrink-0 flex-col border-r border-[color:var(--v2-filet)]">
         <div className="h-[52px] shrink-0 border-b border-[color:var(--v2-filet)]" />
@@ -2178,9 +2200,9 @@ function GrilleSemaineV2({
           ))}
         </div>
       </div>
-      <div className="grid flex-1 grid-cols-7 divide-x divide-[color:var(--v2-filet)]">
+      <div className="grid flex-1 divide-x divide-[color:var(--v2-filet)]" style={{ gridTemplateColumns: `repeat(${weekDays.length}, minmax(0, 1fr))` }}>
         {weekDays.map((d, i) => {
-          const actifsJour = joursActifs[i]
+          const placesJour = placesParJour[i]
           const estAffiche = isSameDay(d, dayDate)
           const estAujourdhui = isSameDay(d, today)
           const conge = getUnavail(d)
@@ -2234,7 +2256,7 @@ function GrilleSemaineV2({
                     {tr('Fermé')}
                   </span>
                 ) : (
-                  actifsJour.map((b, idx) => {
+                  placesJour.map((b, idx, tous) => {
                     const deb = new Date(b.scheduled_at)
                     const h0 = deb.getHours() + deb.getMinutes() / 60
                     const finB = finRendezVous(b)
@@ -2242,10 +2264,17 @@ function GrilleSemaineV2({
                     const top = pct(h0)
                     const hauteur = Math.max(pct(hf) - top, 5)
                     const statut = STATUT[statutAffiche(b)]
-                    const suivant = estAffiche ? actifsJour[idx + 1] : undefined
+                    // Le trajet n'a de sens qu'entre deux rendez-vous qui se suivent, pas entre deux simultanés.
+                    const suivantBrut = estAffiche ? tous[idx + 1] : undefined
+                    const suivant = suivantBrut && new Date(suivantBrut.scheduled_at).getTime() >= finB.getTime() ? suivantBrut : undefined
                     const trajet = suivant ? trajetEntre(b, suivant) : null
+                    const largeur = 100 / b.totalCols
                     return (
-                      <span key={b.id} className="absolute inset-x-[2px]" style={{ top: `${top}%`, height: `${hauteur}%` }}>
+                      <span
+                        key={b.id}
+                        className="absolute"
+                        style={{ top: `${top}%`, height: `${hauteur}%`, left: `calc(${b.col * largeur}% + 2px)`, width: `calc(${largeur}% - 4px)` }}
+                      >
                         <button
                           type="button"
                           onClick={() => onOuvrirRdv(b, d)}
@@ -2253,7 +2282,10 @@ function GrilleSemaineV2({
                           className="flex h-full w-full flex-col overflow-hidden rounded-[6px] px-1.5 py-1 text-left transition-transform active:scale-[.98] motion-reduce:transition-none"
                           style={{ background: `color-mix(in srgb, ${statut.couleur} 16%, var(--v2-color-surface))`, borderLeft: `2.5px solid ${statut.couleur}` }}
                         >
-                          <span className={`block truncate text-[10.5px] ${corpsFort}`}>{formatHeure(deb)} {b.client_name}</span>
+                          <span className={`block truncate ${unJour ? 'text-[12.5px]' : 'text-[10.5px]'} ${corpsFort}`}>{formatHeure(deb)} {b.client_name}</span>
+                          {unJour && (
+                            <span className={`mt-0.5 block truncate text-[11.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{lignePrestation(b)}</span>
+                          )}
                         </button>
                         {trajet && (
                           <span
