@@ -626,7 +626,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
               dayDate={dayDate}
               today={today}
               getUnavail={getUnavail}
-              onChoisir={setDayDate}
+              onChoisir={d => { if (isSameDay(d, dayDate)) setSelected(null); setDayDate(d) }}
               bandeauRef={bandeauRef}
               decalageBandeau={decalageBandeau}
             />
@@ -716,6 +716,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
                 {selected ? (
                   <FicheRdvBureauV2
                     booking={selected}
+                    onRetourJour={() => setSelected(null)}
                     updating={updating}
                     editNotes={editNotes}
                     setEditNotes={setEditNotes}
@@ -1845,6 +1846,7 @@ function LigneRdvBureauV2({
  *  feuille mobile (`DetailRendezVous`, intouchée par cette passe). */
 function FicheRdvBureauV2({
   booking: b,
+  onRetourJour,
   updating,
   editNotes, setEditNotes, notesSaving, saveNotes,
   rescheduling, setRescheduling, startReschedule,
@@ -1857,6 +1859,8 @@ function FicheRdvBureauV2({
   majAcompte,
 }: {
   booking: Booking
+  /** Referme la fiche pour revenir à la grille de la journée. */
+  onRetourJour: () => void
   updating: boolean
   editNotes: string
   setEditNotes: (v: string) => void
@@ -1892,7 +1896,15 @@ function FicheRdvBureauV2({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="shrink-0 border-b border-[color:var(--v2-filet)] px-5 pt-5 pb-4">
+      <div className="shrink-0 border-b border-[color:var(--v2-filet)] px-5 pt-4 pb-4">
+        <button
+          type="button"
+          onClick={onRetourJour}
+          className={`-ml-1 mb-2 inline-flex items-center gap-0.5 rounded-[var(--v2-radius-bouton)] px-1 py-1 text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)] transition-colors hover:text-[color:var(--v2-color-encre)]`}
+        >
+          <ChevronLeft size={16} strokeWidth={2} aria-hidden />
+          {tr('Vue du jour')}
+        </button>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className={`truncate text-[21px] ${titre}`}>{b.client_name}</h2>
@@ -2177,15 +2189,17 @@ function GrilleSemaineV2({
   const { debut, fin } = useMemo(() => plageHeuresSemaine(joursActifs), [joursActifs])
   const heures = useMemo(() => Array.from({ length: fin - debut }, (_, i) => debut + i), [debut, fin])
   const pct = (h: number) => ((h - debut) / (fin - debut)) * 100
+  // Une journée seule : 64 px par heure (un rendez-vous de 45 min reste lisible), la grille défile si besoin.
+  const hauteurMini = unJour ? { minHeight: 52 + heures.length * 64 } : undefined
 
   return (
     <div
       className={unJour
-        ? 'flex h-full min-h-0 flex-1 overflow-hidden bg-[color:var(--v2-color-surface)]'
+        ? 'flex h-full min-h-0 flex-1 overflow-y-auto bg-[color:var(--v2-color-surface)]'
         : 'flex min-h-0 flex-1 overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]'}
       style={unJour ? undefined : { height: 'max(460px, calc(100vh - 300px))' }}
     >
-      <div className="flex w-12 shrink-0 flex-col border-r border-[color:var(--v2-filet)]">
+      <div className="flex w-12 shrink-0 flex-col border-r border-[color:var(--v2-filet)]" style={hauteurMini}>
         <div className="h-[52px] shrink-0 border-b border-[color:var(--v2-filet)]" />
         <div className="relative flex-1">
           {heures.map(h => (
@@ -2208,7 +2222,7 @@ function GrilleSemaineV2({
           const conge = getUnavail(d)
           const ferme = conge ? isFullyUnavailable(conge) : false
           return (
-            <div key={dayKey(d)} className="flex flex-col">
+            <div key={dayKey(d)} className="flex flex-col" style={hauteurMini}>
               <button
                 type="button"
                 onClick={() => onOuvrirJour(d)}

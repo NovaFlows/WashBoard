@@ -32,4 +32,5 @@ export const eq0: Dictionnaire = {
   'Tous les laveurs': 'Todos los lavadores',
   'Occupé jusqu’à {heure}': 'Ocupado hasta las {heure}',
   'Ce laveur est déjà occupé sur ce créneau.': 'Este lavador ya está ocupado en ese horario.',
+  'Vue du jour': 'Vista del día',
 }
