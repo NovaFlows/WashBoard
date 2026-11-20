@@ -33,4 +33,9 @@ export const eq0: Dictionnaire = {
   'Occupé jusqu’à {heure}': 'Busy until {heure}',
   'Ce laveur est déjà occupé sur ce créneau.': 'This washer is already busy at that time.',
   'Vue du jour': 'Day view',
+  '1 rendez-vous à venir lui est encore attribué': '1 upcoming appointment is still assigned to them',
+  '{n} rendez-vous à venir lui sont encore attribués': '{n} upcoming appointments are still assigned to them',
+  'Il n’a plus accès à son agenda : réattribuez-les à un autre laveur.': 'They can no longer see their schedule: reassign them to another washer.',
+  'Voir ses rendez-vous dans l’agenda': 'See their appointments in the agenda',
+  '{n} laveurs actifs dans « Mes laveurs » : ce nombre monte tout seul quand vous en ajoutez ou en réactivez un.': '{n} active washers in “My washers”: this number goes up by itself when you add or reactivate one.',
 }

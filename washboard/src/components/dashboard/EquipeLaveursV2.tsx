@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
-import { corps, titre } from '@/components/dashboard/FeuilleV2'
+import { corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { MOT_DE_PASSE_MIN } from '@/lib/membresRegles'
 
@@ -11,7 +11,7 @@ import { MOT_DE_PASSE_MIN } from '@/lib/membresRegles'
 // l'identifiant technique généré par WashBoard + le mot de passe qu'il a choisi. Tranche 1 : création,
 // désactivation, nouveau mot de passe, suppression. Les écritures passent par /api/equipe/membres.
 
-type Membre = { id: string; name: string; login: string; active: boolean }
+type Membre = { id: string; name: string; login: string; active: boolean; rdvAVenir?: number; prochainRdvId?: string | null }
 
 const CHAMP = 'h-11 w-full rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] px-3 text-[14px] text-[color:var(--v2-color-encre)]'
 const BOUTON = 'h-11 rounded-[var(--v2-radius-bouton)] px-4 text-[14px] font-semibold'
@@ -151,6 +151,24 @@ export default function EquipeLaveursV2() {
               {m.name}{!m.active && <span className="ml-2 text-[12px] font-normal text-[color:var(--v2-color-gris)]">· {t('désactivé')}</span>}
             </p>
             <p className="mt-0.5 select-all font-mono text-[12.5px] text-[color:var(--v2-color-gris)]">{m.login}</p>
+            {!m.active && (m.rdvAVenir ?? 0) > 0 && (
+              <div className="mt-2 rounded-lg px-3 py-2 text-[13px] leading-snug" style={{ background: 'color-mix(in srgb, var(--v2-color-ambre) 12%, transparent)' }} role="status">
+                <p className={corpsFort}>
+                  {m.rdvAVenir === 1
+                    ? t('1 rendez-vous à venir lui est encore attribué')
+                    : t('{n} rendez-vous à venir lui sont encore attribués', { n: m.rdvAVenir })}
+                </p>
+                <p className={`mt-0.5 ${corps} text-[color:var(--v2-color-gris)]`}>
+                  {t('Il n’a plus accès à son agenda : réattribuez-les à un autre laveur.')}
+                </p>
+                <Link
+                  href={`/dashboard/calendrier?${m.prochainRdvId ? `rdv=${m.prochainRdvId}&` : ''}laveur=${m.id}`}
+                  className={`mt-1 inline-block underline ${corpsFort}`}
+                >
+                  {t('Voir ses rendez-vous dans l’agenda')}
+                </Link>
+              </div>
+            )}
             <div className="mt-3 flex flex-wrap gap-4 text-[13px]">
               <button type="button" className="underline" onClick={() => modifier(m.id, { actif: !m.active })}>{m.active ? t('Désactiver') : t('Réactiver')}</button>
               <button type="button" className="underline" onClick={() => ouvrir(m.id, 'mot_de_passe')}>{t('Nouveau mot de passe')}</button>

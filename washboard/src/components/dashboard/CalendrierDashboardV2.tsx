@@ -305,7 +305,9 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
   const [dayDate, setDayDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), today.getDate()))
   const [bookings, setBookings] = useState(initialBookings)
   // Filtre « Laveur » (offre Business) : n'agit que sur l'affichage des jours, jamais sur les vérifications de disponibilité.
-  const [laveurFiltre, setLaveurFiltre] = useState(TOUS_LES_LAVEURS)
+  // `?laveur=<id>` (lien depuis « Mes laveurs ») : l'agenda s'ouvre déjà filtré sur ce laveur.
+  const laveurUrl = useSearchParams().get('laveur')
+  const [laveurFiltre, setLaveurFiltre] = useState(laveurUrl ?? TOUS_LES_LAVEURS)
   useEffect(() => {
     function surAttribution(e: Event) {
       const { id, membreId } = (e as CustomEvent<{ id: string; membreId: string | null }>).detail

@@ -4,6 +4,8 @@ import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import ProfilV2 from '@/components/dashboard/ProfilV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { aComptesEmployes, hasFeature } from '@/lib/plan'
+import { employesActifs } from '@/lib/capaciteEquipe'
+import { createAdminClient } from '@/lib/supabase/admin'
 import type { Washer } from '@/types'
 
 // Refonte 2026 — « Mon profil » : l'entreprise (nom, téléphone, adresse de départ, nombre de
@@ -38,6 +40,9 @@ export default async function ProfilPage() {
   // Lu à part de la fiche (lib/centreAuto.ts) : tant que la colonne n'existe pas, l'écran s'ouvre quand même.
   const { data: ficheCentre } = await supabase.from('washers').select('centre_auto').eq('id', washer.id).maybeSingle()
 
+  // Entreprise Business : les laveurs actifs de « Mes laveurs » comptent dans le nombre de laveurs (capacité des créneaux).
+  const laveursActifs = aComptesEmployes(washer) ? await employesActifs(createAdminClient(), washer.id) : 0
+
   return (
     <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} createdAt={washer.created_at} slug={washer.slug} subscriptionEndsAt={washer.subscription_ends_at ?? null} stripeSubscriptionId={washer.stripe_subscription_id ?? null} cancelsAt={washer.cancels_at ?? null}>
       <ProfilV2
@@ -47,6 +52,7 @@ export default async function ProfilPage() {
         peutEquipe={hasFeature(washer, 'multi_laveurs')}
         // Comptes employés : Business réel uniquement (le statut grandfathered n'ouvre rien ici).
         peutComptes={aComptesEmployes(washer)}
+        laveursActifs={laveursActifs}
         centreAuto={(ficheCentre as { centre_auto?: unknown } | null)?.centre_auto ?? null}
       />
     </DashboardShell>

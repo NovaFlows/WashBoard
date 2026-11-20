@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { requireManager } from '@/lib/requireManager'
 import { genererIdentifiant, verifierNouveauMembre } from '@/lib/membres'
+import { logger } from '@/lib/logger'
 
 // Les employés d'une entreprise Business. Réservé au compte manager (voir requireManager).
 
@@ -17,7 +18,35 @@ export async function GET() {
   // Table pas encore créée : liste vide, l'écran explique que l'équipe n'est pas encore activée.
   if (error && (error.code === '42P01' || error.code === 'PGRST205')) return NextResponse.json({ membres: [], pret: false })
   if (error) return errorResponse('equipe.membres.liste', error, { washerId })
-  return NextResponse.json({ membres: data ?? [], pret: true })
+
+  // Un laveur désactivé n'a plus accès à son agenda : s'il lui reste des rendez-vous à venir, le manager doit
+  // pouvoir le voir (nombre + le prochain) pour les réattribuer. Lecture facultative : en cas d'échec, pas de compteur.
+  const membres = (data ?? []) as Array<{ id: string; active: boolean }>
+  const desactives = membres.filter(m => !m.active).map(m => m.id)
+  const restants = new Map<string, { nombre: number; prochain: string }>()
+  if (desactives.length > 0) {
+    const { data: rdvs, error: errRdv } = await admin
+      .from('bookings')
+      .select('id, assigned_member_id')
+      .eq('washer_id', washerId)
+      .in('assigned_member_id', desactives)
+      .not('status', 'in', '(cancelled,done)')
+      .gte('scheduled_at', new Date().toISOString())
+      .order('scheduled_at')
+      .limit(1000)
+    if (errRdv) {
+      if (errRdv.code !== '42703') logger.error('equipe.membres.rdv_restants', { washerId }, errRdv)
+    } else {
+      for (const r of (rdvs ?? []) as Array<{ id: string; assigned_member_id: string }>) {
+        const courant = restants.get(r.assigned_member_id)
+        restants.set(r.assigned_member_id, { nombre: (courant?.nombre ?? 0) + 1, prochain: courant?.prochain ?? r.id })
+      }
+    }
+  }
+  return NextResponse.json({
+    membres: membres.map(m => ({ ...m, rdvAVenir: restants.get(m.id)?.nombre ?? 0, prochainRdvId: restants.get(m.id)?.prochain ?? null })),
+    pret: true,
+  })
 }
 
 export async function POST(request: NextRequest) {

@@ -33,4 +33,9 @@ export const eq0: Dictionnaire = {
   'Occupé jusqu’à {heure}': 'Beschäftigt bis {heure}',
   'Ce laveur est déjà occupé sur ce créneau.': 'Dieser Wäscher ist zu dieser Zeit bereits belegt.',
   'Vue du jour': 'Tagesansicht',
+  '1 rendez-vous à venir lui est encore attribué': 'Ihm ist noch 1 bevorstehender Termin zugewiesen',
+  '{n} rendez-vous à venir lui sont encore attribués': 'Ihm sind noch {n} bevorstehende Termine zugewiesen',
+  'Il n’a plus accès à son agenda : réattribuez-les à un autre laveur.': 'Er hat keinen Zugriff mehr auf seinen Kalender: Weise sie einem anderen Wäscher zu.',
+  'Voir ses rendez-vous dans l’agenda': 'Seine Termine im Kalender ansehen',
+  '{n} laveurs actifs dans « Mes laveurs » : ce nombre monte tout seul quand vous en ajoutez ou en réactivez un.': '{n} aktive Wäscher in „Meine Wäscher“: Diese Zahl steigt von selbst, wenn du einen hinzufügst oder reaktivierst.',
 }

@@ -52,7 +52,7 @@ type Feuille =
   | 'nom' | 'telephone' | 'adresse' | 'deplacement' | 'centre' | 'equipe' | 'facturation' | 'email' | 'motDePasse'
   | 'pause' | 'suppression' | null
 
-export default function ProfilV2({ washer, email, peutEquipe, peutComptes = false, centreAuto = null }: { washer: Washer; email: string; peutEquipe: boolean; peutComptes?: boolean; centreAuto?: unknown }) {
+export default function ProfilV2({ washer, email, peutEquipe, peutComptes = false, laveursActifs = 0, centreAuto = null }: { washer: Washer; email: string; peutEquipe: boolean; peutComptes?: boolean; laveursActifs?: number; centreAuto?: unknown }) {
   const t = useT()
   const router = useRouter()
   const grandEcran = useGrandEcran()
@@ -102,7 +102,8 @@ export default function ProfilV2({ washer, email, peutEquipe, peutComptes = fals
     : resumeFraisDeplacement(paliers, t)
   const etatCompte = fiche.account_status === 'deactivated' || fiche.account_status === 'pending_deletion'
     ? fiche.account_status : null
-  const equipe = resumeEquipe(fiche.team_size, peutEquipe, t)
+  // Le réglage manuel ne descend jamais sous le nombre de laveurs actifs (capacité réelle des créneaux).
+  const equipe = resumeEquipe(Math.max(fiche.team_size ?? 1, laveursActifs), peutEquipe, t)
   const facturation = resumeFacturation(fiche, t)
   const courriel = resumeEmail(email, t)
 
@@ -265,7 +266,8 @@ export default function ProfilV2({ washer, email, peutEquipe, peutComptes = fals
       )}
       {feuille === 'equipe' && (
         <FeuilleEquipeV2
-          nombre={fiche.team_size ?? 1}
+          nombre={Math.max(fiche.team_size ?? 1, laveursActifs)}
+          laveursActifs={laveursActifs}
           onEnregistrer={n => enregistrer({ team_size: n })}
           onClose={fermer}
         />

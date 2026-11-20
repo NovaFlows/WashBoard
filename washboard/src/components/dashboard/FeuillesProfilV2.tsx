@@ -130,8 +130,8 @@ const LAVEURS = [1, 2, 3, 4, 5]
 /** Nombre de laveurs : combien de rendez-vous peuvent se chevaucher. Réservé au plan Pro —
  *  l'écran n'ouvre pas cette feuille sans lui. */
 export function FeuilleEquipeV2({
-  nombre, onEnregistrer, onClose,
-}: { nombre: number; onEnregistrer: (n: number) => Promise<string | null>; onClose: () => void }) {
+  nombre, laveursActifs = 0, onEnregistrer, onClose,
+}: { nombre: number; laveursActifs?: number; onEnregistrer: (n: number) => Promise<string | null>; onClose: () => void }) {
   const t = useT()
   const depart = Math.max(1, nombre)
   const [choix, setChoix] = useState<number | 'autre'>(LAVEURS.includes(depart) ? depart : 'autre')
@@ -139,7 +139,9 @@ export function FeuilleEquipeV2({
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   // Le serveur borne lui aussi (1 à 50) : ici on ne fait que montrer un chiffre cohérent.
-  const n = choix === 'autre' ? Math.max(1, Math.min(50, Math.floor(Number(libre) || 1))) : choix
+  const saisi = choix === 'autre' ? Math.max(1, Math.min(50, Math.floor(Number(libre) || 1))) : choix
+  // Les laveurs actifs de « Mes laveurs » comptent déjà : le nombre ne descend pas en dessous.
+  const n = Math.max(saisi, laveursActifs)
 
   async function soumettre(e: React.FormEvent) {
     e.preventDefault()
@@ -187,6 +189,11 @@ export function FeuilleEquipeV2({
               ? t('Jusqu’à {n} rendez-vous en même temps sur votre page de réservation.', { n })
               : t('Un seul rendez-vous à la fois : aucun chevauchement possible.')}
           </p>
+          {laveursActifs > 0 && (
+            <p className={`mt-2 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
+              {t('{n} laveurs actifs dans « Mes laveurs » : ce nombre monte tout seul quand vous en ajoutez ou en réactivez un.', { n: laveursActifs })}
+            </p>
+          )}
           {erreur && <div className="mt-2"><Constat ton="rouge" role="alert">{erreur}</Constat></div>}
         </Bloc>
       </form>
