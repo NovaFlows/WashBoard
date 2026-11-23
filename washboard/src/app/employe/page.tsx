@@ -1,86 +1,49 @@
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import Link from 'next/link'
 import { getT, getLangue } from '@/lib/i18n/serveur'
-import { membreDuUtilisateur } from '@/lib/membres'
-import { logger } from '@/lib/logger'
-import { aComptesEmployes } from '@/lib/plan'
+import { contexteEmploye } from '@/lib/contexteEmploye'
+import { rendezVousDeLEmploye } from '@/lib/rendezVousEmploye'
+import { EmployeShell } from '@/components/employe/EmployeShell'
+import { EtatEmployeBloque } from '@/components/employe/EtatEmployeBloque'
+import { aujourdhuiParis, ajouterJours, jourParisDe } from '@/lib/chiffresPeriode'
+import { addonsDuration, effectiveDuration } from '@/lib/pricing'
+import { nomsPrestations } from '@/lib/detailRendezVous'
+import { villeDepuisAdresse } from '@/lib/adresse'
+import type { Booking } from '@/components/dashboard/calendrierTypes'
 
-// Agenda d'un employé d'une entreprise Business (tranche 1 du multi-laveurs) : LECTURE SEULE, uniquement les
-// rendez-vous qui lui sont attribués. Aucune donnée de l'entreprise (facturation, clients, réglages) n'est lue ici.
-// Les lectures passent par le client admin et sont filtrées sur le washer_id ET le membre du compte connecté,
-// jamais sur une valeur venue de l'URL.
+// Tableau de bord d'un employé d'une entreprise Business : sa journée, ce qui l'attend demain et les jours suivants.
+// LECTURE SEULE, uniquement les rendez-vous qui lui sont attribués — aucune donnée de l'entreprise (facturation, clients,
+// réglages, prix) n'est lue ici. Voir `contexteEmploye` (accès) et `rendezVousEmploye` (ce qui sort de la base).
 export const dynamic = 'force-dynamic'
 
 const FUSEAU = 'Europe/Paris'
-
-type Rdv = {
-  id: string
-  scheduled_at: string
-  ends_at: string | null
-  client_name: string
-  client_phone: string | null
-  address: string | null
-  status: string
-  services: { name: string } | { name: string }[] | null
+const COULEUR_STATUT: Record<Booking['status'], string> = {
+  pending: 'var(--v2-color-ambre)',
+  confirmed: 'var(--v2-color-vert)',
+  done: 'var(--v2-color-gris)',
+  cancelled: 'var(--v2-color-rouge)',
 }
-
-/** Depuis le début de la journée (heure de Paris approximée à 6 h en arrière : aucun rendez-vous du jour ne saute). */
-function debutAgenda(): string {
-  return new Date(Date.now() - 6 * 3600_000).toISOString()
+const LIBELLE_STATUT: Record<Booking['status'], string> = {
+  pending: 'En attente',
+  confirmed: 'Confirmé',
+  done: 'Terminé',
+  cancelled: 'Annulé',
 }
+/** Jours à venir listés sous « Aujourd'hui » (hors aujourd'hui). */
+const PROCHAINS_MAX = 6
 
-function nomPrestation(s: Rdv['services']): string {
-  return Array.isArray(s) ? (s[0]?.name ?? '') : (s?.name ?? '')
+function fin(b: Booking): Date {
+  const duree = effectiveDuration((b.services?.duration_minutes ?? 60) + addonsDuration(b.selected_addons), b.vehicle_count)
+  return new Date(new Date(b.scheduled_at).getTime() + duree * 60_000)
 }
 
 export default async function EmployePage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const admin = createAdminClient()
-  const membre = await membreDuUtilisateur(admin, user.id)
-  // Pas un employé : le tableau de bord décide (manager) ou renvoie vers la connexion.
-  if (!membre) redirect('/dashboard')
+  const ctx = await contexteEmploye()
+  if (ctx.etat !== 'ok') return <EtatEmployeBloque nom={ctx.membre.name} raison={ctx.etat} />
+  const { admin, membre, entreprise } = ctx
 
   const t = await getT()
   const langue = await getLangue()
   const { google: issueGoogle } = await searchParams
-
-  const sortie = (
-    <form action="/api/auth/logout" method="POST" className="mt-8">
-      <button type="submit" className="text-sm font-semibold text-red-700 dark:text-red-400">{t('Déconnexion')}</button>
-    </form>
-  )
-
-  if (!membre.active) {
-    return (
-      <main className="mx-auto max-w-xl px-4 py-10 text-zinc-900 dark:text-zinc-100">
-        <h1 className="text-2xl font-bold">{t('Mon agenda')}</h1>
-        <p className="mt-4 text-zinc-600 dark:text-zinc-400">{t('Ce compte est désactivé. Contactez votre responsable.')}</p>
-        {sortie}
-      </main>
-    )
-  }
-
-  const { data: entreprise } = await admin
-    .from('washers')
-    .select('name, plan, grandfathered, subscription_status, trial_ends_at, subscription_ends_at, account_status')
-    .eq('id', membre.washer_id).maybeSingle()
-
-  // L'entreprise n'a plus le multi-laveurs (retour sur une autre offre) ou son compte n'est plus actif
-  // (désactivé, suppression en cours) : plus aucune donnée client n'est montrée à ses laveurs.
-  const actif = !!entreprise && (!entreprise.account_status || entreprise.account_status === 'active')
-  if (!actif || !aComptesEmployes(entreprise)) {
-    return (
-      <main className="mx-auto max-w-xl px-4 py-10 text-zinc-900 dark:text-zinc-100">
-        <h1 className="text-2xl font-bold">{t('Mon agenda')}</h1>
-        <p className="mt-4 text-zinc-600 dark:text-zinc-400">{t('Votre agenda n’est plus disponible. Contactez votre responsable.')}</p>
-        {sortie}
-      </main>
-    )
-  }
 
   // Google Agenda de l'employé : relié ou non (le jeton ne quitte jamais le serveur). Colonne absente = « pas relié ».
   const { data: ficheGoogle } = await admin.from('washer_members').select('google_refresh_token').eq('id', membre.id).maybeSingle()
@@ -89,79 +52,116 @@ export default async function EmployePage({ searchParams }: { searchParams: Prom
     : issueGoogle === 'sans-jeton' ? t('Google n’a pas renvoyé d’autorisation durable. Réessayez.')
     : issueGoogle === 'erreur' ? t('La connexion à Google Agenda a échoué. Réessayez.') : null
 
-  const depuis = debutAgenda()
-  const { data, error } = await admin
-    .from('bookings')
-    .select('id, scheduled_at, ends_at, client_name, client_phone, address, status, services(name)')
-    .eq('washer_id', membre.washer_id)
-    .eq('assigned_member_id', membre.id)
-    .gte('scheduled_at', depuis)
-    .neq('status', 'cancelled')
-    .order('scheduled_at')
-    .limit(200)
-  // Colonne d'attribution pas encore créée (SQL de la tranche 2) : agenda vide, pas d'erreur affichée.
-  if (error && error.code !== '42703') logger.error('employe.agenda.lecture', { membreId: membre.id }, error)
-  const rdvs = (error ? [] : (data ?? [])) as unknown as Rdv[]
+  const tous = await rendezVousDeLEmploye(admin, membre)
+  const actifs = tous.filter(b => b.status !== 'cancelled')
+  const aujourdhui = aujourdhuiParis()
+  const demain = ajouterJours(aujourdhui, 1)
+  const finSemaine = ajouterJours(aujourdhui, 6)
+  const jourDe = (b: Booking) => jourParisDe(b.scheduled_at) ?? ''
 
-  const jour = new Intl.DateTimeFormat(langue, { timeZone: FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })
+  const duJour = actifs.filter(b => jourDe(b) === aujourdhui)
+  const prochains = actifs.filter(b => jourDe(b) > aujourdhui).slice(0, PROCHAINS_MAX)
+  const nbDemain = actifs.filter(b => jourDe(b) === demain).length
+  const nbSemaine = actifs.filter(b => jourDe(b) >= aujourdhui && jourDe(b) <= finSemaine && b.status !== 'done').length
+
   const heure = new Intl.DateTimeFormat(langue, { timeZone: FUSEAU, hour: '2-digit', minute: '2-digit' })
-  const parJour = new Map<string, Rdv[]>()
-  for (const r of rdvs) {
-    const cle = jour.format(new Date(r.scheduled_at))
-    parJour.set(cle, [...(parJour.get(cle) ?? []), r])
+  const jourLong = new Intl.DateTimeFormat(langue, { timeZone: FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })
+  const jourCourt = new Intl.DateTimeFormat(langue, { timeZone: FUSEAU, weekday: 'short', day: 'numeric', month: 'short' })
+
+  const carte = (b: Booking, avecJour: boolean) => {
+    const ville = b.lieu === 'centre' ? t('Centre auto') : villeDepuisAdresse(b.address)
+    const prestation = nomsPrestations(b).join(' + ')
+    return (
+      <li key={b.id} className="rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
+        <Link href={`/employe/calendrier?rdv=${b.id}`} className="block px-4 py-3.5">
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="text-[15px] font-semibold tabular-nums">
+              {avecJour && <span className="mr-2 capitalize text-[color:var(--v2-color-gris)]">{jourCourt.format(new Date(b.scheduled_at))}</span>}
+              {heure.format(new Date(b.scheduled_at))} – {heure.format(fin(b))}
+            </span>
+            <span className="flex shrink-0 items-center gap-1.5 text-[12.5px] font-semibold" style={{ color: COULEUR_STATUT[b.status] }}>
+              <span className="h-[7px] w-[7px] rounded-full" style={{ background: COULEUR_STATUT[b.status] }} aria-hidden />
+              {t(LIBELLE_STATUT[b.status])}
+            </span>
+          </span>
+          <span className="mt-1 block text-[15px]">{b.client_name}</span>
+          {prestation && <span className="block text-[13px] text-[color:var(--v2-color-gris)]">{prestation}</span>}
+          {(ville || b.address) && (
+            <span className="mt-0.5 block truncate text-[13px] text-[color:var(--v2-color-gris)]">{b.lieu === 'centre' ? ville : (b.address || ville)}</span>
+          )}
+        </Link>
+        {b.client_phone && (
+          <div className="border-t border-[color:var(--v2-filet)] px-4 py-2">
+            <a href={`tel:${b.client_phone}`} className="text-[13px] font-semibold text-[color:var(--v2-color-accent)]">
+              {t('Appeler')} · {b.client_phone}
+            </a>
+          </div>
+        )}
+      </li>
+    )
   }
 
+  const tuile = (valeur: number, libelle: string) => (
+    <div className="rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-3">
+      <p className="text-[26px] font-bold leading-none tabular-nums">{valeur}</p>
+      <p className="mt-1.5 text-[12.5px] text-[color:var(--v2-color-gris)]">{libelle}</p>
+    </div>
+  )
+
   return (
-    <main className="mx-auto max-w-xl px-4 py-10 text-zinc-900 dark:text-zinc-100">
-      <h1 className="text-2xl font-bold">{t('Mon agenda')}</h1>
-      <p className="mt-1 text-sm text-zinc-500">{membre.name}{entreprise?.name ? ` · ${entreprise.name}` : ''}</p>
+    <EmployeShell nom={membre.name} entreprise={entreprise.name}>
+      <div className="mx-auto max-w-3xl space-y-7">
+        <div>
+          <h1 className="text-[22px] font-bold">{t('Aujourd’hui')}</h1>
+          <p className="mt-1 text-[13px] capitalize text-[color:var(--v2-color-gris)]">{jourLong.format(new Date())}</p>
+        </div>
 
-      <section className="mt-5 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800" aria-label={t('Google Agenda')}>
-        <p className="font-semibold">{t('Google Agenda')}</p>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          {googleRelie
-            ? t('Connecté : vos rendez-vous confirmés s’ajoutent à votre agenda Google.')
-            : t('Pas connecté : reliez votre agenda Google pour y retrouver vos rendez-vous.')}
-        </p>
-        {messageGoogle && <p className="mt-2 text-sm font-medium" role="status">{messageGoogle}</p>}
-        {googleRelie ? (
-          <form action="/api/employe/google-agenda" method="POST" className="mt-3">
-            <button type="submit" className="text-sm font-semibold text-red-700 dark:text-red-400">{t('Déconnecter')}</button>
-          </form>
-        ) : (
-          <a href="/api/auth/google-calendar" className="mt-3 inline-block rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
-            {t('Connecter mon Google Agenda')}
-          </a>
-        )}
-      </section>
+        <div className="grid grid-cols-3 gap-3">
+          {tuile(duJour.length, t('Aujourd’hui'))}
+          {tuile(nbDemain, t('Demain'))}
+          {tuile(nbSemaine, t('7 prochains jours'))}
+        </div>
 
-      {rdvs.length === 0 ? (
-        <p className="mt-8 rounded-xl border border-zinc-200 p-4 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-          {t('Aucun rendez-vous à venir. Votre responsable vous en attribuera ici.')}
-        </p>
-      ) : (
-        [...parJour.entries()].map(([titre, liste]) => (
-          <section key={titre} className="mt-8">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">{titre}</h2>
-            <ul className="mt-3 space-y-3">
-              {liste.map(r => (
-                <li key={r.id} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-                  <p className="font-semibold">
-                    {heure.format(new Date(r.scheduled_at))}
-                    {r.ends_at ? ` – ${heure.format(new Date(r.ends_at))}` : ''} · {nomPrestation(r.services)}
-                  </p>
-                  <p className="mt-1">{r.client_name}</p>
-                  {r.address && <p className="text-sm text-zinc-600 dark:text-zinc-400">{r.address}</p>}
-                  {r.client_phone && (
-                    <a href={`tel:${r.client_phone}`} className="mt-1 inline-block text-sm font-medium text-blue-700 dark:text-blue-400">{r.client_phone}</a>
-                  )}
-                </li>
-              ))}
-            </ul>
+        <section aria-label={t('Rendez-vous du jour')}>
+          {duJour.length === 0 ? (
+            <p className="rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-5 text-[14px] text-[color:var(--v2-color-gris)]">
+              {t('Aucun rendez-vous aujourd’hui.')}
+            </p>
+          ) : (
+            <ul className="space-y-3">{duJour.map(b => carte(b, false))}</ul>
+          )}
+        </section>
+
+        {prochains.length > 0 && (
+          <section aria-label={t('À venir')}>
+            <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[color:var(--v2-color-gris)]">{t('À venir')}</h2>
+            <ul className="space-y-3">{prochains.map(b => carte(b, true))}</ul>
           </section>
-        ))
-      )}
-      {sortie}
-    </main>
+        )}
+
+        {tous.length === 0 && (
+          <p className="text-[13.5px] text-[color:var(--v2-color-gris)]">{t('Votre responsable vous attribuera des rendez-vous ici.')}</p>
+        )}
+
+        <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4" aria-label={t('Google Agenda')}>
+          <p className="font-semibold">{t('Google Agenda')}</p>
+          <p className="mt-1 text-sm text-[color:var(--v2-color-gris)]">
+            {googleRelie
+              ? t('Connecté : vos rendez-vous confirmés s’ajoutent à votre agenda Google.')
+              : t('Pas connecté : reliez votre agenda Google pour y retrouver vos rendez-vous.')}
+          </p>
+          {messageGoogle && <p className="mt-2 text-sm font-medium" role="status">{messageGoogle}</p>}
+          {googleRelie ? (
+            <form action="/api/employe/google-agenda" method="POST" className="mt-3">
+              <button type="submit" className="text-sm font-semibold text-red-700 dark:text-red-400">{t('Déconnecter')}</button>
+            </form>
+          ) : (
+            <a href="/api/auth/google-calendar" className="mt-3 inline-block rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+              {t('Connecter mon Google Agenda')}
+            </a>
+          )}
+        </section>
+      </div>
+    </EmployeShell>
   )
 }

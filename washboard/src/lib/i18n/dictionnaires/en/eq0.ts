@@ -70,4 +70,11 @@ export const eq0: Dictionnaire = {
   'Vos clients voient, avant de réserver, qu’ils doivent prévoir un accès à un point d’eau.': 'Your customers see, before booking, that they must provide access to a water supply.',
   'À cocher si vous n’avez pas de cuve dans votre camion.': 'Tick this if you have no water tank in your van.',
   'Demander un accès à un point d’eau avant la réservation': 'Ask for access to a water supply before booking',
+  'Les rendez-vous qui vous sont attribués apparaissent ici.': 'The appointments assigned to you appear here.',
+  'Choisissez un autre jour.': 'Pick another day.',
+  'Notes': 'Notes',
+  'Demain': 'Tomorrow',
+  'Rendez-vous du jour': 'Today’s appointments',
+  'Aucun rendez-vous aujourd’hui.': 'No appointments today.',
+  'Votre responsable vous attribuera des rendez-vous ici.': 'Your manager will assign appointments to you here.',
 }

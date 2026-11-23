@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MutableRefObject, RefObject } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { CalendarX2, ChevronLeft, ChevronRight, Mail, Navigation, Phone, Plus, TriangleAlert, Users2, X } from 'lucide-react'
@@ -287,9 +287,23 @@ function plageHeuresSemaine(joursActifs: Booking[][]): { debut: number; fin: num
   return { debut, fin: Math.max(fin, debut + 1) }
 }
 
-export default function CalendrierDashboardV2({ bookings: initialBookings, unavailabilities: initialUnavailabilities, teamSize, services, categories, washerId, centreAuto = null, facturationPrete, googleAgendaConnecte, joursMasques = [], masquees = [], offreDeblocage = 'Pro' }: CalendrierProps) {
+/** Agenda d'un employé : consultation seule, sans prix. Lu par les fiches et les lignes plus bas,
+ *  pour ne pas faire descendre une prop à travers chaque composant. Le serveur reste l'autorité :
+ *  les routes de modification refusent un employé, et la page ne lui envoie ni prix ni e-mail client. */
+const LectureSeuleCtx = createContext(false)
+
+export default function CalendrierDashboardV2(props: CalendrierProps) {
+  return (
+    <LectureSeuleCtx.Provider value={!!props.lectureSeule}>
+      <CalendrierInterne {...props} />
+    </LectureSeuleCtx.Provider>
+  )
+}
+
+function CalendrierInterne({ bookings: initialBookings, unavailabilities: initialUnavailabilities, teamSize, services, categories, washerId, centreAuto = null, facturationPrete, googleAgendaConnecte, joursMasques = [], masquees = [], offreDeblocage = 'Pro' }: CalendrierProps) {
   const loc = useLocale()
   const tr = useT()
+  const ro = useContext(LectureSeuleCtx)
   // Passe « bureau » (2026-10-06, Alexandre, 2026-10-03) : au-delà de `SEUIL_GRAND_ECRAN_PX`
   // (1024px, `grandEcran.ts`), même hook que ClientsViewV2.tsx/AccueilV2.tsx — pas un seuil
   // inventé en double. `false` au rendu serveur et jusqu'à l'hydratation : l'écran démarre donc
@@ -560,7 +574,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
           <div>
             <h1 className={`text-[22px] ${titre}`}>{tr('Agenda')}</h1>
             <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>{sousTitreBureau}</p>
-            <FiltreLaveurV2 valeur={laveurFiltre} onChange={setLaveurFiltre} />
+            {!ro && <FiltreLaveurV2 valeur={laveurFiltre} onChange={setLaveurFiltre} />}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {/* Flèches ‹ › + « Aujourd'hui » : seulement en Jour/Semaine (l'onglet Mois a les
@@ -614,16 +628,18 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => setMenuAjout(true)}
-              aria-haspopup="dialog"
-              className={`flex h-9 items-center gap-1.5 rounded-[var(--v2-radius-pilule)] px-4 text-[13.5px] ${corpsFort} text-white transition-transform active:scale-[.97]`}
-              style={{ background: 'var(--v2-color-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
-            >
-              <Plus size={16} strokeWidth={2.25} aria-hidden />
-              {tr('Ajouter')}
-            </button>
+            {!ro && (
+              <button
+                type="button"
+                onClick={() => setMenuAjout(true)}
+                aria-haspopup="dialog"
+                className={`flex h-9 items-center gap-1.5 rounded-[var(--v2-radius-pilule)] px-4 text-[13.5px] ${corpsFort} text-white transition-transform active:scale-[.97]`}
+                style={{ background: 'var(--v2-color-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
+              >
+                <Plus size={16} strokeWidth={2.25} aria-hidden />
+                {tr('Ajouter')}
+              </button>
+            )}
           </div>
         </div>
 
@@ -664,18 +680,20 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
                       <div>
                         <p className={`text-[14px] ${corpsFort}`}>{tr('Aucun rendez-vous ce jour')}</p>
                         <p className={`mt-1 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                          {tr('Vos créneaux restent réservables sur votre page.')}
+                          {ro ? tr('Les rendez-vous qui vous sont attribués apparaissent ici.') : tr('Vos créneaux restent réservables sur votre page.')}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => openManualModal(dayDate)}
-                        className={`flex h-10 items-center gap-1.5 rounded-[var(--v2-radius-pilule)] px-4 text-[13px] ${corpsFort} text-white transition-transform active:scale-[.97]`}
-                        style={{ background: 'var(--v2-color-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
-                      >
-                        <Plus size={15} strokeWidth={2.25} aria-hidden />
-                        {tr('Nouveau rendez-vous')}
-                      </button>
+                      {!ro && (
+                        <button
+                          type="button"
+                          onClick={() => openManualModal(dayDate)}
+                          className={`flex h-10 items-center gap-1.5 rounded-[var(--v2-radius-pilule)] px-4 text-[13px] ${corpsFort} text-white transition-transform active:scale-[.97]`}
+                          style={{ background: 'var(--v2-color-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
+                        >
+                          <Plus size={15} strokeWidth={2.25} aria-hidden />
+                          {tr('Nouveau rendez-vous')}
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <ul className="divide-y divide-[color:var(--v2-filet)]">
@@ -695,7 +713,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
                               selectionnee={selected?.id === b.id}
                               onOuvrir={() => openBooking(b)}
                             />
-                            {gapMin !== null && gapMin >= SEUIL_LIBRE_MIN && suivant && (
+                            {!ro && gapMin !== null && gapMin >= SEUIL_LIBRE_MIN && suivant && (
                               <div className="flex items-center justify-between gap-2 border-t border-dashed border-[color:var(--v2-filet-fort)] px-3.5 py-2">
                                 <span className={`text-[12px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{tr('{dureeLisible} de libre{v1}', { dureeLisible: dureeLisible(gapMin), v1: villeTrou ? ` à ${villeTrou}` : '' })}</span>
                                 <button
@@ -773,7 +791,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
                   <div className="flex h-full flex-col items-center justify-center gap-2.5 px-6 text-center">
                     <Users2 size={22} strokeWidth={1.8} className="text-[color:var(--v2-color-gris)]" aria-hidden />
                     <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                      {jour.length === 0 ? tr('Créez un rendez-vous, ou choisissez un autre jour.') : tr('Sélectionnez un rendez-vous pour voir sa fiche.')}
+                      {jour.length === 0 ? (ro ? tr('Choisissez un autre jour.') : tr('Créez un rendez-vous, ou choisissez un autre jour.')) : tr('Sélectionnez un rendez-vous pour voir sa fiche.')}
                     </p>
                   </div>
                 )}
@@ -785,18 +803,18 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
                 <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>
                   {actifs.length} rendez-vous{totalRoute !== null ? tr(' · {totalRoute} min de route', { totalRoute }) : ''}
                 </span>
-                <span className={`text-[14px] ${corpsFort} tabular-nums`}>{totalPrix} €</span>
+                {!ro && <span className={`text-[14px] ${corpsFort} tabular-nums`}>{totalPrix} €</span>}
               </div>
             )}
 
-            <CongesAVenir
+            {!ro && <CongesAVenir
               conges={congesAVenir}
               teamSize={teamSize}
               estComplet={isFullyUnavailable}
               onOuvrir={setDelModal}
-            />
+            />}
 
-            <button
+            {!ro && <button
               type="button"
               onClick={() => setFeuilleGoogle(true)}
               aria-haspopup="dialog"
@@ -816,7 +834,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
                 </span>
               </span>
               <ChevronRight size={18} strokeWidth={2} className="shrink-0 text-[color:var(--v2-color-gris)]" aria-hidden />
-            </button>
+            </button>}
           </>
         )}
 
@@ -854,7 +872,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
         )}
       </div>
 
-      {feuilleGoogle && (
+      {feuilleGoogle && !ro && (
         <FeuilleGoogleAgendaV2
           connecte={googleAgendaConnecte}
           issue={issueGoogle}
@@ -967,7 +985,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
             </button>
           </h1>
           <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] mt-1 capitalize`}>{sousTitre}</p>
-          <FiltreLaveurV2 valeur={laveurFiltre} onChange={setLaveurFiltre} />
+          {!ro && <FiltreLaveurV2 valeur={laveurFiltre} onChange={setLaveurFiltre} />}
         </div>
         <div className="-mt-1 flex shrink-0 items-center gap-2">
           <button
@@ -980,16 +998,18 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
           >
             <IconeMois />
           </button>
-          <button
-            type="button"
-            onClick={() => setMenuAjout(true)}
-            aria-label={tr('Ajouter un rendez-vous ou bloquer une période')}
-            aria-haspopup="dialog"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-transform active:scale-[.97]"
-            style={{ background: 'var(--v2-color-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
-          >
-            <Plus size={22} strokeWidth={2.25} />
-          </button>
+          {!ro && (
+            <button
+              type="button"
+              onClick={() => setMenuAjout(true)}
+              aria-label={tr('Ajouter un rendez-vous ou bloquer une période')}
+              aria-haspopup="dialog"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-transform active:scale-[.97]"
+              style={{ background: 'var(--v2-color-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
+            >
+              <Plus size={22} strokeWidth={2.25} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -1085,7 +1105,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
             return (
               <div key={b.id}>
                 <RendezVousCarte booking={b} onOuvrir={() => openBooking(b)} estompe={cancelled} conflit={enSurcapacite.has(b.id)} />
-                {gapMin !== null && gapMin >= SEUIL_LIBRE_MIN && suivant && (
+                {!ro && gapMin !== null && gapMin >= SEUIL_LIBRE_MIN && suivant && (
                   <div className="flex items-center gap-3 py-1.5">
                     <span className={`w-10 shrink-0 text-right text-[12px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>
                       {formatHeure(finRendezVous(b))}
@@ -1134,18 +1154,18 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
           <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>
             {actifs.length} rendez-vous{totalRoute !== null ? tr(' · {totalRoute} min de route', { totalRoute }) : ''}
           </span>
-          <span className={`text-[14px] ${corpsFort} tabular-nums`}>{totalPrix} €</span>
+          {!ro && <span className={`text-[14px] ${corpsFort} tabular-nums`}>{totalPrix} €</span>}
         </div>
       )}
 
-      <CongesAVenir
+      {!ro && <CongesAVenir
         conges={congesAVenir}
         teamSize={teamSize}
         estComplet={isFullyUnavailable}
         onOuvrir={setDelModal}
-      />
+      />}
 
-      <button
+      {!ro && <button
         type="button"
         onClick={() => setFeuilleGoogle(true)}
         aria-haspopup="dialog"
@@ -1165,9 +1185,9 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
           </span>
         </span>
         <ChevronRight size={18} strokeWidth={2} className="shrink-0 text-[color:var(--v2-color-gris)]" aria-hidden />
-      </button>
+      </button>}
 
-      {feuilleGoogle && (
+      {feuilleGoogle && !ro && (
         <FeuilleGoogleAgendaV2
           connecte={googleAgendaConnecte}
           issue={issueGoogle}
@@ -1319,6 +1339,7 @@ export default function CalendrierDashboardV2({ bookings: initialBookings, unava
 
 function RendezVousCarte({ booking: b, onOuvrir, estompe, conflit = false }: { booking: Booking; onOuvrir: () => void; estompe: boolean; conflit?: boolean }) {
   const tr = useT()
+  const ro = useContext(LectureSeuleCtx)
   const statut = STATUT[statutAffiche(b)]
   const ville = b.lieu === 'centre' ? 'Centre auto' : villeDepuisAdresse(b.address)
   return (
@@ -1340,7 +1361,7 @@ function RendezVousCarte({ booking: b, onOuvrir, estompe, conflit = false }: { b
       >
         <span className="flex items-center justify-between gap-2">
           <span className={`text-[15px] ${nom} truncate`}>{b.client_name}</span>
-          <span className={`shrink-0 text-[14.5px] ${corpsFort} tabular-nums`}>{prixAffiche(b)}</span>
+          {!ro && <span className={`shrink-0 text-[14.5px] ${corpsFort} tabular-nums`}>{prixAffiche(b)}</span>}
         </span>
         <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] truncate`}>{lignePrestation(b)}</span>
         {conflit && <RepereChevauchement />}
@@ -1415,6 +1436,7 @@ function DetailRendezVous({
 }) {
   const loc = useLocale()
   const tr = useT()
+  const ro = useContext(LectureSeuleCtx)
   const [visible, setVisible] = useState(false)
   // Même choix d'application (Plans, Waze, Google Maps) que le héros d'Aujourd'hui et la fiche
   // bureau — il manquait ici, sur téléphone, où l'itinéraire sert le plus (audit du 2026-10-10).
@@ -1458,8 +1480,8 @@ function DetailRendezVous({
   const remise = b.is_smart_slot && Number(b.smart_discount) > 0
   // Mêmes conditions que CalendrierDashboardV1.tsx : un rendez-vous
   // annulé ou déjà terminé ne se reprogramme plus et ne change plus de
-  // statut.
-  const modifiable = b.status !== 'cancelled' && b.status !== 'done'
+  // statut. Jamais pour un employé : il consulte, le manager modifie.
+  const modifiable = !ro && b.status !== 'cancelled' && b.status !== 'done'
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={tr('Rendez-vous de {client_name}', { client_name: b.client_name })}>
@@ -1563,17 +1585,23 @@ function DetailRendezVous({
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 20px)' }}>
           <div className={`flex items-center justify-between rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)] px-3.5 py-3`}>
             <span className={`text-[14px] ${corps}`}>{lignePrestation(b)}</span>
-            <span className={`text-[15px] ${corpsFort} tabular-nums`}>
-              {remise ? formatPrice(prix) : `${prix} €`}
-            </span>
+            {!ro && (
+              <span className={`text-[15px] ${corpsFort} tabular-nums`}>
+                {remise ? formatPrice(prix) : `${prix} €`}
+              </span>
+            )}
           </div>
 
-          <DetailPrixV2 b={b} className="mt-3 space-y-1.5 px-1" />
+          {!ro && (
+            <>
+              <DetailPrixV2 b={b} className="mt-3 space-y-1.5 px-1" />
 
-          <LigneRemiseV2 rdv={b} onMaj={champs => majPrix(b.id, champs)} />
-        <LigneAttributionV2 rdvId={b.id} />
+              <LigneRemiseV2 rdv={b} onMaj={champs => majPrix(b.id, champs)} />
+              <LigneAttributionV2 rdvId={b.id} />
 
-          <LigneAcompteV2 rdv={b} modifiable={b.status !== 'cancelled'} onProlonge={champs => majAcompte(b.id, champs)} />
+              <LigneAcompteV2 rdv={b} modifiable={b.status !== 'cancelled'} onProlonge={champs => majAcompte(b.id, champs)} />
+            </>
+          )}
 
           <p className={`mt-4 text-[13.5px] ${corps} text-[color:var(--v2-color-encre)]`}>{adresseAvecLieu(b.address, b.lieu)}</p>
           {adresse && (
@@ -1588,6 +1616,14 @@ function DetailRendezVous({
             </button>
           )}
 
+          {ro ? (
+            editNotes.trim() && (
+              <div className="mt-4">
+                <p className={`mb-1.5 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Notes')}</p>
+                <p className={`whitespace-pre-wrap rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)] px-3.5 py-2.5 text-[14px] ${corps}`}>{editNotes}</p>
+              </div>
+            )
+          ) : (
           <div className="mt-4">
             <label htmlFor="rdv-notes" className={`mb-1.5 block text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>
               {tr('Notes internes')}
@@ -1605,6 +1641,7 @@ function DetailRendezVous({
               <p className={`mt-1 text-[11.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Enregistrement…')}</p>
             )}
           </div>
+          )}
 
           {modifiable && (
             <div className="mt-5 flex gap-2.5">
@@ -1661,7 +1698,7 @@ function DetailRendezVous({
           )}
 
           {/* Facture : émise au passage en « Terminé », ou à la demande */}
-          {b.status === 'done' && (
+          {!ro && b.status === 'done' && (
             <div className="mt-5">
               {b.facture_numero ? (
                 <a
@@ -1693,7 +1730,7 @@ function DetailRendezVous({
             </div>
           )}
 
-          {b.client_email?.trim() && <div className={`mt-5 space-y-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
+          {!ro && b.client_email?.trim() && <div className={`mt-5 space-y-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
             <a href={`mailto:${b.client_email}`} className="flex items-center gap-2 transition-colors hover:text-[color:var(--v2-color-encre)]">
               <Mail size={14} className="shrink-0" aria-hidden />
               <span className="truncate">{b.client_email}</span>
@@ -1837,6 +1874,7 @@ function LigneRdvBureauV2({
   conflit?: boolean
 }) {
   const tr = useT()
+  const ro = useContext(LectureSeuleCtx)
   const statut = STATUT[statutAffiche(b)]
   return (
     <button
@@ -1857,7 +1895,7 @@ function LigneRdvBureauV2({
         {conflit && <RepereChevauchement className="mt-0.5" />}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
-        <span className={`text-[13px] ${corpsFort} tabular-nums`}>{prixAffiche(b)}</span>
+        {!ro && <span className={`text-[13px] ${corpsFort} tabular-nums`}>{prixAffiche(b)}</span>}
         <span className={`text-[11px] ${corpsFort}`} style={{ color: statut.couleur }}>{tr(statut.label)}</span>
       </span>
     </button>
@@ -1920,10 +1958,11 @@ function FicheRdvBureauV2({
 }) {
   const loc = useLocale()
   const tr = useT()
+  const ro = useContext(LectureSeuleCtx)
   const [choixItineraire, setChoixItineraire] = useState(false)
   const prix = montant(b)
   const remise = b.is_smart_slot && Number(b.smart_discount) > 0
-  const modifiable = b.status !== 'cancelled' && b.status !== 'done'
+  const modifiable = !ro && b.status !== 'cancelled' && b.status !== 'done'
   const adresse = b.address?.trim()
 
   return (
@@ -1983,7 +2022,7 @@ function FicheRdvBureauV2({
             ) : (
               <p className={`mt-1 flex items-center gap-2 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
                 <span>
-                  {new Date(b.scheduled_at).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })} · {formatHeure(new Date(b.scheduled_at))}–{formatHeure(finRendezVous(b))} · {lignePrestation(b)} · {remise ? formatPrice(prix) : `${prix} €`}
+                  {new Date(b.scheduled_at).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })} · {formatHeure(new Date(b.scheduled_at))}–{formatHeure(finRendezVous(b))} · {lignePrestation(b)}{ro ? '' : ` · ${remise ? formatPrice(prix) : `${prix} €`}`}
                 </span>
                 {modifiable && (
                   <button
@@ -2004,7 +2043,7 @@ function FicheRdvBureauV2({
         {/* Statuts en pilules (planche Système : « point plein + le mot ») — lecture directe du
             statut réel, jamais de retour vers « En attente » (aucune action ne l'autorise). */}
         <div className="mt-4 flex gap-2">
-          {([['pending', 'En attente'], ['confirmed', tr('Confirmé')], ['done', tr('Terminé')], ['cancelled', tr('Annulé')]] as const).map(([valeur, libelle]) => {
+          {([['pending', 'En attente'], ['confirmed', tr('Confirmé')], ['done', tr('Terminé')], ['cancelled', tr('Annulé')]] as const).filter(([valeur]) => !ro || b.status === valeur).map(([valeur, libelle]) => {
             const actif = b.status === valeur
             const peutCliquer = modifiable && (valeur === 'done' || valeur === 'cancelled' || (valeur === 'confirmed' && b.status === 'pending'))
             return (
@@ -2090,13 +2129,25 @@ function FicheRdvBureauV2({
 
         {/* Même détail que la feuille du téléphone (`DetailRendezVous`) : sans lui, le laveur voyait
             un total sans savoir d'où venaient les options et les frais de déplacement. */}
-        <DetailPrixV2 b={b} className="mt-4 space-y-1.5" />
+        {!ro && (
+          <>
+            <DetailPrixV2 b={b} className="mt-4 space-y-1.5" />
 
-        <LigneRemiseV2 rdv={b} onMaj={champs => majPrix(b.id, champs)} />
-        <LigneAttributionV2 rdvId={b.id} />
+            <LigneRemiseV2 rdv={b} onMaj={champs => majPrix(b.id, champs)} />
+            <LigneAttributionV2 rdvId={b.id} />
 
-          <LigneAcompteV2 rdv={b} modifiable={b.status !== 'cancelled'} onProlonge={champs => majAcompte(b.id, champs)} />
+            <LigneAcompteV2 rdv={b} modifiable={b.status !== 'cancelled'} onProlonge={champs => majAcompte(b.id, champs)} />
+          </>
+        )}
 
+        {ro ? (
+          editNotes.trim() && (
+            <div className="mt-4">
+              <p className={`mb-1.5 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Notes')}</p>
+              <p className={`whitespace-pre-wrap rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)] px-3.5 py-2.5 text-[14px] ${corps}`}>{editNotes}</p>
+            </div>
+          )
+        ) : (
         <div className="mt-4">
           <label htmlFor="rdv-notes-bureau" className={`mb-1.5 block text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>
             {tr('Notes internes')}
@@ -2114,6 +2165,7 @@ function FicheRdvBureauV2({
             <p className={`mt-1 text-[11.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Enregistrement…')}</p>
           )}
         </div>
+        )}
 
         {clotureDemandee && (
           <div className="mt-4">
@@ -2134,7 +2186,7 @@ function FicheRdvBureauV2({
           </div>
         )}
 
-        {b.status === 'done' && (
+        {!ro && b.status === 'done' && (
           <div className="mt-4">
             {b.facture_numero ? (
               <a
@@ -2166,7 +2218,7 @@ function FicheRdvBureauV2({
           </div>
         )}
 
-        {b.client_email?.trim() && (
+        {!ro && b.client_email?.trim() && (
           <div className={`mt-4 flex items-center justify-between gap-3 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
             <span className="truncate">{b.client_email}</span>
             {/* Gmail prérempli (prestation, date, adresse), repris de l'ancien agenda. */}
@@ -2388,6 +2440,7 @@ function MoisBureauV2({
 }) {
   const loc = useLocale()
   const tr = useT()
+  const ro = useContext(LectureSeuleCtx)
   const annee = dayDate.getFullYear()
   const mois = dayDate.getMonth()
   const semaines = useMemo(() => semainesDuMois(annee, mois), [annee, mois])
@@ -2464,7 +2517,7 @@ function MoisBureauV2({
                           `MoisV2.tsx` (mobile), `CaseJour`. */}
                       {conge && <span className="h-[5px] w-[5px] rounded-full" style={{ background: 'var(--v2-color-ambre)' }} />}
                     </span>
-                    {estAffiche && actifs.length > 0 && (
+                    {!ro && estAffiche && actifs.length > 0 && (
                       <span className={`text-[10px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>{totalPrix} €</span>
                     )}
                   </button>
@@ -2481,7 +2534,7 @@ function MoisBureauV2({
             {dayDate.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
           <p className={`mt-0.5 text-[12px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>
-            {actifs.length} rendez-vous{actifs.length > 0 ? ` · ${totalPrix} €` : ''}{totalRoute !== null ? tr(' · ~{totalRoute} min de route', { totalRoute }) : ''}
+            {actifs.length} rendez-vous{actifs.length > 0 && !ro ? ` · ${totalPrix} €` : ''}{totalRoute !== null ? tr(' · ~{totalRoute} min de route', { totalRoute }) : ''}
           </p>
         </div>
         <div className="flex-1 overflow-y-auto">

@@ -125,5 +125,6 @@ export const config = {
     '/signup',
     '/onboarding',
     '/employe',
+    '/employe/:path*',
   ],
 }

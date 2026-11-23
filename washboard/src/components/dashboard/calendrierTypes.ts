@@ -42,4 +42,6 @@ export type Booking = {
 
 export type Unavailability = { id: string; start_date: string; end_date: string; label: string | null; team_members_off: number; start_time?: string | null; end_time?: string | null }
 
-export type CalendrierProps = { bookings: Booking[]; unavailabilities: Unavailability[]; teamSize: number; services: ServiceFull[]; categories: Category[]; washerId: string; centreAuto?: CentreAutoPublic | null; facturationPrete: boolean; googleAgendaConnecte: boolean; joursMasques?: string[]; masquees?: { id: string; scheduled_at: string }[]; offreDeblocage?: string }
+export type CalendrierProps = { bookings: Booking[]; unavailabilities: Unavailability[]; teamSize: number; services: ServiceFull[]; categories: Category[]; washerId: string; centreAuto?: CentreAutoPublic | null; facturationPrete: boolean; googleAgendaConnecte: boolean; joursMasques?: string[]; masquees?: { id: string; scheduled_at: string }[]; offreDeblocage?: string
+  /** Agenda d'un employé (offre Business) : on consulte, on ne modifie rien, aucun prix n'est montré. */
+  lectureSeule?: boolean }
