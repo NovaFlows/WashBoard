@@ -40,7 +40,7 @@ export function EmployeShell({
   return (
     <div className={`min-h-screen bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}>
       <header className="sticky top-0 z-30 border-b border-[color:var(--v2-filet)] bg-[color:var(--v2-color-fond)]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6">
+        <div className="flex items-center gap-3 px-4 py-2.5 sm:px-[34px]">
           <div className="min-w-0 flex-1">
             <p className={`truncate text-[14.5px] ${corpsFort}`}>{nom}</p>
             {entreprise && <p className={`truncate text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{entreprise}</p>}
@@ -71,7 +71,7 @@ export function EmployeShell({
           </form>
         </div>
       </header>
-      <main id="main-content" className="mx-auto max-w-6xl overflow-x-hidden px-4 pb-10 pt-6 sm:px-6">
+      <main id="main-content" className="overflow-x-hidden px-4 pb-10 pt-6 sm:px-[34px]">
         {children}
       </main>
     </div>
