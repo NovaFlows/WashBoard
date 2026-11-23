@@ -107,6 +107,9 @@ export type WasherPublic = {
   pays_telephone?: PaysTelephone
   /** Le client peut cumuler plusieurs prestations (lib/plusieursPrestations.ts). */
   plusieurs_prestations?: boolean
+  /** À prévoir sur place (prise électrique, point d'eau). */
+  besoin_prise?: boolean
+  besoin_eau?: boolean
   /** Page « proposition » : construite pour un laveur qui n'a pas encore de
    *  compte, pour qu'il voie son outil avant de s'inscrire. Elle se parcourt
    *  entièrement mais ne prend aucune réservation — publier un lien réservable
@@ -422,6 +425,8 @@ export default function BookingForm({ washer, services, categories, availabiliti
                   services.find(s => s.id === form.service_id)?.duration_minutes ?? 60,
                   form.vehicles_detail,
                   form.selected_addons,
+                besoinPrise={washer.besoin_prise === true}
+                besoinEau={washer.besoin_eau === true}
                   form.vehicle_count,
                 )}
                 servicePrice={form.booked_price ?? services.find(s => s.id === form.service_id)?.price ?? 0}

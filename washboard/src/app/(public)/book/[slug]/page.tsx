@@ -163,7 +163,7 @@ export default async function BookingPage({ params }: Props) {
   // cette page, la majorité venait de l'appel externe vers le site du laveur
   // (voir plus bas).
   const maintenantIso = new Date().toISOString()
-  const [{ data: services }, { data: categories }, { data: availabilities }, { data: promoEnCours }, { data: ficheAcompte }, { data: ficheFidelite }, { data: ficheCentre }, { data: fichePlusieurs }, { data: ficheCouleur }] = await Promise.all([
+  const [{ data: services }, { data: categories }, { data: availabilities }, { data: promoEnCours }, { data: ficheAcompte }, { data: ficheFidelite }, { data: ficheCentre }, { data: fichePlusieurs }, { data: ficheCouleur }, { data: ficheSurPlace }] = await Promise.all([
     admin
       .from('services')
       .select('*')
@@ -233,9 +233,17 @@ export default async function BookingPage({ params }: Props) {
       .select('silhouettes_couleur')
       .eq('id', washer.id)
       .maybeSingle(),
+    // À prévoir sur place (prise électrique, point d'eau) : lu à part, colonnes absentes avant le SQL = rien demandé.
+    admin
+      .from('washers')
+      .select('besoin_prise, besoin_eau')
+      .eq('id', washer.id)
+      .maybeSingle(),
   ])
   const plusieursPrestations = (fichePlusieurs as { plusieurs_prestations?: unknown } | null)?.plusieurs_prestations === true
   const silhouettesCouleur = (ficheCouleur as { silhouettes_couleur?: unknown } | null)?.silhouettes_couleur === true
+  const besoinPrise = (ficheSurPlace as { besoin_prise?: unknown } | null)?.besoin_prise === true
+  const besoinEau = (ficheSurPlace as { besoin_eau?: unknown } | null)?.besoin_eau === true
   // Seuls les champs d'affichage partent vers le navigateur (pas l'id ni les dates de début).
   const promotion = promoEnCours ? versPublique(promoEnCours as Promotion) : null
   const reglagesAcompte = acompteActif((ficheAcompte as { acompte?: unknown } | null)?.acompte)
@@ -279,7 +287,8 @@ export default async function BookingPage({ params }: Props) {
     return <LegacyBookingPage washer={washer} services={prestationsReservables} categories={categories ?? []}
       availabilities={availabilities ?? []} plafondAtteint={plafondAtteint} facturationPrete={facturationPrete} pixelId={pixelId}
       promotion={promotion} acompte={acompte} fideliteProposee={fideliteProposee} centreAuto={centreAuto}
-      plusieursPrestations={plusieursPrestations} silhouettesCouleur={silhouettesCouleur} />
+      plusieursPrestations={plusieursPrestations} silhouettesCouleur={silhouettesCouleur}
+      besoinPrise={besoinPrise} besoinEau={besoinEau} />
   }
 
   const personnalisee = hasFeature(washer, 'page_personnalisee')
@@ -329,6 +338,8 @@ export default async function BookingPage({ params }: Props) {
             silhouettes_couleur: silhouettesCouleur,
             pays_telephone: paysDuTelephone(washer.phone),
             plusieurs_prestations: plusieursPrestations,
+            besoin_prise: besoinPrise,
+            besoin_eau: besoinEau,
             is_preview: washer.is_preview ?? false,
             facturation_prete: facturationPrete,
             // Réserver en tant qu'entreprise demande le suivi qui va avec —

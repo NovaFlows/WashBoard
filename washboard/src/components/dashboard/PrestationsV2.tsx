@@ -86,6 +86,9 @@ type Props = {
   /** `washers.demander_type_vehicule` : le client choisit citadine, SUV… Allumé par défaut ;
    *  éteint, un seul prix par prestation (demande de My Clean, 2026-11-06). */
   demanderTypeVehicule: boolean
+  /** `washers.besoin_prise` / `besoin_eau` : « À prévoir sur place » montré au client avant de réserver. Éteints par défaut. */
+  besoinPrise?: boolean
+  besoinEau?: boolean
   /** `washers.plusieurs_prestations` : le client peut cumuler plusieurs prestations dans une
    *  réservation (lib/plusieursPrestations.ts). Éteint par défaut (2026-11-13). */
   plusieursPrestations?: boolean
@@ -275,7 +278,7 @@ function LignePrestation({ service, categorie, typeDemande, onOuvrir, ouverte, o
 
 export default function PrestationsV2({
   services: servicesServeur, categories: categoriesServeur, availabilities, lectureIncomplete,
-  zone: zoneServeur, adresseDeBase, silhouettesVehicules, demanderTypeVehicule, plusieursPrestations = false, silhouettesCouleur = false, lieuxMixtes = false, centresProposes = [], plafond, offre, liste,
+  zone: zoneServeur, adresseDeBase, silhouettesVehicules, demanderTypeVehicule, plusieursPrestations = false, silhouettesCouleur = false, besoinPrise = false, besoinEau = false, lieuxMixtes = false, centresProposes = [], plafond, offre, liste,
 }: Props) {
   const t = useT()
   const router = useRouter()
@@ -340,6 +343,33 @@ export default function PrestationsV2({
     setPlusieursEnCours(false)
     if (r.ok) setPlusieurs(!plusieurs)
     else setPlusieursErreur(r.message)
+  }
+
+  // À prévoir sur place : prise électrique, point d'eau (camion sans générateur ni cuve).
+  const [prise, setPrise] = useState(besoinPrise)
+  const [priseEnCours, setPriseEnCours] = useState(false)
+  const [priseErreur, setPriseErreur] = useState<string | null>(null)
+  async function basculerPrise() {
+    if (priseEnCours) return
+    setPriseEnCours(true)
+    setPriseErreur(null)
+    const r = await enregistrerProfil({ besoin_prise: !prise })
+    setPriseEnCours(false)
+    if (r.ok) setPrise(!prise)
+    else setPriseErreur(r.message)
+  }
+
+  const [eau, setEau] = useState(besoinEau)
+  const [eauEnCours, setEauEnCours] = useState(false)
+  const [eauErreur, setEauErreur] = useState<string | null>(null)
+  async function basculerEau() {
+    if (eauEnCours) return
+    setEauEnCours(true)
+    setEauErreur(null)
+    const r = await enregistrerProfil({ besoin_eau: !eau })
+    setEauEnCours(false)
+    if (r.ok) setEau(!eau)
+    else setEauErreur(r.message)
   }
 
   const [typeDemande, setTypeDemande] = useState(demanderTypeVehicule)
@@ -736,6 +766,46 @@ export default function PrestationsV2({
               </div>
             </CarteListe>
             {plusieursErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{plusieursErreur}</Constat></div>}
+          </section>
+
+          {/* À prévoir sur place : accès à une prise électrique / à un point d'eau, montré au client avant de réserver. */}
+          <section aria-label={t('Sur place')} className="mt-[22px]">
+            <CarteListe>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Besoin d’une prise électrique')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {prise
+                      ? t('Vos clients voient, avant de réserver, qu’ils doivent prévoir un accès à une prise électrique.')
+                      : t('À cocher si vous n’avez pas de générateur dans votre camion.')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={prise}
+                  enCours={priseEnCours}
+                  libelle={t('Demander un accès à une prise électrique avant la réservation')}
+                  onClick={basculerPrise}
+                />
+              </div>
+              <div className="flex items-center gap-1 border-t border-[color:var(--v2-filet)]">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Besoin d’un point d’eau')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {eau
+                      ? t('Vos clients voient, avant de réserver, qu’ils doivent prévoir un accès à un point d’eau.')
+                      : t('À cocher si vous n’avez pas de cuve dans votre camion.')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={eau}
+                  enCours={eauEnCours}
+                  libelle={t('Demander un accès à un point d’eau avant la réservation')}
+                  onClick={basculerEau}
+                />
+              </div>
+            </CarteListe>
+            {priseErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{priseErreur}</Constat></div>}
+            {eauErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{eauErreur}</Constat></div>}
           </section>
         </>
       )}

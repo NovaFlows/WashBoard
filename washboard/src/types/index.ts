@@ -34,6 +34,9 @@ export type Washer = {
   /** Le client choisit le type de véhicule (citadine, SUV…). `false` : un seul prix par
    *  prestation, voir `prestationsSelonLeType` (lib/prestation.ts). */
   demander_type_vehicule?: boolean | null
+  /** À prévoir sur place : accès à une prise électrique / à un point d'eau (le camion n'a ni générateur ni cuve). Absent avant le SQL = faux. */
+  besoin_prise?: boolean | null
+  besoin_eau?: boolean | null
   travel_fee_tiers: { max_minutes?: number; max_km?: number; fee: number }[]
   base_address: string | null
   travel_fee_mode: 'base' | 'previous'

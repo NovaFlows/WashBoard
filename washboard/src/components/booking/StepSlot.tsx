@@ -1,5 +1,6 @@
 'use client'
 
+import ConditionsSurPlace from './ConditionsSurPlace'
 import { useState, useEffect, useMemo } from 'react'
 import { BOOKING_HORIZON_DAYS } from '@/lib/bookingWindow'
 import type { Availability } from '@/types'
@@ -24,6 +25,9 @@ function embedDuration(services: EmbedService): number {
 type UnavailabilityItem = { id: string; start_date: string; end_date: string; team_members_off?: number | null; start_time?: string | null; end_time?: string | null }
 
 type Props = {
+  /** À prévoir sur place : le laveur demande l'accès à une prise électrique / à un point d'eau. */
+  besoinPrise?: boolean
+  besoinEau?: boolean
   availabilities: Availability[]
   existingBookings: ExistingBooking[]
   unavailabilities: UnavailabilityItem[]
@@ -81,6 +85,7 @@ function grilleDuMois(mois: Date): (Date | null)[] {
 const memeJour = (a: Date, b: Date) => a.toDateString() === b.toDateString()
 
 export default function StepSlot({
+  besoinPrise = false, besoinEau = false,
   availabilities, existingBookings, unavailabilities, teamSize, serviceDuration, servicePrice, washerId,
   hasTravelFee = false, travelFeeMode = 'base', reservationJourMeme = false, centre: centreComplet = null, lieuPrestation = null, heuresPrestation = null, centresPrestation = null, initialLieu, onNext, accent = '#2563eb', initialAddress = '', active, actionTarget, onDraft,
 }: Props) {
@@ -334,6 +339,7 @@ export default function StepSlot({
     <AddressAutocomplete id="booking-address" value={address} onChange={value => { setAddress(value); setSelectedTime(null) }}
       placeholder={tr('Numéro, rue, ville')} allowGeolocation
       className="w-full min-h-12 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-3 bg-white dark:bg-zinc-900 outline-none focus:border-zinc-500" />
+    <ConditionsSurPlace prise={besoinPrise} eau={besoinEau} />
     {!addressReady && <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed mt-6 mb-3">{tr('Les créneaux et le prix exact s’affichent dès que l’adresse est indiquée : les frais de déplacement en dépendent.')}</p>}
     </>}
     {addressReady && <>

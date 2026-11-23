@@ -1,5 +1,6 @@
 'use client'
 
+import ConditionsSurPlace from './ConditionsSurPlace'
 import { useState, useEffect, useMemo } from 'react'
 import { BOOKING_HORIZON_DAYS } from '@/lib/bookingWindow'
 import type { Availability } from '@/types'
@@ -23,6 +24,9 @@ function embedDuration(services: EmbedService): number {
 type UnavailabilityItem = { id: string; start_date: string; end_date: string; team_members_off?: number | null; start_time?: string | null; end_time?: string | null }
 
 type Props = {
+  /** À prévoir sur place : le laveur demande l'accès à une prise électrique / à un point d'eau. */
+  besoinPrise?: boolean
+  besoinEau?: boolean
   availabilities: Availability[]
   existingBookings: ExistingBooking[]
   unavailabilities: UnavailabilityItem[]
@@ -77,6 +81,7 @@ function grilleDuMois(mois: Date): (Date | null)[] {
 const memeJour = (a: Date, b: Date) => a.toDateString() === b.toDateString()
 
 export default function LegacyStepSlot({
+  besoinPrise = false, besoinEau = false,
   availabilities, existingBookings, unavailabilities, teamSize, serviceDuration, servicePrice, washerId,
   hasTravelFee = false, travelFeeMode = 'base', reservationJourMeme = false, centre: centreComplet = null, lieuPrestation = null, heuresPrestation = null, centresPrestation = null, onNext, onBack, accent = '#2563eb',
 }: Props) {
@@ -383,6 +388,7 @@ export default function LegacyStepSlot({
           className="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-shadow"
           style={{ '--tw-ring-color': accent } as React.CSSProperties}
         />
+        <ConditionsSurPlace prise={besoinPrise} eau={besoinEau} />
         {hasTravelFee && address.trim().length > 5 && (
           <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
             <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

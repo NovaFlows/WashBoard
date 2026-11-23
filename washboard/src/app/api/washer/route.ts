@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { migrationEnAttente } from '@/lib/migrationEnAttente'
 import { errorResponse } from '@/lib/apiError'
 import { getMapsApiKey } from '@/lib/googleMaps'
 import { logger } from '@/lib/logger'
@@ -24,7 +25,7 @@ export async function PATCH(request: NextRequest) {
   const {
     name, phone, slug, logo_url, welcome_message, brand_color, team_size, booking_page_mode,
     smart_slot_enabled, smart_slot_radius_minutes, smart_slot_discount_type, smart_slot_discount_value,
-    reservation_jour_meme, silhouettes_vehicules, silhouettes_couleur, plusieurs_prestations, demander_type_vehicule,
+    reservation_jour_meme, silhouettes_vehicules, silhouettes_couleur, plusieurs_prestations, demander_type_vehicule, besoin_prise, besoin_eau,
     travel_fee_tiers, base_address, travel_fee_mode, background_theme, website_url, google_place_id,
     meta_pixel_id,
     review_enabled, review_delay_hours, google_review_url, review_channel, sms_sender,
@@ -253,6 +254,9 @@ export async function PATCH(request: NextRequest) {
   if (silhouettes_couleur !== undefined) updates.silhouettes_couleur = Boolean(silhouettes_couleur)
   if (plusieurs_prestations !== undefined) updates.plusieurs_prestations = Boolean(plusieurs_prestations)
   if (demander_type_vehicule !== undefined) updates.demander_type_vehicule = Boolean(demander_type_vehicule)
+  // À prévoir sur place (prise, eau) : montré au client avant la réservation.
+  if (besoin_prise !== undefined) updates.besoin_prise = Boolean(besoin_prise)
+  if (besoin_eau !== undefined) updates.besoin_eau = Boolean(besoin_eau)
   if (travel_fee_tiers !== undefined) {
     // Ne conserver que les paliers cohérents (seuil > 0, frais >= 0), réduits à leurs deux champs.
     type Palier = { max_minutes?: unknown; max_km?: unknown; fee?: unknown }
@@ -433,6 +437,10 @@ export async function PATCH(request: NextRequest) {
     // erreur interne.
     if (error.code === '23505') {
       return NextResponse.json({ error: 'Ce lien est déjà utilisé. Choisissez-en un autre.' }, { status: 409 })
+    }
+    // Colonnes `besoin_prise` / `besoin_eau` pas encore créées (SQL pas passé) : rien n'est cassé, l'option n'est pas en service.
+    if (migrationEnAttente(error)) {
+      return NextResponse.json({ error: 'Cette option n’est pas encore activée sur WashBoard. Réessayez plus tard.' }, { status: 503 })
     }
     return errorResponse('washer.patch.db', error)
   }

@@ -80,11 +80,13 @@ export default async function PrestationsPage() {
 
   // Plusieurs prestations par réservation et silhouette en couleur (2026-11-13) : un réglage
   // chacun, lus à part de la fiche ; sans la colonne, éteints (une prestation, silhouette grisée).
-  const [{ data: fichePlusieurs, error: errPlusieurs }, { data: ficheCouleur, error: errCouleur }] = await Promise.all([
+  const [{ data: fichePlusieurs, error: errPlusieurs }, { data: ficheCouleur, error: errCouleur }, { data: ficheSurPlace, error: errSurPlace }] = await Promise.all([
     supabase.from('washers').select('plusieurs_prestations').eq('id', washer.id).maybeSingle(),
     supabase.from('washers').select('silhouettes_couleur').eq('id', washer.id).maybeSingle(),
+    // À prévoir sur place (prise électrique, point d'eau) : lu à part, absent avant le SQL = rien demandé.
+    supabase.from('washers').select('besoin_prise, besoin_eau').eq('id', washer.id).maybeSingle(),
   ])
-  for (const e of [errPlusieurs, errCouleur]) {
+  for (const e of [errPlusieurs, errCouleur, errSurPlace]) {
     if (e && !migrationEnAttente(e)) logger.error('prestations.reglages_page.read_failed', { washerId: washer.id }, e)
   }
 
@@ -116,6 +118,8 @@ export default async function PrestationsPage() {
           demanderTypeVehicule={washer.demander_type_vehicule !== false}
           plusieursPrestations={(fichePlusieurs as { plusieurs_prestations?: unknown } | null)?.plusieurs_prestations === true}
           silhouettesCouleur={(ficheCouleur as { silhouettes_couleur?: unknown } | null)?.silhouettes_couleur === true}
+          besoinPrise={(ficheSurPlace as { besoin_prise?: unknown } | null)?.besoin_prise === true}
+          besoinEau={(ficheSurPlace as { besoin_eau?: unknown } | null)?.besoin_eau === true}
           lieuxMixtes={lieuxMixtes}
           centresProposes={centresProposes}
           // Liste « Plus », pour la colonne de gauche sur grand écran : `servicesCount` et

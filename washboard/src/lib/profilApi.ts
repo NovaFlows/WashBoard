@@ -18,6 +18,8 @@ export type ChampsProfil = Partial<{
   silhouettes_couleur: boolean
   plusieurs_prestations: boolean
   demander_type_vehicule: boolean
+  besoin_prise: boolean
+  besoin_eau: boolean
   travel_fee_tiers: { max_minutes?: number; max_km?: number; fee: number }[]
   travel_fee_mode: 'base' | 'previous'
   sms_sender: string
