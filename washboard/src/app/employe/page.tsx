@@ -108,9 +108,67 @@ export default async function EmployePage({ searchParams }: { searchParams: Prom
     </div>
   )
 
+  // Vue du jour : une grille horaire (heure de Paris), les rendez-vous simultanés côte à côte.
+  const PX_HEURE = 64
+  const minutesParis = (d: Date) => {
+    const p = new Intl.DateTimeFormat('en-GB', { timeZone: FUSEAU, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d)
+    return Number(p.find(x => x.type === 'hour')?.value ?? 0) * 60 + Number(p.find(x => x.type === 'minute')?.value ?? 0)
+  }
+  const blocs = duJour.map(b => {
+    const debut = minutesParis(new Date(b.scheduled_at))
+    return { b, debut, fin: Math.max(debut + 30, debut + Math.round((fin(b).getTime() - new Date(b.scheduled_at).getTime()) / 60_000)) }
+  })
+  const heureMin = Math.min(8, ...blocs.map(x => Math.floor(x.debut / 60)))
+  const heureMax = Math.min(24, Math.max(19, ...blocs.map(x => Math.ceil(x.fin / 60))))
+  const finsParVoie: number[] = []
+  const placés = blocs.map(x => {
+    let voie = finsParVoie.findIndex(f => f <= x.debut)
+    if (voie === -1) voie = finsParVoie.length
+    finsParVoie[voie] = x.fin
+    return { ...x, voie }
+  })
+  const nbVoies = Math.max(1, finsParVoie.length)
+
+  const vueDuJour = (
+    <section aria-label={t('Vue du jour')} className="max-lg:order-first">
+      <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[color:var(--v2-color-gris)]">{t('Vue du jour')}</h2>
+      <div className="overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
+        {duJour.length === 0 && (
+          <p className="border-b border-[color:var(--v2-filet)] px-4 py-3 text-[14px] text-[color:var(--v2-color-gris)]">{t('Aucun rendez-vous aujourd’hui.')}</p>
+        )}
+        <div className="relative" style={{ height: (heureMax - heureMin) * PX_HEURE }}>
+          {Array.from({ length: heureMax - heureMin }, (_, i) => (
+            <div key={i} className="absolute inset-x-0 flex border-t border-[color:var(--v2-filet)]" style={{ top: i * PX_HEURE }}>
+              <span className="w-12 shrink-0 px-2 pt-1 text-right text-[11px] tabular-nums text-[color:var(--v2-color-gris)]">{String(heureMin + i).padStart(2, '0')}:00</span>
+            </div>
+          ))}
+          {placés.map(({ b, debut, fin: f, voie }) => (
+            <Link
+              key={b.id}
+              href={`/employe/calendrier?rdv=${b.id}`}
+              className="absolute overflow-hidden rounded-lg border px-2 py-1 text-[12px] leading-tight"
+              style={{
+                top: ((debut - heureMin * 60) / 60) * PX_HEURE + 1,
+                height: Math.max(28, ((f - debut) / 60) * PX_HEURE - 2),
+                left: `calc(3rem + (100% - 3.25rem) * ${voie / nbVoies})`,
+                width: `calc((100% - 3.25rem) / ${nbVoies} - 2px)`,
+                borderColor: COULEUR_STATUT[b.status],
+                background: `color-mix(in srgb, ${COULEUR_STATUT[b.status]} 12%, var(--v2-color-surface))`,
+              }}
+            >
+              <span className="block truncate font-semibold">{heure.format(new Date(b.scheduled_at))} · {b.client_name}</span>
+              <span className="block truncate text-[color:var(--v2-color-gris)]">{nomsPrestations(b).join(' + ')}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+
   return (
     <EmployeShell nom={membre.name} entreprise={entreprise.name}>
-      <div className="mx-auto max-w-3xl space-y-7">
+      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_400px]">
+       <div className="min-w-0 space-y-7">
         <div>
           <h1 className="text-[22px] font-bold">{t('Aujourd’hui')}</h1>
           <p className="mt-1 text-[13px] capitalize text-[color:var(--v2-color-gris)]">{jourLong.format(new Date())}</p>
@@ -121,16 +179,6 @@ export default async function EmployePage({ searchParams }: { searchParams: Prom
           {tuile(nbDemain, t('Demain'))}
           {tuile(nbSemaine, t('7 prochains jours'))}
         </div>
-
-        <section aria-label={t('Rendez-vous du jour')}>
-          {duJour.length === 0 ? (
-            <p className="rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-5 text-[14px] text-[color:var(--v2-color-gris)]">
-              {t('Aucun rendez-vous aujourd’hui.')}
-            </p>
-          ) : (
-            <ul className="space-y-3">{duJour.map(b => carte(b, false))}</ul>
-          )}
-        </section>
 
         {prochains.length > 0 && (
           <section aria-label={t('À venir')}>
@@ -161,6 +209,8 @@ export default async function EmployePage({ searchParams }: { searchParams: Prom
             </a>
           )}
         </section>
+       </div>
+       {vueDuJour}
       </div>
     </EmployeShell>
   )
