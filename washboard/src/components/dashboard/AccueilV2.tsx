@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Check, Lock, MapPin, MoreHorizontal, Navigation, Phone, Store } from 'lucide-react'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
@@ -304,9 +304,28 @@ type Props = {
   configurationIncomplete: boolean
   /** Nom du laveur, pour le « Bonjour » de l'en-tête. */
   nomLaveur?: string
+  /** Accueil d'un employé (offre Business) : ses seuls rendez-vous, sans prix ni chiffres de l'entreprise,
+   *  liens vers son agenda (/employe/calendrier). Le serveur n'envoie de toute façon ni prix ni widget. */
+  employe?: boolean
 }
 
-export default function AccueilV2({
+/** Lu par la carte héros et les lignes plus bas, pour ne pas faire descendre une prop à chacune. */
+const EmployeCtx = createContext(false)
+
+/** Où mène un rendez-vous : l'agenda du manager, ou celui de l'employé. */
+function lienAgenda(employe: boolean): string {
+  return employe ? '/employe/calendrier' : '/dashboard/calendrier'
+}
+
+export default function AccueilV2(props: Props) {
+  return (
+    <EmployeCtx.Provider value={!!props.employe}>
+      <AccueilInterne {...props} />
+    </EmployeCtx.Provider>
+  )
+}
+
+function AccueilInterne({
   demarrage,
   rdvAujourdhui,
   rdvProchains,
@@ -330,6 +349,7 @@ export default function AccueilV2({
 }: Props) {
   const t = useT()
   const loc = useLocale()
+  const employe = useContext(EmployeCtx)
   const [personnaliser, setPersonnaliser] = useState(false)
   // « Bonjour » le jour, « Bonsoir » à partir de 18 h : lu dans le navigateur après l'hydratation (le
   // serveur ne connaît pas l'heure de la personne), « Bonjour » d'ici là.
@@ -380,7 +400,7 @@ export default function AccueilV2({
   const titreJour = new Date(`${dateDuJour}T12:00:00Z`).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
   const sousTitre =
     rdvAujourdhui.length > 0
-      ? `${t('{n} rendez-vous', { n: rdvAujourdhui.length })} · ${totalDuJour} €`
+      ? `${t('{n} rendez-vous', { n: rdvAujourdhui.length })}${employe ? '' : ` · ${totalDuJour} €`}`
       : journeeCommencee
         ? t('Journée terminée')
         : t('Rien de prévu aujourd’hui')
@@ -416,7 +436,7 @@ export default function AccueilV2({
       {reste.length > 0 && (
         <section className="mt-6">
           <div className="flex items-baseline justify-between gap-2 px-0.5 pb-2">
-            <Link href="/dashboard/calendrier" className={`text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>
+            <Link href={lienAgenda(employe)} className={`text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>
               {t('La journée')}
             </Link>
             {routeDuJour !== null && (
@@ -489,10 +509,10 @@ export default function AccueilV2({
           WebkitMaskComposite: 'source-in',
         }}
       />
-      <JaugeReservationsV2 {...jauge} />
+      {!employe && <JaugeReservationsV2 {...jauge} />}
       {/* En écran 45 (bureau, premier jour), la carte de configuration se pose dans la colonne de
           gauche, à la place du héros — pas ICI en plus, par-dessus (voir plus bas). */}
-      {!premierJour && demarrage}
+      {!employe && !premierJour && demarrage}
 
       <div className={grandEcran ? 'grid grid-cols-[minmax(0,1fr)_340px] items-start gap-[26px]' : ''}>
       <div className="flex items-start gap-2">
@@ -506,18 +526,23 @@ export default function AccueilV2({
           <p className={`mt-1.5 text-[15px] ${corps} first-letter:uppercase`}>{titreJour}</p>
           <p className={`text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)] mt-0.5 tabular-nums`}>{sousTitre}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setPersonnaliser(true)}
-          aria-label={t('Personnaliser l’accueil')}
-          className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[color:var(--v2-color-encre)] transition-colors hover:bg-[color:var(--v2-filet)]"
-        >
-          <MoreHorizontal size={21} strokeWidth={1.75} />
-        </button>
+        {!employe && (
+          <button
+            type="button"
+            onClick={() => setPersonnaliser(true)}
+            aria-label={t('Personnaliser l’accueil')}
+            className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[color:var(--v2-color-encre)] transition-colors hover:bg-[color:var(--v2-filet)]"
+          >
+            <MoreHorizontal size={21} strokeWidth={1.75} />
+          </button>
+        )}
       </div>
-      <div className={grandEcran ? '' : 'mt-4'}>
-        <MeteoAccueilV2 verre={!grandEcran} />
-      </div>
+      {/* La météo se lit sur l'adresse de l'entreprise (route réservée au manager) : pas pour un employé. */}
+      {!employe && (
+        <div className={grandEcran ? '' : 'mt-4'}>
+          <MeteoAccueilV2 verre={!grandEcran} />
+        </div>
+      )}
       </div>
 
       {grandEcran ? (
@@ -821,6 +846,7 @@ function CarteListe({ children }: { children: ReactNode }) {
 function CarteHeros({ rdv: b, dateDuJour, verre = false }: { rdv: RdvAccueil; dateDuJour: string; verre?: boolean }) {
   const t = useT()
   const loc = useLocale()
+  const employe = useContext(EmployeCtx)
   const statut = STATUT[statutAffiche(b)]
   const estAujourdhui = new Date(b.scheduled_at).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }) === dateDuJour
   const adresse = b.address?.trim()
@@ -837,7 +863,7 @@ function CarteHeros({ rdv: b, dateDuJour, verre = false }: { rdv: RdvAccueil; da
       className={`rounded-[22px] overflow-hidden ${verre ? '' : 'bg-[color:var(--v2-color-surface)] border border-[color:var(--v2-filet)]'}`}
       style={verre ? STYLE_VERRE : undefined}
     >
-      <Link href={`/dashboard/calendrier?rdv=${b.id}`} className="flex items-start gap-4 px-[18px] pt-[17px] pb-[13px]">
+      <Link href={`${lienAgenda(employe)}?rdv=${b.id}`} className="flex items-start gap-4 px-[18px] pt-[17px] pb-[13px]">
         <span className="flex flex-col">
           {!estAujourdhui && (
             <span className={`text-[12px] ${corpsFort} text-[color:var(--v2-color-gris)] capitalize`}>{jourCourt(b.scheduled_at, loc)}</span>
@@ -859,7 +885,7 @@ function CarteHeros({ rdv: b, dateDuJour, verre = false }: { rdv: RdvAccueil; da
                 {t(statut.label)}
               </span>
             </span>
-            <span className={`shrink-0 text-[14.5px] ${corpsFort} tabular-nums`}>{prixAffiche(b)}</span>
+            {!employe && <span className={`shrink-0 text-[14.5px] ${corpsFort} tabular-nums`}>{prixAffiche(b)}</span>}
           </span>
         </span>
       </Link>
@@ -921,9 +947,10 @@ function CarteHeros({ rdv: b, dateDuJour, verre = false }: { rdv: RdvAccueil; da
 function LigneRdv({ rdv: b, avecDate = false }: { rdv: RdvAccueil; avecDate?: boolean }) {
   const t = useT()
   const loc = useLocale()
+  const employe = useContext(EmployeCtx)
   const statut = STATUT[statutAffiche(b)]
   return (
-    <Link href={`/dashboard/calendrier?rdv=${b.id}`} className="flex min-h-[46px] items-start gap-3.5 py-[11px]">
+    <Link href={`${lienAgenda(employe)}?rdv=${b.id}`} className="flex min-h-[46px] items-start gap-3.5 py-[11px]">
       <span
         className={`shrink-0 pt-0.5 text-[15px] ${corpsFort} text-[color:var(--v2-color-gris)] tabular-nums ${
           // Un jour abrégé (« Sam. 26 ») ne tient pas dans la colonne d'heures
@@ -938,7 +965,7 @@ function LigneRdv({ rdv: b, avecDate = false }: { rdv: RdvAccueil; avecDate?: bo
         <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] truncate`}>{lignePrestation(b, t)}</span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
-        <span className={`text-[15px] ${corpsFort} tabular-nums`}>{prixAffiche(b)}</span>
+        {!employe && <span className={`text-[15px] ${corpsFort} tabular-nums`}>{prixAffiche(b)}</span>}
         <span className="inline-flex items-center gap-1.5">
           <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: statut.couleur }} aria-hidden />
           <span className={`text-[12.5px] ${corpsFort}`} style={{ color: statut.couleur }}>
@@ -1002,6 +1029,7 @@ function BlocsOptionnels({
   zone: ZoneConfig
 }) {
   const t = useT()
+  const employe = useContext(EmployeCtx)
   function ligne(cle: WidgetKey): ReactNode {
     switch (cle) {
       case 'stats': {
@@ -1072,7 +1100,7 @@ function BlocsOptionnels({
           <section key="upcoming" className="mt-6">
             <div className="flex items-baseline justify-between gap-2 px-0.5 pb-2">
               <span className={`text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t('Ensuite')}</span>
-              <Link href="/dashboard/calendrier" className={`text-[12.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>
+              <Link href={lienAgenda(employe)} className={`text-[12.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>
                 {t('Tout voir')}
               </Link>
             </div>

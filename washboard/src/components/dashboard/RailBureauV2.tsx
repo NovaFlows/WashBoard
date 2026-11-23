@@ -100,7 +100,14 @@ const ICONE_DOCUMENT = (
   </svg>
 )
 
-function destinations(): Destination[] {
+function destinations(employe = false): Destination[] {
+  // Un employé (offre Business) n'a que son tableau de bord et son agenda : ni clients, ni chiffres, ni réglages.
+  if (employe) {
+    return [
+      { href: '/employe', label: 'Aujourd’hui', actif: p => p === '/employe', icone: ICONE_MAISON },
+      { href: '/employe/calendrier', label: 'Agenda', actif: p => p.startsWith('/employe/calendrier'), icone: ICONE_AGENDA },
+    ]
+  }
   return [
     { href: '/dashboard', label: 'Aujourd’hui', actif: p => p === '/dashboard', icone: ICONE_MAISON },
     { href: '/dashboard/calendrier', label: 'Agenda', actif: p => p.startsWith('/dashboard/calendrier'), icone: ICONE_AGENDA },
@@ -174,13 +181,15 @@ type Props = {
    *  recalculé ici, pour ne jamais diverger de ce que montre le reste du châssis. */
   offreLabel: string
   offreCouleur: string | null
+  /** Rail d'un employé : deux destinations, sans « Nouveau », sans Documents, sans offre ; déconnexion toujours visible. */
+  employe?: boolean
 }
 
-export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur }: Props) {
+export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, employe = false }: Props) {
   const t = useT()
   const pathname = usePathname() ?? ''
   const router = useRouter()
-  const items = destinations()
+  const items = destinations(employe)
   const docs = destinationDocuments()
   const nouveauHref = NOUVEAU_HREF
 
@@ -208,7 +217,7 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur }: Pr
 
       {/* Nouveau — même destination que le bouton central de BarreBasV2.tsx (devis ou
           facture), mêmes règles de remplacement plutôt que d'empilement quand on y est déjà. */}
-      <Link
+      {!employe && <Link
         href={nouveauHref}
         title={t('Nouveau devis ou facture')}
         data-visite-cible="rail-nouveau"
@@ -225,7 +234,7 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur }: Pr
           <path d="M12 5v14M5 12h14" />
         </svg>
         <span className={COMPACT_MASQUE}>{t('Nouveau')}</span>
-      </Link>
+      </Link>}
 
       {/* Les 5 destinations */}
       <div className="flex flex-1 flex-col gap-0.5">
@@ -236,9 +245,11 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur }: Pr
 
       {/* Documents, épinglé à part — un filet au-dessus, pas fondu dans la liste
           (Alexandre, 2026-10-03). */}
-      <div className="mt-2.5 border-t border-[color:var(--v2-filet)] pt-2.5">
-        <LigneRail item={docs} actif={docs.actif(pathname)} />
-      </div>
+      {!employe && (
+        <div className="mt-2.5 border-t border-[color:var(--v2-filet)] pt-2.5">
+          <LigneRail item={docs} actif={docs.actif(pathname)} />
+        </div>
+      )}
 
       {/* Pied : l'offre du laveur, et — ajout hors maquette — déconnexion/thème côté site. */}
       <div className="mt-2 border-t border-[color:var(--v2-filet)] pt-3">
@@ -251,12 +262,12 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur }: Pr
               {initiales(washerName)}
             </span>
             <span className={`truncate ${corpsFort} text-[color:var(--v2-color-encre)] ${COMPACT_MASQUE}`}>{washerName}</span>
-            <span
+            {!employe && <span
               className={`${COMPACT_MASQUE} ml-auto shrink-0 whitespace-nowrap rounded-full border px-[7px] py-[2px] text-[10.5px] font-bold uppercase tracking-[0.06em] ${corps}`}
               style={{ borderColor: 'var(--v2-filet-fort)', color: offreCouleur ?? 'var(--v2-color-gris)' }}
             >
               {offreLabel}
-            </span>
+            </span>}
           </div>
         )}
 
@@ -268,7 +279,7 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur }: Pr
             porte NI l'un NI l'autre. Sans cette ligne, un laveur sur le site en mode bureau
             n'aurait plus aucun moyen de se déconnecter nulle part. Masqué côté PWA : redondant,
             Plus l'a déjà. */}
-        {!isPwa && (
+        {(!isPwa || employe) && (
           <div className="mt-1 flex items-center justify-between gap-1 px-2.5 max-[1023px]:flex-col max-[1023px]:px-0">
             <form action="/api/auth/logout" method="POST">
               <button type="submit" title={t('Déconnexion')} aria-label={t('Déconnexion')} className={`flex items-center text-[12px] ${corpsFort}`} style={{ color: 'var(--v2-color-rouge)' }}>
