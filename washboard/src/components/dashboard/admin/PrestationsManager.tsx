@@ -9,6 +9,7 @@ import CategoriesManager from './CategoriesManager'
 import { champsManquants, estReservable, estEnVeille, aMettreEnVeille, messageManques, DUREE_MAX_MINUTES, ERREUR_DUREE_MAX } from '@/lib/prestation'
 import { joursDureeIncompatible } from '@/lib/slots'
 import { formatDureeFr } from '@/lib/pricing'
+import { DESCRIPTION_MAX, lignesDescription } from '@/lib/prestationForm'
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 
@@ -170,12 +171,12 @@ function ServiceForm({ form, categories, sansCategorie, availabilities, onChange
           </label>
           <textarea
             value={form.description}
-            onChange={e => onChange({ ...form, description: e.target.value.slice(0, 250) })}
+            onChange={e => onChange({ ...form, description: e.target.value.slice(0, DESCRIPTION_MAX) })}
             placeholder="Ex : Lavage complet intérieur et extérieur, aspiration, nettoyage des vitres..."
-            rows={3}
+            rows={lignesDescription(form.description)}
             className={inputClass + ' resize-none'}
           />
-          <p className="text-right text-xs text-slate-400 mt-0.5">{form.description.length}/250</p>
+          <p className="text-right text-xs text-slate-400 mt-0.5">{form.description.length}/{DESCRIPTION_MAX}</p>
         </div>
         <div>
           <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Prix (€)</label>

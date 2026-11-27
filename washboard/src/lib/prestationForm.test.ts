@@ -424,3 +424,21 @@ describe('lieu_adapte dans le corps envoyé', () => {
     expect(formulaireDepuisService(service()).lieu_adapte).toBeUndefined()
   })
 })
+
+describe('lignesDescription', () => {
+  it('garde 3 lignes pour un texte court ou vide', async () => {
+    const { lignesDescription } = await import('./prestationForm')
+    expect(lignesDescription('')).toBe(3)
+    expect(lignesDescription('Lavage complet')).toBe(3)
+  })
+  it('grandit avec le nombre de caractères et les retours à la ligne', async () => {
+    const { lignesDescription } = await import('./prestationForm')
+    expect(lignesDescription('a'.repeat(300))).toBe(7)
+    expect(lignesDescription('a\nb\nc\nd\ne')).toBe(6)
+  })
+  it('plafonne à 12 lignes, même à 750 caractères', async () => {
+    const { lignesDescription, DESCRIPTION_MAX } = await import('./prestationForm')
+    expect(DESCRIPTION_MAX).toBe(750)
+    expect(lignesDescription('a'.repeat(750))).toBe(12)
+  })
+})

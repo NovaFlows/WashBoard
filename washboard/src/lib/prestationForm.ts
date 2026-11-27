@@ -311,6 +311,16 @@ export function resumeOptions(form: Pick<FormulairePrestation, 'addons'>): strin
   return n === 0 ? 'Aucune' : `${n} option${n > 1 ? 's' : ''}`
 }
 
+/** Longueur maximale d'une description de prestation (saisie côté formulaire). */
+export const DESCRIPTION_MAX = 750
+
+/** Hauteur du champ description, en lignes, selon le texte saisi : environ 55 caractères
+ *  par ligne, chaque retour à la ligne compte, entre 3 et 12 lignes. */
+export function lignesDescription(texte: string, min = 3, max = 12): number {
+  const lignes = texte.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 55)), 0)
+  return Math.min(max, Math.max(min, lignes + 1))
+}
+
 export function resumeDescription(description: string): string {
   const propre = description.trim().replace(/\s+/g, ' ')
   if (!propre) return 'Aucune'

@@ -9,7 +9,7 @@ import { MESSAGE_LIEU_ADAPTE } from '@/lib/lieuAdapte'
 import { champsManquants, messageManques, DUREE_MAX_MINUTES, ERREUR_DUREE_MAX, ERREUR_SANS_TYPE } from '@/lib/prestation'
 import {
   basculerType, categoriesOptionProposees, changerCategorie, changerPrixType, nomDuType, nouvelleOption, phrasesDuree,
-  resumeDescription, resumeOptions, resumePrixParType, retirerOrphelins, sansCategorieDe, typesOrphelins,
+  resumeDescription, lignesDescription, DESCRIPTION_MAX, resumeOptions, resumePrixParType, retirerOrphelins, sansCategorieDe, typesOrphelins,
   type BrouillonOption, type FormulairePrestation,
 } from '@/lib/prestationForm'
 
@@ -466,16 +466,16 @@ export default function FeuillePrestationV2({
         </Repliable>
 
         <Repliable id="presta-description" titre="Description" resume={resumeDescription(form.description)} ouvert={ouvert.description} onBascule={() => basculer('description')}>
-          <label htmlFor="presta-desc" className={ETIQUETTE}>Visible par votre client, 250 caractères au plus.</label>
+          <label htmlFor="presta-desc" className={ETIQUETTE}>Visible par votre client, 750 caractères au plus.</label>
           <textarea
             id="presta-desc"
-            rows={3}
+            rows={lignesDescription(form.description)}
             placeholder="Ex : Lavage complet intérieur et extérieur, aspiration, nettoyage des vitres…"
             value={form.description}
-            onChange={e => setForm(f => ({ ...f, description: e.target.value.slice(0, 250) }))}
+            onChange={e => setForm(f => ({ ...f, description: e.target.value.slice(0, DESCRIPTION_MAX) }))}
             className={`${CHAMP} h-auto resize-none py-2.5 leading-[1.5]`}
           />
-          <p className={`mt-1 text-right text-[12px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>{form.description.length}/250</p>
+          <p className={`mt-1 text-right text-[12px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>{form.description.length}/{DESCRIPTION_MAX}</p>
         </Repliable>
 
         <div className="flex items-center gap-3 border-t border-[color:var(--v2-filet)] pt-3">
