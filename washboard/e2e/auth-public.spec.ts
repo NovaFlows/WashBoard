@@ -164,10 +164,12 @@ test.describe('Mot de passe oublié', () => {
     // Ne pas divulguer l'existence d'un compte est un comportement de sécurité
     // volontaire : le test échouera si quelqu'un « améliore » le message.
     await page.goto('/forgot-password')
-    await page.locator('input[type="email"]').fill('inconnu-e2e@example.test')
+    // Adresse sans le mot « inconnu » : l'écran de confirmation la réaffiche, et la regex
+    // ci-dessous la prendrait pour un message d'erreur.
+    await page.locator('input[type="email"]').fill('personne-e2e@example.test')
     await page.locator('button[type="submit"]').click()
     await page.waitForTimeout(3_000)
-    await expect(page.locator("text=/n'existe pas|compte introuvable|inconnu/i")).toHaveCount(0)
+    await expect(page.locator("text=/n'existe pas|compte introuvable|aucun compte trouvé|inconnu/i")).toHaveCount(0)
   })
 })
 
