@@ -6,7 +6,7 @@ import type { Availability } from '@/types'
 import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import { centreParAdresse, centresDe, lieuParDefaut, lieuxPossibles, centreRestreint, type CentreAutoPublic, type Lieu, type LieuRestreint } from '@/lib/centreAuto'
 import { filtrerHeures } from '@/lib/heuresPrestation'
-import { generateSlots, countOverlaps, isSlotInWindows, isSlotFeasible, effectiveTeamSize as computeEffectiveTeamSize, capaciteCreneau, dureeIncompatible, slotEstPasse, debutCreneauIso } from '@/lib/slots'
+import { generateSlots, countOverlaps, effectiveTeamSize as computeEffectiveTeamSize, capaciteCreneau, dureeIncompatible, slotEstPasse, debutCreneauIso } from '@/lib/slots'
 import { effectiveDuration, addonsDuration, smartPrice as computeSmartPrice, smartDiscountAmount, formatDureeFr } from '@/lib/pricing'
 import { toDateStr, aujourdhuiParis, FUSEAU } from '@/lib/dateUtils'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -103,10 +103,9 @@ export default function LegacyStepSlot({
   const [zoneMessage,       setZoneMessage]       = useState<string | null>(null)
   const [travelFeeEstimate, setTravelFeeEstimate] = useState<number | null>(null)
   const [fetchingTravelFee, setFetchingTravelFee] = useState(false)
-  type SmartWindow = { start: string; end: string }
-  type BookingConstraint = { start: string; end: string; travelToNew: number; travelFromNew: number }
-  const [smartWindows,       setSmartWindows]       = useState<SmartWindow[]>([])
-  const [bookingConstraints, setBookingConstraints] = useState<BookingConstraint[]>([])
+  // Verdicts du serveur pour les horaires du jour (`/api/slots/smart`) : trajet impossible, ou remise.
+  const [infaisables,        setInfaisables]        = useState<Set<string>>(() => new Set())
+  const [avantageux,         setAvantageux]         = useState<Set<string>>(() => new Set())
   const [smartDiscountType,  setSmartDiscountType]  = useState<'fixed' | 'percent'>('fixed')
   const [smartDiscountValue, setSmartDiscountValue] = useState(0)
   const [fetchingSmarts,     setFetchingSmarts]     = useState(false)
@@ -192,28 +191,36 @@ export default function LegacyStepSlot({
   // Adresse du rendez-vous : celle du centre, ou celle tapée par le client.
   const adresseRdv = auCentre && centre ? adresseCentre : debouncedAddress
 
+  // Horaires possibles du jour choisi, avant tout filtre : le serveur rend un verdict pour chacun.
+  const heuresDuJour = selectedDate
+    ? availabilities
+        .filter(a => a.day_of_week === selectedDate.getDay())
+        .flatMap(a => filtrerHeures(generateSlots(a.start_time, a.end_time, serviceDuration), heuresPrestation))
+    : []
+  const cleHeures = [...new Set(heuresDuJour)].sort().join(',')
+
   useEffect(() => {
-    if (!selectedDate || adresseRdv.trim().length <= 5) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- fenêtres de trajet liées à l'adresse et à la date
-      setSmartWindows([])
-      setBookingConstraints([])
+    if (!selectedDate || adresseRdv.trim().length <= 5 || !cleHeures) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- verdicts de trajet liés à l'adresse et à la date
+      setInfaisables(new Set())
+      setAvantageux(new Set())
       return
     }
     // Utiliser la date locale (pas UTC) pour éviter le décalage horaire
     const pad = (n: number) => String(n).padStart(2, '0')
     const dateStr = `${selectedDate.getFullYear()}-${pad(selectedDate.getMonth() + 1)}-${pad(selectedDate.getDate())}`
     setFetchingSmarts(true)
-    fetch(`/api/slots/smart?washer_id=${washerId}&address=${encodeURIComponent(adresseRdv.trim())}&date=${dateStr}`)
+    fetch(`/api/slots/smart?washer_id=${washerId}&address=${encodeURIComponent(adresseRdv.trim())}&date=${dateStr}&duree=${serviceDuration}&heures=${cleHeures}`)
       .then(r => r.json())
       .then(data => {
-        setSmartWindows(data.smartWindows ?? [])
-        setBookingConstraints(data.bookingConstraints ?? [])
+        setInfaisables(new Set(data.infaisables ?? []))
+        setAvantageux(new Set(data.avantageux ?? []))
         setSmartDiscountType(data.discountType ?? 'fixed')
         setSmartDiscountValue(data.discountValue ?? 0)
       })
-      .catch(() => { setSmartWindows([]); setBookingConstraints([]) })
+      .catch(() => { setInfaisables(new Set()); setAvantageux(new Set()) })
       .finally(() => setFetchingSmarts(false))
-  }, [selectedDate, adresseRdv, washerId, auCentre])
+  }, [selectedDate, adresseRdv, washerId, auCentre, serviceDuration, cleHeures])
 
   const availableDaysOfWeek = availabilities.map(a => a.day_of_week)
 
@@ -288,7 +295,7 @@ export default function LegacyStepSlot({
         // matin quand le jour même est réservable et qu'il est déjà l'après-midi.
         .filter(slot => !slotEstPasse(slot, selectedDate, undefined, fuseau))
         .filter(slot => countOverlaps(slot, selectedDate, serviceDuration, overlapBookings, fuseau) < capaciteCreneau(teamSize, unavailabilities, toDateStr(selectedDate), slot, serviceDuration))
-        .filter(slot => isSlotFeasible(slot, selectedDate, serviceDuration, bookingConstraints, fuseau))
+        .filter(slot => !infaisables.has(slot))
     : []
 
   // Distingue « la prestation ne rentre nulle part ce jour-là » de « tout est
@@ -305,9 +312,9 @@ export default function LegacyStepSlot({
   }, [slotsForDay]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Le créneau avantageux récompense un trajet évité : jamais proposé au centre.
-  const fenetresAvantageuses = auCentre ? [] : smartWindows
-  const smartSlotsInDay = selectedDate ? slotsForDay.filter(s => isSlotInWindows(s, selectedDate, fenetresAvantageuses, fuseau)) : []
-  const regularSlots    = selectedDate ? slotsForDay.filter(s => !isSlotInWindows(s, selectedDate, fenetresAvantageuses, fuseau)) : slotsForDay
+  const estAvantageux = (slot: string) => !auCentre && avantageux.has(slot)
+  const smartSlotsInDay = selectedDate ? slotsForDay.filter(estAvantageux) : []
+  const regularSlots    = selectedDate ? slotsForDay.filter(s => !estAvantageux(s)) : slotsForDay
 
   const smartPrice = computeSmartPrice(servicePrice, { type: smartDiscountType, value: smartDiscountValue })
   const smartPriceStr = Number.isInteger(smartPrice) ? String(smartPrice) : smartPrice.toFixed(2)
@@ -316,7 +323,7 @@ export default function LegacyStepSlot({
 
   function handleNext() {
     if (!selectedDate || !selectedTime || (!auCentre && !address)) return
-    const isSmart = isSlotInWindows(selectedTime, selectedDate, fenetresAvantageuses, fuseau)
+    const isSmart = estAvantageux(selectedTime)
     const discount = isSmart ? smartDiscountAmount(servicePrice, { type: smartDiscountType, value: smartDiscountValue }) : 0
     onNext({
       scheduled_at: debutCreneauIso(selectedTime, selectedDate, fuseau),
