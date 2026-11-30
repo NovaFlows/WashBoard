@@ -4,8 +4,8 @@ import { getMapsApiKey } from '@/lib/googleMaps'
 import { logger } from '@/lib/logger'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { logoDuCompte } from '@/lib/imagesLaveur'
 import { notifierEquipe } from '@/lib/push'
-import { estExpediteurApprouve } from '@/lib/expediteurs'
 import type { ZoneConfig } from '@/types'
 import { normalizePhone } from '@/lib/phone'
 import { pixelIdValide, nettoyerPixelId } from '@/lib/consentement'
@@ -240,7 +240,16 @@ export async function PATCH(request: NextRequest) {
   }
 
   if (name !== undefined) updates.name = String(name).trim()
-  if (logo_url !== undefined) updates.logo_url = logo_url?.trim() || null
+  if (logo_url !== undefined) {
+    // Seulement le retrait du logo, ou l'adresse que `api/washer/logo` a écrite pour CE compte.
+    // Une adresse libre désignait le fichier d'un autre laveur, effacé à la purge du compte, ou
+    // une adresse quelconque relue par le serveur (audit Claude Security, 2026-11-30, F20).
+    const adresse = String(logo_url ?? '').trim()
+    if (adresse && !logoDuCompte(adresse, user.id, process.env.NEXT_PUBLIC_SUPABASE_URL)) {
+      return NextResponse.json({ error: 'Envoyez votre logo depuis le bouton prévu : une adresse d’image n’est pas acceptée.' }, { status: 400 })
+    }
+    updates.logo_url = adresse || null
+  }
   if (welcome_message !== undefined) updates.welcome_message = welcome_message?.trim() || null
   if (brand_color !== undefined) updates.brand_color = brand_color || null
   if (team_size !== undefined) updates.team_size = Math.min(50, Math.max(1, Math.floor(Number(team_size)) || 1))
@@ -297,11 +306,21 @@ export async function PATCH(request: NextRequest) {
         { status: 400 },
       )
     }
+    // Un nom déjà approuvé pour un AUTRE laveur est refusé : sans ça, n'importe quel compte
+    // envoyait des SMS sous le nom d'un concurrent (audit Claude Security, 2026-11-30, F15).
+    if (expediteur && expediteur !== profil.sms_sender) {
+      const { data: pris, error: errPris } = await createAdminClient()
+        .from('washers').select('id').ilike('sms_sender', expediteur).eq('sms_sender_statut', 'approuve').neq('user_id', user.id).limit(1)
+      if (errPris) return errorResponse('washer.patch.sms_sender_check', errPris)
+      if ((pris ?? []).length > 0) {
+        return NextResponse.json({ error: `« ${expediteur} » est déjà le nom d'expéditeur d'un autre compte. Choisissez-en un autre.` }, { status: 409 })
+      }
+    }
     updates.sms_sender = expediteur || null
-    // Un nom nouveau ou modifié repart en attente d'approbation : tant qu'elle n'est pas
-    // donnée, les SMS partent avec WashBoard (voir `expediteurPour`).
+    // Un nom nouveau ou modifié repart en attente d'approbation par l'équipe, même s'il figure
+    // dans la liste des noms connus chez Brevo : cette liste ne dit pas à QUI le nom appartient
+    // (F15). Tant que l'approbation n'est pas donnée, les SMS partent avec WashBoard.
     if (!expediteur) updates.sms_sender_statut = 'aucun'
-    else if (estExpediteurApprouve(expediteur)) updates.sms_sender_statut = 'approuve'
     else if (expediteur !== profil.sms_sender) updates.sms_sender_statut = 'en_attente'
   }
   if (followup_enabled !== undefined) updates.followup_enabled = Boolean(followup_enabled)

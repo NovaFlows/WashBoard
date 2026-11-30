@@ -4,7 +4,7 @@
 // et son hook ne contiennent que de la présentation et de l'état.
 
 import { BG_THEME_PRESETS, PALETTE, isCustomTheme } from '@/lib/themes'
-import { isPublicHttpUrl } from '@/lib/googleReviews'
+import { isPublicHttpUrl } from '@/lib/urlPublique'
 
 /** Couleur des boutons de la page publique quand le laveur n'en a pas choisi
  *  (`accent={washer.brand_color ?? '#2563eb'}` dans `book/[slug]/page.tsx`). */
