@@ -81,12 +81,21 @@ describe('POST /api/auth/resend-confirmation', () => {
     expect(envoyerLien).not.toHaveBeenCalled()
   })
 
-  it('compte déjà confirmé : 409, rien n’est envoyé', async () => {
+  it('compte déjà confirmé : même réponse qu’une adresse sans compte, rien n’est envoyé (F7)', async () => {
     plan.compte = compte({ email_confirmed_at: '2026-09-29T10:00:00Z' })
     const res = await POST(requete())
-    expect(res.status).toBe(409)
-    expect((await res.json()).confirme).toBe(true)
+    plan.compte = null
+    const sansCompte = await POST(requete())
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual(await sansCompte.json())
     expect(envoyerLien).not.toHaveBeenCalled()
+  })
+
+  it('compte confirmé dont le numéro reste à vérifier : le code part (F12)', async () => {
+    plan.compte = compte({ email_confirmed_at: '2026-11-20T10:10:00Z' })
+    plan.fiches = { data: [{ phone: '0611223344', created_at: '2026-11-20T10:00:00Z', telephone_verifie_le: null }], error: null }
+    expect((await POST(requete())).status).toBe(200)
+    expect(envoyerLien).toHaveBeenCalledWith(expect.anything(), { userId: ID, telephone: '0611223344' })
   })
 
   it('recherche du compte en échec : 503, jamais « on envoie quand même »', async () => {

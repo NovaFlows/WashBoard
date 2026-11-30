@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
     <CadreEntree gauche={<GaucheAccueil />} retour={{ href: '/login' }}>
       {sent ? (
         <div className="flex flex-col gap-5">
-          <TitreEntree titre={t('Email envoyé')} sousTitre={t('Lien envoyé à {email}', { email })} />
+          <TitreEntree titre={t('Email envoyé')} sousTitre={t('Si un compte existe pour {email}, un lien vient de partir.', { email })} />
           <p className="flex items-start gap-2 text-sm">
             <span aria-hidden className="mt-[7px] h-[7px] w-[7px] shrink-0 rounded-full bg-[color:var(--v2-color-vert)]" />
             <span>

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { quotaPrestations, planEffectif } from '@/lib/plan'
 import { aMettreEnVeille, estVisibleParLesClients } from '@/lib/prestation'
 import { COOKIE_REPORT } from '@/lib/veilleReport'
+import { telephoneAVerifier } from '@/lib/telephoneAVerifier'
 import { ChoixVeilleModal } from '@/components/dashboard/ChoixVeilleModal'
 import { FuseauProvider } from '@/components/FuseauContext'
 import { fuseauDuLaveur, type SourceFuseau } from '@/lib/fuseaux'
@@ -66,17 +67,19 @@ async function contenuDuTableauDeBord(children: React.ReactNode): Promise<React.
 
   if (!user.email_confirmed_at) redirect('/verifier-email')
 
-  // « Plus tard » : la question des prestations a déjà été repoussée, on ne lit que le Pro offert.
-  if ((await cookies()).get(COOKIE_REPORT)) {
-    const { data: fiche } = await supabase.from('washers').select('pro_offert_jusqu_au').eq('user_id', user.id).maybeSingle()
-    return <ProOffertFourni jusquAu={fiche?.pro_offert_jusqu_au ?? null}>{children}</ProOffertFourni>
-  }
-
   const { data: washer } = await supabase
     .from('washers')
-    .select('id, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au')
+    .select('id, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, telephone_verifie_le')
     .eq('user_id', user.id)
     .maybeSingle()
+
+  // Numéro jamais vérifié par le code SMS (lib/telephoneAVerifier, audit 2026-11-30, F12).
+  if (telephoneAVerifier(washer)) redirect(`/verifier-email?email=${encodeURIComponent(user.email ?? '')}`)
+
+  // « Plus tard » : la question des prestations a déjà été repoussée, on ne lit que le Pro offert.
+  if ((await cookies()).get(COOKIE_REPORT)) {
+    return <ProOffertFourni jusquAu={washer?.pro_offert_jusqu_au ?? null}>{children}</ProOffertFourni>
+  }
 
   const envelopper = (contenu: React.ReactNode) => <ProOffertFourni jusquAu={washer?.pro_offert_jusqu_au ?? null}>{contenu}</ProOffertFourni>
   const plafond = quotaPrestations(washer)

@@ -8,6 +8,7 @@ import { suiteConfirmation } from '@/lib/confirmationSuite'
 import { etatOnboarding } from '@/lib/onboarding'
 import { trouverCompteParEmail } from '@/lib/compteParEmail'
 import { verifierCodeSms } from '@/lib/codeSms'
+import { telephoneAVerifier } from '@/lib/telephoneAVerifier'
 
 // Code de confirmation saisi sur /verifier-email. Depuis le 2026-10-21, il arrive par SMS
 // (`lib/codeSms`) : c'est le numéro qu'on vérifie, plus l'email. Un code, et pas un lien, pour
@@ -57,10 +58,14 @@ export async function POST(req: NextRequest) {
     logger.error('auth.confirm_code.user_lookup_failed', {}, e)
     return NextResponse.json({ error: INDISPONIBLE }, { status: 503 })
   }
-  // Pas de compte : même réponse qu'un mauvais code, rien à apprendre ici.
+  // Pas de compte, ou compte déjà confirmé : même réponse qu'un mauvais code. Le « déjà
+  // confirmée » d'avant disait, sans prévenir personne, quels emails sont clients
+  // (audit Claude Security, 2026-11-30, F7). Un compte confirmé dont le numéro reste à
+  // vérifier (lib/telephoneAVerifier, F12) passe encore par ici.
   if (!compte) return NextResponse.json({ error: CODE_INVALIDE }, { status: 400 })
   if (compte.email_confirmed_at) {
-    return NextResponse.json({ error: 'Ton inscription est déjà confirmée : connecte-toi.', confirme: true }, { status: 409 })
+    const { data: fiche } = await admin.from('washers').select('created_at, telephone_verifie_le').eq('user_id', compte.id).maybeSingle()
+    if (!telephoneAVerifier(fiche)) return NextResponse.json({ error: CODE_INVALIDE }, { status: 400 })
   }
 
   const resultat = await verifierCodeSms(admin, compte.id, code)
@@ -73,7 +78,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: CODE_INVALIDE }, { status: 400 })
   }
 
-  const { error: erreurConfirmation } = await admin.auth.admin.updateUserById(compte.id, { email_confirm: true })
+  const { error: erreurConfirmation } = compte.email_confirmed_at
+    ? { error: null }
+    : await admin.auth.admin.updateUserById(compte.id, { email_confirm: true })
   if (erreurConfirmation) {
     logger.error('auth.confirm_code.confirm_failed', { userId: compte.id }, erreurConfirmation)
     return NextResponse.json({ error: INDISPONIBLE }, { status: 503 })

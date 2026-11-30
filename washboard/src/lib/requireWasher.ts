@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { telephoneAVerifier } from '@/lib/telephoneAVerifier'
 
 // Résout le laveur connecté, pour cloisonner les routes qui manipulent SES
 // données par identifiant.
@@ -31,12 +32,17 @@ export async function requireWasher(): Promise<
   }
 
   const { data: washer, error } = await supabase
-    .from('washers').select('id').eq('user_id', user.id).single()
+    .from('washers').select('id, created_at, telephone_verifie_le').eq('user_id', user.id).single()
 
   if (error || !washer) {
     // Un échec de lecture ne doit pas laisser passer : sans certitude sur
     // l'identité du laveur, on ne touche à aucune ligne.
     return { ok: false, response: NextResponse.json({ error: 'Profil introuvable' }, { status: 404 }) }
+  }
+
+  // Numéro jamais vérifié par le code SMS : compte pas encore utilisable (lib/telephoneAVerifier).
+  if (telephoneAVerifier(washer)) {
+    return { ok: false, response: NextResponse.json({ error: 'Confirme ton numéro de téléphone pour continuer.' }, { status: 403 }) }
   }
 
   return { ok: true, ctx: { supabase, washerId: washer.id as string } }
