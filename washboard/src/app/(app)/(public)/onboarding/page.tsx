@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { etatOnboarding } from '@/lib/onboarding'
+import { telephoneAVerifier } from '@/lib/telephoneAVerifier'
 import Onboarding from './Onboarding'
 
 export const metadata: Metadata = {
@@ -16,6 +17,8 @@ export default async function OnboardingPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
   if (!user.email_confirmed_at) redirect('/verifier-email')
+  const { data: fiche } = await supabase.from('washers').select('created_at, telephone_verifie_le').eq('user_id', user.id).maybeSingle()
+  if (telephoneAVerifier(fiche)) redirect(`/verifier-email?email=${encodeURIComponent(user.email ?? '')}`)
 
   const { destination, slug, name } = await etatOnboarding(supabase, user.id)
   if (destination !== '/onboarding' || !slug) redirect('/dashboard')

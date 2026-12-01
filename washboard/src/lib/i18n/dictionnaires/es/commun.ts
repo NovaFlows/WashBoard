@@ -29,7 +29,7 @@ export const commun: Dictionnaire = {
   'Une erreur est survenue.': 'Ha ocurrido un error.',
   'Une erreur est survenue. Réessaie dans un instant.': 'Ha ocurrido un error. Inténtalo de nuevo en un momento.',
   'Email envoyé': 'Correo enviado',
-  'Lien envoyé à {email}': 'Enlace enviado a {email}',
+  'Si un compte existe pour {email}, un lien vient de partir.': 'Si existe una cuenta para {email}, te acabamos de enviar un enlace.',
   'Clique sur le lien dans l’email pour créer un nouveau mot de passe.': 'Haz clic en el enlace del correo para crear una nueva contraseña.',
   'Pense à vérifier tes spams.': 'Recuerda revisar la carpeta de spam.',
   'Retour à la connexion': 'Volver al inicio de sesión',

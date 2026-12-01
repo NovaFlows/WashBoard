@@ -140,9 +140,11 @@ describe('POST /api/auth/confirm-code', () => {
     expect(verifierCodeSms).not.toHaveBeenCalled()
   })
 
-  it('compte déjà confirmé : 409, rien ne change', async () => {
+  it('compte déjà confirmé : même réponse qu’un mauvais code, rien ne change (F7)', async () => {
     plan.compte = { id: 'u-1', email: 'test@exemple.fr', email_confirmed_at: '2026-10-01T10:00:00Z' }
-    expect((await POST(requete())).status).toBe(409)
+    const res = await POST(requete())
+    expect(res.status).toBe(400)
+    expect((await res.json()).confirme).toBeUndefined()
     expect(verifierCodeSms).not.toHaveBeenCalled()
   })
 

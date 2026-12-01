@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
 import { isSupportAccessActive, isSupportMember } from '@/lib/supportAccess'
 import { trustedOrigin } from '@/lib/appOrigin'
+import { signerJetonSupport } from '@/lib/lienSupport'
 
 // Ouvre une session sur le compte d'un laveur, pour l'aider à le configurer.
 //
@@ -80,25 +81,20 @@ export async function POST(request: NextRequest) {
   // est plus lourd encore — le lien ouvre une session SUR LE COMPTE DU LAVEUR.
   const origin = trustedOrigin(request.headers.get('origin'))
 
+  // Le lien ne passe plus par Supabase : il mène à `/auth/support`, qui vérifie le jeton côté
+  // serveur, et seulement s'il porte notre signature (`lib/lienSupport`, audit 2026-11-30, F19).
   const { data: link, error: linkError } = await admin.auth.admin.generateLink({
     type: 'magiclink',
     email: authUser.user.email,
-    options: {
-      // ⚠️ Cette destination n'est respectée que si l'URL figure dans les
-      // « Redirect URLs » du projet Supabase (Authentication → URL
-      // Configuration). Sinon Supabase la remplace EN SILENCE par le Site URL
-      // du projet — la page d'accueil publique — et on atterrit sur la
-      // landing, connecté mais sans s'en rendre compte. Constaté le
-      // 2026-09-04 : `redirectTo` était bien envoyé, le lien revenait avec
-      // `redirect_to=https://washboard.fr`.
-      redirectTo: `${origin}/dashboard`,
-    },
   })
+  const jeton = link?.properties?.hashed_token
+  const signature = jeton ? signerJetonSupport(jeton) : null
 
-  if (linkError || !link?.properties?.action_link) {
+  if (linkError || !jeton || !signature) {
     logger.error('support.access.link_failed', { washerId: washer.id }, linkError)
     return NextResponse.json({ error: 'Génération du lien impossible' }, { status: 503 })
   }
+  const url = `${origin}/auth/support?token_hash=${encodeURIComponent(jeton)}&sig=${signature}`
 
   // Traçage APRÈS succès : un lien qui n'a pas pu être généré n'est pas un
   // accès, et ne doit pas apparaître comme tel dans l'historique du laveur.
@@ -117,5 +113,5 @@ export async function POST(request: NextRequest) {
     washerId: washer.id, washerName: washer.name, supportEmail: user.email,
   })
 
-  return NextResponse.json({ url: link.properties.action_link, washerName: washer.name })
+  return NextResponse.json({ url, washerName: washer.name })
 }
