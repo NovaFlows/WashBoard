@@ -84,6 +84,14 @@ vi.mock('@/lib/email', () => ({
 vi.mock('@/lib/push', () => ({ notifierLaveur: vi.fn(async () => {}) }))
 vi.mock('@/lib/travelFee', () => ({ computeTravelFee: vi.fn(async () => 0) }))
 vi.mock('@/lib/googleMaps', () => ({ getMapsApiKey: () => 'cle-test' }))
+// Créneau avantageux : analyse de la journée remplacée, le calcul lui-même est testé à part
+// (lib/trajetsJournee.test.ts). `avantageux` dit si le créneau demandé en est un.
+const journee = { avantageux: false, remise: { type: 'fixed' as 'fixed' | 'percent', value: 10 } }
+vi.mock('@/lib/trajetsJournee', () => ({
+  dateDuJour: (d: string) => new Date(d),
+  analyserJournee: vi.fn(async () => ({ contraintes: [], fenetres: [], remise: journee.remise, actif: true })),
+  verdictsCreneaux: (_a: unknown, _j: unknown, heures: string[]) => ({ infaisables: [], avantageux: journee.avantageux ? heures : [] }),
+}))
 
 // Recuperes apres les `vi.mock` : ce que le laveur RECOIT est au coeur du
 // verrouillage, un test qui ne lirait que le code HTTP passerait a cote.
@@ -641,6 +649,13 @@ describe('POST /api/bookings — garde-fous existants', () => {
     expect(rpcAppels).toHaveLength(0)
   })
 
+  it('le plafond quotidien ne bloque jamais le laveur qui saisit son propre rendez-vous (F9)', async () => {
+    plan.countJour = 60
+    plan.session = { id: 'user-1' }
+    const { res } = await poster({ saisie_par_laveur: true })
+    expect(res.status).toBe(201)
+  })
+
   it('avale silencieusement une soumission de robot', async () => {
     const { res } = await poster({ hp: 'rempli par un bot' })
     expect(res.status).toBe(201)
@@ -1192,5 +1207,67 @@ describe('POST /api/bookings — plusieurs prestations', () => {
     avecWasher({ plusieurs_prestations: false })
     const { res } = await poster()
     expect(res.status).toBe(201)
+  })
+})
+
+describe('POST /api/bookings — audit Claude Security 2026-11-30', () => {
+  const ACOMPTE = { actif: true, type: 'pourcentage', valeur: 30, liens: { sumup: 'https://sumup.me/eclat' }, delai_heures: 24, remboursable: true, remboursement_heures: 48 }
+  afterEach(() => { journee.avantageux = false; journee.remise = { type: 'fixed', value: 10 } })
+
+  it('ignore la remise envoyée par le navigateur hors créneau avantageux (F2/F5)', async () => {
+    avecWasher({ acompte: ACOMPTE })
+    const { res, body } = await poster({ is_smart_slot: true, smart_discount: 100000, acompte_accepte: true })
+    expect(res.status).toBe(201)
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.is_smart_slot).toBe(false)
+    expect(reserv.smart_discount).toBe(0)
+    // L'acompte reste dû, calculé sur le vrai prix.
+    expect(body.data.acompte.montant).toBe(18)
+  })
+
+  it('sur un vrai créneau avantageux, applique la remise du laveur, pas celle reçue (F2/F5)', async () => {
+    journee.avantageux = true
+    await poster({ is_smart_slot: true, smart_discount: 100000 })
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.is_smart_slot).toBe(true)
+    expect(reserv.smart_discount).toBe(10)
+  })
+
+  it('borne une remise du laveur au prix de la prestation (F2/F5)', async () => {
+    journee.avantageux = true
+    journee.remise = { type: 'fixed', value: 500 }
+    await poster({ is_smart_slot: true })
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.smart_discount).toBe(60)
+  })
+
+  it('pas de remise sans demande, même sur un créneau avantageux', async () => {
+    journee.avantageux = true
+    await poster()
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.is_smart_slot).toBe(false)
+    expect(reserv.smart_discount).toBe(0)
+  })
+
+  it('retire une option inventée et sa durée (F3)', async () => {
+    await poster({ selected_addons: [{ id: 'x', label: 'x', price: 0, category: 'x', duration_minutes: 100000 }] })
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.selected_addons).toEqual([])
+    expect(reserv.ends_at).toBe('2026-09-11T09:00:00.000Z')
+  })
+
+  it('reprend la durée d’une option du catalogue, pas celle reçue (F3/F18)', async () => {
+    plan.tables.services = { data: { ...SERVICE_DEFAUT, addons: [{ id: 'cire', label: 'Cire', price: 15, category: 'ext', duration_minutes: 30 }] }, error: null }
+    await poster({ selected_addons: [{ id: 'cire', label: 'Cire', price: 15, category: 'ext', duration_minutes: -100000 }] })
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.selected_addons).toEqual([{ id: 'cire', label: 'Cire', price: 15, category: 'ext', duration_minutes: 30 }])
+    expect(reserv.ends_at).toBe('2026-09-11T09:30:00.000Z')
+  })
+
+  it('recalcule le nombre de véhicules depuis le détail (F3)', async () => {
+    await poster({ vehicle_count: 99, vehicles_detail: [{ type: 'citadine', count: 1, unit_price: 0, addons: [] }] })
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.vehicle_count).toBe(1)
+    expect((reserv.vehicles_detail as { unit_price: number }[])[0].unit_price).toBe(60)
   })
 })

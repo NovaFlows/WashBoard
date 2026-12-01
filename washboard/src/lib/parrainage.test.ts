@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import {
   normaliserCode, genererCode, finEssaiFilleul, statutFilleul, recompenseParrain, lienParrainage,
   carteParrainageVisible, dateRetourCarte, phraseRecompense,
@@ -98,7 +98,13 @@ describe('Pro offert dans l’offre effective', () => {
     expect(planEffectif(finiDepuisLongtemps, NOW)).toBe('decouverte')
     const offert = { ...finiDepuisLongtemps, pro_offert_jusqu_au: '2026-12-01T00:00:00Z' }
     expect(planEffectif(offert, NOW)).toBe('pro')
-    expect(hasFeature(offert, 'creneaux_intelligents')).toBe(true)
+    // `hasFeature` lit l'heure courante : figée sur NOW, sinon le test expire le 2026-12-01.
+    vi.useFakeTimers({ now: NOW })
+    try {
+      expect(hasFeature(offert, 'creneaux_intelligents')).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
     expect(doitChoisirFormule(offert, NOW)).toBe(false)
   })
   it('un Starter passe en Pro, un Business reste Business', () => {
