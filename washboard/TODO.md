@@ -2238,9 +2238,13 @@ aucun écran sombre de la maquette ne permet de les mesurer.
       - F6 : des inscriptions en masse vident le plafond de 30 SMS par jour, et plus personne
         ne reçoit son code de confirmation.
       - F9 : 60 fausses réservations bloquent la journée d'un laveur.
+      **Priorité de Ryan : la prise de réservation** (page publique `/book/[slug]`,
+      `POST /api/bookings`, et `/booking`). L'inscription passe après, puisqu'elle demande un
+      numéro. Limite à garder en tête : un robot peut taper un faux 06. Le SMS part quand même,
+      l'inscription reste « en attente » et compte dans le plafond de 30 par jour (F6).
       Pistes, à trancher :
-      1. Captcha invisible (Cloudflare Turnstile ou Vercel BotID) sur l'inscription, la
-         réservation publique, le mot de passe oublié et `/booking`.
+      1. Captcha invisible (Cloudflare Turnstile ou Vercel BotID), d'abord sur la réservation
+         publique et `/booking`, puis éventuellement l'inscription et le mot de passe oublié.
       2. Plafonds partagés entre serveurs (table Supabase ou Upstash Redis) au lieu de la
          mémoire.
       3. Protection de Vercel en cas d'attaque (mode « Attack Challenge »).
