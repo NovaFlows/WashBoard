@@ -87,14 +87,17 @@ export async function POST(request: NextRequest) {
     type: 'magiclink',
     email: authUser.user.email,
   })
+  // La fin de l'accès accordé par le laveur part avec le lien : la session du support se ferme
+  // à cette heure-là (F13).
   const jeton = link?.properties?.hashed_token
-  const signature = jeton ? signerJetonSupport(jeton) : null
+  const fin = new Date(grant!.expires_at as string).toISOString()
+  const signature = jeton ? signerJetonSupport(jeton, fin) : null
 
   if (linkError || !jeton || !signature) {
     logger.error('support.access.link_failed', { washerId: washer.id }, linkError)
     return NextResponse.json({ error: 'Génération du lien impossible' }, { status: 503 })
   }
-  const url = `${origin}/auth/support?token_hash=${encodeURIComponent(jeton)}&sig=${signature}`
+  const url = `${origin}/auth/support?token_hash=${encodeURIComponent(jeton)}&fin=${encodeURIComponent(fin)}&sig=${signature}`
 
   // Traçage APRÈS succès : un lien qui n'a pas pu être généré n'est pas un
   // accès, et ne doit pas apparaître comme tel dans l'historique du laveur.

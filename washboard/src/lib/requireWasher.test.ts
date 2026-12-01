@@ -15,11 +15,17 @@ vi.mock('./supabase/server', () => ({
   }),
 }))
 
+const support = vi.hoisted(() => ({ cookie: undefined as string | undefined }))
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => (support.cookie ? { value: support.cookie } : undefined) }) }))
+
 import { requireWasher } from './requireWasher'
+import { valeurCookieAcces } from './lienSupport'
 
 const connecte = (id = 'u1') => getUser.mockResolvedValue({ data: { user: { id } } })
 
 beforeEach(() => {
+  support.cookie = undefined
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'cle-de-test-pas-un-vrai-secret')
   getUser.mockReset()
   single.mockReset()
 })
@@ -73,5 +79,31 @@ describe('requireWasher', () => {
 
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.response.status).toBe(404)
+  })
+})
+
+describe('requireWasher — audit 2026-11-30', () => {
+  it('refuse le navigateur du support dont l’heure d’accès est passée (F13)', async () => {
+    connecte('u1')
+    single.mockResolvedValue({ data: { id: 'w1' }, error: null })
+    support.cookie = valeurCookieAcces(new Date(Date.now() - 60_000).toISOString())!
+    const r = await requireWasher()
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.response.status).toBe(401)
+  })
+
+  it('laisse passer le support pendant l’heure accordée', async () => {
+    connecte('u1')
+    single.mockResolvedValue({ data: { id: 'w1' }, error: null })
+    support.cookie = valeurCookieAcces(new Date(Date.now() + 30 * 60_000).toISOString())!
+    expect((await requireWasher()).ok).toBe(true)
+  })
+
+  it('refuse un compte récent dont le numéro n’a jamais été vérifié (F12)', async () => {
+    connecte('u1')
+    single.mockResolvedValue({ data: { id: 'w1', created_at: '2026-11-20T10:00:00Z', telephone_verifie_le: null }, error: null })
+    const r = await requireWasher()
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.response.status).toBe(403)
   })
 })
