@@ -11,7 +11,7 @@ async function fixture(page: Page) {
     if (url.pathname === '/api/zone/check') body = { allowed: true }
     if (url.pathname === '/api/places/autocomplete') body = { suggestions: [] }
     if (url.pathname === '/api/travel-fee') body = { fee: 0 }
-    if (url.pathname === '/api/slots/smart') body = { smartWindows: [], bookingConstraints: [], discountType: 'fixed', discountValue: 0 }
+    if (url.pathname === '/api/slots/smart') body = { infaisables: [], avantageux: [], discountType: 'fixed', discountValue: 0 }
     await route.fulfill({ json: body })
   })
   await page.goto('/dev/booking-preview?scenario=plage-bloquee')
