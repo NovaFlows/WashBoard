@@ -31,6 +31,16 @@
 
 ## 🔴 Priorité haute
 
+- [ ] 2026-12-01 — **Accès support : retirer la coupure au bout de l'heure (F13, PR #42).**
+      Depuis le 2026-12-01, un membre de l'équipe entré dans le compte d'un laveur est
+      déconnecté quand l'heure accordée par le laveur est passée (cookie `wb_acces_support`,
+      vérifié dans `proxy.ts` et `requireWasher`). **Ce n'est pas voulu** (Ryan) : l'équipe
+      doit pouvoir rester connectée au compte du laveur sans limite, comme avant. À retirer :
+      le cookie posé par `/auth/support` et les deux vérifications. À GARDER : la signature
+      du lien support (F19, `lib/lienSupport.ts`), qui ne limite pas la durée, et la limite
+      de réponses support (F14). Ne jamais réintroduire de limite de durée. En attente du go
+      de Ryan (PR + CI).
+
 - [x] 2026-10-25 (PR #17 : vitest 4.1.12, vite 8.3.5 ; + zod 4.6.7, faille haute en prod sur la validation des routes, corrigée. Reste zod@3 embarqué par @imgly/background-removal, côté navigateur, non exploitable) — 2026-10-23 — **4 vulnérabilités npm dans les OUTILS DE TEST** (1 haute, 3 moyennes :
       `vite` via `launch-editor`, `vitest`/`@vitest/mocker`). Jamais déployées : seulement sur
       les postes et dans la CI. Correctif : `vitest` et `@vitest/coverage-v8` en 4.1.12 — mais
@@ -2218,6 +2228,23 @@ aucun écran sombre de la maquette ne permet de les mesurer.
       Migration triviale depuis UptimeRobot (changer l'URL de ping). Pas avant.
 
 ## 🟠 Robustesse / dette technique
+
+- [ ] 2026-12-01 — **Système anti-bots (Ryan) : ne pas se faire inonder par des robots, au cas
+      où.** Aujourd'hui : champ piège sur la réservation publique, plafonds par adresse IP sur
+      l'inscription, la réservation, le mot de passe, le support, les créneaux et Maps. Ces
+      plafonds sont comptés en mémoire, chaque serveur a donc le sien : un robot qui passe par
+      plusieurs adresses ou tombe sur plusieurs serveurs les contourne. Restes de l'audit du
+      2026-11-30 que ça couvrirait :
+      - F6 : des inscriptions en masse vident le plafond de 30 SMS par jour, et plus personne
+        ne reçoit son code de confirmation.
+      - F9 : 60 fausses réservations bloquent la journée d'un laveur.
+      Pistes, à trancher :
+      1. Captcha invisible (Cloudflare Turnstile ou Vercel BotID) sur l'inscription, la
+         réservation publique, le mot de passe oublié et `/booking`.
+      2. Plafonds partagés entre serveurs (table Supabase ou Upstash Redis) au lieu de la
+         mémoire.
+      3. Protection de Vercel en cas d'attaque (mode « Attack Challenge »).
+      Ne doit jamais bloquer un vrai client sur la page de réservation : tester sur téléphone.
 
 - [ ] **QUESTION POUR ALEXANDRE — faut-il ajouter `jsdom` + `@testing-library/react`
       pour pouvoir tester les composants ?** Posée par Ryan le 2026-09-19. Rien n'a été
