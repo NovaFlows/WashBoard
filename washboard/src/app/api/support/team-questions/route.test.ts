@@ -21,6 +21,7 @@ function nouveauBuilder() {
   Object.assign(b, {
     select: self,
     order: self,
+    limit: self,
     then: (ok: (v: Reponse) => unknown, ko?: (e: unknown) => unknown) => Promise.resolve(plan.questions).then(ok, ko),
   })
   return b

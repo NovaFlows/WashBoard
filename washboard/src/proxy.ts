@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { jetonEncoreFrais } from '@/lib/sessionSupabase'
+import { COOKIE_ACCES_SUPPORT, accesSupportTermine } from '@/lib/lienSupport'
 import { COOKIE_LANGUE, detecterLangue } from '@/lib/i18n/langues'
 import { cheminInterne, estCheminInterne, estPageVitrine } from '@/lib/vitrine'
 
@@ -59,6 +60,11 @@ export async function proxy(request: NextRequest) {
   const cookies = request.cookies.getAll()
   const aUneSession = cookies.some(c => c.name.startsWith('sb-'))
   if (!aUneSession) return response
+
+  // Navigateur du support dont l'heure d'accès accordée par le laveur est passée : la session
+  // est fermée chez Supabase, puis retour à la connexion (lib/lienSupport, audit 2026-11-30, F13).
+  const acces = request.cookies.get(COOKIE_ACCES_SUPPORT)?.value
+  if (acces && accesSupportTermine(acces, Date.now())) return fermerAccesSupport(request)
 
   // Jeton encore valable un bon moment : il n'y a rien à renouveler, donc rien
   // à demander à Supabase. `getUser()` part sur le réseau à chaque appel, même
@@ -123,6 +129,34 @@ export async function proxy(request: NextRequest) {
   }
 
   return response
+}
+
+async function fermerAccesSupport(request: NextRequest): Promise<NextResponse> {
+  const cible = request.nextUrl.clone()
+  cible.pathname = '/login'
+  cible.search = ''
+  const redirection = NextResponse.redirect(cible)
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() { return request.cookies.getAll() },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => redirection.cookies.set(name, value, options))
+        },
+      },
+    },
+  )
+  try {
+    await supabase.auth.signOut({ scope: 'local' })
+  } catch {
+    // Les cookies de session sont effacés ci-dessous quoi qu'il arrive.
+  }
+  request.cookies.getAll()
+    .filter(c => c.name.startsWith('sb-') || c.name === COOKIE_ACCES_SUPPORT)
+    .forEach(c => redirection.cookies.set(c.name, '', { path: '/', maxAge: 0 }))
+  return redirection
 }
 
 export const config = {

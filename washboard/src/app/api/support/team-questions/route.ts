@@ -18,6 +18,8 @@ import { mapConversationRow, isThreadHiddenForTeam, type SupportWasherInfo } fro
 // même fonction que la vue par défaut et que le compteur de non-lues : seul
 // le sens de la comparaison change, jamais sa définition.
 
+const MESSAGES_PAR_FIL = 50
+
 export async function GET(request: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -37,7 +39,11 @@ export async function GET(request: NextRequest) {
       'id, subject, status, is_read_by_washer, is_read_by_team, last_read_by_team_at, hidden_for_team_at, last_message_at, washers(name, slug), support_messages(id, author_type, body, created_at)',
     )
     .order('last_message_at', { ascending: false })
-    .order('created_at', { foreignTable: 'support_messages', ascending: true })
+    // Les derniers messages de chaque fil seulement : un fil gonflé de centaines de messages
+    // rendait la boîte entière illisible pour toute l'équipe (audit 2026-11-30, F14). Lus du
+    // plus récent au plus ancien pour garder les derniers, remis dans l'ordre plus bas.
+    .order('created_at', { foreignTable: 'support_messages', ascending: false })
+    .limit(MESSAGES_PAR_FIL, { foreignTable: 'support_messages' })
 
   if (error) {
     // Une liste vide ferait croire à « aucune question en attente » alors que
@@ -58,7 +64,8 @@ export async function GET(request: NextRequest) {
     .filter(row => isThreadHiddenForTeam(row.hidden_for_team_at, row.last_message_at) === masquesSeuls)
     .map(row => {
       const washer = (Array.isArray(row.washers) ? row.washers[0] : row.washers) as SupportWasherInfo | null
-      return mapConversationRow(row, washer ?? { name: 'Laveur', slug: '' })
+      const messages = [...(row.support_messages ?? [])].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+      return mapConversationRow({ ...row, support_messages: messages }, washer ?? { name: 'Laveur', slug: '' })
     })
 
   return NextResponse.json({ conversations })
