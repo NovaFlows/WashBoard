@@ -1,6 +1,5 @@
 /** Envoi de SMS transactionnels via l'API Brevo. */
 
-import { estExpediteurApprouve } from './expediteurs'
 import { chiffresInternationaux } from './phone'
 
 /** Normalise un numéro français en format E.164 (+33XXXXXXXXX).
@@ -47,16 +46,15 @@ export const EXPEDITEUR_SMS_DEFAUT = 'WashBoard'
 
 export type ExpediteurLaveur = { sms_sender: string | null; sms_sender_statut: string | null }
 
-/** Le nom du laveur, seulement une fois approuvé : par l'équipe (demande faite dans le support),
- *  ou parce qu'il figure dans `EXPEDITEURS_APPROUVES` (déjà validé chez Brevo). Sinon WashBoard.
+/** Le nom du laveur, seulement une fois approuvé par l'équipe pour CE compte. Sinon WashBoard.
  *
- *  La liste compte aussi ici, pas seulement à l'enregistrement du nom : le 2026-10-15, AutoNett
- *  voyait « approuvé » dans ses réglages (qui lisent la liste) alors que sa fiche était restée
- *  « en attente » (demande antérieure à la liste) — ses SMS partaient donc avec WashBoard. */
+ *  La liste des noms connus chez Brevo (`EXPEDITEURS_APPROUVES`) ne compte plus ici : elle ne
+ *  dit pas à qui le nom appartient, et n'importe quel compte pouvait envoyer des SMS sous le nom
+ *  d'un autre laveur (audit Claude Security, 2026-11-30, F15). */
 export function expediteurPour(laveur: ExpediteurLaveur): string {
   const nom = laveur.sms_sender?.trim()
   if (!nom) return EXPEDITEUR_SMS_DEFAUT
-  return laveur.sms_sender_statut === 'approuve' || estExpediteurApprouve(nom) ? nom : EXPEDITEUR_SMS_DEFAUT
+  return laveur.sms_sender_statut === 'approuve' ? nom : EXPEDITEUR_SMS_DEFAUT
 }
 
 export async function sendSms({ to, content, sender = EXPEDITEUR_SMS_DEFAUT }: { to: string; content: string; sender?: string }): Promise<void> {

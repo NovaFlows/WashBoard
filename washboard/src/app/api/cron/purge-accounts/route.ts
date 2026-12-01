@@ -3,6 +3,7 @@ import { errorResponse } from '@/lib/apiError'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { selectionnerFantomes } from '@/lib/ghostAccounts'
+import { fichiersImagesDuLaveur } from '@/lib/imagesLaveur'
 
 // Purge définitive des comptes dont la suppression a été demandée il y a plus
 // de 30 jours. Appelée quotidiennement par Vercel Cron (voir vercel.json).
@@ -86,12 +87,18 @@ export async function GET(request: NextRequest) {
       continue
     }
 
-    // 2. Logo dans le storage (best-effort)
-    if (w.logo_url) {
-      try {
-        const m = w.logo_url.match(/\/storage\/v1\/object\/public\/([^/]+)\/(.+)$/)
-        if (m) await admin.storage.from(m[1]).remove([decodeURIComponent(m[2])])
-      } catch { /* non bloquant */ }
+    // 2. Logo et fond dans le storage (best-effort). Seulement les fichiers que le serveur a
+    // lui-même écrits pour CE compte (`logos/<user_id>.<ext>`, `backgrounds/<user_id>.<ext>`) :
+    // l'adresse `logo_url`, que le laveur peut remplir librement, désignait sinon le fichier
+    // d'un autre laveur, effacé avec les droits du serveur (audit Claude Security, 2026-11-30, F20).
+    if (w.user_id) {
+      for (const { bucket, chemins } of fichiersImagesDuLaveur(w.user_id)) {
+        try {
+          await admin.storage.from(bucket).remove(chemins)
+        } catch (e) {
+          logger.error('purge.images.remove_failed', { washerId: w.id, bucket }, e)
+        }
+      }
     }
 
     // 2 bis. Factures importées : les lignes partent en cascade avec la fiche,

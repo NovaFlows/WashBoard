@@ -3,7 +3,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 const fetchGoogleMaps = vi.fn()
 vi.mock('@/lib/googleMaps', () => ({ fetchGoogleMaps: (...args: unknown[]) => fetchGoogleMaps(...args) }))
 
-const { isPublicHttpUrl, scrapeWebsiteReviews, fetchGooglePlaceRating, reviewsForWasher } = await import('./googleReviews')
+// Résolution DNS remplacée : par défaut, un nom public. Voir les tests F17 plus bas.
+const dns = vi.hoisted(() => ({ adresses: [{ address: '93.184.216.34', family: 4 }] as { address: string; family: number }[] }))
+vi.mock('dns/promises', () => ({ lookup: async () => dns.adresses }))
+
+const { isPublicHttpUrl, scrapeWebsiteReviews, fetchGooglePlaceRating, reviewsForWasher, urlPubliqueResolue } = await import('./googleReviews')
 
 function pageAvecHtml(html: string) {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => html })))
@@ -139,5 +143,33 @@ describe('reviewsForWasher', () => {
     pageAvecHtml('<html><head><script type="application/ld+json">{"aggregateRating":{"ratingValue":4.2,"reviewCount":3}}</script></head></html>')
     const r = await reviewsForWasher({ website_url: 'https://exemple.fr', google_place_id: null })
     expect(r.aggregate).toEqual({ value: 4.2, count: 3 })
+  })
+})
+
+describe('adresse du site d’un laveur — audit 2026-11-30 (F17)', () => {
+  afterEach(() => { dns.adresses = [{ address: '93.184.216.34', family: 4 }] })
+
+  it.each([
+    'http://[::ffff:a9fe:a9fe]/', 'http://[::ffff:7f00:1]:9001/', 'http://[fd00::1]/', 'http://[fe80::1]/',
+    'http://100.64.0.1/', 'http://localhost./', 'http://metadata.google.internal/',
+  ])('refuse %s sur le texte seul', url => expect(isPublicHttpUrl(url)).toBe(false))
+
+  it('refuse un nom de domaine qui pointe vers une adresse interne', async () => {
+    dns.adresses = [{ address: '127.0.0.1', family: 4 }]
+    expect(await urlPubliqueResolue('http://interne.attaquant.example:8080/')).toBe(false)
+    dns.adresses = [{ address: '93.184.216.34', family: 4 }, { address: '169.254.169.254', family: 4 }]
+    expect(await urlPubliqueResolue('https://melange.example/')).toBe(false)
+  })
+
+  it('accepte un nom de domaine public', async () => {
+    expect(await urlPubliqueResolue('https://kookiiclean.fr')).toBe(true)
+  })
+
+  it('ne va jamais chercher une page dont le nom pointe vers une adresse interne', async () => {
+    dns.adresses = [{ address: '10.0.0.5', family: 4 }]
+    const appel = vi.fn(async () => ({ ok: true, text: async () => '★★★★★ Super' }))
+    vi.stubGlobal('fetch', appel)
+    expect(await scrapeWebsiteReviews('https://interne.attaquant.example')).toEqual({ reviews: [] })
+    expect(appel).not.toHaveBeenCalled()
   })
 })
