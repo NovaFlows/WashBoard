@@ -13,6 +13,8 @@ const THREAD_QUERY =
   'id, subject, status, is_read_by_washer, is_read_by_team, last_read_by_washer_at, support_messages(id, author_type, body, created_at)'
 
 const MAX_MESSAGE_LENGTH = 8000
+const HEURE_MS = 60 * 60 * 1000
+const MAX_REPONSES_PAR_HEURE = 20
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -31,13 +33,27 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   const { data: fil, error: filError } = await supabase
-    .from('support_questions').select('id').eq('id', id).eq('washer_id', washerId).maybeSingle()
+    .from('support_questions').select('id, is_read_by_team').eq('id', id).eq('washer_id', washerId).maybeSingle()
 
   if (filError) {
     logger.error('support.questions.id.lookup_failed', { washerId, questionId: id }, filError)
     return NextResponse.json({ error: 'Question introuvable. Réessayez.' }, { status: 503 })
   }
   if (!fil) return NextResponse.json({ error: 'Question introuvable.' }, { status: 404 })
+
+  // Plafond de réponses, compté en base (donc pour toutes les instances) : sans lui, un compte
+  // gratuit envoyait autant de messages de 8 000 caractères qu'il voulait, avec une notification
+  // à l'équipe à chaque fois (audit Claude Security, 2026-11-30, F14). Un comptage illisible
+  // laisse passer : bloquer un laveur qui demande de l'aide coûterait plus cher.
+  const depuis = new Date(Date.now() - HEURE_MS).toISOString()
+  const { count: recents, error: compteError } = await supabase
+    .from('support_messages').select('id', { count: 'exact', head: true })
+    .eq('created_by', user.id).gte('created_at', depuis)
+  if (compteError) logger.error('support.questions.id.count_failed', { washerId }, compteError)
+  if ((recents ?? 0) >= MAX_REPONSES_PAR_HEURE) {
+    logger.warn('support.questions.id.rate_limited', { washerId })
+    return NextResponse.json({ error: 'Beaucoup de messages en peu de temps. Réessayez dans un moment : l’équipe a bien reçu les précédents.' }, { status: 429 })
+  }
 
   // `created_by` explicite : la policy RLS d'insertion l'exige, un oubli
   // produit un rejet bruyant plutôt qu'un message envoyé sans auteur.
@@ -80,8 +96,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (washerError) logger.error('support.questions.id.washer_name_failed', { washerId }, washerError)
 
   // Ne lève jamais (voir lib/push.ts) : une notification perdue ne doit pas
-  // faire échouer l'envoi du message, déjà persisté à ce stade.
-  await notifierEquipe({
+  // faire échouer l'envoi du message, déjà persisté à ce stade. Une seule par relance : tant
+  // que l'équipe n'a pas lu le fil, les messages suivants ne la notifient plus (F14).
+  if (fil.is_read_by_team !== false) await notifierEquipe({
     title: 'Relance sur une question support',
     body: `${washer?.name ?? 'Un laveur'} : ${thread.subject}`,
     url: '/dashboard/support/questions',

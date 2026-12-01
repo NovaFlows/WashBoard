@@ -72,6 +72,10 @@ export default function ResetPasswordPage() {
     const { error } = await supabase.auth.updateUser({ password })
     setLoading(false)
     if (error) { setError(t('Erreur lors de la mise à jour. Le lien a peut-être expiré.')); return }
+    // Session fermée : on se reconnecte avec SON email et le nouveau mot de passe. Un lien de
+    // réinitialisation fabriqué par un tiers ne laisse donc pas sa victime dans le compte du
+    // tiers (audit 2026-11-30, F19).
+    await supabase.auth.signOut().catch(() => {})
     setDone(true)
     setTimeout(() => router.push('/login'), 2500)
   }

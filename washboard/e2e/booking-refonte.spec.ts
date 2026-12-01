@@ -10,8 +10,9 @@ async function fixture(page: Page, chemin = '/dev/booking-preview') {
     if (url.pathname === '/api/places/autocomplete') body = { suggestions: [] }
     if (url.pathname === '/api/travel-fee') body = { fee: 10 }
     if (url.pathname === '/api/slots/smart') {
-      const date = url.searchParams.get('date')!
-      body = { smartWindows: [{ start: `${date}T14:00:00+02:00`, end: `${date}T14:30:00+02:00` }], bookingConstraints: [], discountType: 'fixed', discountValue: 10 }
+      // Le serveur rend un verdict par horaire : 14:00 est avantageux.
+      const heures = (url.searchParams.get('heures') ?? '').split(',')
+      body = { infaisables: [], avantageux: heures.filter(h => h === '14:00'), discountType: 'fixed', discountValue: 10 }
     }
     if (url.pathname === '/api/bookings') body = { data: { id: '00000000-0000-4000-8000-000000000099', booked_price: 75 } }
     await route.fulfill({ json: body })

@@ -117,9 +117,12 @@ export async function envoyerCodeSms(
       if (ecoule < DELAI_RENVOI_MS) return { ok: false, raison: 'attente', secondes: Math.ceil((DELAI_RENVOI_MS - ecoule) / 1000) }
       if (Number(existant.envois) >= ENVOIS_MAX) return { ok: false, raison: 'trop_d_envois' }
     } else {
+      // Comptés : les INSCRIPTIONS des dernières 24 h encore sans numéro vérifié. Avant, on comptait
+      // les codes par date de dernier envoi : redemander un code prolongeait le blocage, et un
+      // laveur qui changeait de numéro occupait une place (audit Claude Security, 2026-11-30, F6).
       const depuis = new Date(maintenant.getTime() - 24 * 60 * 60 * 1000).toISOString()
       const { count, error: erreurCompte } = await admin
-        .from('codes_sms').select('user_id', { count: 'exact', head: true }).gte('dernier_envoi_le', depuis)
+        .from('washers').select('id', { count: 'exact', head: true }).is('telephone_verifie_le', null).gte('created_at', depuis)
       if (erreurCompte) throw erreurCompte
       if ((count ?? 0) >= PLAFOND_24H) {
         logger.error('auth.code_sms.plafond_atteint', { enAttente: count, plafond: PLAFOND_24H })

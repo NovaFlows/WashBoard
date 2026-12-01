@@ -41,7 +41,7 @@ describe('traduire', () => {
     expect(traduire(null, 'Se connecter')).toBe('Se connecter')
   })
   it('remplace les variables', () => {
-    expect(traduire(en, 'Lien envoyé à {email}', { email: 'a@b.fr' })).toBe('Link sent to a@b.fr')
+    expect(traduire(en, 'Si un compte existe pour {email}, un lien vient de partir.', { email: 'a@b.fr' })).toBe('If an account exists for a@b.fr, a link is on its way.')
     expect(traduire(null, 'Salut {nom}', { nom: 'Léa' })).toBe('Salut Léa')
   })
 })
