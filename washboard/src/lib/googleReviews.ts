@@ -1,4 +1,11 @@
 import { fetchGoogleMaps } from '@/lib/googleMaps'
+import { lookup } from 'dns/promises'
+import { adresseIpPrivee, versionIp } from '@/lib/adresseIp'
+import { isPublicHttpUrl } from '@/lib/urlPublique'
+
+// Côté serveur seulement (résolution DNS). Le contrôle sur le texte vit dans lib/urlPublique.ts,
+// qui sert aussi dans le navigateur ; ré-exporté ici pour les appelants existants.
+export { isPublicHttpUrl }
 
 export type GoogleReview = {
   author: string
@@ -12,50 +19,42 @@ export type GoogleReviewResult = {
   aggregate?: { value: number; count: number }
 }
 
-/** L'adresse est-elle un site public, et non une ressource interne ?
- *
- *  Ce champ est rempli librement par le laveur et récupéré par NOTRE serveur.
- *  Sans ce contrôle, il pouvait y mettre `http://localhost:3000/api/...` ou une
- *  adresse du réseau interne de l'hébergeur et s'en servir pour sonder ce qui
- *  n'est pas accessible depuis l'extérieur. Signalé par un audit externe le
- *  2026-09-05.
- *
- *  Exportee pour être testable : c'est une frontière de sécurité, elle mérite
- *  d'être vérifiée cas par cas. */
-export function isPublicHttpUrl(brut: string): boolean {
-  let url: URL
+/** Comme `isPublicHttpUrl`, et chaque adresse IP derrière le nom est publique. Un nom de domaine
+ *  pointé vers 127.0.0.1 ou 169.254.169.254 passait le contrôle sur le seul texte
+ *  (audit Claude Security, 2026-11-30, F17). */
+export async function urlPubliqueResolue(
+  brut: string,
+  resoudre: (hote: string) => Promise<{ address: string }[]> = h => lookup(h, { all: true }),
+): Promise<boolean> {
+  if (!isPublicHttpUrl(brut)) return false
+  const hote = new URL(brut).hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '')
+  if (versionIp(hote)) return true
   try {
-    url = new URL(brut)
+    const adresses = await resoudre(hote)
+    return adresses.length > 0 && adresses.every(a => !adresseIpPrivee(a.address))
   } catch {
     return false
   }
+}
 
-  // `file:`, `ftp:`, `data:`... n'ont aucune raison d'être ici.
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
-
-  const hote = url.hostname.toLowerCase()
-
-  // Boucle locale et noms internes.
-  if (hote === 'localhost' || hote.endsWith('.localhost') || hote.endsWith('.local')) return false
-  if (hote === '::1' || hote === '[::1]') return false
-  // Métadonnées des hébergeurs : la cible classique de ce type d'attaque.
-  if (hote === 'metadata.google.internal' || hote === '169.254.169.254') return false
-
-  // Plages privées IPv4 (RFC 1918), boucle locale et lien-local.
-  const ipv4 = hote.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
-  if (ipv4) {
-    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])]
-    if (a === 10 || a === 127 || a === 0) return false
-    if (a === 172 && b >= 16 && b <= 31) return false
-    if (a === 192 && b === 168) return false
-    if (a === 169 && b === 254) return false
+/** Corps de la réponse, coupé à `max` octets : une page géante ne doit pas saturer le serveur. */
+async function texteBorne(res: Response, max: number): Promise<string> {
+  if (!res.body) return (await res.text()).slice(0, max)
+  const lecteur = res.body.getReader()
+  const morceaux: Uint8Array[] = []
+  let total = 0
+  while (total < max) {
+    const { done, value } = await lecteur.read()
+    if (done || !value) break
+    morceaux.push(value)
+    total += value.byteLength
   }
-
-  return true
+  await lecteur.cancel().catch(() => {})
+  return new TextDecoder().decode(Buffer.concat(morceaux).subarray(0, max))
 }
 
 export async function scrapeWebsiteReviews(websiteUrl: string): Promise<GoogleReviewResult> {
-  if (!isPublicHttpUrl(websiteUrl)) return { reviews: [] }
+  if (!(await urlPubliqueResolue(websiteUrl))) return { reviews: [] }
 
   try {
     // Délai maximal : une adresse qui ne répond jamais bloquait le rendu de la
@@ -73,7 +72,7 @@ export async function scrapeWebsiteReviews(websiteUrl: string): Promise<GoogleRe
     })
     if (!res.ok) return { reviews: [] }
 
-    const html = await res.text()
+    const html = await texteBorne(res, 1_000_000)
 
     // La moyenne (si le site en publie une) vit dans son balisage structuré,
     // AVANT qu'on retire les <script> ci-dessous pour lire le texte brut.
