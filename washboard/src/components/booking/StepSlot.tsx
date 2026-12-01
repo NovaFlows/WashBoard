@@ -5,7 +5,7 @@ import { BOOKING_HORIZON_DAYS } from '@/lib/bookingWindow'
 import type { Availability } from '@/types'
 import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import { filtrerHeures } from '@/lib/heuresPrestation'
-import { generateSlots, countOverlaps, isSlotInWindows, isSlotFeasible, effectiveTeamSize as computeEffectiveTeamSize, capaciteCreneau, dureeIncompatible, slotEstPasse, debutCreneauIso } from '@/lib/slots'
+import { generateSlots, countOverlaps, effectiveTeamSize as computeEffectiveTeamSize, capaciteCreneau, dureeIncompatible, slotEstPasse, debutCreneauIso } from '@/lib/slots'
 import { effectiveDuration, addonsDuration, smartDiscountAmount, formatDureeFr } from '@/lib/pricing'
 import BookingAction from './BookingAction'
 import { toDateStr, aujourdhuiParis, FUSEAU } from '@/lib/dateUtils'
@@ -109,10 +109,9 @@ export default function StepSlot({
   const [zoneMessage,       setZoneMessage]       = useState<string | null>(null)
   const [travelFeeEstimate, setTravelFeeEstimate] = useState<number | null>(null)
   const [fetchingTravelFee, setFetchingTravelFee] = useState(false)
-  type SmartWindow = { start: string; end: string }
-  type BookingConstraint = { start: string; end: string; travelToNew: number; travelFromNew: number }
-  const [smartWindows,       setSmartWindows]       = useState<SmartWindow[]>([])
-  const [bookingConstraints, setBookingConstraints] = useState<BookingConstraint[]>([])
+  // Verdicts du serveur pour les horaires du jour (`/api/slots/smart`) : trajet impossible, ou remise.
+  const [infaisables,        setInfaisables]        = useState<Set<string>>(() => new Set())
+  const [avantageux,         setAvantageux]         = useState<Set<string>>(() => new Set())
   const [smartDiscountType,  setSmartDiscountType]  = useState<'fixed' | 'percent'>('fixed')
   const [smartDiscountValue, setSmartDiscountValue] = useState(0)
   const [fetchingSmarts,     setFetchingSmarts]     = useState(false)
@@ -188,24 +187,32 @@ export default function StepSlot({
   // Adresse du rendez-vous : celle du centre, ou celle tapée par le client (après la pause de saisie).
   const adresseRdv = auCentre && centre ? adresseCentre : debouncedAddress
 
+  // Horaires possibles du jour choisi, avant tout filtre : le serveur rend un verdict pour chacun.
+  const heuresDuJour = selectedDate
+    ? availabilities
+        .filter(a => a.day_of_week === selectedDate.getDay())
+        .flatMap(a => filtrerHeures(generateSlots(a.start_time, a.end_time, serviceDuration), heuresPrestation))
+    : []
+  const cleHeures = [...new Set(heuresDuJour)].sort().join(',')
+
   useEffect(() => {
-    if (!active || !selectedDate || adresseRdv.trim().length <= 5) return
+    if (!active || !selectedDate || adresseRdv.trim().length <= 5 || !cleHeures) return
     let stale = false
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- début du chargement des fenêtres de trajet (requête réseau)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- début du chargement des verdicts de trajet (requête réseau)
     setFetchingSmarts(true)
     setRequestError(null)
-    fetch(`/api/slots/smart?washer_id=${washerId}&address=${encodeURIComponent(adresseRdv.trim())}&date=${toDateStr(selectedDate)}`)
+    fetch(`/api/slots/smart?washer_id=${washerId}&address=${encodeURIComponent(adresseRdv.trim())}&date=${toDateStr(selectedDate)}&duree=${serviceDuration}&heures=${cleHeures}`)
       .then(r => { if (!r.ok) throw new Error(); return r.json() })
       .then(data => { if (!stale) {
-        setSmartWindows(data.smartWindows ?? [])
-        setBookingConstraints(data.bookingConstraints ?? [])
+        setInfaisables(new Set(data.infaisables ?? []))
+        setAvantageux(new Set(data.avantageux ?? []))
         setSmartDiscountType(data.discountType ?? 'fixed')
         setSmartDiscountValue(data.discountValue ?? 0)
       } })
-      .catch(() => { if (!stale) { setSmartWindows([]); setBookingConstraints([]); setRequestError(tr('Impossible de vérifier les horaires. Réessayez.')) } })
+      .catch(() => { if (!stale) { setInfaisables(new Set()); setAvantageux(new Set()); setRequestError(tr('Impossible de vérifier les horaires. Réessayez.')) } })
       .finally(() => { if (!stale) setFetchingSmarts(false) })
     return () => { stale = true }
-  }, [selectedDate, adresseRdv, washerId, active, retry])
+  }, [selectedDate, adresseRdv, washerId, active, retry, serviceDuration, cleHeures])
 
   const availableDaysOfWeek = availabilities.map(a => a.day_of_week)
 
@@ -261,7 +268,7 @@ export default function StepSlot({
         // matin quand le jour même est réservable et qu'il est déjà l'après-midi.
         .filter(slot => !slotEstPasse(slot, selectedDate, undefined, fuseau))
         .filter(slot => countOverlaps(slot, selectedDate, serviceDuration, overlapBookings, fuseau) < capaciteCreneau(teamSize, unavailabilities, toDateStr(selectedDate), slot, serviceDuration))
-        .filter(slot => isSlotFeasible(slot, selectedDate, serviceDuration, bookingConstraints, fuseau))
+        .filter(slot => !infaisables.has(slot))
     : []
 
   // Distingue « la prestation ne rentre nulle part ce jour-là » de « tout est
@@ -278,15 +285,15 @@ export default function StepSlot({
   }, [slotsForDay]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Le créneau avantageux récompense un trajet évité : jamais proposé au centre.
-  const fenetresAvantageuses = auCentre ? [] : smartWindows
-  const smartSlotsInDay = selectedDate ? slotsForDay.filter(s => isSlotInWindows(s, selectedDate, fenetresAvantageuses, fuseau)) : []
+  const estAvantageux = (slot: string) => !auCentre && avantageux.has(slot)
+  const smartSlotsInDay = selectedDate ? slotsForDay.filter(estAvantageux) : []
   // Montrer les premières heures et jusqu'à deux créneaux avantageux sans
   // imposer une longue grille ; toutes les autres heures restent accessibles.
   const shownSlots = [...new Set([...smartSlotsInDay.slice(0, 2), ...slotsForDay])].slice(0, visibleSlots).sort()
   const addressReady = auCentre || (address.trim().length > 5 && address === debouncedAddress)
   const zoneOk = auCentre || zoneAllowed
   const busy = (!auCentre && (fetchingZone || fetchingTravelFee)) || fetchingSmarts || !addressReady
-  const isSmart = !!(selectedDate && selectedTime && isSlotInWindows(selectedTime, selectedDate, fenetresAvantageuses, fuseau))
+  const isSmart = !!(selectedDate && selectedTime && estAvantageux(selectedTime))
   const discount = isSmart ? smartDiscountAmount(servicePrice, { type: smartDiscountType, value: smartDiscountValue }) : 0
   const fee = auCentre ? 0 : hasTravelFee ? travelFeeEstimate ?? undefined : 0
   const canContinue = !!(selectedDate && selectedTime && slotsForDay.includes(selectedTime) && addressReady && zoneOk && !busy && !requestError && fee !== undefined)
@@ -363,7 +370,7 @@ export default function StepSlot({
           <h3 className="text-sm font-medium mb-3">{tr('Heure d’arrivée')}</h3>
           {fetchingSmarts ? <p role="status" className="text-sm text-zinc-500">{tr('Recherche des créneaux disponibles…')}</p> : requestError ? <p role="alert" className="text-sm text-red-600">{requestError} <button type="button" className="underline" onClick={() => setRetry(v => v + 1)}>{tr('Réessayer')}</button></p> : <>
             <div className="grid grid-cols-3 gap-2">{shownSlots.map(slot => {
-              const smart = isSlotInWindows(slot, selectedDate, fenetresAvantageuses, fuseau)
+              const smart = estAvantageux(slot)
               const amount = smart ? smartDiscountAmount(servicePrice, { type: smartDiscountType, value: smartDiscountValue }) : 0
               const chosen = selectedTime === slot
               return <button key={slot} type="button" aria-pressed={chosen} onClick={() => setSelectedTime(slot)} className={'min-h-[52px] rounded-xl border text-sm font-medium ' + (chosen ? 'bg-zinc-900 border-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : amount > 0 ? 'border-emerald-600/60 text-zinc-900 dark:text-zinc-100' : 'border-zinc-300 dark:border-zinc-700')}>
