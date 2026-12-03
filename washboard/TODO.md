@@ -2242,13 +2242,35 @@ aucun écran sombre de la maquette ne permet de les mesurer.
       `POST /api/bookings`, et `/booking`). L'inscription passe après, puisqu'elle demande un
       numéro. Limite à garder en tête : un robot peut taper un faux 06. Le SMS part quand même,
       l'inscription reste « en attente » et compte dans le plafond de 30 par jour (F6).
-      Pistes, à trancher :
-      1. Captcha invisible (Cloudflare Turnstile ou Vercel BotID), d'abord sur la réservation
-         publique et `/booking`, puis éventuellement l'inscription et le mot de passe oublié.
-      2. Plafonds partagés entre serveurs (table Supabase ou Upstash Redis) au lieu de la
-         mémoire.
-      3. Protection de Vercel en cas d'attaque (mode « Attack Challenge »).
-      Ne doit jamais bloquer un vrai client sur la page de réservation : tester sur téléphone.
+      **Plan validé par Ryan le 2026-12-03 (pas encore lancé), en 2 PR :**
+      Principe : un vrai client qui réserve plusieurs fois garde le même email et le même
+      téléphone, alors qu'un robot invente une identité à chaque fois. On compte donc par
+      client, et jamais par adresse IP seule (les opérateurs mobiles partagent une adresse
+      entre des milliers de téléphones).
+      - **PR 1 :**
+        - Vérification invisible Cloudflare Turnstile au clic final, sur `BookingForm`,
+          `LegacyBookingForm` et `/booking`. On laisse passer si Cloudflare est en panne.
+          Le laveur qui saisit dans son propre agenda est exempté.
+        - Durée minimale de remplissage : 3 s, mesurée à partir de l'heure d'ouverture de la
+          page, signée par le serveur.
+        - Clés de test Cloudflare dans la CI.
+        - Ligne à ajouter dans la politique de confidentialité.
+        - Côté Ryan : créer le compte Cloudflare et ajouter les 2 clés dans Vercel.
+      - **PR 2 :**
+        - Compteurs partagés entre serveurs (table Supabase, SQL donné à Ryan) au lieu de la
+          mémoire.
+        - Seuils volontairement LARGES (choix de Ryan, « on sait jamais ») :
+          - même client chez le même laveur : 10 demandes en attente (30 pour un
+            professionnel) ;
+          - même adresse IP : plus de 6 clients différents en une heure chez le même laveur ;
+          - plafond par laveur et par jour : 100 au lieu de 60, en dernier filet.
+        - Au-delà d'un seuil : message clair avec le numéro du laveur, trace dans les
+          journaux, jamais de faux succès (leçon du champ piège d'août 2026).
+        - Avant de figer les seuils : requête de calibrage (réservations d'un même client,
+          chez le même laveur, le même jour, sur 6 mois).
+      - **En cas d'attaque réelle :** activer à la main le mode « Attack Challenge » de Vercel.
+      - **Tests :** iPhone + Android, une autre langue, bloqueur de pub, navigation privée,
+        robot simulé ; contrôle de la production après chaque fusion.
 
 - [ ] **QUESTION POUR ALEXANDRE — faut-il ajouter `jsdom` + `@testing-library/react`
       pour pouvoir tester les composants ?** Posée par Ryan le 2026-09-19. Rien n'a été
