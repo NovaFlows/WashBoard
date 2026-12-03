@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { jetonOuverture } from '@/lib/antiRobot'
 
 // Tests de la route de création de réservation — la seule porte d'entrée
 // publique en écriture du produit, et donc celle qui concentre les correctifs
@@ -119,6 +120,8 @@ function corps(extra: Record<string, unknown> = {}) {
     address: '3 rue Colbert, 89000 Auxerre',
     scheduled_at: CRENEAU,
     client_name: 'Jean Test', client_email: 'jean@test.fr', client_phone: '0612345678',
+    // Formulaire ouvert il y a une minute (lib/antiRobot.ts).
+    preuve_ouverture: jetonOuverture(Date.now() - 60_000, { SUPABASE_SERVICE_ROLE_KEY: 'secret-de-test' }),
     ...extra,
   }
 }
@@ -134,6 +137,9 @@ function requete(body: Record<string, unknown>) {
 
 beforeEach(() => {
   rpcAppels.length = 0
+  // Clés fixées : sans elles, le résultat dépendrait de l'environnement (le build Vercel a les vraies).
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test')
+  vi.stubEnv('TURNSTILE_SECRET_KEY', '')
   majAppels.length = 0
   notifierLaveur.mockClear()
   sendWasherNotification.mockClear()
@@ -168,7 +174,7 @@ beforeEach(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {})
 })
 
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllEnvs() })
 
 async function poster(extra: Record<string, unknown> = {}) {
   const res = await POST(requete(corps(extra)))
@@ -1273,11 +1279,8 @@ describe('POST /api/bookings — audit Claude Security 2026-11-30', () => {
 })
 
 describe('POST /api/bookings — anti-robots (lib/antiRobot.ts)', () => {
-  beforeEach(() => { vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test') })
-  afterEach(() => { vi.unstubAllEnvs() })
-
   it('refuse un formulaire public sans preuve d’ouverture', async () => {
-    const { res } = await poster()
+    const { res } = await poster({ preuve_ouverture: undefined })
     expect(res.status).toBe(403)
     expect(rpcAppels).toHaveLength(0)
   })
@@ -1300,12 +1303,12 @@ describe('POST /api/bookings — anti-robots (lib/antiRobot.ts)', () => {
 
   it('le laveur qui saisit dans son propre agenda n’a pas de preuve à fournir', async () => {
     plan.session = { id: 'user-1' }
-    const { res } = await poster({ saisie_par_laveur: true })
+    const { res } = await poster({ saisie_par_laveur: true, preuve_ouverture: undefined })
     expect(res.status).toBe(201)
   })
 
   it('le champ piège reste prioritaire : faux succès, rien d’enregistré', async () => {
-    const { res } = await poster({ hp: 'robot' })
+    const { res } = await poster({ hp: 'robot', preuve_ouverture: undefined })
     expect(res.status).toBe(201)
     expect(rpcAppels).toHaveLength(0)
   })

@@ -6,6 +6,7 @@ vi.mock('@/lib/googleCalendar', () => ({
 }))
 const { createCalendarEvent } = vi.mocked(await import('@/lib/googleCalendar'))
 const { POST } = await import('./route')
+const { jetonOuverture } = await import('@/lib/antiRobot')
 
 let n = 0
 function requete(body: unknown, ip = `10.1.0.${++n % 250}`) {
@@ -15,16 +16,22 @@ function requete(body: unknown, ip = `10.1.0.${++n % 250}`) {
     body: JSON.stringify(body),
   }) as unknown as Parameters<typeof POST>[0]
 }
-const valide = { dateStr: '2026-09-15', timeStr: '10:00', firstname: 'Jean', lastname: 'Test', email: 'jean@test.fr' }
+const base = { dateStr: '2026-09-15', timeStr: '10:00', firstname: 'Jean', lastname: 'Test', email: 'jean@test.fr' }
+// Formulaire ouvert il y a une minute (lib/antiRobot.ts) : calculé après le gel de l'horloge.
+let valide: typeof base & { preuve_ouverture?: string }
 
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-09-09T09:00:00Z'))
+  // Clés fixées : sans elles, le résultat dépendrait de l'environnement (le build Vercel a les vraies).
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test')
+  vi.stubEnv('TURNSTILE_SECRET_KEY', '')
+  valide = { ...base, preuve_ouverture: jetonOuverture(Date.now() - 60_000, { SUPABASE_SERVICE_ROLE_KEY: 'secret-de-test' })! }
   createCalendarEvent.mockClear()
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllEnvs() })
 
 describe('POST /api/booking/book (F1)', () => {
   it('accepte un rendez-vous valide', async () => {
@@ -55,15 +62,11 @@ describe('POST /api/booking/book (F1)', () => {
 })
 
 describe('POST /api/booking/book — anti-robots', () => {
-  beforeEach(() => { vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test') })
-  afterEach(() => { vi.unstubAllEnvs() })
-
   it('refuse sans preuve d’ouverture ou trop vite, accepte après 3 s', async () => {
-    const { jetonOuverture } = await import('@/lib/antiRobot')
-    expect((await POST(requete(valide))).status).toBe(403)
-    expect((await POST(requete({ ...valide, preuve_ouverture: jetonOuverture(Date.now() - 500) }))).status).toBe(403)
+    expect((await POST(requete(base))).status).toBe(403)
+    expect((await POST(requete({ ...base, preuve_ouverture: jetonOuverture(Date.now() - 500) }))).status).toBe(403)
     expect(createCalendarEvent).not.toHaveBeenCalled()
-    expect((await POST(requete({ ...valide, preuve_ouverture: jetonOuverture(Date.now() - 30_000) }))).status).toBe(200)
+    expect((await POST(requete({ ...base, preuve_ouverture: jetonOuverture(Date.now() - 30_000) }))).status).toBe(200)
     expect(createCalendarEvent).toHaveBeenCalledOnce()
   })
 })
