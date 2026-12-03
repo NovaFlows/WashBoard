@@ -12,6 +12,7 @@ import { estAuCentre } from '@/lib/lieuAdapte'
 import StepOptions from './StepOptions'
 import StepSlot from './LegacyStepSlot'
 import StepContact from './StepContact'
+import { useVerificationRobot } from './useVerificationRobot'
 import StepConfirmation from './LegacyStepConfirmation'
 import { remisePromotion, type PromotionPublique } from '@/lib/promotion'
 import { conditionsAcompte, montantAcompte, moyensPaiement, type AcomptePublic } from '@/lib/acompte'
@@ -140,6 +141,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
   const totalEstime = Math.max(0, avantFidelite - remiseFidelite)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const robot = useVerificationRobot()
   const [dispos, setDispos] = useState<Disponibilites | null>(disponibilites ?? null)
   const [disposEnEchec, setDisposEnEchec] = useState(false)
   const disposDemandees = useRef(!!disponibilites)
@@ -242,6 +244,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
       utm_content:    resolveCreation(typeof window === 'undefined' ? '' : window.location.search),
     }
     try {
+      Object.assign(payload, await robot.preuves())
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -274,6 +277,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
     } catch (e) {
       setError(e instanceof Error ? e.message : tr('Une erreur est survenue'))
     } finally {
+      robot.apresEnvoi()
       setLoading(false)
     }
   }
@@ -498,6 +502,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
             loading={loading}
             error={error}
             onSubmit={submitBooking}
+            verification={robot.zone}
             onBack={() => setStep(3)}
             onCoordonnees={surCoordonnees}
             fidelite={apercuFidelite ? <EncartFidelite apercu={apercuFidelite} total={avantFidelite} /> : null}

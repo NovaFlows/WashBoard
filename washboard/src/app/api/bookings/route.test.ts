@@ -1271,3 +1271,42 @@ describe('POST /api/bookings — audit Claude Security 2026-11-30', () => {
     expect((reserv.vehicles_detail as { unit_price: number }[])[0].unit_price).toBe(60)
   })
 })
+
+describe('POST /api/bookings — anti-robots (lib/antiRobot.ts)', () => {
+  beforeEach(() => { vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test') })
+  afterEach(() => { vi.unstubAllEnvs() })
+
+  it('refuse un formulaire public sans preuve d’ouverture', async () => {
+    const { res } = await poster()
+    expect(res.status).toBe(403)
+    expect(rpcAppels).toHaveLength(0)
+  })
+
+  it('refuse une demande envoyée moins de 3 s après l’ouverture de la page', async () => {
+    const { jetonOuverture } = await import('@/lib/antiRobot')
+    const { res } = await poster({ preuve_ouverture: jetonOuverture(Date.now() - 1_000) })
+    expect(res.status).toBe(403)
+    expect(rpcAppels).toHaveLength(0)
+  })
+
+  it('accepte après 3 s, sans jamais enregistrer les preuves', async () => {
+    const { jetonOuverture } = await import('@/lib/antiRobot')
+    const { res } = await poster({ preuve_ouverture: jetonOuverture(Date.now() - 20_000), preuve_humain: 'jeton-cloudflare' })
+    expect(res.status).toBe(201)
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv).not.toHaveProperty('preuve_ouverture')
+    expect(reserv).not.toHaveProperty('preuve_humain')
+  })
+
+  it('le laveur qui saisit dans son propre agenda n’a pas de preuve à fournir', async () => {
+    plan.session = { id: 'user-1' }
+    const { res } = await poster({ saisie_par_laveur: true })
+    expect(res.status).toBe(201)
+  })
+
+  it('le champ piège reste prioritaire : faux succès, rien d’enregistré', async () => {
+    const { res } = await poster({ hp: 'robot' })
+    expect(res.status).toBe(201)
+    expect(rpcAppels).toHaveLength(0)
+  })
+})

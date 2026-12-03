@@ -3,6 +3,8 @@ import { createCalendarEvent, getBusySlots } from '@/lib/googleCalendar'
 import { logger } from '@/lib/logger'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
 import { dateStrParis } from '@/lib/dateUtils'
+import { refusAntiRobot, MESSAGE_REFUS_ROBOT } from '@/lib/antiRobot'
+import { getT } from '@/lib/i18n/serveur'
 import { z } from 'zod'
 
 // Prise d'un appel de découverte avec l'équipe (page /booking), écrit dans l'agenda Google
@@ -20,6 +22,8 @@ const Schema = z.object({
   lastname:  z.string().trim().min(1).max(60),
   email:     z.string().trim().email().max(200),
   message:   z.string().max(1000).optional(),
+  preuve_ouverture: z.string().max(200).optional(),
+  preuve_humain:    z.string().max(4096).optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -37,7 +41,11 @@ export async function POST(req: NextRequest) {
 
   const parsed = Schema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
-  const { dateStr, timeStr, firstname, lastname, email, message } = parsed.data
+  const { dateStr, timeStr, firstname, lastname, email, message, preuve_ouverture, preuve_humain } = parsed.data
+
+  if (await refusAntiRobot({ preuve_ouverture, preuve_humain }, ip, { route: 'booking.book' })) {
+    return NextResponse.json({ error: (await getT())(MESSAGE_REFUS_ROBOT) }, { status: 403 })
+  }
 
   // Un jour à venir, dans la fenêtre proposée.
   const aujourdHui = dateStrParis()

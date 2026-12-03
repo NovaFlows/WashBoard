@@ -53,3 +53,17 @@ describe('POST /api/booking/book (F1)', () => {
     expect(statuts).toEqual([200, 200, 200, 429])
   })
 })
+
+describe('POST /api/booking/book — anti-robots', () => {
+  beforeEach(() => { vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test') })
+  afterEach(() => { vi.unstubAllEnvs() })
+
+  it('refuse sans preuve d’ouverture ou trop vite, accepte après 3 s', async () => {
+    const { jetonOuverture } = await import('@/lib/antiRobot')
+    expect((await POST(requete(valide))).status).toBe(403)
+    expect((await POST(requete({ ...valide, preuve_ouverture: jetonOuverture(Date.now() - 500) }))).status).toBe(403)
+    expect(createCalendarEvent).not.toHaveBeenCalled()
+    expect((await POST(requete({ ...valide, preuve_ouverture: jetonOuverture(Date.now() - 30_000) }))).status).toBe(200)
+    expect(createCalendarEvent).toHaveBeenCalledOnce()
+  })
+})

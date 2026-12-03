@@ -28,6 +28,7 @@ import { verdictZone } from '@/lib/zone'
 import { getMapsApiKey } from '@/lib/googleMaps'
 import type { ZoneConfig } from '@/types'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
+import { refusAntiRobot, MESSAGE_REFUS_ROBOT } from '@/lib/antiRobot'
 import { graceEnded, quotaReservations, quotaDepasse, debutPeriodeQuota, debutSoumisAuPlafond, suitRetourGratuit } from '@/lib/plan'
 import { withErrorHandling, errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
@@ -44,6 +45,9 @@ const WASHER_DAILY_CAP = 60  // réservations max par laveur et par jour
 
 const BookingSchema = z.object({
   hp:              z.string().optional(),   // honeypot : doit rester vide
+  // Preuves anti-robots du formulaire public (lib/antiRobot.ts), jamais enregistrées.
+  preuve_ouverture: z.string().max(200).optional(),
+  preuve_humain:   z.string().max(4096).optional(),
   washer_id:       z.string().uuid(),
   // Campagne publicitaire d'origine (voir campagne.ts). Facultative, bornée,
   // et nettoyée côté client — mais la valeur vient d'une URL publique, donc
@@ -154,7 +158,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   }
 
   // ── Anti-spam #2 : honeypot (champ piège rempli uniquement par les bots) ──
-  const { hp, ...cleanData } = parsed.data
+  const { hp, preuve_ouverture, preuve_humain, ...cleanData } = parsed.data
   if (hp && hp.trim()) {
     // On renvoie un succès factice pour ne pas révéler le piège au bot. Comme
     // rien n'est enregistré, on trace le rejet : un autofill navigateur qui
@@ -322,7 +326,14 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // sa propre page.
   const isOwner = !!authUser && washer?.user_id === authUser.id && bookingData.saisie_par_laveur === true
 
-  // ── Anti-spam #3 : plafond de réservations publiques par laveur et par jour ──
+  // ── Anti-spam #3 : formulaire public envoyé par un humain (lib/antiRobot.ts) ──
+  // Le laveur qui saisit dans son propre agenda n'envoie pas ces preuves.
+  if (!isOwner) {
+    const refus = await refusAntiRobot({ preuve_ouverture, preuve_humain }, ip, { route: 'bookings', washerId: bookingData.washer_id })
+    if (refus) return Response.json({ error: tCarte(MESSAGE_REFUS_ROBOT) }, { status: 403 })
+  }
+
+  // ── Anti-spam #4 : plafond de réservations publiques par laveur et par jour ──
   //
   // Ne vaut que pour le formulaire public, et ne compte que ses réservations : un inconnu qui
   // remplissait le plafond empêchait aussi le laveur de saisir ses propres rendez-vous

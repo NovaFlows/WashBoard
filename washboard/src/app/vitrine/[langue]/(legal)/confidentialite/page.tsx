@@ -9,7 +9,7 @@ export default function Confidentialite() {
   return (
     <article className="lg">
       <h1>Politique de confidentialité</h1>
-      <p className="lg-maj">Dernière mise à jour : novembre 2026</p>
+      <p className="lg-maj">Dernière mise à jour : décembre 2026</p>
 
       <Section title="1. Responsable du traitement">
         <p>
@@ -118,6 +118,7 @@ export default function Confidentialite() {
               ['Resend Inc.', 'Envoi des emails transactionnels', 'USA'],
               ['Google LLC', 'Geocoding / Maps (calcul des zones)', 'USA'],
               ['Stripe Inc.', 'Paiement en ligne sécurisé', 'USA'],
+              ['Cloudflare Inc.', 'Vérification anti-robots des formulaires de réservation (Turnstile)', 'USA / CDN mondial'],
             ].map(([p, r, l]) => (
               <tr key={p}>
                 <td>{p}</td>

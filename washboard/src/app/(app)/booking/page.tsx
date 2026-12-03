@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { logger } from '@/lib/logger'
 import { toDateStr } from '@/lib/dateUtils'
 import { useT } from '@/components/i18n/I18nProvider'
+import { useVerificationRobot } from '@/components/booking/useVerificationRobot'
 
 const MONTHS_FR = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre']
 const DAYS_FR = ['L','M','M','J','V','S','D']
@@ -57,6 +58,7 @@ export default function BookingPage() {
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const robot = useVerificationRobot()
 
   const fetchAvailability = useCallback(async (dateStr: string) => {
     setLoadingSlots(true)
@@ -106,10 +108,11 @@ export default function BookingPage() {
     setSubmitting(true)
     setSubmitError('')
     try {
+      const preuves = await robot.preuves()
       const res = await fetch('/api/booking/book', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dateStr: selectedDate, timeStr: selectedTime, firstname, lastname, email, message }),
+        body: JSON.stringify({ dateStr: selectedDate, timeStr: selectedTime, firstname, lastname, email, message, ...preuves }),
       })
       const data = await res.json()
       if (data.success) {
@@ -124,6 +127,7 @@ export default function BookingPage() {
     } catch {
       setSubmitError(t('Erreur de connexion. Veuillez réessayer.'))
     } finally {
+      robot.apresEnvoi()
       setSubmitting(false)
     }
   }
@@ -355,6 +359,7 @@ export default function BookingPage() {
               <p className="bk-note">
                 {t('En confirmant, vous acceptez d’être contacté à l’horaire sélectionné. Un email de confirmation vous sera envoyé.')}
               </p>
+              {robot.zone}
               <div className="bk-actions">
                 <button type="button" className="btn btn-ligne" onClick={() => setStep(1)}>{t('Retour')}</button>
                 <button type="submit" className="btn btn-accent" disabled={submitting}>{t('Confirmer le rendez-vous')}</button>
