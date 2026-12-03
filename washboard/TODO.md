@@ -2263,7 +2263,8 @@ aucun écran sombre de la maquette ne permet de les mesurer.
           - même client chez le même laveur : 10 demandes en attente (30 pour un
             professionnel) ;
           - même adresse IP : plus de 6 clients différents en une heure chez le même laveur ;
-          - plafond par laveur et par jour : 100 au lieu de 60, en dernier filet.
+          - plafond par laveur et par jour : RESTE à 60, comme aujourd'hui (choix de Ryan),
+            en dernier filet.
         - Au-delà d'un seuil : message clair avec le numéro du laveur, trace dans les
           journaux, jamais de faux succès (leçon du champ piège d'août 2026).
         - Avant de figer les seuils : requête de calibrage (réservations d'un même client,
