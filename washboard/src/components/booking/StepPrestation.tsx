@@ -145,7 +145,7 @@ export default function StepPrestation({ services, categories, category, onCateg
             <span className="flex justify-between gap-3 font-semibold text-sm"><span>{s.name}</span>{sansVehicule
               ? <span className="whitespace-nowrap font-normal text-zinc-500">{tr('dès {formatPrice}', { formatPrice: formatPrice(prixDepart(s)) })}</span>
               : <PrixPrestation prix={vehicles.reduce((sum, v) => sum + vehiclePrice(s, v.type), 0)} remise={remisePromotion(promotion, s.id, vehicles.reduce((sum, v) => sum + vehiclePrice(s, v.type), 0))} />}</span>
-            {s.description && <span className="block text-sm text-zinc-500 dark:text-zinc-400 mt-1 leading-snug">{s.description}</span>}
+            {s.description && <span className="block text-sm text-zinc-500 dark:text-zinc-400 mt-1 leading-snug whitespace-pre-line">{s.description}</span>}
             <MentionLieuAdapte service={s} auCentre={auCentre} className="mt-1.5" />
             <span className="block text-xs text-zinc-500 mt-2">{tr('Environ {formatDureeFr} sur place', { formatDureeFr: formatDureeFr(s.duration_minutes * Math.max(1, vehicles.length)) })}</span>
             {incompatible && <span className="block text-xs text-zinc-500 mt-1">{tr('Ne se fait pas avec les prestations déjà choisies.')}</span>}
@@ -166,7 +166,7 @@ export default function StepPrestation({ services, categories, category, onCateg
                 }))} />
                 <span className="flex-1">
                   {addon.label}
-                  {addon.description && <span className="block text-xs text-zinc-500 dark:text-zinc-400 leading-snug">{addon.description}</span>}
+                  {addon.description && <span className="block text-xs text-zinc-500 dark:text-zinc-400 leading-snug whitespace-pre-line">{addon.description}</span>}
                 </span>
                 <span className="whitespace-nowrap">+{formatPrice(addon.price)}</span>
               </label>}

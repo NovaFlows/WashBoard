@@ -138,7 +138,7 @@ export default function StepOptions({
                     </div>
                     <div>
                       <span className="text-sm font-medium text-slate-800 dark:text-slate-200">{addon.label}</span>
-                      {addon.description && <span className="block text-xs text-slate-500 dark:text-slate-400 leading-snug mt-0.5">{addon.description}</span>}
+                      {addon.description && <span className="block text-xs text-slate-500 dark:text-slate-400 leading-snug mt-0.5 whitespace-pre-line">{addon.description}</span>}
                     </div>
                   </div>
                   <div className="flex flex-col items-end shrink-0 ml-3">
