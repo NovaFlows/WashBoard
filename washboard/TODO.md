@@ -2242,20 +2242,29 @@ aucun écran sombre de la maquette ne permet de les mesurer.
       `POST /api/bookings`, et `/booking`). L'inscription passe après, puisqu'elle demande un
       numéro. Limite à garder en tête : un robot peut taper un faux 06. Le SMS part quand même,
       l'inscription reste « en attente » et compte dans le plafond de 30 par jour (F6).
-      **Plan validé par Ryan le 2026-12-03 (pas encore lancé), en 2 PR :**
+      **Plan validé par Ryan le 2026-12-03, en 2 PR. PR 1 FAITE (#45, en prod le 2026-12-04,
+      950c2a5) ; PR 2 en attente du résultat de la requête de calibrage.**
       Principe : un vrai client qui réserve plusieurs fois garde le même email et le même
       téléphone, alors qu'un robot invente une identité à chaque fois. On compte donc par
       client, et jamais par adresse IP seule (les opérateurs mobiles partagent une adresse
       entre des milliers de téléphones).
-      - **PR 1 :**
+      - **PR 1 (faite, #45) :**
         - Vérification invisible Cloudflare Turnstile au clic final, sur `BookingForm`,
           `LegacyBookingForm` et `/booking`. On laisse passer si Cloudflare est en panne.
           Le laveur qui saisit dans son propre agenda est exempté.
         - Durée minimale de remplissage : 3 s, mesurée à partir de l'heure d'ouverture de la
           page, signée par le serveur.
-        - Clés de test Cloudflare dans la CI.
-        - Ligne à ajouter dans la politique de confidentialité.
-        - Côté Ryan : créer le compte Cloudflare et ajouter les 2 clés dans Vercel.
+        - Pas de clés Turnstile dans la CI : les tests e2e figent l'horloge, ce que Cloudflare
+          refuse (erreur 200100).
+        - Politique de confidentialité : ligne Cloudflare ajoutée.
+        - Compte Cloudflare créé par Ryan (domaine resté chez OVH). Widget « WashBoard
+          réservation » : noms d'hôte washboard.fr et www.washboard.fr. Clés en Production dans
+          Vercel. Pour tester un aperçu : ajouter son adresse au widget et des entrées Preview
+          limitées à la branche, puis tout retirer après.
+        - Testé par Ryan sur téléphone (normal, navigation privée, Instagram) et contrôlé en
+          production : refus OK, aucune erreur de domaine.
+        - Ménage restant côté Ryan : supprimer les 2 entrées Preview `securite/anti-robots`
+          dans Vercel et l'adresse de l'aperçu dans le widget Cloudflare.
       - **PR 2 :**
         - Compteurs partagés entre serveurs (table Supabase, SQL donné à Ryan) au lieu de la
           mémoire.
