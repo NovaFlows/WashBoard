@@ -2244,7 +2244,8 @@ aucun écran sombre de la maquette ne permet de les mesurer.
       l'inscription reste « en attente » et compte dans le plafond de 30 par jour (F6).
       **Plan validé par Ryan le 2026-12-03, en 2 PR. PR 1 FAITE (#45, en prod le 2026-12-04,
       950c2a5) ; PR 2 en cours (#46, interrupteur ANTIROBOT_COMPTEURS, table antirobot_passages
-      créée par Ryan le 2026-12-04). Calibrage : un vrai client ne dépasse jamais 3 réservations
+      créée par Ryan le 2026-12-04, avec `grant select, insert, delete` + usage de la séquence
+      à service_role : sans ce droit, les écritures échouent en silence). Calibrage : un vrai client ne dépasse jamais 3 réservations
       le même jour chez un laveur ; les journées à 8 et 12 étaient nos tests (autonettoyage).**
       Principe : un vrai client qui réserve plusieurs fois garde le même email et le même
       téléphone, alors qu'un robot invente une identité à chaque fois. On compte donc par
