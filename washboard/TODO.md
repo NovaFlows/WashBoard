@@ -2281,6 +2281,10 @@ aucun écran sombre de la maquette ne permet de les mesurer.
           journaux, jamais de faux succès (leçon du champ piège d'août 2026).
         - Avant de figer les seuils : requête de calibrage (réservations d'un même client,
           chez le même laveur, le même jour, sur 6 mois).
+      - **Couper l'anti-robots pour des tests en production : il n'y a PAS de commande SQL.**
+        Supprimer en Production dans Vercel `ANTIROBOT_COMPTEURS` (compteurs) et/ou les 2 clés
+        Turnstile, puis redéployer ; remettre après. SQL de remise à zéro (`delete from
+        public.antirobot_passages;`) et règles de test : voir `SECURITE.md` à la racine.
       - **En cas d'attaque réelle :** activer à la main le mode « Attack Challenge » de Vercel.
       - **Tests :** iPhone + Android, une autre langue, bloqueur de pub, navigation privée,
         robot simulé ; contrôle de la production après chaque fusion.
