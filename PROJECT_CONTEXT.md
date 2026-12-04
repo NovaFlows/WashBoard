@@ -1,6 +1,13 @@
 # Contexte partagé — WashBoard
 
-Dernière mise à jour : 2026-11-05.
+Dernière mise à jour : 2026-12-04.
+
+## Sécurité et anti-robots (2026-12-04) — voir `SECURITE.md`
+- Résumé de tout ce qui a été fait en sécurité, des règles de test et des interrupteurs : `SECURITE.md` à la racine.
+- Anti-robots de la réservation publique :
+  - Turnstile + durée minimale de 3 s (#45, en production) ;
+  - compteurs par client et par connexion (#46), actifs seulement avec `ANTIROBOT_COMPTEURS=actif` en Production.
+- Plus de réservation publique envoyée par un test automatisé en production. Les tests se font sur aperçu, CI ou poste de dev ; en production, Ryan teste sur son téléphone.
 
 ## Continuité de travail
 L'utilisateur développe ce projet depuis plusieurs mois et alterne entre Claude Code (deux comptes) et Codex selon les crédits disponibles. Il souhaite que les assistants entretiennent le contexte dans les fichiers du projet pour faciliter les reprises.

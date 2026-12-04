@@ -6,6 +6,7 @@
 - Consulter `regle_du_jeu.md` pour les règles du projet. Vérifier les anciennes descriptions de V1 contre le code et les décisions récentes de l'utilisateur ; ne pas supposer qu'elles décrivent encore tout le produit.
 - Examiner l'état Git et les fichiers utiles à la tâche. Préserver les modifications existantes.
 - L'application se trouve dans `washboard/`. Les dossiers de design possèdent leurs propres `CLAUDE.md`.
+- **Lire `SECURITE.md` avant tout test en production et avant de modifier la réservation, l'inscription, l'accès support ou les droits Supabase.** On n'y envoie plus de réservation automatisée en production (Cloudflare bloque les robots, y compris les nôtres), et toute protection anti-abus doit pouvoir être coupée par nous.
 
 ## Entretenir le contexte partagé
 - Après un travail significatif, mettre à jour `PROJECT_CONTEXT.md` avec les décisions confirmées, les changements utiles à la reprise, les vérifications réalisées et ce qui reste à faire.
