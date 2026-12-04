@@ -4,6 +4,8 @@ import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { selectionnerFantomes } from '@/lib/ghostAccounts'
 import { fichiersImagesDuLaveur } from '@/lib/imagesLaveur'
+import { TABLE_PASSAGES } from '@/lib/antiRobotCompteurs'
+import { migrationEnAttente } from '@/lib/migrationEnAttente'
 
 // Purge définitive des comptes dont la suppression a été demandée il y a plus
 // de 30 jours. Appelée quotidiennement par Vercel Cron (voir vercel.json).
@@ -42,6 +44,15 @@ export async function GET(request: NextRequest) {
 
   if (funnelPurgeError) {
     logger.error('purge.funnel_events.delete_failed', {}, funnelPurgeError)
+  }
+
+  // Passages anti-robots : seule la dernière heure sert, rien n'est gardé au-delà de 24 h.
+  const { error: passagesError } = await admin
+    .from(TABLE_PASSAGES)
+    .delete()
+    .lt('cree_le', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+  if (passagesError && !migrationEnAttente(passagesError)) {
+    logger.error('purge.antirobot_passages.delete_failed', {}, passagesError)
   }
 
   const cutoff = new Date(Date.now() - GRACE_DAYS * 24 * 60 * 60 * 1000).toISOString()

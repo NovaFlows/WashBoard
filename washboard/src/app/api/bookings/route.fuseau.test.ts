@@ -128,6 +128,7 @@ beforeEach(() => {
   // Clés fixées : sans elles, le résultat dépendrait de l'environnement (le build Vercel a les vraies).
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test')
   vi.stubEnv('TURNSTILE_SECRET_KEY', '')
+  vi.stubEnv('ANTIROBOT_COMPTEURS', '')
   majAppels.length = 0
   notifierLaveur.mockClear()
   sendWasherNotification.mockClear()

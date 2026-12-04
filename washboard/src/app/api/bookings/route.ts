@@ -29,6 +29,7 @@ import { getMapsApiKey } from '@/lib/googleMaps'
 import type { ZoneConfig } from '@/types'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
 import { refusAntiRobot, MESSAGE_REFUS_ROBOT } from '@/lib/antiRobot'
+import { refusCompteurs, messageCompteur } from '@/lib/antiRobotCompteurs'
 import { graceEnded, quotaReservations, quotaDepasse, debutPeriodeQuota, debutSoumisAuPlafond, suitRetourGratuit } from '@/lib/plan'
 import { withErrorHandling, errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
@@ -426,6 +427,21 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     && !suitRetourGratuit(washer)
     && graceEnded(washer.subscription_ends_at, washer.trial_ends_at)) {
     return Response.json({ error: 'Les réservations ne sont plus disponibles pour ce prestataire.' }, { status: 403 })
+  }
+
+  // ── Anti-spam #5 : compteurs partagés par client et par connexion (lib/antiRobotCompteurs.ts) ──
+  if (!isOwner) {
+    const refusCompteur = await refusCompteurs(admin, {
+      washerId: bookingData.washer_id,
+      email: bookingData.client_email,
+      telephone: bookingData.client_phone,
+      professionnel: is_professional,
+      ip,
+    })
+    if (refusCompteur) {
+      const { phrase, variables } = messageCompteur(refusCompteur, washer?.phone)
+      return Response.json({ error: tCarte(phrase, variables) }, { status: 429 })
+    }
   }
 
   // ── Quota mensuel : au-delà, on accepte quand même ──────────────────────

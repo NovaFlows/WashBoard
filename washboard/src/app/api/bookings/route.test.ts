@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { createHmac } from 'crypto'
 import { jetonOuverture } from '@/lib/antiRobot'
 
 // Tests de la route de création de réservation — la seule porte d'entrée
@@ -11,6 +12,7 @@ import { jetonOuverture } from '@/lib/antiRobot'
 
 const rpcAppels: { nom: string; args: Record<string, unknown> }[] = []
 const majAppels: { table: string; valeurs: Record<string, unknown> }[] = []
+const insertions: { table: string; valeurs: Record<string, unknown> }[] = []
 
 type Reponse = { data?: unknown; error?: unknown; count?: number }
 
@@ -44,6 +46,7 @@ function nouveauBuilder(table: string) {
     update: (valeurs: Record<string, unknown>) => { majAppels.push({ table, valeurs }); return b },
     eq: self, gte: self, gt: self, lte: self, in: () => { parListe = true; return b }, order: self, limit: self, or: self, ilike: self,
     upsert: () => Promise.resolve({ error: null }),
+    insert: (valeurs: Record<string, unknown>) => { insertions.push({ table, valeurs }); return Promise.resolve({ error: null }) },
     neq: () => { mensuel = true; return b },
     single:      () => Promise.resolve(plan.tables[table] ?? { data: null, error: null }),
     maybeSingle: () => Promise.resolve(plan.tables[table] ?? { data: null, error: null }),
@@ -140,7 +143,9 @@ beforeEach(() => {
   // Clés fixées : sans elles, le résultat dépendrait de l'environnement (le build Vercel a les vraies).
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test')
   vi.stubEnv('TURNSTILE_SECRET_KEY', '')
+  vi.stubEnv('ANTIROBOT_COMPTEURS', '')
   majAppels.length = 0
+  insertions.length = 0
   notifierLaveur.mockClear()
   sendWasherNotification.mockClear()
   sendWasherBookingLocked.mockClear()
@@ -1311,5 +1316,115 @@ describe('POST /api/bookings — anti-robots (lib/antiRobot.ts)', () => {
     const { res } = await poster({ hp: 'robot', preuve_ouverture: undefined })
     expect(res.status).toBe(201)
     expect(rpcAppels).toHaveLength(0)
+  })
+})
+
+describe('POST /api/bookings — compteurs anti-robots (lib/antiRobotCompteurs.ts)', () => {
+  const empreinte = (v: string) => createHmac('sha256', 'secret-de-test').update(`compteur:${v}`).digest('hex').slice(0, 32)
+  const enAttente = (n: number, client: Record<string, unknown> = { client_email: 'jean@test.fr', client_phone: '0699999999' }) =>
+    Array.from({ length: n }, (_, i) => ({ id: `r${i}`, ...client }))
+  const passages = (clients: string[]) => ({ data: clients.map(c => ({ client_empreinte: c })), error: null })
+
+  it('interrupteur éteint (CI, aperçus, dev) : rien n’est compté ni écrit', async () => {
+    plan.tables.bookings = { data: enAttente(50), error: null }
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+    expect(insertions.filter(i => i.table === 'antirobot_passages')).toHaveLength(0)
+  })
+
+  it('refuse la 11e demande en attente du même client, avec le numéro du laveur', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(10), error: null }
+    const { res, body } = await poster()
+    expect(res.status).toBe(429)
+    expect(body.error).toBe('Vous avez déjà 10 demandes en attente chez ce prestataire. Attendez sa réponse ou contactez-le au 0600000000.')
+    expect(rpcAppels).toHaveLength(0)
+  })
+
+  it('reconnaît le client par son téléphone, même écrit autrement et avec un autre email', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(10, { client_email: 'autre@test.fr', client_phone: '+33 6 12 34 56 78' }), error: null }
+    const { res } = await poster()
+    expect(res.status).toBe(429)
+  })
+
+  it('ne compte pas les demandes des autres clients', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(10, { client_email: 'voisin@test.fr', client_phone: '0611111111' }), error: null }
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+  })
+
+  it('accepte la 10e demande et note le passage sans adresse IP ni coordonnées en clair', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(9), error: null }
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+    const passage = insertions.find(i => i.table === 'antirobot_passages')!.valeurs
+    expect(passage.washer_id).toBe(WASHER)
+    expect(passage.ip_empreinte).toMatch(/^[0-9a-f]{32}$/)
+    expect(passage.client_empreinte).toMatch(/^[0-9a-f]{32}$/)
+    expect(JSON.stringify(passage)).not.toMatch(/10\.0\.0\.|jean|0612345678/)
+  })
+
+  it('un professionnel a droit à 30 demandes en attente', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(29), error: null }
+    expect((await poster({ is_professional: true, company_name: 'Flotte SA' })).res.status).toBe(201)
+    plan.tables.bookings = { data: enAttente(30), error: null }
+    expect((await poster({ is_professional: true, company_name: 'Flotte SA' })).res.status).toBe(429)
+  })
+
+  it('refuse un 7e client différent depuis la même connexion dans l’heure', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.antirobot_passages = passages(['a', 'b', 'c', 'd', 'e', 'f'].map(empreinte))
+    const { res, body } = await poster()
+    expect(res.status).toBe(429)
+    expect(body.error).toBe('Trop de demandes de réservation depuis cette connexion. Réessayez dans une heure ou contactez le prestataire au 0600000000.')
+    expect(rpcAppels).toHaveLength(0)
+    expect(insertions.filter(i => i.table === 'antirobot_passages')).toHaveLength(0)
+  })
+
+  it('le même client qui réessaie depuis cette connexion passe toujours', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    const moi = empreinte('client:tel:33612345678')
+    plan.tables.antirobot_passages = passages(['a', 'b', 'c', 'd', 'e'].map(empreinte).concat(moi))
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+  })
+
+  it('jusqu’à 6 clients différents par connexion, aucun refus', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.antirobot_passages = passages(['a', 'b', 'c', 'd', 'e'].map(empreinte))
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+  })
+
+  it('comptage en panne : la réservation passe quand même', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: null, error: { message: 'base injoignable' } }
+    plan.tables.antirobot_passages = { data: null, error: { message: 'base injoignable' } }
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+  })
+
+  it('le laveur qui saisit dans son propre agenda n’est jamais compté', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.session = { id: 'user-1' }
+    plan.tables.bookings = { data: enAttente(50), error: null }
+    plan.tables.antirobot_passages = passages(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(empreinte))
+    const { res } = await poster({ saisie_par_laveur: true })
+    expect(res.status).toBe(201)
+    expect(insertions.filter(i => i.table === 'antirobot_passages')).toHaveLength(0)
+  })
+
+  it('message traduit selon la langue du client', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(10), error: null }
+    const { creerTraducteur } = await import('@/lib/i18n/traduire')
+    const { antiRobot } = await import('@/lib/i18n/dictionnaires/en/antiRobot')
+    const { messageCompteur } = await import('@/lib/antiRobotCompteurs')
+    const { phrase, variables } = messageCompteur({ regle: 'client', enAttente: 10 }, '0600000000')
+    expect(creerTraducteur(antiRobot)(phrase, variables)).toBe('You already have 10 pending requests with this provider. Wait for their reply or call them on 0600000000.')
   })
 })
