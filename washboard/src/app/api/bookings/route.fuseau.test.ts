@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { jetonOuverture } from '@/lib/antiRobot'
 
 // Réservation chez un laveur hors de l'heure de Paris (Cayenne, La Réunion).
 //
@@ -107,6 +108,8 @@ function corps(extra: Record<string, unknown> = {}) {
     address: '3 rue Colbert, 89000 Auxerre',
     scheduled_at: CRENEAU,
     client_name: 'Jean Test', client_email: 'jean@test.fr', client_phone: '0612345678',
+    // Formulaire ouvert il y a une minute (lib/antiRobot.ts).
+    preuve_ouverture: jetonOuverture(Date.now() - 60_000, { SUPABASE_SERVICE_ROLE_KEY: 'secret-de-test' }),
     ...extra,
   }
 }
@@ -122,6 +125,9 @@ function requete(body: Record<string, unknown>) {
 
 beforeEach(() => {
   rpcAppels.length = 0
+  // Clés fixées : sans elles, le résultat dépendrait de l'environnement (le build Vercel a les vraies).
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test')
+  vi.stubEnv('TURNSTILE_SECRET_KEY', '')
   majAppels.length = 0
   notifierLaveur.mockClear()
   sendWasherNotification.mockClear()
@@ -156,7 +162,7 @@ beforeEach(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {})
 })
 
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllEnvs() })
 
 async function poster(extra: Record<string, unknown> = {}) {
   const res = await POST(requete(corps(extra)))

@@ -19,6 +19,7 @@ import BookingAction from './BookingAction'
 import './booking.css'
 import StepSlot from './StepSlot'
 import ContactDetails from './ContactDetails'
+import { useVerificationRobot } from './useVerificationRobot'
 import StepConfirmation from './StepConfirmation'
 import type { CentreAutoPublic } from '@/lib/centreAuto'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -150,6 +151,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
   const [jeton, setJeton] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const robot = useVerificationRobot()
   const [dispos, setDispos] = useState<Disponibilites | null>(disponibilites ?? null)
   const [disposEnEchec, setDisposEnEchec] = useState(false)
   const disposDemandees = useRef(!!disponibilites)
@@ -237,6 +239,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
       utm_content:    resolveCreation(typeof window === 'undefined' ? '' : window.location.search),
     }
     try {
+      Object.assign(payload, await robot.preuves())
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -270,6 +273,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Une erreur est survenue'))
     } finally {
+      robot.apresEnvoi()
       setLoading(false)
     }
   }
@@ -498,6 +502,8 @@ export default function BookingForm({ washer, services, categories, availabiliti
                 loading={loading}
                 error={error}
                 onSubmit={submitBooking}
+                // Cloudflare n'est chargé qu'à l'étape des coordonnées, jamais à l'ouverture de la page.
+                verification={section === 3 ? robot.zone : null}
                 accent={accent}
               />
             )}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useEffect, type ReactNode } from 'react'
 import type { BookingFormData, VehicleItem } from '@/types'
 import { formatPrice } from '@/lib/pricing'
 import EncartAcompte from './EncartAcompte'
@@ -13,7 +13,7 @@ type Contact = Pick<BookingFormData, 'client_name' | 'client_email' | 'client_ph
   acompte_accepte?: boolean
 }
 
-export default function ContactDetails({ isProfessional, clientsProAutorises, factureApresPrestation, vehicles, onChange, loading, error, onSubmit, accent = '#2563eb', actionTarget, total, whatsappHref, acompte = null, onCoordonnees, fidelite = null, pays }: {
+export default function ContactDetails({ isProfessional, clientsProAutorises, factureApresPrestation, vehicles, onChange, loading, error, onSubmit, accent = '#2563eb', actionTarget, total, whatsappHref, acompte = null, onCoordonnees, fidelite = null, pays, verification = null }: {
   isProfessional: boolean
   clientsProAutorises: boolean
   factureApresPrestation: boolean
@@ -22,6 +22,8 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
   loading: boolean
   error: string | null
   onSubmit: (data: Contact) => void
+  /** Vérification anti-robots (useVerificationRobot), visible seulement si Cloudflare le demande. */
+  verification?: ReactNode
   accent?: string
   actionTarget: HTMLElement | null
   total: number
@@ -112,6 +114,7 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
         : <><p className="font-semibold">{t('Rien à payer maintenant')}</p><p className="text-zinc-500 dark:text-zinc-400 mt-1">{t('Vous réglez {formatPrice} sur place, une fois le lavage terminé.', { formatPrice: formatPrice(total) })}</p></>}
       {whatsappHref && <><p className="font-semibold mt-3">{t('Un empêchement ?')}</p><p className="text-zinc-500 dark:text-zinc-400">{t('Écrivez au laveur sur WhatsApp pour décaler ou annuler.')}</p></>}
     </div>
+    {verification}
     {error && <p role="alert" className="mt-4 p-3 rounded-xl bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300 text-sm">{error}</p>}
     <BookingAction target={actionTarget} accent={accent} disabled={!pret || loading} onClick={() => ref.current?.requestSubmit()}>
       {loading ? t('Envoi en cours…') : pret ? t('Confirmer la réservation') : valid ? t('Acceptez les conditions de l’acompte') : t('Complétez vos coordonnées')}
