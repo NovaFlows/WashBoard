@@ -116,6 +116,7 @@ export default function Confidentialite() {
               ['Supabase Inc.', 'Base de données (stockage des données)', 'UE (eu-west-1)'],
               ['Vercel Inc.', "Hébergement de l’application web", 'USA / CDN mondial'],
               ['Resend Inc.', 'Envoi des emails transactionnels', 'USA'],
+              ['Brevo SAS', 'Envoi des SMS (numéro de téléphone du destinataire et contenu du message)', 'France (UE)'],
               ['Google LLC', 'Geocoding / Maps (calcul des zones)', 'USA'],
               ['Stripe Inc.', 'Paiement en ligne sécurisé', 'USA'],
               ['Cloudflare Inc.', 'Vérification anti-robots des formulaires de réservation (Turnstile)', 'USA / CDN mondial'],

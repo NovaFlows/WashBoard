@@ -56,7 +56,7 @@ export const tc0: Dictionnaire = {
   'Abonnement expiré': 'Subscription expired',
   'Client historique': 'Long-standing client',
   'Votre essai gratuit a expiré aujourd’hui.': 'Your free trial expired today.',
-  'Écrivez-nous à novaflows.pro@gmail.com. Aucun engagement, résiliation immédiate.': 'Write to us at novaflows.pro@gmail.com. No commitment, immediate cancellation.',
+  'Écrivez-nous à novaflows.pro@gmail.com. La résiliation prend effet à la fin de la période payée : vous gardez l’accès jusque-là.': 'Write to us at novaflows.pro@gmail.com. Cancellation takes effect at the end of the paid period: you keep access until then.',
   'Mes données sont-elles conservées si j’arrête ?': 'Is my data kept if I stop?',
   'Oui : clients, rendez-vous et historique sont gardés 30 jours après la résiliation.': 'Yes: clients, appointments and history are kept for 30 days after cancellation.',
   'Oui, écrivez-nous à tout moment.': 'Yes, write to us at any time.',

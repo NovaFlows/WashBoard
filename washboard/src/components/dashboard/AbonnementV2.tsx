@@ -393,7 +393,7 @@ export default function AbonnementV2({
         <h2 className={`px-4 pt-4 text-[14px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t('Questions fréquentes')}</h2>
         <div className="mt-1 divide-y divide-[color:var(--v2-filet)]">
           {[
-            { q: t('Comment annuler mon abonnement ?'), r: t('Écrivez-nous à novaflows.pro@gmail.com. Aucun engagement, résiliation immédiate.') },
+            { q: t('Comment annuler mon abonnement ?'), r: t('Écrivez-nous à novaflows.pro@gmail.com. La résiliation prend effet à la fin de la période payée : vous gardez l’accès jusque-là.') },
             { q: t('Mes données sont-elles conservées si j’arrête ?'), r: t('Oui : clients, rendez-vous et historique sont gardés 30 jours après la résiliation.') },
             { q: t('Puis-je changer de mode de paiement ?'), r: t('Oui, écrivez-nous à tout moment.') },
             { q: t('Comment changer d’offre ?'), r: t('Payez l’offre voulue ci-dessus, ou écrivez-nous : nous l’activons sous 24 h.') },

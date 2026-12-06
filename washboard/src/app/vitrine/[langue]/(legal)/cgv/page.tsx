@@ -34,6 +34,7 @@ export default function CGV() {
           <li>Un CRM clients (particuliers et professionnels)</li>
           <li>Des outils de comptabilité et de suivi d&apos;activité</li>
           <li>La confirmation automatique des réservations par email</li>
+          <li>L&apos;envoi de SMS (dans la limite de l&apos;offre), par l&apos;intermédiaire du prestataire Brevo, qui reçoit pour cela le numéro du destinataire et le contenu du message</li>
         </ul>
         <p>
           Les fonctionnalités disponibles dépendent du plan souscrit (Découverte, Starter, Pro, Business).
