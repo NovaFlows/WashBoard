@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { PLAN_CARDS, formatEuros, yearlyPrice, freeMonthsLabel } from '@/lib/plan'
+import { PLAN_CARDS, formatEuros, yearlyPrice, yearlyMonthlyEquivalent, freeMonthsLabel } from '@/lib/plan'
 
 export const metadata: Metadata = {
   title: 'Conditions Générales de Vente — WashBoard',
@@ -10,7 +10,7 @@ export default function CGV() {
   return (
     <article className="lg">
       <h1>Conditions Générales de Vente</h1>
-      <p className="lg-maj">Dernière mise à jour : novembre 2026</p>
+      <p className="lg-maj">Dernière mise à jour : décembre 2026</p>
 
       <Section title="1. Objet">
         <p>
@@ -63,8 +63,8 @@ export default function CGV() {
           ))}
         </ul>
         <p>
-          L&apos;engagement annuel est facturé en une fois pour douze mois. Les tarifs
-          mensuels équivalents affichés (40,83 € et 57,50 €) sont indicatifs.
+          L&apos;engagement annuel est réglé en une fois pour douze mois. Les équivalents mensuels de l&apos;engagement annuel
+          ({PLAN_CARDS.filter(c => !c.surDevis && c.price > 0).map(c => `${c.name} : ${formatEuros(yearlyMonthlyEquivalent(c.price))} €`).join(', ')}) sont indicatifs.
         </p>
         <p>
           Tous les prix sont exprimés en euros hors taxes. La TVA applicable est celle en vigueur au moment de la facturation.
@@ -74,8 +74,8 @@ export default function CGV() {
           légales et de la TVA de ses propres factures, selon le droit du pays où il est établi.
         </p>
         <p>
-          L&apos;abonnement est à renouvellement mensuel automatique. La facturation intervient chaque mois à la date anniversaire
-          de la souscription.
+          L&apos;abonnement n&apos;est pas renouvelé automatiquement : aucune somme n&apos;est prélevée sans action du Client.
+          Chaque période (un mois ou un an) est réglée par le Client à son échéance, selon les modalités de l&apos;article 6.
         </p>
       </Section>
 
@@ -171,22 +171,31 @@ export default function CGV() {
 
       <Section title="6. Modalités de paiement">
         <p>
-          Le paiement s&apos;effectue par carte bancaire via Stripe, plateforme de paiement sécurisée certifiée PCI DSS.
-          WashBoard ne stocke aucune donnée bancaire.
+          Le paiement s&apos;effectue par PayPal, depuis la section <strong>Abonnement</strong> de l&apos;espace du Client,
+          ou par virement. Le paiement PayPal est traité par PayPal, selon ses propres conditions : WashBoard ne reçoit et
+          ne stocke aucune donnée bancaire.
         </p>
         <p>
-          En cas de défaut de paiement à l&apos;échéance, WashBoard se réserve le droit de suspendre l&apos;accès au service
-          après mise en demeure restée sans réponse pendant 7 jours.
+          L&apos;abonnement est activé manuellement après réception du paiement, sous 24 heures ouvrées.
+        </p>
+        <p>
+          L&apos;échéance reste fixée à sa date d&apos;origine : un paiement effectué en retard règle les périodes dues et ne
+          décale pas l&apos;échéance suivante.
+        </p>
+        <p>
+          À défaut de paiement à l&apos;échéance, WashBoard peut, à l&apos;issue d&apos;un délai de trente (30) jours, replacer
+          le compte sur l&apos;offre gratuite Découverte, avec les fonctionnalités et limites propres à cette offre.
         </p>
       </Section>
 
       <Section title="7. Résiliation">
         <p>
-          Le Client peut résilier son abonnement à tout moment, sans frais ni pénalité, depuis le portail de gestion
-          accessible via la section <strong>Abonnement</strong> de son espace ou par email à novaflows.pro@gmail.com.
+          Le Client peut résilier son abonnement à tout moment, sans frais ni pénalité, par email à novaflows.pro@gmail.com.
+          L&apos;abonnement n&apos;étant pas prélevé automatiquement, ne pas régler la période suivante suffit également à
+          ne rien devoir au titre de celle-ci.
         </p>
         <p>
-          La résiliation prend effet à la fin de la période mensuelle en cours. Aucun remboursement prorata
+          La résiliation prend effet à la fin de la période déjà réglée. Aucun remboursement prorata
           n&apos;est effectué pour les jours restants.
         </p>
         <p>
