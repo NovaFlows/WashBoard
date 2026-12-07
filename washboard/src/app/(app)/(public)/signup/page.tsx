@@ -134,7 +134,7 @@ export default function SignupPage() {
           <Champ id="email" label={t('Email')}>
             <input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder={t('toi@exemple.fr')} autoComplete="email" className={SAISIE} />
           </Champ>
-          <Champ id="phone" label={t('Téléphone')} aide={<>{trans(t, 'Un code de confirmation t’arrive par SMS.{e0}Il sert aussi à te joindre en cas de souci.', { e0: <br /> })}</>}>
+          <Champ id="phone" label={t('Téléphone')} aide={<>{trans(t, 'Un code de confirmation t’arrive par SMS.{e0}Il sert aussi à te joindre en cas de souci.', { e0: <br /> })}{pays === 'FR' && <><br />{t('Outre-mer (Guadeloupe, Guyane, Martinique, La Réunion, Mayotte…) : choisis France +33 et tape ton numéro tel quel (ex. 06 94 12 34 56).')}</>}</>}>
             <div className="flex items-center gap-2">
               <SelecteurPays valeur={pays} onChange={setPays} pays={proposes} />
               <input id="phone" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} required placeholder={choixPays.exemple} autoComplete="tel-national" className={SAISIE} />
