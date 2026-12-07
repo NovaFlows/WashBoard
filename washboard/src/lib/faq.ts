@@ -15,6 +15,7 @@
 
 import { BOOKING_QUOTA, freeMonthsLabel, PLAN_CARDS, quotaSmsEnClair, requiredPlanLabel } from '@/lib/plan'
 import { VALIDITE_DEVIS_JOURS } from '@/lib/documents'
+import { DESCRIPTION_OPTION_MAX, SEUIL_OPTIONS_EN_DEPLIANTS } from '@/lib/optionsRubriques'
 import { tarifOffre } from '@/lib/resumeOffres'
 
 /** `une` : question affichée d'office sur la landing, les autres sont derrière « Voir les autres questions ». */
@@ -66,8 +67,16 @@ export const FAQ_ITEMS: FaqItem[] = [
     a: 'Oui. Dans la fiche de la prestation, tu choisis ses heures de début, par exemple 8 h 30, 13 h et 16 h : le client ne voit que ces horaires-là pour cette prestation. Elles valent pour tous les jours de la semaine. Sans heure choisie, tous tes créneaux habituels restent proposés.',
   },
   {
+    q: 'Mes clients peuvent-ils réserver pour aujourd\'hui ?',
+    a: 'Oui, si le réglage « Réservation le jour même » est allumé, dans tes horaires. Ta page propose alors les créneaux encore libres de la journée, et le premier laisse le temps de la route depuis ton adresse de départ ou ton rendez-vous précédent. Éteint, tes clients réservent à partir du lendemain. Sur un compte récent, il est allumé d\'office. Toi, tu peux toujours ajouter un rendez-vous pour aujourd\'hui depuis ton agenda.',
+  },
+  {
     q: 'Mes clients doivent-ils choisir un type de véhicule ?',
     a: 'Seulement si tu le veux. Par défaut, ta page leur demande le type de véhicule (citadine, SUV…) pour afficher le bon prix. Si tes clients hésitent, tu éteins « Demander le type de véhicule » dans Prestations : ils choisissent simplement la prestation et le nombre de véhicules, au prix principal. Tes prix par type restent enregistrés, et tu peux rallumer quand tu veux.',
+  },
+  {
+    q: 'Je peux regrouper les options de mes prestations ?',
+    a: `Oui. Chaque option a sa rubrique, par exemple « Intérieur » ou « Protections » : tu la choisis en ajoutant l'option et tu peux la changer ensuite. Ta page de réservation range les options par rubrique. Au-delà de ${SEUIL_OPTIONS_EN_DEPLIANTS} options réparties dans plusieurs rubriques, chaque rubrique se replie : ton client voit d'abord les titres, puis ouvre celle qui l'intéresse. Sous chaque option, tu peux aussi écrire une courte description (${DESCRIPTION_OPTION_MAX} caractères au plus) pour dire ce qu'elle comprend.`,
   },
   {
     q: 'Ça marche pour d\'autres métiers que le lavage auto ?',

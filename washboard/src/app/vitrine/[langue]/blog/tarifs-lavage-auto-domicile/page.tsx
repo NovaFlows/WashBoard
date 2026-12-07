@@ -52,6 +52,11 @@ export default async function Page() {
       answer:
         t('Quand votre agenda est plein trois semaines à l’avance et que vous refusez des clients : la demande dépasse votre capacité. Une révision annuelle de l’ordre de 5 % est par ailleurs normale pour suivre le coût des produits, du carburant et des cotisations ; vos clients fidèles ne partiront pas pour ça.'),
     },
+    {
+      question: t('Comment présenter ses suppléments sans perdre le client ?'),
+      answer:
+        t('En les affichant avant la réservation, avec leur prix et ce qu’ils comprennent : un supplément découvert sur place passe pour une mauvaise surprise. Une longue liste en vrac décourage tout autant, alors regroupez-les par thème (intérieur, protections, finitions). Dans WashBoard, chaque option a sa rubrique et une courte description, et quand elles sont nombreuses, la page de réservation les replie par rubrique : le client voit d’abord les titres.'),
+    },
   ]
 
   return (

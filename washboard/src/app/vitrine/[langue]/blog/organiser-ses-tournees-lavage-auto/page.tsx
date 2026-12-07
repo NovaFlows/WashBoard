@@ -52,6 +52,11 @@ export default async function Page() {
       answer:
         t('Envoyez un message de rappel la veille : il réduit nettement les oublis et vous laisse le temps de replacer le créneau. Tenez une liste d’attente par secteur, gardez un client professionnel (garage, concession) dans chaque zone, qui accepte souvent de vous prendre au pied levé, et demandez un acompte sur les prestations longues : un client qui a payé d’avance oublie beaucoup moins son rendez-vous.'),
     },
+    {
+      question: t('Faut-il accepter les réservations pour le jour même ?'),
+      answer:
+        t('Oui, si vos journées ont des trous : un client qui veut un lavage aujourd’hui ne réserve pas pour la semaine prochaine, il appelle quelqu’un d’autre. La seule condition est de ne jamais promettre un horaire que la route rend impossible. Dans WashBoard, le réglage « Réservation le jour même » se trouve dans vos horaires : le premier créneau proposé laisse le temps du trajet depuis votre adresse de départ, et vous l’éteignez si vous préférez être prévenu au moins la veille.'),
+    },
   ]
 
   return (
