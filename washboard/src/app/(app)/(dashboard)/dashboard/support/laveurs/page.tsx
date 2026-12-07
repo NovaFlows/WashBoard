@@ -5,7 +5,7 @@ import ListeLaveursV2, { type Filtre } from '@/components/dashboard/equipe/Liste
 
 export const dynamic = 'force-dynamic'
 
-const FILTRES: Filtre[] = ['tous', 'rappeler', 'nouveaux', 'configurer', 'essai']
+const FILTRES: Filtre[] = ['tous', 'rappeler', 'nouveaux', 'configurer', 'essai', 'paiements', 'potentiels', 'improbables']
 
 // Liste des laveurs de l'espace équipe. Calculée ici, envoyée allégée au
 // navigateur : seul ce que la liste affiche quitte le serveur.

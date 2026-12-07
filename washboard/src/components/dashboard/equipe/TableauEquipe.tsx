@@ -8,6 +8,7 @@ import { nom as styleNom } from '@/components/dashboard/PrestationsUiV2'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { ilYa } from '@/lib/ficheLaveur'
 import { aujourdhuiParis } from '@/lib/suiviAppels'
+import { echeanceEnClair, POTENTIEL_LIBELLE, POTENTIEL_ORDRE } from '@/lib/paiementsLaveurs'
 import { inscriptionsParSemaine, type LaveurResume } from '@/lib/resumeLaveurs'
 import EcranEquipe, { Carte, Initiales, Point, Section } from './EcranEquipe'
 import type { ResumeProspects } from './AccueilEquipeV2'
@@ -187,6 +188,8 @@ export default function TableauEquipe({ laveurs, resume, email, maintenant, pros
       // Statut « attention » d'un essai = 7 jours ou moins (voir analyserLaveur).
       finsEssai: laveurs.filter(l => l.enEssai && l.ton === 'attention'),
       semaines: inscriptionsParSemaine(laveurs, now),
+      paiements: laveurs.filter(l => l.echeance).sort((a, b) => a.echeance!.localeCompare(b.echeance!)),
+      potentiels: laveurs.filter(l => l.potentiel === 'fort' || l.potentiel === 'moyen').sort((a, b) => POTENTIEL_ORDRE[a.potentiel!] - POTENTIEL_ORDRE[b.potentiel!] || (b.derniereConnexion ?? '').localeCompare(a.derniereConnexion ?? '')),
       resa24h: laveurs.filter(l => l.reservations24h > 0).sort((a, b) => b.reservations24h - a.reservations24h),
     }
   }, [laveurs, maintenant, now, auj])
@@ -210,7 +213,7 @@ export default function TableauEquipe({ laveurs, resume, email, maintenant, pros
         <Chiffre libelle="Laveurs" valeur={laveurs.length} detail={`${d.pagesAFaire} page${d.pagesAFaire > 1 ? 's' : ''} à faire`} href="/dashboard/support/laveurs" />
         <Chiffre libelle="Nouveaux sur 7 jours" valeur={d.nouveaux} detail={`${d.nouveauxAvant} la semaine d’avant`} href="/dashboard/support/laveurs?filtre=nouveaux" />
         <Chiffre libelle="En essai" valeur={d.enEssai} detail={d.finsEssai.length ? `${d.finsEssai.length} fini${d.finsEssai.length > 1 ? 'ssent' : 't'} sous 7 jours` : 'Aucun ne finit cette semaine'} href="/dashboard/support/laveurs?filtre=essai" />
-        <Chiffre libelle="Payants" valeur={d.payants} detail="abonnés et historiques" />
+        <Chiffre libelle="Payants" valeur={d.payants} detail="abonnés et historiques" href="/dashboard/support/laveurs?filtre=paiements" />
         <Chiffre
           libelle="À rappeler"
           valeur={resume.suiviActif ? d.aRappeler.length + prospectsDus.length : '—'}
@@ -266,6 +269,20 @@ export default function TableauEquipe({ laveurs, resume, email, maintenant, pros
               )}
           </Section>
 
+          <Section titre="Prochains paiements" action={d.paiements.length > 5 ? <ToutVoir href="/dashboard/support/laveurs?filtre=paiements" /> : undefined}>
+            {d.paiements.length === 0 ? <Vide>Aucun paiement à venir.</Vide> : (
+              <ul className={LISTE}>
+                {d.paiements.slice(0, 5).map(l => (
+                  <LigneLaveur
+                    key={l.id} l={l}
+                    sousTitre={<span className="truncate">{new Date(l.echeance!).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })}{l.montant != null ? ` · ${l.montant} €` : ''}</span>}
+                    droite={<span className={`shrink-0 text-[12.5px] ${corpsFort}`}>{echeanceEnClair(l.echeance!, now)}</span>}
+                  />
+                ))}
+              </ul>
+            )}
+          </Section>
+
           <Section titre={d.resa24h.length ? `Réservations des dernières 24 h · ${d.resa24h.reduce((t, l) => t + l.reservations24h, 0)}` : 'Réservations des dernières 24 h'}>
             {d.resa24h.length === 0 ? <Vide>Aucune réservation ces dernières 24 heures.</Vide> : (
               <ul className={LISTE}>
@@ -306,6 +323,20 @@ export default function TableauEquipe({ laveurs, resume, email, maintenant, pros
               <Ligne label="Prospects à trier" valeur={prospects ? (prospects.aTrier ? String(prospects.aTrier) : 'Aucune') : 'À activer'} href="/dashboard/support/prospects?filtre=trier" />
               <Ligne label="Prospects à rappeler" valeur={prospects?.aRappeler ? `${prospects.aRappeler} aujourd’hui` : undefined} href="/dashboard/support/prospects?filtre=discussion" />
             </CarteListe>
+          </Section>
+
+          <Section titre="Potentiels payants" action={d.potentiels.length > 5 ? <ToutVoir href="/dashboard/support/laveurs?filtre=potentiels" /> : undefined}>
+            {d.potentiels.length === 0 ? <Vide>Aucun laveur en essai ne semble prêt à payer.</Vide> : (
+              <ul className={LISTE}>
+                {d.potentiels.slice(0, 5).map(l => (
+                  <LigneLaveur
+                    key={l.id} l={l}
+                    sousTitre={<span className="truncate">{l.statutDetail ?? l.statut}</span>}
+                    droite={<span className={`shrink-0 text-[12.5px] ${corpsFort}`} style={{ color: l.potentiel === 'fort' ? 'var(--v2-color-accent)' : undefined }}>{POTENTIEL_LIBELLE[l.potentiel!]}</span>}
+                  />
+                ))}
+              </ul>
+            )}
           </Section>
 
           <Section titre="Inscriptions par semaine">

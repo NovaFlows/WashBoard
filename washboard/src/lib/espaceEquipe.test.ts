@@ -13,7 +13,7 @@ const prospect = (p: Partial<Prospect> = {}): Prospect => ({
 const laveur = (l: Partial<LaveurResume> = {}): LaveurResume => ({
   id: 'l1', name: 'Laveur', slug: 'laveur', phone: null, creeLe: '2026-10-01T00:00:00Z', statut: 'En essai', statutDetail: null, ton: 'ok', priorite: 2,
   pagePrete: true, enEssai: true, payant: false, source: null, visites30: 0, reservations30: 0, chiffre30: 0, reservations24h: 0, reservations24hEnLigne: 0,
-  derniereConnexion: null, relance: null, responsable: null, dernierAppel: null, ...l,
+  derniereConnexion: null, relance: null, responsable: null, dernierAppel: null, echeance: null, montant: null, potentiel: null, ...l,
 })
 
 describe('membres', () => {

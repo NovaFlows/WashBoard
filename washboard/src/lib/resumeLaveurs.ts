@@ -1,6 +1,7 @@
 import { analyserLaveur, type DonneesLaveur } from '@/lib/ficheLaveur'
 import { estAppel, relancePrevue, type Appel } from '@/lib/suiviAppels'
-import { COMPTES_INTERNES_EXCLUS_DIFFUSION } from '@/lib/plan'
+import { COMPTES_INTERNES_EXCLUS_DIFFUSION, PLAN_PRICES, planEffectif } from '@/lib/plan'
+import { potentielPayant, type Potentiel } from '@/lib/paiementsLaveurs'
 
 // Résumé d'un laveur pour la liste et le tableau de bord de l'espace équipe :
 // calculé côté serveur, seul ce qui s'affiche part au navigateur.
@@ -34,6 +35,12 @@ export type LaveurResume = {
   /** Membre de l'équipe qui suit ce laveur (voir lib/responsables.ts). */
   responsable: string | null
   dernierAppel: { le: string; resultat: string } | null
+  /** Prochaine échéance de paiement (ISO) d'un laveur payant ou historique ; null sinon. */
+  echeance: string | null
+  /** Montant mensuel attendu, en €. Null pour un client historique (tarif d'origine, pas celui du catalogue). */
+  montant: number | null
+  /** Chances de passer à l'abonnement, pour un laveur en essai seulement. */
+  potentiel: Potentiel | null
 }
 
 /** `exclure` : la fiche laveur du compte de l'équipe elle-même (AutoNett), qui n'est pas un client.
@@ -50,10 +57,12 @@ export function resumerLaveurs(tous: DonneesLaveur[], appels: Appel[], { now = n
       const prevue = relancePrevue(siens)
       const dernierAppel = siens.find(estAppel)
       const resa24h = d.reservations.filter(r => r.status !== 'cancelled' && now.getTime() - Date.parse(r.created_at) < 864e5)
+      const aEcheance = (topo.statut.libelle.startsWith('Payant') || !!d.washer.grandfathered) && !!d.washer.subscription_ends_at
+      const enEssai = topo.statut.libelle.startsWith('En essai')
       return {
         id: d.washer.id, name: d.washer.name, slug: d.washer.slug, phone: d.washer.phone, creeLe: d.washer.created_at,
         statut: topo.statut.libelle, statutDetail: topo.statut.detail, ton: topo.statut.ton, priorite: topo.priorite, pagePrete: topo.pagePrete,
-        enEssai: topo.statut.libelle.startsWith('En essai'),
+        enEssai,
         payant: topo.statut.libelle.startsWith('Payant') || topo.statut.libelle === 'Client historique',
         source: topo.source,
         visites30: topo.activite.visites30, reservations30: topo.activite.reservations30, chiffre30: topo.activite.chiffre30,
@@ -62,6 +71,9 @@ export function resumerLaveurs(tous: DonneesLaveur[], appels: Appel[], { now = n
         responsable: responsables[d.washer.id] ?? null,
         relance: prevue ? { le: prevue.relancer_le!, action: prevue.prochaine_action, appelId: prevue.id, mise: !estAppel(prevue) } : null,
         dernierAppel: dernierAppel ? { le: dernierAppel.appele_le, resultat: dernierAppel.resultat } : null,
+        echeance: aEcheance ? d.washer.subscription_ends_at : null,
+        montant: aEcheance && !d.washer.grandfathered ? PLAN_PRICES[planEffectif(d.washer, now)] : null,
+        potentiel: enEssai ? potentielPayant({ pagePrete: topo.pagePrete, visites30: topo.activite.visites30, reservations30: topo.activite.reservations30, derniereConnexion: topo.activite.derniereConnexion }, now) : null,
       }
     })
 }

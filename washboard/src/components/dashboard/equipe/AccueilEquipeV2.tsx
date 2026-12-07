@@ -5,6 +5,7 @@ import { corps } from '@/components/dashboard/FeuilleV2'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import type { LaveurResume } from '@/lib/resumeLaveurs'
+import { echeanceEnClair } from '@/lib/paiementsLaveurs'
 import EcranEquipe, { Section } from './EcranEquipe'
 import TableauEquipe from './TableauEquipe'
 import type { ProspectARappeler } from '@/lib/prospects'
@@ -28,6 +29,10 @@ const nombre = (n: number | null, un: string, plusieurs: string) => n == null ? 
 export default function AccueilEquipeV2({ resume, email, laveurs, maintenant, prospects = null, rappelsProspects = [], equipe = [], taches = [], tachesActives = false, idees = [], ideesActives = false }: { idees?: Idee[]; ideesActives?: boolean; taches?: Tache[]; tachesActives?: boolean; resume: Resume; email: string | null; laveurs: LaveurResume[]; maintenant: number; prospects?: ResumeProspects; rappelsProspects?: ProspectARappeler[]; equipe?: ResumeMembre[] }) {
   const { unreadTeamCount } = useSupportBadges()
   const grandEcran = useGrandEcran()
+  const suivants = laveurs.filter(l => l.echeance).sort((a, b) => a.echeance!.localeCompare(b.echeance!))
+  const now = new Date(maintenant)
+  const prochainPaiement = suivants.length ? `${suivants[0].name} · ${echeanceEnClair(suivants[0].echeance!, now)}` : undefined
+  const potentiels = laveurs.filter(l => l.potentiel === 'fort' || l.potentiel === 'moyen').length
   if (grandEcran) {
     return <TableauEquipe laveurs={laveurs} resume={{ expediteursEnAttente: resume.expediteursEnAttente, suiviActif: resume.aRelancer !== null }} email={email} maintenant={maintenant} prospects={prospects} rappelsProspects={rappelsProspects} equipe={equipe} taches={taches} tachesActives={tachesActives} idees={idees} ideesActives={ideesActives} />
   }
@@ -47,6 +52,8 @@ export default function AccueilEquipeV2({ resume, email, laveurs, maintenant, pr
         <CarteListe>
           <Ligne label="Tous les laveurs" valeur={resume.total != null ? String(resume.total) : undefined} href="/dashboard/support/laveurs" />
           <Ligne label="À rappeler" valeur={nombre(resume.aRelancer, 'relance due', 'relances dues') ?? (resume.aRelancer === null ? 'Suivi à activer' : 'Personne')} href="/dashboard/support/laveurs?filtre=rappeler" />
+          <Ligne label="Prochains paiements" valeur={prochainPaiement} href="/dashboard/support/laveurs?filtre=paiements" />
+          <Ligne label="Potentiels payants" valeur={potentiels ? `${potentiels} en essai` : 'Personne'} href="/dashboard/support/laveurs?filtre=potentiels" />
           <Ligne label="Nouveaux inscrits" valeur={nombre(resume.nouveaux, 'cette semaine', 'cette semaine') ?? 'Aucun cette semaine'} href="/dashboard/support/laveurs?filtre=nouveaux" />
           <Ligne label="Parrainages" href="/dashboard/support/parrainages" />
         </CarteListe>
