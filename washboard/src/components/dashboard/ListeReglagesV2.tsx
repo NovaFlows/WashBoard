@@ -10,6 +10,7 @@ import { PLAN_LABELS, type Plan } from '@/lib/plan'
 import Link from 'next/link'
 import { useRef, useState, useEffect } from 'react'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
+import { annoncerNavigation } from '@/components/dashboard/BarreBasV2'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
 import { useDesignMobile } from '@/hooks/useDesignMobile'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -87,9 +88,9 @@ function Icone({ d, taille = 22, className = '' }: { d: string; taille?: number;
 }
 
 /** Tuile : grande zone de toucher, icône en haut, titre et détail en bas. */
-function Tuile({ href, icone, titre, detail, pastille, cibleVisite }: { href: string; icone: string; titre: string; detail?: string; pastille?: string; cibleVisite?: string }) {
+function Tuile({ href, icone, titre, detail, pastille, cibleVisite, ouvert, onOuvrir }: { href: string; icone: string; titre: string; detail?: string; pastille?: string; cibleVisite?: string; ouvert: boolean; onOuvrir: (href: string) => void }) {
   return (
-    <Link href={href} data-visite-cible={cibleVisite} className="flex min-h-[92px] min-w-0 flex-col justify-between gap-2.5 rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] border border-[color:var(--v2-filet)] p-3.5 active:bg-[color:var(--v2-filet)]/60">
+    <Link href={href} data-visite-cible={cibleVisite} onClick={() => onOuvrir(href)} aria-busy={ouvert || undefined} className={`flex min-h-[92px] min-w-0 flex-col justify-between gap-2.5 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] p-3.5 transition-colors duration-100 active:bg-[color:var(--v2-filet)] ${ouvert ? 'bg-[color:var(--v2-filet)]' : 'bg-[color:var(--v2-color-surface)]'}`}>
       <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[11px] text-[color:var(--v2-color-accent)]" style={{ background: 'color-mix(in srgb, var(--v2-color-accent) 10%, transparent)' }}>
         <Icone d={icone} />
       </span>
@@ -105,9 +106,9 @@ function Tuile({ href, icone, titre, detail, pastille, cibleVisite }: { href: st
 }
 
 /** Ligne de liste avec icône, pour les réglages du compte. */
-function LigneIcone({ href, icone, label, valeur, signal }: { href: string; icone: string; label: string; valeur?: string; signal?: React.ReactNode }) {
+function LigneIcone({ href, icone, label, valeur, signal, ouvert, onOuvrir }: { href: string; icone: string; label: string; valeur?: string; signal?: React.ReactNode; ouvert: boolean; onOuvrir: (href: string) => void }) {
   return (
-    <Link href={href} className="flex min-h-[52px] w-full items-center gap-3 py-1.5">
+    <Link href={href} onClick={() => onOuvrir(href)} aria-busy={ouvert || undefined} className={`-mx-2 flex min-h-[52px] items-center gap-3 rounded-[12px] px-2 py-1.5 transition-colors duration-100 active:bg-[color:var(--v2-filet)] ${ouvert ? 'bg-[color:var(--v2-filet)]' : ''}`}>
       <Icone d={icone} className="text-[color:var(--v2-color-gris)]" />
       <span className={`shrink-0 text-[15px] ${corps}`}>{label}</span>
       {valeur ? <span className={`min-w-0 flex-1 truncate text-right text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{valeur}</span> : <span className="flex-1" />}
@@ -154,6 +155,15 @@ export default function ListeReglagesV2({
   const [copie, setCopie] = useState<'ok' | 'echec' | null>(null)
   const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (minuterie.current) clearTimeout(minuterie.current) }, [])
+  // Destination touchée : la ligne reste grisée et le contour de la barre tourne jusqu'à l'arrivée
+  // de la page (sinon rien ne dit qu'on a touché quand le serveur met du temps à répondre).
+  const [ouvert, setOuvert] = useState<string | null>(null)
+  useEffect(() => {
+    if (!ouvert) return
+    const minuteur = setTimeout(() => setOuvert(null), 15_000)
+    return () => clearTimeout(minuteur)
+  }, [ouvert])
+  function naviguer(href: string) { setOuvert(href); annoncerNavigation() }
   async function copierLien() {
     let ok = true
     try { await navigator.clipboard.writeText(`${SITE_URL_FALLBACK}/book/${slug}`) } catch { ok = false }
@@ -192,26 +202,27 @@ export default function ListeReglagesV2({
         <div>
           <TitreSection>{t('Ma page de réservation')}</TitreSection>
           <div className="grid grid-cols-2 gap-2.5">
-            <Tuile href="/dashboard/parametres/prestations" icone={ICONES.liste} titre={t('Prestations et prix')} detail={nbPrestations} />
-            <Tuile href="/dashboard/parametres/horaires" icone={ICONES.horloge} titre={t('Horaires')} detail={resumeHoraires} />
-            <Tuile href="/dashboard/parametres/apparence" icone={ICONES.palette} titre={t('Apparence')} detail={t('Logo, couleur')} pastille={brandColor ?? undefined} />
-            <Tuile href="/dashboard/parametres/liens" icone={ICONES.lien} titre={t('Mes liens')} detail={t('Réservation, réseaux')} cibleVisite="lien" />
+            <Tuile ouvert={ouvert === '/dashboard/parametres/prestations'} onOuvrir={naviguer} href="/dashboard/parametres/prestations" icone={ICONES.liste} titre={t('Prestations et prix')} detail={nbPrestations} />
+            <Tuile ouvert={ouvert === '/dashboard/parametres/horaires'} onOuvrir={naviguer} href="/dashboard/parametres/horaires" icone={ICONES.horloge} titre={t('Horaires')} detail={resumeHoraires} />
+            <Tuile ouvert={ouvert === '/dashboard/parametres/apparence'} onOuvrir={naviguer} href="/dashboard/parametres/apparence" icone={ICONES.palette} titre={t('Apparence')} detail={t('Logo, couleur')} pastille={brandColor ?? undefined} />
+            <Tuile ouvert={ouvert === '/dashboard/parametres/liens'} onOuvrir={naviguer} href="/dashboard/parametres/liens" icone={ICONES.lien} titre={t('Mes liens')} detail={t('Réservation, réseaux')} cibleVisite="lien" />
           </div>
         </div>
 
         <div>
           <TitreSection>{t('Mon argent')}</TitreSection>
           <div className="grid grid-cols-2 gap-2.5">
-            <Tuile href="/dashboard/chiffres" icone={ICONES.barres} titre={t('Chiffres')} detail={t('Argent, clients')} />
-            <Tuile href="/dashboard/chiffres/documents" icone={ICONES.document} titre={t('Devis et factures')} detail={t('Écrits à la main')} />
+            <Tuile ouvert={ouvert === '/dashboard/chiffres'} onOuvrir={naviguer} href="/dashboard/chiffres" icone={ICONES.barres} titre={t('Chiffres')} detail={t('Argent, clients')} />
+            <Tuile ouvert={ouvert === '/dashboard/chiffres/documents'} onOuvrir={naviguer} href="/dashboard/chiffres/documents" icone={ICONES.document} titre={t('Devis et factures')} detail={t('Écrits à la main')} />
           </div>
         </div>
 
         <CarteListe>
-          <LigneIcone href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
-          <LigneIcone href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
-          <LigneIcone href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
+          <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
+          <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
+          <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
           <LigneIcone
+            ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
             href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
             signal={notifications.ton === 'ambre' || unreadSupportCount
               ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden />
