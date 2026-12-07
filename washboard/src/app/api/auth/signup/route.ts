@@ -193,6 +193,11 @@ export async function POST(request: NextRequest) {
         trial_ends_at: trialEndsAt,
         subscription_status: 'trial',
         booking_page_mode: 'default',
+        // Réservation le jour même ouverte d'emblée (décision du 2026-12-07) : un client
+        // qui arrive aujourd'hui ne doit pas voir « rien de disponible » faute d'un réglage
+        // que le laveur ne connaît pas. Les créneaux déjà passés ou trop proches pour le
+        // trajet restent filtrés comme d'habitude. Écrit ici, la colonne reste à false.
+        reservation_jour_meme: true,
         // Pendant l'essai, le laveur a le produit complet : c'est ce qu'on lui
         // vend, et c'est ce qu'il avait avant l'arrivée de l'offre gratuite.
         // Écrit ici plutôt que laissé à la valeur par défaut de la colonne :
