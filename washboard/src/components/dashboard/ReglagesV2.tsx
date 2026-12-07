@@ -142,6 +142,18 @@ export default function ReglagesV2({ liste, progress }: Props) {
         </CarteListe>
       </div>
 
+      {/* Sur téléphone, la déconnexion vit ici (elle était au bas de « Plus ») ; sur grand écran,
+          la liste de gauche et le rail la portent déjà. */}
+      {!grandEcran && (
+        <CarteListe>
+          <form action="/api/auth/logout" method="POST" className="flex items-center min-h-[46px] py-1.5">
+            <button type="submit" className={`text-[15px] ${corps} text-left`} style={{ color: 'var(--v2-color-rouge)' }}>
+              {t('Déconnexion')}
+            </button>
+          </form>
+        </CarteListe>
+      )}
+
       {langueOuverte && <FeuilleLangueV2 onClose={() => setLangueOuverte(false)} />}
       {feuilleNotifications && <FeuilleNotificationsV2 onClose={() => setFeuilleNotifications(false)} />}
     </div>

@@ -180,24 +180,18 @@ export default function ListeReglagesV2({
     const nbPrestations = typeof servicesCount === 'number' ? (servicesCount > 1 ? t('{n} prestations', { n: servicesCount }) : t('{n} prestation', { n: servicesCount })) : undefined
     return (
       <div className={`flex flex-col gap-[18px] ${police}`}>
-        <div className="rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] border border-[color:var(--v2-filet)] p-3.5">
-          <div className="flex items-center gap-3">
-            <span className={`w-12 h-12 shrink-0 rounded-[14px] bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)] flex items-center justify-center text-[17px] ${corpsFort} tracking-tight`} aria-hidden>{initiales(nom)}</span>
-            <span className="flex-1 min-w-0 flex flex-col gap-px">
-              <span className={`text-[18px] ${nom2} truncate`}>{nom}</span>
-              {slug && <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] truncate`}>{SITE_URL_FALLBACK.replace(/^https?:\/\//, '')}/book/{slug}</span>}
-            </span>
-          </div>
-          {slug && (
-            <div className="mt-3 flex gap-2">
-              <a href={`/book/${slug}`} data-visite-cible="voir-page" className={`flex-1 h-11 rounded-xl flex items-center justify-center text-[15px] ${corpsFort} text-white`} style={{ background: 'var(--v2-color-accent)' }}>{t('Voir ma page')}</a>
-              <button type="button" onClick={copierLien} className={`flex-1 h-11 rounded-xl border border-[color:var(--v2-filet-fort)] flex items-center justify-center gap-1.5 text-[15px] ${corpsFort}`}>
-                <Icone d={ICONES.copier} taille={18} />
-                {copie === 'ok' ? t('Lien copié.') : copie === 'echec' ? t('Copie impossible') : t('Copier le lien')}
-              </button>
-            </div>
-          )}
-        </div>
+        <CarteListe>
+          <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
+          <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
+          <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
+          <LigneIcone
+            ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
+            href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
+            signal={notifications.ton === 'ambre' || unreadSupportCount
+              ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden />
+              : undefined}
+          />
+        </CarteListe>
 
         <div>
           <TitreSection>{t('Ma page de réservation')}</TitreSection>
@@ -217,32 +211,33 @@ export default function ListeReglagesV2({
           </div>
         </div>
 
-        <CarteListe>
-          <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
-          <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
-          <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
-          <LigneIcone
-            ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
-            href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
-            signal={notifications.ton === 'ambre' || unreadSupportCount
-              ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden />
-              : undefined}
-          />
-        </CarteListe>
-
-        <div className="flex items-center justify-between px-1.5 text-[14px]">
-          {estEquipeSupport
-            ? (
-              <Link href="/dashboard/support" className={`inline-flex items-center gap-2 ${corps} text-[color:var(--v2-color-gris)]`}>
-                {t('Équipe')} · {t('Outil interne')}
-                <NonLus count={unreadTeamCount} />
-              </Link>
-            )
-            : <span />}
-          <form action="/api/auth/logout" method="POST">
-            <button type="submit" className={`min-h-[44px] ${corpsFort}`} style={{ color: 'var(--v2-color-rouge)' }}>{t('Déconnexion')}</button>
-          </form>
+        <div className="rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] border border-[color:var(--v2-filet)] p-3.5">
+          <div className="flex items-center gap-3">
+            <span className={`w-12 h-12 shrink-0 rounded-[14px] bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)] flex items-center justify-center text-[17px] ${corpsFort} tracking-tight`} aria-hidden>{initiales(nom)}</span>
+            <span className="flex-1 min-w-0 flex flex-col gap-px">
+              <span className={`text-[18px] ${nom2} truncate`}>{nom}</span>
+              {slug && <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] truncate`}>{SITE_URL_FALLBACK.replace(/^https?:\/\//, '')}/book/{slug}</span>}
+            </span>
+          </div>
+          {slug && (
+            <div className="mt-3 flex gap-2">
+              <a href={`/book/${slug}`} data-visite-cible="voir-page" className={`flex-1 h-11 rounded-xl flex items-center justify-center text-[15px] ${corpsFort} text-white`} style={{ background: 'var(--v2-color-accent)' }}>{t('Voir ma page')}</a>
+              <button type="button" onClick={copierLien} className={`flex-1 h-11 rounded-xl border border-[color:var(--v2-filet-fort)] flex items-center justify-center gap-1.5 text-[15px] ${corpsFort}`}>
+                <Icone d={ICONES.copier} taille={18} />
+                {copie === 'ok' ? t('Lien copié.') : copie === 'echec' ? t('Copie impossible') : t('Copier le lien')}
+              </button>
+            </div>
+          )}
         </div>
+
+        {estEquipeSupport && (
+          <div className="px-1.5 text-[14px]">
+            <Link href="/dashboard/support" className={`inline-flex items-center gap-2 ${corps} text-[color:var(--v2-color-gris)]`}>
+              {t('Équipe')} · {t('Outil interne')}
+              <NonLus count={unreadTeamCount} />
+            </Link>
+          </div>
+        )}
       </div>
     )
   }
