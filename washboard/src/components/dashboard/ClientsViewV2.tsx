@@ -510,10 +510,11 @@ export default function ClientsViewV2({
         </ul>
       )}
       {affichesVus.length > 0 && (
-        <ul aria-label={t('Liste des clients')} className="space-y-2">
+        <ul aria-label={t('Liste des clients')} className={grandEcran ? 'divide-y divide-[color:var(--v2-filet)] overflow-hidden rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)]' : 'space-y-2'}>
           {affichesVus.map(c => (
             <LigneClient
               key={c.cle}
+              compact={grandEcran}
               client={c}
               etiquettes={etiquettes.get(c.cle) ?? []}
               maintenant={maintenant}
@@ -823,7 +824,10 @@ export default function ClientsViewV2({
   )
 }
 
-function LigneClient({ client: c, etiquettes, maintenant, onOuvrir, selectionnee, ouverte, onOuvrirLigne, onFermerLigne, onSupprimer }: {
+function LigneClient({ compact = false, client: c, etiquettes, maintenant, onOuvrir, selectionnee, ouverte, onOuvrirLigne, onFermerLigne, onSupprimer }: {
+  /** Grand écran : une ligne fine (nom, lavages · montant, une étiquette) pour voir beaucoup de clients
+   *  d'un coup ; sur téléphone, la tuile aérée avec ses trois chiffres. */
+  compact?: boolean
   client: ResumeClient
   etiquettes: Etiquette[]
   maintenant: number
@@ -844,7 +848,7 @@ function LigneClient({ client: c, etiquettes, maintenant, onOuvrir, selectionnee
   })
 
   return (
-    <li ref={refLigne} className="relative overflow-hidden rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)]">
+    <li ref={refLigne} className={`relative overflow-hidden ${compact ? '' : 'rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)]'}`}>
       {/* Derrière la ligne : cachée tant qu'on n'a pas glissé, retirée de l'ordre de
           tabulation — un client se supprime aussi depuis sa fiche (menu « … »), pas seulement
           d'ici. */}
@@ -870,7 +874,7 @@ function LigneClient({ client: c, etiquettes, maintenant, onOuvrir, selectionnee
           onClick={() => { if (!clicAbsorbe()) onOuvrir() }}
           aria-label={t('Voir la fiche de {titreClient}', { titreClient })}
           aria-current={selectionnee ? 'true' : undefined}
-          className={`w-full flex items-start gap-3 px-4 py-3 text-left focus:outline-none focus-visible:bg-[color:var(--v2-filet)] transition-colors ${
+          className={`w-full flex gap-3 px-4 text-left focus:outline-none focus-visible:bg-[color:var(--v2-filet)] transition-colors ${compact ? 'items-center py-2' : 'items-start py-3'} ${
             selectionnee ? 'bg-[color:var(--v2-filet)]' : 'hover:bg-[color:var(--v2-filet)]'
           }`}
         >
@@ -882,6 +886,22 @@ function LigneClient({ client: c, etiquettes, maintenant, onOuvrir, selectionnee
             {initiales(titreClient)}
           </span>
 
+          {compact ? (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate text-[15px] ${nom}`}>{titreClient}</span>
+                <span className={`block text-[12.5px] tabular-nums text-[color:var(--v2-color-gris)] ${corps}`}>
+                  {c.honoredCount} {c.honoredCount > 1 ? t('lavages') : t('lavage')} · {formatEuros(c.totalRevenue)}
+                </span>
+              </span>
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                {pastille
+                  ? <span className={`text-[12.5px] ${corpsFort} tabular-nums ${pastille.couleur}`}>{pastille.texte}</span>
+                  : <RangeeEtiquettes etiquettes={etiquettes.filter(e => e.cle !== 'rdv')} max={1} />}
+                {jours !== null && <span className={`text-[12px] text-[color:var(--v2-color-gris)] ${corps}`}>{ilYa(jours, t)}</span>}
+              </span>
+            </>
+          ) : (
           <span className="flex-1 min-w-0">
             <span className="flex items-baseline justify-between gap-3">
               <span className={`block text-[16px] ${nom} truncate`}>{titreClient}</span>
@@ -903,6 +923,7 @@ function LigneClient({ client: c, etiquettes, maintenant, onOuvrir, selectionnee
               {jours !== null && <span>{ilYa(jours, t)}</span>}
             </span>
           </span>
+          )}
         </button>
         <BoutonSupprimerSurvol libelle={`Supprimer ${titreClient}`} onClick={onSupprimer} />
       </div>
