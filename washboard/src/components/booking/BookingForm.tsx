@@ -419,14 +419,14 @@ export default function BookingForm({ washer, services, categories, availabiliti
                 existingBookings={dispos.bookings}
                 unavailabilities={dispos.unavailabilities}
                 teamSize={washer.team_size ?? 1}
+                besoinPrise={washer.besoin_prise === true}
+                besoinEau={washer.besoin_eau === true}
                 // Règle unique, qui sait lire les deux formes : options rattachées
                 // à chaque véhicule, ou liste commune des anciennes réservations.
                 serviceDuration={dureeTotale(
                   services.find(s => s.id === form.service_id)?.duration_minutes ?? 60,
                   form.vehicles_detail,
                   form.selected_addons,
-                besoinPrise={washer.besoin_prise === true}
-                besoinEau={washer.besoin_eau === true}
                   form.vehicle_count,
                 )}
                 servicePrice={form.booked_price ?? services.find(s => s.id === form.service_id)?.price ?? 0}
