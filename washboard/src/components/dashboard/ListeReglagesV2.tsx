@@ -180,19 +180,6 @@ export default function ListeReglagesV2({
     const nbPrestations = typeof servicesCount === 'number' ? (servicesCount > 1 ? t('{n} prestations', { n: servicesCount }) : t('{n} prestation', { n: servicesCount })) : undefined
     return (
       <div className={`flex flex-col gap-[18px] ${police}`}>
-        <CarteListe>
-          <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
-          <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
-          <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
-          <LigneIcone
-            ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
-            href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
-            signal={notifications.ton === 'ambre' || unreadSupportCount
-              ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden />
-              : undefined}
-          />
-        </CarteListe>
-
         <div>
           <TitreSection>{t('Ma page de réservation')}</TitreSection>
           <div className="grid grid-cols-2 gap-2.5">
@@ -210,6 +197,19 @@ export default function ListeReglagesV2({
             <Tuile ouvert={ouvert === '/dashboard/chiffres/documents'} onOuvrir={naviguer} href="/dashboard/chiffres/documents" icone={ICONES.document} titre={t('Devis et factures')} detail={t('Écrits à la main')} />
           </div>
         </div>
+
+        <CarteListe>
+          <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
+          <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
+          <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
+          <LigneIcone
+            ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
+            href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
+            signal={notifications.ton === 'ambre' || unreadSupportCount
+              ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden />
+              : undefined}
+          />
+        </CarteListe>
 
         <div className="rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] border border-[color:var(--v2-filet)] p-3.5">
           <div className="flex items-center gap-3">
