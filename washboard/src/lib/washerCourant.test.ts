@@ -11,6 +11,10 @@ vi.mock('next/navigation', () => ({ redirect: (cible: string) => redirect(cible)
 const logError = vi.fn()
 vi.mock('./logger', () => ({ logger: { error: (...a: unknown[]) => logError(...a) } }))
 
+// `estEmploye` interroge Supabase pour de vrai : sur la CI (clés présentes) l'appel échouait sur « u1 »
+// (pas un uuid) et écrivait dans le journal d'erreur. Ici, aucun utilisateur n'est un employé.
+vi.mock('./membres', () => ({ estEmploye: async () => false }))
+
 import { washerDuUtilisateur } from './washerCourant'
 
 /** Client Supabase réduit à ce que la fonction en utilise, en retenant les
