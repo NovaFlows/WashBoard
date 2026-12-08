@@ -40,6 +40,7 @@ export type Feature =
   | 'followup'
   | 'campagnes'
   | 'multi_laveurs'
+  | 'demandes_abandonnees'
 export type BillingCycle = 'monthly' | 'yearly'
 
 const PLANS: Plan[] = ['decouverte', 'starter', 'pro', 'business']
@@ -75,6 +76,8 @@ const MIN_PLAN: Record<Feature, Plan> = {
   // de la publicité a dépassé le stade où il compte ses cinq réservations.
   campagnes:             'pro',
   multi_laveurs:         'business',
+  // Liste des visiteurs partis avant d'avoir réservé (lib/demandesAbandonnees.ts) : réservée au Pro.
+  demandes_abandonnees:  'pro',
 }
 
 export const PLAN_LABELS: Record<Plan, string> = {

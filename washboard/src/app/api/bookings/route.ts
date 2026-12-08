@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { emailSurPourFiltre } from '@/lib/demandesAbandonnees'
 import { capaciteEquipe } from '@/lib/capaciteEquipe'
 import { normalizePhone, paysDuTelephone } from '@/lib/phone'
 import { createClient as createSessionClient } from '@/lib/supabase/server'
@@ -1050,6 +1051,9 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   }
 
   logger.info('bookings.created', { bookingId: id, washerId: bookingData.washer_id, bookedPrice: booked_price })
+  // Le visiteur a réservé : sa demande non terminée (lib/demandesAbandonnees.ts) n'a plus lieu d'être. Au mieux : un
+  // échec (ou la table pas encore créée) ne doit jamais défaire une réservation réussie.
+  if (!isOwner) await supprimerDemandesDuClient(admin, bookingData.washer_id, bookingData.client_phone, bookingData.client_email)
   // Le montant RETENU par le serveur, renvoyé au client. Il en a besoin pour
   // signaler la conversion au Pixel Meta du laveur : le prix envoyé par le
   // formulaire est délibérément ignoré à l'enregistrement (voir plus haut), et
@@ -1073,3 +1077,17 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     },
   }, { status: 201 })
 })
+
+async function supprimerDemandesDuClient(admin: ReturnType<typeof createAdminClient>, washerId: string, telephone?: string | null, email?: string | null) {
+  const filtres = [
+    telephone ? `client_phone.eq.${telephone}` : null,
+    email && emailSurPourFiltre(String(email)) ? `client_email.eq.${String(email).toLowerCase()}` : null,
+  ].filter(Boolean).join(',')
+  if (!filtres) return
+  try {
+    // Les « ne plus relancer » restent : c'est une consigne du laveur, pas une demande à traiter.
+    await admin.from('demandes_abandonnees').delete().eq('washer_id', washerId).neq('statut', 'ignoree').or(filtres)
+  } catch (e) {
+    logger.warn('bookings.demandes.nettoyage_impossible', { washerId }, e)
+  }
+}

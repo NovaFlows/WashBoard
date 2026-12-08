@@ -20,6 +20,7 @@ import './booking.css'
 import StepSlot from './StepSlot'
 import ContactDetails from './ContactDetails'
 import { useVerificationRobot } from './useVerificationRobot'
+import { useDemandeEnCours } from '@/hooks/useDemandeEnCours'
 import StepConfirmation from './StepConfirmation'
 import type { CentreAutoPublic } from '@/lib/centreAuto'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -107,6 +108,8 @@ export type WasherPublic = {
   silhouettes_vehicules?: boolean
   /** Le véhicule choisi apparaît dans ses vraies couleurs (sinon grisé). */
   silhouettes_couleur?: boolean
+  /** Le laveur (offre Pro) garde les coordonnées des demandes non terminées : annoncé au visiteur, envoyé au serveur. */
+  suivi_demandes?: boolean
   /** Pays du laveur (d'après son téléphone) : le numéro du client se lit sous ce pays. */
   pays_telephone?: PaysTelephone
   /** Le client peut cumuler plusieurs prestations (lib/plusieursPrestations.ts). */
@@ -299,7 +302,11 @@ export default function BookingForm({ washer, services, categories, availabiliti
   const prixPrestation = Math.max(0, (form.booked_price ?? 0) - optionsEstimees - remise)
   const deplacement = form.travel_fee ?? 0
   const { apercu: apercuFidelite, verifier: verifierFidelite } = useApercuFidelite(washer.id, fideliteProposee)
-  const surCoordonnees = useCallback((email: string, telephone: string) => verifierFidelite(email, telephone, { prestation: prixPrestation, options: prixOptionsApresPromo, deplacement }), [verifierFidelite, prixPrestation, prixOptionsApresPromo, deplacement])
+  const garderDemande = useDemandeEnCours(washer.id, washer.suivi_demandes === true, { service_id: form.service_id, scheduled_at: form.scheduled_at })
+  const surCoordonnees = useCallback((email: string, telephone: string, nom: string) => {
+    garderDemande(email, telephone, nom)
+    return verifierFidelite(email, telephone, { prestation: prixPrestation, options: prixOptionsApresPromo, deplacement })
+  }, [garderDemande, verifierFidelite, prixPrestation, prixOptionsApresPromo, deplacement])
   const remiseFidelite = form.service_id && apercuFidelite && apercuFidelite.disponibles > 0 ? apercuFidelite.remise : 0
   const avantFidelite = form.service_id ? montantEstime(form) - remise : 0
   // « À partir de » : le moins cher de la catégorie affichée, pas de tout le catalogue
@@ -501,6 +508,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
                 total={barAmount ?? 0}
                 whatsappHref={whatsappHref}
                 onCoordonnees={surCoordonnees}
+                suiviDemande={washer.suivi_demandes === true}
                 fidelite={apercuFidelite ? <EncartFidelite apercu={apercuFidelite} total={avantFidelite} /> : null}
                 acompte={acompte && form.service_id ? { montant: montantAcompte(acompte, barAmount ?? 0), conditions: conditionsAcompte(acompte), moyens: moyensPaiement(acompte) } : null}
                 isProfessional={form.is_professional ?? false}

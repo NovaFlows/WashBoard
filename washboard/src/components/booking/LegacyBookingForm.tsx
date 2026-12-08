@@ -12,6 +12,7 @@ import { estAuCentre } from '@/lib/lieuAdapte'
 import StepOptions from './StepOptions'
 import StepSlot from './LegacyStepSlot'
 import StepContact from './StepContact'
+import { useDemandeEnCours } from '@/hooks/useDemandeEnCours'
 import { useVerificationRobot } from './useVerificationRobot'
 import StepConfirmation from './LegacyStepConfirmation'
 import { remisePromotion, type PromotionPublique } from '@/lib/promotion'
@@ -94,6 +95,8 @@ export type WasherPublic = {
   silhouettes_vehicules?: boolean
   /** Le véhicule choisi apparaît dans ses vraies couleurs (sinon grisé). */
   silhouettes_couleur?: boolean
+  /** Le laveur (offre Pro) garde les coordonnées des demandes non terminées : annoncé au visiteur, envoyé au serveur. */
+  suivi_demandes?: boolean
   /** Pays du laveur (d'après son téléphone) : le numéro du client se lit sous ce pays. */
   pays_telephone?: PaysTelephone
   /** Le client peut cumuler plusieurs prestations (lib/plusieursPrestations.ts). */
@@ -138,7 +141,11 @@ export default function LegacyBookingForm({ washer, services, categories, availa
   const deplacement = form.travel_fee ?? 0
   // Carte de fidélité : cherchée à partir des coordonnées tapées (voir BookingForm).
   const { apercu: apercuFidelite, verifier: verifierFidelite } = useApercuFidelite(washer.id, fideliteProposee)
-  const surCoordonnees = useCallback((email: string, telephone: string) => verifierFidelite(email, telephone, { prestation: prixPrestation, options: prixOptionsApresPromo, deplacement }), [verifierFidelite, prixPrestation, prixOptionsApresPromo, deplacement])
+  const garderDemande = useDemandeEnCours(washer.id, washer.suivi_demandes === true, { service_id: form.service_id, scheduled_at: form.scheduled_at })
+  const surCoordonnees = useCallback((email: string, telephone: string, nom: string) => {
+    garderDemande(email, telephone, nom)
+    return verifierFidelite(email, telephone, { prestation: prixPrestation, options: prixOptionsApresPromo, deplacement })
+  }, [garderDemande, verifierFidelite, prixPrestation, prixOptionsApresPromo, deplacement])
   const remiseFidelite = form.service_id && apercuFidelite && apercuFidelite.disponibles > 0 ? apercuFidelite.remise : 0
   const avantFidelite = (form.booked_price ?? 0) - remisePromo + deplacement - (form.is_smart_slot ? Number(form.smart_discount ?? 0) : 0)
   const totalEstime = Math.max(0, avantFidelite - remiseFidelite)
@@ -510,6 +517,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
             verification={robot.zone}
             onBack={() => setStep(3)}
             onCoordonnees={surCoordonnees}
+            suiviDemande={washer.suivi_demandes === true}
             fidelite={apercuFidelite ? <EncartFidelite apercu={apercuFidelite} total={avantFidelite} /> : null}
             acompte={acompte && form.service_id ? { montant: montantAcompte(acompte, totalEstime), conditions: conditionsAcompte(acompte), moyens: moyensPaiement(acompte) } : null}
             accent={accent}

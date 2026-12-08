@@ -34,26 +34,26 @@ const ACCES: Record<Plan, Record<Feature, boolean>> = {
     // Les frais de déplacement sont ouverts DÈS LE GRATUIT : un laveur mobile
     // qui roule quinze kilomètres sans pouvoir les facturer travaille à perte.
     creneaux_intelligents: false, frais_deplacement: true, followup: false,
-    campagnes: false, multi_laveurs: false,
+    campagnes: false, multi_laveurs: false, demandes_abandonnees: false,
   },
   // Comptabilité, facturation, avis et relances descendus du Pro le 2026-10-18.
   starter: {
     page_personnalisee: true, crm: true, ca_simple: true,
     avis_email: true, avis_sms: true, compta: true, facturation: true,
     creneaux_intelligents: false, frais_deplacement: true, followup: true,
-    campagnes: false, multi_laveurs: false,
+    campagnes: false, multi_laveurs: false, demandes_abandonnees: false,
   },
   pro: {
     page_personnalisee: true, crm: true, ca_simple: true,
     avis_email: true, avis_sms: true, compta: true, facturation: true,
     creneaux_intelligents: true, frais_deplacement: true, followup: true,
-    campagnes: true, multi_laveurs: false,
+    campagnes: true, multi_laveurs: false, demandes_abandonnees: true,
   },
   business: {
     page_personnalisee: true, crm: true, ca_simple: true,
     avis_email: true, avis_sms: true, compta: true, facturation: true,
     creneaux_intelligents: true, frais_deplacement: true, followup: true,
-    campagnes: true, multi_laveurs: true,
+    campagnes: true, multi_laveurs: true, demandes_abandonnees: true,
   },
 }
 

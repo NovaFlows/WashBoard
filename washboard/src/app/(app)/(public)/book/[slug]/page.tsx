@@ -340,6 +340,7 @@ export default async function BookingPage({ params }: Props) {
             fuseau,
             silhouettes_vehicules: washer.silhouettes_vehicules !== false,
             silhouettes_couleur: silhouettesCouleur,
+            suivi_demandes: hasFeature(washer, 'demandes_abandonnees'),
             pays_telephone: paysDuTelephone(washer.phone),
             plusieurs_prestations: plusieursPrestations,
             besoin_prise: besoinPrise,

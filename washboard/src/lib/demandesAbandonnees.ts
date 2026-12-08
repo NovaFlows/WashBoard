@@ -1,0 +1,80 @@
+// Demandes non terminées : un visiteur de la page de réservation d'un laveur a tapé ses coordonnées mais n'a pas
+// réservé. Le laveur (offre Pro) retrouve son nom et son numéro dans « Clients › Demandes non terminées » et peut le
+// rappeler. Ici, la logique sans écran ni base : ce qui est retenu, quand une demande est « abandonnée », et le message
+// de relance. Les écritures sont dans `api/demandes-abandonnees`.
+
+import { z } from 'zod'
+import { normalizePhone, paysDuTelephone, type PaysTelephone } from './phone'
+
+/** Une demande reste « en cours » (le visiteur est peut-être encore en train de remplir) pendant ce délai. */
+export const DELAI_ABANDON_MIN = 30
+/** Conservation : au-delà, la demande est supprimée (cron). Ce n'est pas un client, c'est un contact qu'on n'a pas obtenu. */
+export const CONSERVATION_JOURS = 30
+
+export type StatutDemande = 'en_cours' | 'contactee' | 'ignoree'
+
+export const BrouillonSchema = z.object({
+  washer_id:    z.string().uuid(),
+  session_id:   z.string().uuid(),
+  client_name:  z.string().trim().max(120).optional(),
+  client_email: z.string().trim().max(200).optional(),
+  client_phone: z.string().trim().max(40).optional(),
+  service_id:   z.string().uuid().nullish(),
+  scheduled_at: z.string().max(40).nullish(),
+})
+export type Brouillon = z.infer<typeof BrouillonSchema>
+
+// Sans virgule, parenthèse ni guillemet : l'adresse sert ensuite de valeur dans un filtre `or(...)` de PostgREST.
+const EMAIL = /^[^\s@,()"'<>]+@[^\s@,()"'<>]+\.[^\s@,()"'<>]{2,}$/
+
+/** Ce qu'on garde d'un brouillon : un téléphone valide (forme canonique) et/ou un e-mail valide. `null` s'il n'y a rien
+ *  à rappeler : une demande sans moyen de contact n'a aucun intérêt pour le laveur, et on ne stocke rien pour rien. */
+export function contactRetenu(
+  b: Pick<Brouillon, 'client_name' | 'client_email' | 'client_phone'>,
+  pays: PaysTelephone = 'FR',
+): { nom: string | null; email: string | null; telephone: string | null } | null {
+  const telephone = b.client_phone ? normalizePhone(b.client_phone, pays) : null
+  const email = b.client_email && EMAIL.test(b.client_email) ? b.client_email.toLowerCase() : null
+  if (!telephone && !email) return null
+  const nom = b.client_name?.trim() ? b.client_name.trim() : null
+  return { nom, email, telephone }
+}
+
+/** Le pays dans lequel lire un numéro tapé sans indicatif : celui du laveur (`washers.phone`). */
+/** Vrai si l'adresse peut servir telle quelle dans un filtre `or(...)`. */
+export const emailSurPourFiltre = (e: string) => EMAIL.test(e)
+
+export const paysDuLaveur = (phoneLaveur: string | null | undefined): PaysTelephone => paysDuTelephone(phoneLaveur)
+
+/** Abandonnée = plus aucune activité depuis `DELAI_ABANDON_MIN` minutes. */
+export function estAbandonnee(majIso: string, maintenant: number = Date.now()): boolean {
+  const t = new Date(majIso).getTime()
+  return Number.isFinite(t) && maintenant - t >= DELAI_ABANDON_MIN * 60_000
+}
+
+/** Date limite de conservation, en ISO : tout ce qui est plus ancien est supprimé. */
+export function limiteConservation(maintenant: number = Date.now()): string {
+  return new Date(maintenant - CONSERVATION_JOURS * 24 * 60 * 60_000).toISOString()
+}
+
+/** Le prénom, pour s'adresser au visiteur : premier mot du nom saisi. */
+export function prenomDe(nom: string | null | undefined): string {
+  return (nom ?? '').trim().split(/\s+/)[0] ?? ''
+}
+
+/** Message de relance prérempli (français ; le laveur le relit avant d'envoyer). */
+export function messageRelance(laveur: string, nom: string | null, prestation: string | null): string {
+  const prenom = prenomDe(nom)
+  const salut = prenom ? `Bonjour ${prenom},` : 'Bonjour,'
+  const objet = prestation ? `une réservation (${prestation})` : 'une réservation'
+  return `${salut} c'est ${laveur}. Vous avez commencé ${objet} sur ma page mais elle n'a pas été finalisée. Je reste disponible : voulez-vous que je vous propose un créneau ?`
+}
+
+/** Lien SMS (`sms:`) avec le texte prérempli ; `&` fonctionne sur iPhone et Android récents. */
+export function lienSms(telephone: string, message: string): string {
+  return `sms:${telephone.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(message)}`
+}
+
+export function lienAppel(telephone: string): string {
+  return `tel:${telephone.replace(/[^\d+]/g, '')}`
+}

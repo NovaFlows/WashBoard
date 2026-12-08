@@ -13,7 +13,7 @@ type Contact = Pick<BookingFormData, 'client_name' | 'client_email' | 'client_ph
   acompte_accepte?: boolean
 }
 
-export default function ContactDetails({ isProfessional, clientsProAutorises, factureApresPrestation, vehicles, onChange, loading, error, onSubmit, accent = '#2563eb', actionTarget, total, whatsappHref, acompte = null, onCoordonnees, fidelite = null, pays, verification = null }: {
+export default function ContactDetails({ isProfessional, clientsProAutorises, factureApresPrestation, vehicles, onChange, loading, error, onSubmit, accent = '#2563eb', actionTarget, total, whatsappHref, acompte = null, onCoordonnees, fidelite = null, pays, verification = null, suiviDemande = false }: {
   isProfessional: boolean
   clientsProAutorises: boolean
   factureApresPrestation: boolean
@@ -32,7 +32,9 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
   acompte?: { montant: number; conditions: string[]; moyens?: string[] } | null
   /** Appelé à chaque frappe dans l'email ou le téléphone : la carte de fidélité se cherche à
    *  partir de ces coordonnées (voir EncartFidelite). */
-  onCoordonnees?: (email: string, telephone: string) => void
+  onCoordonnees?: (email: string, telephone: string, nom: string) => void
+  /** Le laveur garde les coordonnées d'une demande non terminée (offre Pro) : on le dit au visiteur. */
+  suiviDemande?: boolean
   /** Carte de fidélité du client, montrée une fois ses coordonnées tapées. */
   fidelite?: React.ReactNode
   /** Pays du laveur (d'après son téléphone) : un client luxembourgeois ou québécois tape son numéro sans zéro de tête. */
@@ -61,7 +63,7 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
   // Même normalisation que washer/route.ts et lib/phone.ts partout ailleurs.
   const phoneNormalise = normalizePhone(phone, pays)
   const exemplePhone = PAYS_TELEPHONE.find(p => p.code === pays)?.exemple ?? '06 12 34 56 78'
-  useEffect(() => { onCoordonnees?.(email, phone) }, [email, phone, onCoordonnees])
+  useEffect(() => { onCoordonnees?.(email, phone, name) }, [email, phone, name, onCoordonnees])
   // Numéro IDE suisse (CHE-123.456.789) : on garde « CHE » devant les 9 chiffres.
   const siretEnvoye = /^\s*CHE/i.test(siret) ? `CHE${siret.replace(/\D/g, '')}` : siret.replace(/\D/g, '')
   const siretOk = /^CHE\d{9}$/.test(siretEnvoye) || [10, 14].includes(siretEnvoye.length)
@@ -112,6 +114,7 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
           </label>
         </>
         : <><p className="font-semibold">{t('Rien à payer maintenant')}</p><p className="text-zinc-500 dark:text-zinc-400 mt-1">{t('Vous réglez {formatPrice} sur place, une fois le lavage terminé.', { formatPrice: formatPrice(total) })}</p></>}
+      {suiviDemande && <p className="text-zinc-500 dark:text-zinc-400 mt-3 text-xs">{t('Si vous quittez cette page sans réserver, le laveur pourra vous rappeler pour vous aider à finir. Vos coordonnées sont supprimées au bout de 30 jours.')}</p>}
       {whatsappHref && <><p className="font-semibold mt-3">{t('Un empêchement ?')}</p><p className="text-zinc-500 dark:text-zinc-400">{t('Écrivez au laveur sur WhatsApp pour décaler ou annuler.')}</p></>}
     </div>
     {verification}

@@ -167,6 +167,7 @@ export default async function LegacyBookingPage({washer, services, categories, a
             fuseau: fuseau,
             silhouettes_vehicules: washer.silhouettes_vehicules !== false,
             silhouettes_couleur: silhouettesCouleur,
+            suivi_demandes: hasFeature(washer, 'demandes_abandonnees'),
             pays_telephone: paysDuTelephone(washer.phone),
             plusieurs_prestations: plusieursPrestations,
             besoin_prise: besoinPrise,

@@ -135,6 +135,13 @@ export default function AutomatismesClientsV2({ automatismes }: { automatismes: 
             onClick={() => router.push(publicitesAutorisees ? '/dashboard/clients/publicites' : '/dashboard/abonnement')}
           />
           <LigneDeuxNiveaux
+            label={t('Demandes non terminées')}
+            valeur={peut('demandes_abandonnees')
+              ? t('Les visiteurs partis sans réserver, à rappeler')
+              : t('Inclus dans l’offre {requiredPlanLabel}', { requiredPlanLabel: requiredPlanLabel('demandes_abandonnees') })}
+            onClick={() => router.push(peut('demandes_abandonnees') ? '/dashboard/clients/demandes' : '/dashboard/abonnement')}
+          />
+          <LigneDeuxNiveaux
             label={t('Créneaux intelligents')}
             valeur={peut('creneaux_intelligents')
               ? resumeCreneaux(creneaux)

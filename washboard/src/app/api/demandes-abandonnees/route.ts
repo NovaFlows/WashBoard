@@ -1,0 +1,72 @@
+import { createAdminClient } from '@/lib/supabase/admin'
+import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
+import { logger } from '@/lib/logger'
+import { hasFeature } from '@/lib/plan'
+import { BrouillonSchema, contactRetenu, paysDuLaveur } from '@/lib/demandesAbandonnees'
+
+// Réception du « brouillon » d'une réservation : le visiteur de la page publique a tapé ses coordonnées. On le garde
+// pour que le laveur (offre Pro) puisse le rappeler s'il ne finit pas. Anonyme et sans compte : ouvert à tous, donc
+// limité par session et par adresse, et sans jamais gêner la réservation (réponse 204 quoi qu'il arrive).
+//
+// Garde-fous de minimisation : rien n'est stocké si le laveur n'a pas l'offre, si le visiteur n'a donné ni numéro ni
+// e-mail valide, ou s'il a déjà été marqué « ne plus relancer » par ce laveur.
+
+const SESSION_LIMIT = 40
+const SESSION_WINDOW_MS = 30 * 60 * 1000
+const IP_LIMIT = 600
+const IP_WINDOW_MS = 10 * 60 * 1000
+
+const nul = () => new Response(null, { status: 204 })
+
+export async function POST(req: Request) {
+  cleanupRateLimit()
+  if (!rateLimit(`brouillon-ip:${clientIp(req)}`, IP_LIMIT, IP_WINDOW_MS).ok) return nul()
+
+  let parsed
+  try { parsed = BrouillonSchema.safeParse(await req.json()) } catch { return nul() }
+  if (!parsed.success) return nul()
+  const b = parsed.data
+  if (!rateLimit(`brouillon-sid:${b.session_id}`, SESSION_LIMIT, SESSION_WINDOW_MS).ok) return nul()
+
+  const admin = createAdminClient()
+  const { data: washer } = await admin.from('washers').select('*').eq('id', b.washer_id).maybeSingle()
+  if (!washer || !hasFeature(washer, 'demandes_abandonnees')) return nul()
+
+  const contact = contactRetenu(b, paysDuLaveur(washer.phone))
+  if (!contact) return nul()
+
+  // Déjà marqué « ne plus relancer » par ce laveur : on ne le recrée pas.
+  const filtres = [
+    contact.telephone ? `client_phone.eq.${contact.telephone}` : null,
+    contact.email ? `client_email.eq.${contact.email}` : null,
+  ].filter(Boolean).join(',')
+  const { data: ignore, error: errIgnore } = await admin
+    .from('demandes_abandonnees').select('id').eq('washer_id', b.washer_id).eq('statut', 'ignoree').or(filtres).limit(1)
+  if (errIgnore) {
+    // Table pas encore créée (SQL à passer) : on n'insiste pas, ce n'est que du suivi.
+    logger.warn('demandes.brouillon.lecture_impossible', { washerId: b.washer_id }, errIgnore)
+    return nul()
+  }
+  if (ignore && ignore.length > 0) return nul()
+
+  // La prestation doit appartenir à ce laveur : l'identifiant vient du navigateur.
+  let serviceId: string | null = null
+  if (b.service_id) {
+    const { data: s } = await admin.from('services').select('id').eq('id', b.service_id).eq('washer_id', b.washer_id).maybeSingle()
+    serviceId = s?.id ?? null
+  }
+  const date = b.scheduled_at ? new Date(b.scheduled_at) : null
+
+  const { error } = await admin.from('demandes_abandonnees').upsert({
+    washer_id: b.washer_id,
+    session_id: b.session_id,
+    client_name: contact.nom,
+    client_email: contact.email,
+    client_phone: contact.telephone,
+    service_id: serviceId,
+    scheduled_at: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'washer_id,session_id' })
+  if (error) logger.warn('demandes.brouillon.enregistrement_impossible', { washerId: b.washer_id }, error)
+  return nul()
+}

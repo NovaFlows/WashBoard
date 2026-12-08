@@ -6,6 +6,7 @@ import { selectionnerFantomes } from '@/lib/ghostAccounts'
 import { fichiersImagesDuLaveur } from '@/lib/imagesLaveur'
 import { TABLE_PASSAGES } from '@/lib/antiRobotCompteurs'
 import { migrationEnAttente } from '@/lib/migrationEnAttente'
+import { limiteConservation } from '@/lib/demandesAbandonnees'
 
 // Purge définitive des comptes dont la suppression a été demandée il y a plus
 // de 30 jours. Appelée quotidiennement par Vercel Cron (voir vercel.json).
@@ -53,6 +54,16 @@ export async function GET(request: NextRequest) {
     .lt('cree_le', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
   if (passagesError && !migrationEnAttente(passagesError)) {
     logger.error('purge.antirobot_passages.delete_failed', {}, passagesError)
+  }
+
+  // Demandes non terminées (coordonnées d'un visiteur qui n'a pas réservé) : 30 jours, jamais plus. Les « ne plus
+  // relancer » durent autant : passé ce délai, le visiteur n'est plus gardé en mémoire du tout.
+  const { error: demandesError } = await admin
+    .from('demandes_abandonnees')
+    .delete()
+    .lt('updated_at', limiteConservation())
+  if (demandesError && !migrationEnAttente(demandesError)) {
+    logger.error('purge.demandes_abandonnees.delete_failed', {}, demandesError)
   }
 
   const cutoff = new Date(Date.now() - GRACE_DAYS * 24 * 60 * 60 * 1000).toISOString()

@@ -28,14 +28,16 @@ type Props = {
   /** Acompte demandé par le laveur, annoncé AVANT la réservation (lib/acompte.ts). */
   acompte?: { montant: number; conditions: string[]; moyens?: string[] } | null
   /** Appelé à chaque frappe dans l'email ou le téléphone (carte de fidélité, EncartFidelite). */
-  onCoordonnees?: (email: string, telephone: string) => void
+  onCoordonnees?: (email: string, telephone: string, nom: string) => void
+  /** Le laveur garde les coordonnées d'une demande non terminée (offre Pro) : on le dit au visiteur. */
+  suiviDemande?: boolean
   /** Carte de fidélité du client, montrée une fois ses coordonnées tapées. */
   fidelite?: React.ReactNode
   /** Pays du laveur (d'après son téléphone) : un client luxembourgeois ou québécois tape son numéro sans zéro de tête. */
   pays?: PaysTelephone
 }
 
-export default function StepContact({ isProfessional, loading, error, onSubmit, onBack, accent = '#2563eb', acompte = null, onCoordonnees, fidelite = null, pays, verification = null }: Props) {
+export default function StepContact({ isProfessional, loading, error, onSubmit, onBack, accent = '#2563eb', acompte = null, onCoordonnees, fidelite = null, pays, verification = null, suiviDemande = false }: Props) {
   const t = useT()
   const [name,           setName]           = useState('')
   const [email,          setEmail]          = useState('')
@@ -56,7 +58,7 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
   const phoneNormalise = normalizePhone(phone, pays)
   const exemplePhone = (pays && pays !== 'FR' ? PAYS_TELEPHONE.find(p => p.code === pays)?.exemple : null) ?? '06 00 00 00 00'
   const phoneValid  = phoneNormalise !== null
-  useEffect(() => { onCoordonnees?.(email, phone) }, [email, phone, onCoordonnees])
+  useEffect(() => { onCoordonnees?.(email, phone, name) }, [email, phone, name, onCoordonnees])
   const phoneError  = phoneTouched && !phoneValid
 
   // Numéro IDE suisse (CHE-123.456.789) : on garde « CHE » devant les 9 chiffres.
@@ -249,6 +251,7 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
       )}
 
       {fidelite && <div className="mb-4">{fidelite}</div>}
+      {suiviDemande && <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{t('Si vous quittez cette page sans réserver, le laveur pourra vous rappeler pour vous aider à finir. Vos coordonnées sont supprimées au bout de 30 jours.')}</p>}
       {acompte && <div className="mb-4">
         <EncartAcompte montant={acompte.montant} conditions={acompte.conditions} moyens={acompte.moyens} />
         <label className="mt-3 flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
