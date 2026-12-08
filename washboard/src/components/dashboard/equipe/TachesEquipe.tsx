@@ -191,25 +191,27 @@ export default function TachesEquipe({ taches: initiales, actif, enCoursActif = 
                     </form>
                   </li>
                 ) : (
-                  <li key={t.id} className="flex items-center gap-3 px-4 py-2">
+                  <li
+                    key={t.id} className="relative flex items-center gap-3 px-4 py-2"
+                    style={enCoursActif && t.en_cours_depuis ? { background: 'color-mix(in srgb, var(--v2-color-accent) 5%, transparent)' } : undefined}
+                  >
+                    {enCoursActif && t.en_cours_depuis && (
+                      <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-r-full" style={{ background: 'var(--v2-color-accent)' }} />
+                    )}
                     <button type="button" onClick={() => terminer(t)} aria-label={`Terminer et supprimer : ${t.titre}`} className="flex h-11 w-11 shrink-0 items-center justify-center -ml-2.5">
                       <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[color:var(--v2-filet-fort)] text-transparent hover:text-[color:var(--v2-color-gris)]">
                         <Check size={14} strokeWidth={2.5} aria-hidden />
                       </span>
                     </button>
-                    <span className={`min-w-0 flex-1 break-words text-[14.5px] leading-snug ${corps}`}>{t.titre}</span>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      {!t.en_cours_depuis && <span className={`text-[12.5px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t.assigne_a}</span>}
-                      {enCoursActif && (
-                        <button
-                          type="button" onClick={() => basculerEnCours(t)} aria-pressed={!!t.en_cours_depuis} aria-label={`En cours : ${t.titre}`}
-                          className={`rounded-[var(--v2-radius-pilule)] border px-2.5 py-1 text-[12px] leading-none ${corpsFort} ${t.en_cours_depuis ? 'border-transparent' : 'border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-gris)]'}`}
-                          style={t.en_cours_depuis ? { background: 'color-mix(in srgb, var(--v2-color-accent) 14%, transparent)', color: 'var(--v2-color-accent)' } : undefined}
-                        >
-                          {t.en_cours_depuis ? `En cours · ${t.assigne_a}` : 'En cours'}
-                        </button>
-                      )}
-                    </div>
+                    {enCoursActif ? (
+                      <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 py-1 sm:flex-row sm:items-center sm:gap-3">
+                        <span className={`min-w-0 break-words text-[14.5px] leading-snug sm:flex-1 ${corps}`}>{t.titre}</span>
+                        <PuceEnCours tache={t} onBasculer={() => basculerEnCours(t)} />
+                      </div>
+                    ) : (<>
+                      <span className={`min-w-0 flex-1 break-words text-[14.5px] leading-snug ${corps}`}>{t.titre}</span>
+                      <span className={`shrink-0 text-[12.5px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t.assigne_a}</span>
+                    </>)}
                     <button type="button" onClick={() => modifierTache(t)} aria-label={`Modifier : ${t.titre}`} className="flex h-11 w-11 shrink-0 items-center justify-center -mr-2.5 text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]">
                       <Pencil size={15} strokeWidth={2} aria-hidden />
                     </button>
@@ -301,5 +303,36 @@ export default function TachesEquipe({ taches: initiales, actif, enCoursActif = 
       )}
     </Section>
     </>
+  )
+}
+
+/** Statut d'une tâche, une seule pastille qui bascule : « À faire · Ryan » ↔ « En cours · Ryan ».
+ *  La zone touchable déborde de la pastille (44 px) sans changer la mise en page. */
+function PuceEnCours({ tache, onBasculer }: { tache: Tache; onBasculer: () => void }) {
+  const enCours = !!tache.en_cours_depuis
+  return (
+    <button
+      type="button" onClick={onBasculer} aria-pressed={enCours} aria-label={`En cours : ${tache.titre}`}
+      title={enCours ? 'Remettre à faire' : 'Marquer en cours'}
+      className="group -my-2 shrink-0 rounded-[var(--v2-radius-pilule)] py-2"
+    >
+      <span
+        className={`inline-flex h-7 items-center gap-2 rounded-[var(--v2-radius-pilule)] border pl-2.5 pr-3 text-[12.5px] leading-none ${corpsFort} transition-colors duration-150 motion-reduce:transition-none ${
+          enCours
+            ? 'border-transparent'
+            : 'border-[color:var(--v2-filet)] text-[color:var(--v2-color-gris)] group-hover:border-[color:var(--v2-color-gris)] group-hover:text-[color:var(--v2-color-encre)]'
+        }`}
+        style={enCours ? { background: 'color-mix(in srgb, var(--v2-color-accent) 16%, transparent)', color: 'var(--v2-color-accent)' } : undefined}
+      >
+        <span
+          aria-hidden
+          className={`h-[7px] w-[7px] shrink-0 rounded-full transition-colors duration-150 motion-reduce:transition-none ${enCours ? '' : 'border-[1.5px] border-current'}`}
+          style={enCours ? { background: 'var(--v2-color-accent)', boxShadow: '0 0 0 3px color-mix(in srgb, var(--v2-color-accent) 22%, transparent)' } : undefined}
+        />
+        <span>{enCours ? 'En cours' : 'À faire'}</span>
+        <span aria-hidden className="opacity-60">·</span>
+        <span>{tache.assigne_a}</span>
+      </span>
+    </button>
   )
 }
