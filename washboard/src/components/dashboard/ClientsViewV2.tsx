@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, X, Trash2, Users2 } from 'lucide-react'
+import { Search, X, Trash2, Users2, ChevronLeft } from 'lucide-react'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ClientProfileModal from '@/components/dashboard/ClientProfileModal'
 import FicheEntrepriseV2 from '@/components/dashboard/FicheEntrepriseV2'
@@ -15,7 +15,9 @@ import { buildEntrepriseProfile, type EntrepriseListItem } from '@/lib/entrepris
 import { marquerNePlusContacter, supprimerClient, supprimerEntreprise } from '@/lib/clientsApi'
 import { trouverDoublon } from '@/lib/doublons'
 import { etiquettesParClient, correspondAuFiltre, FILTRES_ETIQUETTE, joursDepuisDerniere, type Etiquette, type FiltreEtiquette } from '@/lib/etiquettesClient'
-import { RangeeEtiquettes, FiltresEtiquettes } from '@/components/dashboard/EtiquettesClientV2'
+import { RangeeEtiquettes, FiltresEtiquettes, libelleFiltre } from '@/components/dashboard/EtiquettesClientV2'
+import { AccueilClientsV2, FiltresListeClientsV2, ListeAZV2 } from '@/components/dashboard/AccueilClientsV2'
+import { OPTIONS_PAR_DEFAUT, filtrerClients, prestationsPresentes, trierClients, type OptionsListe } from '@/lib/filtresListeClients'
 import type { RdvMessage } from '@/lib/messagesAutomatiques'
 import { FUSEAU } from '@/lib/dateUtils'
 import { formatEuros } from '@/lib/plan'
@@ -243,6 +245,13 @@ export default function ClientsViewV2({
   const [recherche, setRecherche] = useState('')
   const [filtre, setFiltre] = useState<Filtre>('tous')
   const [etiquetteFiltre, setEtiquetteFiltre] = useState<FiltreEtiquette | null>(null)
+  // Téléphone : on arrive sur un ACCUEIL (ce qu'il y a à faire + des groupes avec leur nombre), pas
+  // sur la liste — avec 500 clients, personne ne veut tout faire défiler. Sur grand écran, la liste
+  // reste directement visible (les groupes y sont les filtres du dessus).
+  const [ecran, setEcran] = useState<'accueil' | 'liste'>('accueil')
+  const [az, setAz] = useState(false)
+  // Tri et filtres du groupe ouvert. Par défaut « les plus récents » : l'ordre d'avant.
+  const [options, setOptions] = useState<OptionsListe>({ ...OPTIONS_PAR_DEFAUT, tri: 'recent' })
   const [visibles, setVisibles] = useState<Record<Filtre, number>>({
     tous: pas, pros: pas, relancer: pas, entreprises: pas,
   })
@@ -371,7 +380,31 @@ export default function ClientsViewV2({
     () => etiquetteFiltre ? parFiltre.filter(c => correspondAuFiltre(etiquettes.get(c.cle) ?? [], etiquetteFiltre)) : parFiltre,
     [parFiltre, etiquetteFiltre, etiquettes],
   )
-  const affiches = useMemo(() => rechercherClients(parEtiquette, recherche), [parEtiquette, recherche])
+  const prestations = useMemo(() => prestationsPresentes(parEtiquette), [parEtiquette])
+  const affiches = useMemo(
+    () => rechercherClients(trierClients(filtrerClients(parEtiquette, options, new Date(maintenant)), options.tri), recherche),
+    [parEtiquette, options, recherche, maintenant],
+  )
+  const ecranAccueil = !grandEcran && ecran === 'accueil' && clients.length > 0
+  const ecranListeMobile = !grandEcran && ecran === 'liste' && clients.length > 0
+  const nbGrosARelancer = useMemo(
+    () => aRelancer.filter(l => (etiquettes.get(l.cle) ?? []).some(e => e.cle === 'gros')).length,
+    [aRelancer, etiquettes],
+  )
+  function retourAccueil() {
+    setEcran('accueil'); setAz(false); setRecherche(''); setEtiquetteFiltre(null); setFiltre('tous')
+    setOptions({ ...OPTIONS_PAR_DEFAUT, tri: 'recent' })
+  }
+  function ouvrirGroupe(f: FiltreEtiquette) {
+    setFiltre('tous'); setAz(false); setEtiquetteFiltre(f)
+    setOptions({ ...OPTIONS_PAR_DEFAUT, tri: f === 'nouveau' ? 'recent' : 'gros' })
+    setEcran('liste')
+  }
+  const titreListe = az ? t('Tous les clients')
+    : filtre === 'relancer' ? t('À relancer')
+    : filtre === 'entreprises' ? t('Entreprises')
+    : etiquetteFiltre ? libelleFiltre(etiquetteFiltre, t)
+    : t('Clients')
   // Les masqués disparaissent dès qu'une recherche est en cours (on n'a ni leur téléphone ni
   // leur email, rien sur quoi chercher), et hors de l'onglet « Tous »/« Pros » — même règle
   // que ClientsViewV1.tsx.
@@ -447,6 +480,15 @@ export default function ClientsViewV2({
       onPlus={chargerPlus}
       onMoins={() => chargerMoins(entreprisesAffichees.length)}
     />
+    </>
+  ) : az && !grandEcran ? (
+    <>
+      {affiches.length === 0 && (
+        <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`} aria-live="polite">
+          {recherche.trim() ? t('Aucun client ne correspond à « {v0} ».', { v0: recherche.trim() }) : t('Aucun client pour l’instant.')}
+        </p>
+      )}
+      <ListeAZV2 clients={affiches} etiquettes={etiquettes} ouvert={ouvert} onOuvrir={setOuvert} />
     </>
   ) : (
     <>
@@ -535,7 +577,20 @@ export default function ClientsViewV2({
       // bug que cette passe corrige.
       className={`${grandEcran ? '' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-6'} space-y-5 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}
     >
-      <div>
+      {ecranListeMobile && (
+        <div>
+          <button type="button" onClick={retourAccueil} className={`-ml-1 flex h-9 items-center gap-0.5 pr-3 text-[14px] text-[color:var(--v2-color-gris)] ${corpsFort}`}>
+            <ChevronLeft size={18} aria-hidden />{t('Clients')}
+          </button>
+          <h1 className={`mt-1 text-[24px] ${titre}`}>
+            {titreListe}{' '}
+            <span className="tabular-nums text-[color:var(--v2-color-gris)]">
+              {filtre === 'relancer' ? aRelancer.length : filtre === 'entreprises' ? entreprisesAffichees.length : affiches.length}
+            </span>
+          </h1>
+        </div>
+      )}
+      <div className={ecranListeMobile ? 'hidden' : undefined}>
         <h1 className={`text-[21px] ${titre}`}>{t('Clients')}</h1>
         <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] mt-1`}>
           {filtre === 'relancer' ? (
@@ -586,8 +641,8 @@ export default function ClientsViewV2({
                 type="search"
                 inputMode="search"
                 value={recherche}
-                onChange={e => setRecherche(e.target.value)}
-                placeholder={t('Nom, téléphone, adresse')}
+                onChange={e => { setRecherche(e.target.value); if (e.target.value.trim() && ecran === 'accueil') setEcran('liste') }}
+                placeholder={ecranListeMobile && (etiquetteFiltre || az) ? t('Chercher dans {groupe}…', { groupe: titreListe.toLowerCase() }) : t('Nom, téléphone, adresse')}
                 aria-label={t('Rechercher un client')}
                 autoComplete="off"
                 className={`w-full h-11 pl-11 pr-11 rounded-[var(--v2-radius-pilule)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] text-[16px] ${corps} text-[color:var(--v2-color-encre)] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40 [&::-webkit-search-cancel-button]:hidden`}
@@ -605,7 +660,21 @@ export default function ClientsViewV2({
             </div>
           )}
 
-          <div className="flex gap-2 overflow-x-auto">
+          {ecranAccueil ? (
+            <AccueilClientsV2
+              comptes={comptesEtiquettes}
+              nbARelancer={reglagesMessages ? aRelancer.length : null}
+              nbGrosARelancer={nbGrosARelancer}
+              nbEntreprises={entreprisesAffichees.length}
+              total={clients.length}
+              onGroupe={ouvrirGroupe}
+              onARelancer={() => { setFiltre('relancer'); setEcran('liste') }}
+              onEntreprises={() => { setFiltre('entreprises'); setEcran('liste') }}
+              onTous={() => { setFiltre('tous'); setEtiquetteFiltre(null); setAz(true); setOptions({ ...OPTIONS_PAR_DEFAUT, tri: 'az' }); setEcran('liste') }}
+            />
+          ) : (
+          <>
+          {grandEcran && <div className="flex gap-2 overflow-x-auto">
             {([
               ['tous', 'Tous'],
               ['pros', 'Pros'],
@@ -631,10 +700,14 @@ export default function ClientsViewV2({
                 {libelle}
               </button>
             ))}
-          </div>
+          </div>}
 
-          {(filtre === 'tous' || filtre === 'pros') && (
+          {grandEcran && (filtre === 'tous' || filtre === 'pros') && (
             <FiltresEtiquettes filtres={FILTRES_ETIQUETTE} comptes={comptesEtiquettes} actif={etiquetteFiltre} onChoisir={setEtiquetteFiltre} />
+          )}
+
+          {(filtre === 'tous' || filtre === 'pros') && !az && (
+            <FiltresListeClientsV2 options={options} onChange={setOptions} prestations={prestations} />
           )}
 
           {modoBureauListe ? (
@@ -691,6 +764,8 @@ export default function ClientsViewV2({
               </div>
             </div>
           ) : contenuListe}
+          </>
+          )}
         </>
       )}
 
