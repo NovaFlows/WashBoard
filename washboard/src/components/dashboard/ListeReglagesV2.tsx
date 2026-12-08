@@ -179,7 +179,7 @@ export default function ListeReglagesV2({
   if (!grandEcran && selection === null) {
     const nbPrestations = typeof servicesCount === 'number' ? (servicesCount > 1 ? t('{n} prestations', { n: servicesCount }) : t('{n} prestation', { n: servicesCount })) : undefined
     return (
-      <div className={`flex flex-col gap-[18px] ${police}`}>
+      <div className={`flex flex-col gap-[18px] pt-4 ${police}`}>
         <div>
           <TitreSection>{t('Ma page de réservation')}</TitreSection>
           <div className="grid grid-cols-2 gap-2.5">
