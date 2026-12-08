@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger'
 import { trustedOrigin } from '@/lib/appOrigin'
 import { estIdentifiantEmploye } from '@/lib/membres'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
+import { trouverCompteParEmail } from '@/lib/compteParEmail'
 
 // Chaque appel envoie un vrai email depuis noreply@washboard.fr, sans qu'on
 // soit connecté. Sans plafond, n'importe qui pouvait donc inonder la boîte d'un
@@ -44,6 +45,22 @@ export async function POST(req: NextRequest) {
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   )
 
+  // Même réponse que le compte existe ou non : « Aucun compte trouvé » permettait de tester
+  // quels emails sont clients (audit Claude Security, 2026-11-30, F8). Et pas de lien pour une
+  // inscription dont le numéro n'est pas vérifié : chez Supabase, ouvrir un lien de
+  // réinitialisation CONFIRME le compte, ce qui sautait l'étape du code SMS (F12).
+  let compte
+  try {
+    compte = await trouverCompteParEmail(admin, email)
+  } catch (e) {
+    logger.error('auth.reset_password.user_lookup_failed', {}, e)
+    return NextResponse.json({ error: "L'envoi a échoué. Réessayez dans quelques instants." }, { status: 503 })
+  }
+  if (!compte || !compte.email_confirmed_at) {
+    logger.info('auth.reset_password.sans_envoi', { raison: compte ? 'inscription_en_attente' : 'aucun_compte' })
+    return NextResponse.json({ success: true })
+  }
+
   // Origine du lien de réinitialisation. L'en-tête `Origin` n'est plus repris
   // tel quel : il est confronté aux origines connues du site (voir appOrigin).
   // Sans ce filtre, une requête portant `Origin: https://attaquant.tld` faisait
@@ -61,16 +78,7 @@ export async function POST(req: NextRequest) {
 
   if (error || !data?.properties?.action_link) {
     logger.error('auth.reset_password.generate_link_failed', {}, error)
-    // Le message brut de Supabase n'est plus renvoyé : il décrivait le rouage
-    // interne qui avait cassé. Le détail part dans les journaux, le visiteur
-    // reçoit une phrase compréhensible.
-    const introuvable = error?.message?.toLowerCase().includes('not found') || error?.status === 404
-    return NextResponse.json(
-      { error: introuvable
-          ? 'Aucun compte trouvé pour cet email.'
-          : "L'envoi a échoué. Réessayez dans quelques instants." },
-      { status: 400 },
-    )
+    return NextResponse.json({ error: "L'envoi a échoué. Réessayez dans quelques instants." }, { status: 400 })
   }
 
   const resetLink = data.properties.action_link

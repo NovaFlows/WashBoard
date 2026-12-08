@@ -5,9 +5,13 @@ import { createClient as createSessionClient } from '@/lib/supabase/server'
 import { sendBookingRequest, sendWasherNotification, sendWasherBookingLocked } from '@/lib/email'
 import { notifierLaveur } from '@/lib/push'
 import { estReservationDeTest } from '@/lib/e2e'
-import { formatHeure, FUSEAU } from '@/lib/dateUtils'
+import { formatHeure } from '@/lib/dateUtils'
+import { lireFuseauLaveur } from '@/lib/fuseauLaveur'
 import { computeTravelFee } from '@/lib/travelFee'
-import { vehiclePrice, dureeTotale, optionsParVehicule, finalDisplayPrice, formatPrice } from '@/lib/pricing'
+import { vehiclePrice, dureeTotale, optionsParVehicule, finalDisplayPrice, formatPrice, smartDiscountAmount } from '@/lib/pricing'
+import { optionsAuCatalogue, nombreVehicules, MAX_VEHICULES } from '@/lib/optionsReservation'
+import { analyserJournee, dateDuJour, verdictsCreneaux } from '@/lib/trajetsJournee'
+import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
 import { remisePromotion } from '@/lib/promotion'
 import { carteVisible, cleFidelite, etatCarte, fideliteActive, phraseCarte, remiseFidelite, tamponsPour, type EtatCarte, type ReglagesFidelite, type ReservationCarte } from '@/lib/fidelite'
 import { apparenceCarte, assurerCarte, reservationsDuClient, type ApparenceCarte, type Carte } from '@/lib/fideliteServeur'
@@ -25,6 +29,8 @@ import { verdictZone } from '@/lib/zone'
 import { getMapsApiKey } from '@/lib/googleMaps'
 import type { ZoneConfig } from '@/types'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
+import { refusAntiRobot, MESSAGE_REFUS_ROBOT } from '@/lib/antiRobot'
+import { refusCompteurs, messageCompteur } from '@/lib/antiRobotCompteurs'
 import { graceEnded, quotaReservations, quotaDepasse, debutPeriodeQuota, debutSoumisAuPlafond, suitRetourGratuit } from '@/lib/plan'
 import { withErrorHandling, errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
@@ -41,6 +47,9 @@ const WASHER_DAILY_CAP = 60  // réservations max par laveur et par jour
 
 const BookingSchema = z.object({
   hp:              z.string().optional(),   // honeypot : doit rester vide
+  // Preuves anti-robots du formulaire public (lib/antiRobot.ts), jamais enregistrées.
+  preuve_ouverture: z.string().max(200).optional(),
+  preuve_humain:   z.string().max(4096).optional(),
   washer_id:       z.string().uuid(),
   // Campagne publicitaire d'origine (voir campagne.ts). Facultative, bornée,
   // et nettoyée côté client — mais la valeur vient d'une URL publique, donc
@@ -78,7 +87,7 @@ const BookingSchema = z.object({
   acompte_accepte: z.boolean().optional(),
   vehicles_detail: z.array(z.object({
     type:       z.string(),
-    count:      z.number().int().min(1),
+    count:      z.number().int().min(1).max(MAX_VEHICULES),
     unit_price: z.number().min(0),
     label:      z.string().optional(),
     models:     z.array(z.string()).optional(),
@@ -91,15 +100,15 @@ const BookingSchema = z.object({
       price:            z.number(),
       category:         z.string(),
       duration_minutes: z.number().optional(),
-    })).optional(),
-  })).optional(),
+    })).max(50).optional(),
+  })).max(20).optional(),
   selected_addons: z.array(z.object({
     id:               z.string(),
     label:            z.string(),
     price:            z.number(),
     category:         z.string(),
     duration_minutes: z.number().optional(),
-  })).optional(),
+  })).max(50).optional(),
   travel_fee: z.number().min(0).optional().default(0),
   // Le laveur saisit-il CE rendez-vous lui-même, depuis son tableau de bord ?
   // Jamais déduit de la session seule (voir `isOwner` plus bas) : sans ce
@@ -151,7 +160,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   }
 
   // ── Anti-spam #2 : honeypot (champ piège rempli uniquement par les bots) ──
-  const { hp, ...cleanData } = parsed.data
+  const { hp, preuve_ouverture, preuve_humain, ...cleanData } = parsed.data
   if (hp && hp.trim()) {
     // On renvoie un succès factice pour ne pas révéler le piège au bot. Comme
     // rien n'est enregistré, on trace le rejet : un autofill navigateur qui
@@ -166,7 +175,9 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   }
 
   const {
-    vehicle_type, vehicle_count, is_smart_slot: smartDemande, smart_discount: remiseSmartDemandee,
+    // La remise « créneau avantageux » est recalculée plus bas, jamais reprise du navigateur :
+    // seule la demande compte (audit Claude Security, 2026-11-30, F2 et F5).
+    vehicle_type, vehicle_count: vehicule_count_recu, is_smart_slot: smartDemande, smart_discount: _remiseSmartIgnoree,
     // Vérifié contre les réglages du laveur plus bas, jamais recopié tel quel.
     lieu,
     // Le prix envoyé par le client ne fixe JAMAIS le montant : il est recalculé plus bas depuis
@@ -185,31 +196,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     ...bookingData
   } = cleanData
   const id = randomUUID()
-
-  // ── Anti-spam #3 : plafond de réservations par laveur et par jour ────────
   const admin = createAdminClient()
-  const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0)
-  const { count: dailyCount, error: errDailyCount } = await admin
-    .from('bookings')
-    .select('id', { count: 'exact', head: true })
-    .eq('washer_id', bookingData.washer_id)
-    .gte('created_at', startOfDay.toISOString())
-  // Ce comptage-ci est le seul du fichier dont l'échec laisse PASSER : sans
-  // valeur, le plafond ne s'applique plus. On continue quand même — refuser
-  // toutes les réservations d'un laveur parce qu'un comptage anti-abus a
-  // échoué coûterait plus cher que le spam qu'on cherche à éviter. Mais ça ne
-  // se fait plus en silence.
-  if (errDailyCount) {
-    logger.error('bookings.dailyCount.read_failed',
-      { washerId: bookingData.washer_id }, errDailyCount)
-  }
-  if ((dailyCount ?? 0) >= WASHER_DAILY_CAP) {
-    logger.warn('bookings.daily_cap_reached', { washerId: bookingData.washer_id, ip })
-    return Response.json(
-      { error: 'Ce prestataire a atteint sa limite de réservations pour aujourd\'hui. Réessayez demain.' },
-      { status: 429 },
-    )
-  }
 
   // Lecture côté serveur : cette route est appelée par un client anonyme et a
   // besoin du jeton Google du laveur pour la synchronisation d'agenda — une
@@ -228,7 +215,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
 
   // Récupérer washer + service pour l'email et le calcul du prix
   const [{ data: washer }, { data: service }] = await Promise.all([
-    supabase.from('washers').select('name, phone, user_id, google_refresh_token, team_size, plan, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, grandfathered, zone_config, is_preview, reservation_jour_meme').eq('id', bookingData.washer_id).single(),
+    supabase.from('washers').select('name, phone, user_id, google_refresh_token, team_size, plan, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, grandfathered, zone_config, is_preview, reservation_jour_meme').eq('id', bookingData.washer_id).single(),
     supabase.from('services').select('name, price, vehicle_price_overrides, duration_minutes, addons, washer_id').eq('id', bookingData.service_id).single(),
   ])
 
@@ -282,6 +269,19 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     selected_addons = verdict.communes
   }
 
+  // Options et véhicules refaits depuis le catalogue (lib/optionsReservation.ts) : prix,
+  // libellé et durée relus, options inconnues retirées, nombre de véhicules recalculé. Une
+  // durée inventée cachait sinon tous les créneaux d'un laveur pendant des semaines, ou
+  // passait sous une plage bloquée (audit Claude Security, 2026-11-30, F3 et F18).
+  const catalogueOptions = (service?.addons ?? []) as { id?: string; label?: string; price?: number; category?: string; duration_minutes?: number }[]
+  selected_addons = optionsAuCatalogue(selected_addons, catalogueOptions)
+  vehicles_detail = vehicles_detail?.map(v => ({
+    ...v,
+    unit_price: service ? vehiclePrice(service, v.type) : 0,
+    ...(Array.isArray(v.addons) ? { addons: optionsAuCatalogue(v.addons, catalogueOptions) } : {}),
+  }))
+  const vehicle_count = nombreVehicules(vehicles_detail, vehicule_count_recu)
+
   // Une colonne de limite (`lieu_restreint`, `centres_ids`, `heures_debut`) de la prestation, ou de
   // TOUTES les prestations choisies : la réservation doit respecter chacune. Lue à part, comme avant :
   // sans la colonne, aucune restriction.
@@ -327,6 +327,40 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // formulaire public (BookingForm), même rempli par un laveur connecté sur
   // sa propre page.
   const isOwner = !!authUser && washer?.user_id === authUser.id && bookingData.saisie_par_laveur === true
+
+  // ── Anti-spam #3 : formulaire public envoyé par un humain (lib/antiRobot.ts) ──
+  // Le laveur qui saisit dans son propre agenda n'envoie pas ces preuves.
+  if (!isOwner) {
+    const refus = await refusAntiRobot({ preuve_ouverture, preuve_humain }, ip, { route: 'bookings', washerId: bookingData.washer_id })
+    if (refus) return Response.json({ error: tCarte(MESSAGE_REFUS_ROBOT) }, { status: 403 })
+  }
+
+  // ── Anti-spam #4 : plafond de réservations publiques par laveur et par jour ──
+  //
+  // Ne vaut que pour le formulaire public, et ne compte que ses réservations : un inconnu qui
+  // remplissait le plafond empêchait aussi le laveur de saisir ses propres rendez-vous
+  // (audit Claude Security, 2026-11-30, F9). Journée de Paris, pas celle du serveur (UTC).
+  if (!isOwner) {
+    const { count: dailyCount, error: errDailyCount } = await admin
+      .from('bookings')
+      .select('id', { count: 'exact', head: true })
+      .eq('washer_id', bookingData.washer_id)
+      .eq('saisie_par_laveur', false)
+      .gte('created_at', minuitParisUTC(dateStrParis()).toISOString())
+    // Seul comptage du fichier dont l'échec laisse PASSER : refuser toutes les réservations
+    // d'un laveur parce qu'un comptage anti-abus a échoué coûterait plus cher que le spam.
+    if (errDailyCount) {
+      logger.error('bookings.dailyCount.read_failed',
+        { washerId: bookingData.washer_id }, errDailyCount)
+    }
+    if ((dailyCount ?? 0) >= WASHER_DAILY_CAP) {
+      logger.warn('bookings.daily_cap_reached', { washerId: bookingData.washer_id, ip })
+      return Response.json(
+        { error: 'Ce prestataire a atteint sa limite de réservations pour aujourd\'hui. Réessayez demain.' },
+        { status: 429 },
+      )
+    }
+  }
 
   // ── Lieu : à domicile ou au centre auto (lib/centreAuto.ts) ───────────────
   //
@@ -383,8 +417,9 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     }
     bookingData.address = libelleCentre(centreParAdresse(centreService, bookingData.address))
   }
-  const is_smart_slot = auCentre ? false : smartDemande
-  const smart_discount = auCentre ? 0 : remiseSmartDemandee
+  // Fixées plus bas, une fois le prix connu (créneau avantageux vérifié côté serveur).
+  let is_smart_slot = false
+  let smart_discount = 0
   // La page publique exige toujours un email : c'est par lui que le client reçoit sa demande.
   if (!bookingData.client_email && !isOwner) {
     return Response.json({ error: 'Email du client requis' }, { status: 400 })
@@ -393,6 +428,21 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     && !suitRetourGratuit(washer)
     && graceEnded(washer.subscription_ends_at, washer.trial_ends_at)) {
     return Response.json({ error: 'Les réservations ne sont plus disponibles pour ce prestataire.' }, { status: 403 })
+  }
+
+  // ── Anti-spam #5 : compteurs partagés par client et par connexion (lib/antiRobotCompteurs.ts) ──
+  if (!isOwner) {
+    const refusCompteur = await refusCompteurs(admin, {
+      washerId: bookingData.washer_id,
+      email: bookingData.client_email,
+      telephone: bookingData.client_phone,
+      professionnel: is_professional,
+      ip,
+    })
+    if (refusCompteur) {
+      const { phrase, variables } = messageCompteur(refusCompteur, washer?.phone)
+      return Response.json({ error: tCarte(phrase, variables) }, { status: 429 })
+    }
   }
 
   // ── Quota mensuel : au-delà, on accepte quand même ──────────────────────
@@ -458,6 +508,9 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   )
   const debutMs = new Date(bookingData.scheduled_at).getTime()
   const finMs   = debutMs + dureeMinutes * 60_000
+  if (!(dureeMinutes > 0)) {
+    return Response.json({ error: 'Durée de prestation invalide. Merci de recharger la page.' }, { status: 400 })
+  }
 
   // Capacité du jour : nombre de laveurs, moins les absences. Nécessaire même
   // pour une réservation saisie par le laveur, car c'est elle que la fonction
@@ -477,8 +530,10 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     )
   }
 
-  const dateStr  = new Date(bookingData.scheduled_at).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' })
-  const heureStr = new Date(bookingData.scheduled_at).toLocaleTimeString('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  // Jour et heure lus dans le fuseau du laveur (Paris sauf adresse ou numéro d'outre-mer, lib/fuseaux.ts).
+  const fuseau = await lireFuseauLaveur(admin, bookingData.washer_id)
+  const dateStr  = new Date(bookingData.scheduled_at).toLocaleDateString('en-CA', { timeZone: fuseau })
+  const heureStr = new Date(bookingData.scheduled_at).toLocaleTimeString('en-GB', { timeZone: fuseau, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   // Offre Business : les employés actifs font monter la capacité (lib/capaciteEquipe.ts) ; sinon, le réglage manuel.
   const laveursDispo = washer ? await capaciteEquipe(admin, { ...washer, id: bookingData.washer_id }) : 1
   const capaciteJour = effectiveTeamSize(laveursDispo, unavs ?? [], dateStr)
@@ -500,7 +555,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     // verrou, un appel direct à cette route glisserait un rendez-vous pour
     // aujourd'hui chez n'importe quel laveur, y compris ceux qui ne veulent
     // être prévenus qu'à l'avance.
-    if (estAujourdhuiParis(bookingData.scheduled_at) && !washer?.reservation_jour_meme) {
+    if (estAujourdhuiParis(bookingData.scheduled_at, undefined, fuseau) && !washer?.reservation_jour_meme) {
       logger.warn('bookings.rejected.jour_meme_non_autorise', {
         washerId: bookingData.washer_id, scheduledAt: bookingData.scheduled_at,
       })
@@ -560,7 +615,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
       )
     }
 
-    if (!creneauDansOuverture(bookingData.scheduled_at, dureeMinutes, plages ?? [])) {
+    if (!creneauDansOuverture(bookingData.scheduled_at, dureeMinutes, plages ?? [], undefined, fuseau)) {
       logger.warn('bookings.rejected.hors_ouverture', {
         washerId: bookingData.washer_id, scheduledAt: bookingData.scheduled_at, dureeMinutes,
       })
@@ -662,6 +717,27 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
         0,
       )
     : (selected_addons ?? []).reduce((total, a) => total + prixAuCatalogue(a), 0)
+
+  // ── Créneau avantageux (lib/trajetsJournee.ts) ─────────────────────────
+  //
+  // Le navigateur dit seulement qu'il pense être sur un créneau avantageux. Le serveur le
+  // vérifie avec le même calcul que la page (un rendez-vous tout proche ce jour-là) et fixe
+  // lui-même la remise, d'après les réglages du laveur, bornée au prix. Une remise envoyée
+  // par le navigateur faisait tomber le prix à 0 € et sautait l'acompte (F2 et F5).
+  if (smartDemande && !auCentre && !isOwner) {
+    try {
+      const analyse = await analyserJournee(admin, bookingData.washer_id, bookingData.address, dateStr, fuseau, { pourRemise: true })
+      const { avantageux } = verdictsCreneaux(analyse, dateDuJour(dateStr), [heureStr], dureeMinutes, fuseau)
+      const base = prix_vehicules + prix_options
+      if (avantageux.includes(heureStr) && analyse.remise.value > 0 && base > 0) {
+        is_smart_slot = true
+        smart_discount = Math.round(Math.min(base, smartDiscountAmount(base, analyse.remise)) * 100) / 100
+      }
+    } catch (e) {
+      // Sans vérification possible, pas de remise : la réservation passe au prix normal.
+      logger.error('bookings.smart.check_failed', { washerId: bookingData.washer_id }, e)
+    }
+  }
 
   // ── Promotion en cours (lib/promotion.ts) ─────────────────────────────
   //
@@ -871,6 +947,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
         address: bookingData.address,
         lieu: auCentre ? 'centre' : 'domicile',
         scheduledAt: bookingData.scheduled_at,
+        fuseau,
         bookingId: id,
         vehicleType: vehicle_type ?? undefined,
         vehicleCount: vehicle_count ?? undefined,
@@ -895,6 +972,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
           to: washerEmail,
           washerName: washer.name,
           scheduledAt: bookingData.scheduled_at,
+          fuseau,
         }).catch(err => logger.error('bookings.email.washer_failed', { bookingId: id }, err))
       )
     } else if (washerEmail) {
@@ -914,6 +992,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
           address: bookingData.address,
           lieu: auCentre ? 'centre' : 'domicile',
           scheduledAt: bookingData.scheduled_at,
+          fuseau,
           bookedPrice: booked_price,
           bookingId: id,
         }).catch(err => logger.error('bookings.email.washer_failed', { bookingId: id }, err))
@@ -935,7 +1014,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
         // l'application.
         title: '🔒 Nouvelle réservation',
         body: [
-          `📅 ${quand.toLocaleDateString('fr-FR', { timeZone: FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })}`,
+          `📅 ${quand.toLocaleDateString('fr-FR', { timeZone: fuseau, weekday: 'long', day: 'numeric', month: 'long' })}`,
           'Changez d’offre pour voir le nom, l’heure et les coordonnées.',
         ].join('\n'),
         url: '/dashboard/abonnement',
@@ -956,7 +1035,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
           // véhicules et frais de déplacement compris (`booked_price` est
           // calculé par le serveur), moins la remise d'un créneau groupé.
           `✨ ${nomPrestations} · ${formatPrice(finalDisplayPrice(booked_price, is_smart_slot ?? false, smart_discount ?? 0))}`,
-          `📅 ${quand.toLocaleDateString('fr-FR', { timeZone: FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })} à ${formatHeure(quand)}`,
+          `📅 ${quand.toLocaleDateString('fr-FR', { timeZone: fuseau, weekday: 'long', day: 'numeric', month: 'long' })} à ${formatHeure(quand, fuseau)}`,
         ].join('\n'),
         // Directement SUR la fiche, pas sur le mois en cours : le laveur qui
         // touche la notification veut voir ce rendez-vous-là, pas le chercher

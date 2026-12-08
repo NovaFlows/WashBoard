@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Check, Lock, MapPin, MoreHorizontal, Navigation, Phone, Store } from 'lucide-react'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { formatHeure } from '@/lib/dateUtils'
+import { useFuseau } from '@/components/FuseauContext'
 import { formatPrice, finalDisplayPrice } from '@/lib/pricing'
 import { effectivePrice } from '@/lib/crmStats'
 import { estimateTravelMinutes, haversineKm } from '@/lib/geo'
@@ -13,7 +14,8 @@ import { jourParisDe } from '@/lib/chiffresPeriode'
 import { formatConversionRate } from '@/lib/funnelStats'
 import { DEPARTMENTS } from '@/lib/france-departments'
 import type { WidgetKey } from '@/lib/dashboardWidgets'
-import type { ZoneConfig } from '@/types'
+import type { ServiceAddon, VehicleItem, ZoneConfig } from '@/types'
+import { libellePrestations } from '@/lib/detailRendezVous'
 import PersonnaliserV2 from '@/components/dashboard/PersonnaliserV2'
 import ChoixItineraireV2 from '@/components/dashboard/ChoixItineraireV2'
 import MeteoAccueilV2, { STYLE_VERRE } from '@/components/dashboard/MeteoAccueilV2'
@@ -22,6 +24,7 @@ import { PLAN_LABELS, PLAN_COULEURS, PLAN_PRICES, PLAN_CARDS, LIBELLE_CONTACT, t
 import type { JourSemaine } from '@/lib/semaineAccueil'
 import { adresseAvecLieu } from '@/lib/centreAuto'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
+import { CarteParrainageV2, CelebrationParrainageV2 } from '@/components/dashboard/ParrainageAccueilV2'
 
 // « Aujourd'hui », présentation v2 — réservée à la PWA installée en mode
 // standalone (voir Accueil.tsx, le point de branchement ; décision
@@ -184,6 +187,8 @@ export type RdvAccueil = {
   // La durée est déjà chargée par la page (voir la requête) : elle manquait dans ce type,
   // et sert à savoir si le créneau est fini (« À clôturer »).
   services: { name: string; price: number; duration_minutes?: number | null; service_categories?: { name: string } | null } | null
+  vehicles_detail?: VehicleItem[] | null
+  selected_addons?: ServiceAddon[] | null
 }
 
 /** Montant réellement facturé — les deux fonctions du projet, sans copie
@@ -202,9 +207,11 @@ function prixAffiche(b: RdvAccueil): string {
  *  planche : aucune règle de mise en forme fiable ne les couvre. */
 function lignePrestation(b: RdvAccueil, t: (p: string) => string): string {
   if (!b.services) return t('Prestation')
+  // Plusieurs prestations : toutes nommées, comme dans l'agenda.
+  const nom = libellePrestations(b)
   return b.services.service_categories?.name
-    ? `${b.services.service_categories.name} · ${b.services.name}`
-    : b.services.name
+    ? `${b.services.service_categories.name} · ${nom}`
+    : nom
 }
 
 /** Temps de route du jour : la somme des trajets entre deux rendez-vous
@@ -433,6 +440,8 @@ function AccueilInterne({
         </p>
       )}
 
+      <CarteParrainageV2 />
+
       {reste.length > 0 && (
         <section className="mt-6">
           <div className="flex items-baseline justify-between gap-2 px-0.5 pb-2">
@@ -583,6 +592,7 @@ function AccueilInterne({
         </>
       )}
 
+      <CelebrationParrainageV2 />
       {personnaliser && <PersonnaliserV2 visibles={widgets} onClose={() => setPersonnaliser(false)} />}
     </div>
   )
@@ -609,6 +619,7 @@ function jourLong(jourStr: string, loc: string): string {
  *  acquise. Jamais de lien : un simple coup d'œil, pas une action (même
  *  registre que « Cette semaine » juste en dessous). */
 function DemainV2({ rdv, demainStr }: { rdv: RdvAccueil[]; demainStr: string }) {
+  const fuseau = useFuseau()
   const t = useT()
   const loc = useLocale()
   return (
@@ -620,7 +631,7 @@ function DemainV2({ rdv, demainStr }: { rdv: RdvAccueil[]; demainStr: string }) 
           return (
             <div key={b.id} className="flex items-start gap-3 py-[11px]">
               <span className={`shrink-0 w-[42px] pt-0.5 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-gris)] tabular-nums`}>
-                {formatHeure(new Date(b.scheduled_at))}
+                {formatHeure(new Date(b.scheduled_at), fuseau)}
               </span>
               <span
                 className={`min-w-0 flex-1 pt-0.5 text-[13.5px] ${nom} truncate`}
@@ -844,11 +855,12 @@ function CarteListe({ children }: { children: ReactNode }) {
 /** Le héros de l'écran : l'heure en très gros, le nom, l'adresse, et deux
  *  actions — itinéraire et appel. Tout le reste de l'écran est en ligne. */
 function CarteHeros({ rdv: b, dateDuJour, verre = false }: { rdv: RdvAccueil; dateDuJour: string; verre?: boolean }) {
+  const fuseau = useFuseau()
   const t = useT()
   const loc = useLocale()
   const employe = useContext(EmployeCtx)
   const statut = STATUT[statutAffiche(b)]
-  const estAujourdhui = new Date(b.scheduled_at).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }) === dateDuJour
+  const estAujourdhui = new Date(b.scheduled_at).toLocaleDateString('en-CA', { timeZone: fuseau }) === dateDuJour
   const adresse = b.address?.trim()
   const telephone = b.client_phone?.trim()
   // Choix de l'application d'itinéraire (Plans, Waze, Google Maps), ouvert au
@@ -868,7 +880,7 @@ function CarteHeros({ rdv: b, dateDuJour, verre = false }: { rdv: RdvAccueil; da
           {!estAujourdhui && (
             <span className={`text-[12px] ${corpsFort} text-[color:var(--v2-color-gris)] capitalize`}>{jourCourt(b.scheduled_at, loc)}</span>
           )}
-          <span className={`text-[44px] leading-none ${hero} tabular-nums`}>{formatHeure(new Date(b.scheduled_at))}</span>
+          <span className={`text-[44px] leading-none ${hero} tabular-nums`}>{formatHeure(new Date(b.scheduled_at), fuseau)}</span>
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-[3px] pt-[3px]">
           <span className={`text-[17px] ${corpsFort} truncate`}>{b.client_name}</span>
@@ -945,6 +957,7 @@ function CarteHeros({ rdv: b, dateDuJour, verre = false }: { rdv: RdvAccueil; da
 /** Une ligne de rendez-vous : heure (ou jour), nom, prestation, prix, statut.
  *  Même destination que les widgets v1 — la fiche de l'agenda. */
 function LigneRdv({ rdv: b, avecDate = false }: { rdv: RdvAccueil; avecDate?: boolean }) {
+  const fuseau = useFuseau()
   const t = useT()
   const loc = useLocale()
   const employe = useContext(EmployeCtx)
@@ -958,7 +971,7 @@ function LigneRdv({ rdv: b, avecDate = false }: { rdv: RdvAccueil; avecDate?: bo
           avecDate ? 'w-[58px] capitalize' : 'w-10'
         }`}
       >
-        {avecDate ? jourCourt(b.scheduled_at, loc) : formatHeure(new Date(b.scheduled_at))}
+        {avecDate ? jourCourt(b.scheduled_at, loc) : formatHeure(new Date(b.scheduled_at), fuseau)}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <span className={`text-[15px] ${nom} truncate`}>{b.client_name}</span>

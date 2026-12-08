@@ -22,6 +22,8 @@ type Props = {
     acompte_accepte?: boolean
   }) => void
   onBack: () => void
+  /** Vérification anti-robots (useVerificationRobot), visible seulement si Cloudflare le demande. */
+  verification?: React.ReactNode
   accent?: string
   /** Acompte demandé par le laveur, annoncé AVANT la réservation (lib/acompte.ts). */
   acompte?: { montant: number; conditions: string[]; moyens?: string[] } | null
@@ -33,7 +35,7 @@ type Props = {
   pays?: PaysTelephone
 }
 
-export default function StepContact({ isProfessional, loading, error, onSubmit, onBack, accent = '#2563eb', acompte = null, onCoordonnees, fidelite = null, pays }: Props) {
+export default function StepContact({ isProfessional, loading, error, onSubmit, onBack, accent = '#2563eb', acompte = null, onCoordonnees, fidelite = null, pays, verification = null }: Props) {
   const t = useT()
   const [name,           setName]           = useState('')
   const [email,          setEmail]          = useState('')
@@ -234,6 +236,8 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
           />
         </div>
       </div>
+
+      {verification}
 
       {error && (
         <div className="mb-4 p-3.5 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 rounded-xl flex items-start gap-2">

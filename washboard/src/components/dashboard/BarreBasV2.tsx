@@ -98,6 +98,14 @@ const DESTINATIONS = [
 
 const police = '[font-family:var(--font-archivo)]'
 
+/** Une page du tableau de bord (hors barre du bas) lance une navigation : la barre fait tourner
+ *  son contour de chargement, comme à l'appui sur un onglet (Alexandre, 2026-12-07 : « pour faire
+ *  comprendre à la personne qu'elle a cliqué »). L'attente s'éteint d'elle-même quand l'adresse change. */
+const EVENEMENT_NAVIGATION = 'wb-navigation-debut'
+export function annoncerNavigation() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENEMENT_NAVIGATION))
+}
+
 /** Fin trait noir qui se dessine tout autour de la barre pendant qu'une page se charge
  *  (demande d'Alexandre, 2026-09-26 : « le tour en entier, comme un ovale, fluide, qu'on le
  *  voit avancer super vite si c'est rapide »). Il PROGRESSE au lieu de tourner en boucle :
@@ -308,6 +316,21 @@ export function BarreBasV2() {
   const [attente, setAttente] = useState<{ href: string; depuis: string } | null>(null)
   const enAttente = attente && attente.depuis === pathname ? attente.href : null
 
+  // Navigation lancée ailleurs dans la page (ligne ou tuile de « Plus ») : seul le contour tourne,
+  // la pastille reste sur l'onglet affiché.
+  const [externe, setExterne] = useState<string | null>(null)
+  const navigationExterne = externe !== null && externe === (pathname ?? '')
+  useEffect(() => {
+    const debut = () => setExterne(pathname ?? '')
+    window.addEventListener(EVENEMENT_NAVIGATION, debut)
+    return () => window.removeEventListener(EVENEMENT_NAVIGATION, debut)
+  }, [pathname])
+  useEffect(() => {
+    if (!navigationExterne) return
+    const minuteur = setTimeout(() => setExterne(null), 15_000)
+    return () => clearTimeout(minuteur)
+  }, [navigationExterne])
+
   // Filet de sécurité : si la navigation n'aboutit jamais (réseau coupé), la
   // pastille revient sur l'onglet de la page réellement affichée.
   useEffect(() => {
@@ -357,7 +380,7 @@ export function BarreBasV2() {
           transitionTimingFunction: 'var(--v2-ease-out)',
         }}
       />
-      <ContourChargement actif={!!enAttente} />
+      <ContourChargement actif={!!enAttente || navigationExterne} />
       {DESTINATIONS.map(dest => {
         // Pendant une navigation, l'onglet visé s'allume tout de suite.
         const actif = enAttente ? dest.href === enAttente : dest.actif(pathname ?? '')

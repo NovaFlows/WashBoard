@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { createHmac } from 'crypto'
+import { jetonOuverture } from '@/lib/antiRobot'
 
 // Tests de la route de création de réservation — la seule porte d'entrée
 // publique en écriture du produit, et donc celle qui concentre les correctifs
@@ -10,6 +12,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const rpcAppels: { nom: string; args: Record<string, unknown> }[] = []
 const majAppels: { table: string; valeurs: Record<string, unknown> }[] = []
+const insertions: { table: string; valeurs: Record<string, unknown> }[] = []
 
 type Reponse = { data?: unknown; error?: unknown; count?: number }
 
@@ -43,6 +46,7 @@ function nouveauBuilder(table: string) {
     update: (valeurs: Record<string, unknown>) => { majAppels.push({ table, valeurs }); return b },
     eq: self, gte: self, gt: self, lte: self, in: () => { parListe = true; return b }, order: self, limit: self, or: self, ilike: self,
     upsert: () => Promise.resolve({ error: null }),
+    insert: (valeurs: Record<string, unknown>) => { insertions.push({ table, valeurs }); return Promise.resolve({ error: null }) },
     neq: () => { mensuel = true; return b },
     single:      () => Promise.resolve(plan.tables[table] ?? { data: null, error: null }),
     maybeSingle: () => Promise.resolve(plan.tables[table] ?? { data: null, error: null }),
@@ -84,6 +88,14 @@ vi.mock('@/lib/email', () => ({
 vi.mock('@/lib/push', () => ({ notifierLaveur: vi.fn(async () => {}) }))
 vi.mock('@/lib/travelFee', () => ({ computeTravelFee: vi.fn(async () => 0) }))
 vi.mock('@/lib/googleMaps', () => ({ getMapsApiKey: () => 'cle-test' }))
+// Créneau avantageux : analyse de la journée remplacée, le calcul lui-même est testé à part
+// (lib/trajetsJournee.test.ts). `avantageux` dit si le créneau demandé en est un.
+const journee = { avantageux: false, remise: { type: 'fixed' as 'fixed' | 'percent', value: 10 } }
+vi.mock('@/lib/trajetsJournee', () => ({
+  dateDuJour: (d: string) => new Date(d),
+  analyserJournee: vi.fn(async () => ({ contraintes: [], fenetres: [], remise: journee.remise, actif: true })),
+  verdictsCreneaux: (_a: unknown, _j: unknown, heures: string[]) => ({ infaisables: [], avantageux: journee.avantageux ? heures : [] }),
+}))
 
 // Recuperes apres les `vi.mock` : ce que le laveur RECOIT est au coeur du
 // verrouillage, un test qui ne lirait que le code HTTP passerait a cote.
@@ -111,6 +123,8 @@ function corps(extra: Record<string, unknown> = {}) {
     address: '3 rue Colbert, 89000 Auxerre',
     scheduled_at: CRENEAU,
     client_name: 'Jean Test', client_email: 'jean@test.fr', client_phone: '0612345678',
+    // Formulaire ouvert il y a une minute (lib/antiRobot.ts).
+    preuve_ouverture: jetonOuverture(Date.now() - 60_000, { SUPABASE_SERVICE_ROLE_KEY: 'secret-de-test' }),
     ...extra,
   }
 }
@@ -126,7 +140,12 @@ function requete(body: Record<string, unknown>) {
 
 beforeEach(() => {
   rpcAppels.length = 0
+  // Clés fixées : sans elles, le résultat dépendrait de l'environnement (le build Vercel a les vraies).
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test')
+  vi.stubEnv('TURNSTILE_SECRET_KEY', '')
+  vi.stubEnv('ANTIROBOT_COMPTEURS', '')
   majAppels.length = 0
+  insertions.length = 0
   notifierLaveur.mockClear()
   sendWasherNotification.mockClear()
   sendWasherBookingLocked.mockClear()
@@ -160,7 +179,7 @@ beforeEach(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {})
 })
 
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllEnvs() })
 
 async function poster(extra: Record<string, unknown> = {}) {
   const res = await POST(requete(corps(extra)))
@@ -639,6 +658,13 @@ describe('POST /api/bookings — garde-fous existants', () => {
     const { res } = await poster()
     expect(res.status).toBe(429)
     expect(rpcAppels).toHaveLength(0)
+  })
+
+  it('le plafond quotidien ne bloque jamais le laveur qui saisit son propre rendez-vous (F9)', async () => {
+    plan.countJour = 60
+    plan.session = { id: 'user-1' }
+    const { res } = await poster({ saisie_par_laveur: true })
+    expect(res.status).toBe(201)
   })
 
   it('avale silencieusement une soumission de robot', async () => {
@@ -1192,5 +1218,213 @@ describe('POST /api/bookings — plusieurs prestations', () => {
     avecWasher({ plusieurs_prestations: false })
     const { res } = await poster()
     expect(res.status).toBe(201)
+  })
+})
+
+describe('POST /api/bookings — audit Claude Security 2026-11-30', () => {
+  const ACOMPTE = { actif: true, type: 'pourcentage', valeur: 30, liens: { sumup: 'https://sumup.me/eclat' }, delai_heures: 24, remboursable: true, remboursement_heures: 48 }
+  afterEach(() => { journee.avantageux = false; journee.remise = { type: 'fixed', value: 10 } })
+
+  it('ignore la remise envoyée par le navigateur hors créneau avantageux (F2/F5)', async () => {
+    avecWasher({ acompte: ACOMPTE })
+    const { res, body } = await poster({ is_smart_slot: true, smart_discount: 100000, acompte_accepte: true })
+    expect(res.status).toBe(201)
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.is_smart_slot).toBe(false)
+    expect(reserv.smart_discount).toBe(0)
+    // L'acompte reste dû, calculé sur le vrai prix.
+    expect(body.data.acompte.montant).toBe(18)
+  })
+
+  it('sur un vrai créneau avantageux, applique la remise du laveur, pas celle reçue (F2/F5)', async () => {
+    journee.avantageux = true
+    await poster({ is_smart_slot: true, smart_discount: 100000 })
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.is_smart_slot).toBe(true)
+    expect(reserv.smart_discount).toBe(10)
+  })
+
+  it('borne une remise du laveur au prix de la prestation (F2/F5)', async () => {
+    journee.avantageux = true
+    journee.remise = { type: 'fixed', value: 500 }
+    await poster({ is_smart_slot: true })
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.smart_discount).toBe(60)
+  })
+
+  it('pas de remise sans demande, même sur un créneau avantageux', async () => {
+    journee.avantageux = true
+    await poster()
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.is_smart_slot).toBe(false)
+    expect(reserv.smart_discount).toBe(0)
+  })
+
+  it('retire une option inventée et sa durée (F3)', async () => {
+    await poster({ selected_addons: [{ id: 'x', label: 'x', price: 0, category: 'x', duration_minutes: 100000 }] })
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.selected_addons).toEqual([])
+    expect(reserv.ends_at).toBe('2026-09-11T09:00:00.000Z')
+  })
+
+  it('reprend la durée d’une option du catalogue, pas celle reçue (F3/F18)', async () => {
+    plan.tables.services = { data: { ...SERVICE_DEFAUT, addons: [{ id: 'cire', label: 'Cire', price: 15, category: 'ext', duration_minutes: 30 }] }, error: null }
+    await poster({ selected_addons: [{ id: 'cire', label: 'Cire', price: 15, category: 'ext', duration_minutes: -100000 }] })
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.selected_addons).toEqual([{ id: 'cire', label: 'Cire', price: 15, category: 'ext', duration_minutes: 30 }])
+    expect(reserv.ends_at).toBe('2026-09-11T09:30:00.000Z')
+  })
+
+  it('recalcule le nombre de véhicules depuis le détail (F3)', async () => {
+    await poster({ vehicle_count: 99, vehicles_detail: [{ type: 'citadine', count: 1, unit_price: 0, addons: [] }] })
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.vehicle_count).toBe(1)
+    expect((reserv.vehicles_detail as { unit_price: number }[])[0].unit_price).toBe(60)
+  })
+})
+
+describe('POST /api/bookings — anti-robots (lib/antiRobot.ts)', () => {
+  it('refuse un formulaire public sans preuve d’ouverture', async () => {
+    const { res } = await poster({ preuve_ouverture: undefined })
+    expect(res.status).toBe(403)
+    expect(rpcAppels).toHaveLength(0)
+  })
+
+  it('refuse une demande envoyée moins de 3 s après l’ouverture de la page', async () => {
+    const { jetonOuverture } = await import('@/lib/antiRobot')
+    const { res } = await poster({ preuve_ouverture: jetonOuverture(Date.now() - 1_000) })
+    expect(res.status).toBe(403)
+    expect(rpcAppels).toHaveLength(0)
+  })
+
+  it('accepte après 3 s, sans jamais enregistrer les preuves', async () => {
+    const { jetonOuverture } = await import('@/lib/antiRobot')
+    const { res } = await poster({ preuve_ouverture: jetonOuverture(Date.now() - 20_000), preuve_humain: 'jeton-cloudflare' })
+    expect(res.status).toBe(201)
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv).not.toHaveProperty('preuve_ouverture')
+    expect(reserv).not.toHaveProperty('preuve_humain')
+  })
+
+  it('le laveur qui saisit dans son propre agenda n’a pas de preuve à fournir', async () => {
+    plan.session = { id: 'user-1' }
+    const { res } = await poster({ saisie_par_laveur: true, preuve_ouverture: undefined })
+    expect(res.status).toBe(201)
+  })
+
+  it('le champ piège reste prioritaire : faux succès, rien d’enregistré', async () => {
+    const { res } = await poster({ hp: 'robot', preuve_ouverture: undefined })
+    expect(res.status).toBe(201)
+    expect(rpcAppels).toHaveLength(0)
+  })
+})
+
+describe('POST /api/bookings — compteurs anti-robots (lib/antiRobotCompteurs.ts)', () => {
+  const empreinte = (v: string) => createHmac('sha256', 'secret-de-test').update(`compteur:${v}`).digest('hex').slice(0, 32)
+  const enAttente = (n: number, client: Record<string, unknown> = { client_email: 'jean@test.fr', client_phone: '0699999999' }) =>
+    Array.from({ length: n }, (_, i) => ({ id: `r${i}`, ...client }))
+  const passages = (clients: string[]) => ({ data: clients.map(c => ({ client_empreinte: c })), error: null })
+
+  it('interrupteur éteint (CI, aperçus, dev) : rien n’est compté ni écrit', async () => {
+    plan.tables.bookings = { data: enAttente(50), error: null }
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+    expect(insertions.filter(i => i.table === 'antirobot_passages')).toHaveLength(0)
+  })
+
+  it('refuse la 11e demande en attente du même client, avec le numéro du laveur', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(10), error: null }
+    const { res, body } = await poster()
+    expect(res.status).toBe(429)
+    expect(body.error).toBe('Vous avez déjà 10 demandes en attente chez ce prestataire. Attendez sa réponse ou contactez-le au 0600000000.')
+    expect(rpcAppels).toHaveLength(0)
+  })
+
+  it('reconnaît le client par son téléphone, même écrit autrement et avec un autre email', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(10, { client_email: 'autre@test.fr', client_phone: '+33 6 12 34 56 78' }), error: null }
+    const { res } = await poster()
+    expect(res.status).toBe(429)
+  })
+
+  it('ne compte pas les demandes des autres clients', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(10, { client_email: 'voisin@test.fr', client_phone: '0611111111' }), error: null }
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+  })
+
+  it('accepte la 10e demande et note le passage sans adresse IP ni coordonnées en clair', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(9), error: null }
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+    const passage = insertions.find(i => i.table === 'antirobot_passages')!.valeurs
+    expect(passage.washer_id).toBe(WASHER)
+    expect(passage.ip_empreinte).toMatch(/^[0-9a-f]{32}$/)
+    expect(passage.client_empreinte).toMatch(/^[0-9a-f]{32}$/)
+    expect(JSON.stringify(passage)).not.toMatch(/10\.0\.0\.|jean|0612345678/)
+  })
+
+  it('un professionnel a droit à 30 demandes en attente', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(29), error: null }
+    expect((await poster({ is_professional: true, company_name: 'Flotte SA' })).res.status).toBe(201)
+    plan.tables.bookings = { data: enAttente(30), error: null }
+    expect((await poster({ is_professional: true, company_name: 'Flotte SA' })).res.status).toBe(429)
+  })
+
+  it('refuse un 7e client différent depuis la même connexion dans l’heure', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.antirobot_passages = passages(['a', 'b', 'c', 'd', 'e', 'f'].map(empreinte))
+    const { res, body } = await poster()
+    expect(res.status).toBe(429)
+    expect(body.error).toBe('Trop de demandes de réservation depuis cette connexion. Réessayez dans une heure ou contactez le prestataire au 0600000000.')
+    expect(rpcAppels).toHaveLength(0)
+    expect(insertions.filter(i => i.table === 'antirobot_passages')).toHaveLength(0)
+  })
+
+  it('le même client qui réessaie depuis cette connexion passe toujours', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    const moi = empreinte('client:tel:33612345678')
+    plan.tables.antirobot_passages = passages(['a', 'b', 'c', 'd', 'e'].map(empreinte).concat(moi))
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+  })
+
+  it('jusqu’à 6 clients différents par connexion, aucun refus', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.antirobot_passages = passages(['a', 'b', 'c', 'd', 'e'].map(empreinte))
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+  })
+
+  it('comptage en panne : la réservation passe quand même', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: null, error: { message: 'base injoignable' } }
+    plan.tables.antirobot_passages = { data: null, error: { message: 'base injoignable' } }
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+  })
+
+  it('le laveur qui saisit dans son propre agenda n’est jamais compté', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.session = { id: 'user-1' }
+    plan.tables.bookings = { data: enAttente(50), error: null }
+    plan.tables.antirobot_passages = passages(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(empreinte))
+    const { res } = await poster({ saisie_par_laveur: true })
+    expect(res.status).toBe(201)
+    expect(insertions.filter(i => i.table === 'antirobot_passages')).toHaveLength(0)
+  })
+
+  it('message traduit selon la langue du client', async () => {
+    vi.stubEnv('ANTIROBOT_COMPTEURS', 'actif')
+    plan.tables.bookings = { data: enAttente(10), error: null }
+    const { creerTraducteur } = await import('@/lib/i18n/traduire')
+    const { antiRobot } = await import('@/lib/i18n/dictionnaires/en/antiRobot')
+    const { messageCompteur } = await import('@/lib/antiRobotCompteurs')
+    const { phrase, variables } = messageCompteur({ regle: 'client', enAttente: 10 }, '0600000000')
+    expect(creerTraducteur(antiRobot)(phrase, variables)).toBe('You already have 10 pending requests with this provider. Wait for their reply or call them on 0600000000.')
   })
 })

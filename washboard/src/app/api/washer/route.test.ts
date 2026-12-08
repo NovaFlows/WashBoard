@@ -14,15 +14,19 @@ type Reponse = { data?: unknown; error?: unknown }
 
 let plan: {
   utilisateur: unknown
+  /** Autres fiches qui portent déjà le nom d'expéditeur demandé, approuvé (F15). */
+  expediteurPris?: unknown[]
   washer: Reponse
   slugPris: Reponse
   updateError: unknown
 }
 
 const updates: Record<string, unknown>[] = []
+const LOGO_DU_COMPTE = 'https://projet-test.supabase.co/storage/v1/object/public/logos/user-1.png'
 
 function nouveauBuilder(table: string) {
   let estUpdate = false
+  let parNom = false
   let charge: Record<string, unknown> | null = null
   const b: Record<string, unknown> = {}
   const self = () => b
@@ -31,6 +35,8 @@ function nouveauBuilder(table: string) {
     select: self,
     eq: self,
     neq: self,
+    limit: self,
+    ilike: () => { parNom = true; return b },
     update: (valeurs: Record<string, unknown>) => { estUpdate = true; charge = valeurs; return b },
     single: () => Promise.resolve(plan.washer),
     // `.neq(...).maybeSingle()` sert au contrôle d'unicité du lien public.
@@ -40,6 +46,7 @@ function nouveauBuilder(table: string) {
         if (charge) updates.push(charge)
         return Promise.resolve({ error: plan.updateError }).then(ok, ko)
       }
+      if (parNom) return Promise.resolve({ data: plan.expediteurPris ?? [], error: null }).then(ok, ko)
       return Promise.resolve(plan.washer ?? { data: null, error: null }).then(ok, ko)
     },
     _table: table,
@@ -81,6 +88,7 @@ const HISTORIQUE = { data: { plan: 'decouverte', grandfathered: true,  id: 'w1' 
 
 beforeEach(() => {
   updates.length = 0
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://projet-test.supabase.co')
   plan = {
     utilisateur: { id: 'user-1' },
     washer: DECOUVERTE,
@@ -214,7 +222,7 @@ describe('PATCH /api/washer — ce que chaque offre ouvre (H6)', () => {
     beforeEach(() => { plan.washer = STARTER })
 
     it('autorise la personnalisation de la page', async () => {
-      expect((await patch({ logo_url: 'https://exemple.fr/logo.png' })).res.status).toBe(200)
+      expect((await patch({ logo_url: LOGO_DU_COMPTE })).res.status).toBe(200)
       expect((await patch({ brand_color: '#ff0000' })).res.status).toBe(200)
       expect((await patch({ background_theme: 'nuit' })).res.status).toBe(200)
     })
@@ -275,7 +283,7 @@ describe('PATCH /api/washer — ce que chaque offre ouvre (H6)', () => {
     it('autorise tout le reste', async () => {
       expect((await patch({ smart_slot_enabled: true })).res.status).toBe(200)
       expect((await patch({ facture_siret: '73282932000074' })).res.status).toBe(200)
-      expect((await patch({ logo_url: 'https://exemple.fr/logo.png' })).res.status).toBe(200)
+      expect((await patch({ logo_url: LOGO_DU_COMPTE })).res.status).toBe(200)
     })
   })
 
@@ -288,7 +296,7 @@ describe('PATCH /api/washer — ce que chaque offre ouvre (H6)', () => {
       expect((await patch({ review_channel: 'sms' })).res.status).toBe(200)
       expect((await patch({ smart_slot_enabled: true })).res.status).toBe(200)
       expect((await patch({ facture_siret: '73282932000074' })).res.status).toBe(200)
-      expect((await patch({ logo_url: 'https://exemple.fr/logo.png' })).res.status).toBe(200)
+      expect((await patch({ logo_url: LOGO_DU_COMPTE })).res.status).toBe(200)
     })
   })
 
@@ -605,5 +613,47 @@ describe('PATCH /api/washer — identifiant d’entreprise selon le pays du tél
   it('un identifiant vide reste permis, quel que soit le pays', async () => {
     plan.washer = avecTelephone('+41791234567')
     expect((await patch({ facture_siret: '' })).res.status).toBe(200)
+  })
+})
+
+describe('PATCH /api/washer — le fuseau ne se règle pas', () => {
+  // Il se déduit de l'adresse et du téléphone (lib/fuseaux.ts) : un champ
+  // `fuseau` envoyé par le navigateur est ignoré, jamais écrit en base.
+  it('ignore un fuseau envoyé, sans erreur', async () => {
+    const { res } = await patch({ name: 'Lavage Amazonie', fuseau: 'Asia/Tokyo' })
+    expect(res.status).toBe(200)
+    expect(updates).toHaveLength(1)
+    expect(updates[0]).not.toHaveProperty('fuseau')
+    expect(updates[0].name).toBe('Lavage Amazonie')
+  })
+
+  it('une adresse en Guyane s’enregistre telle quelle (c’est elle qui donne le fuseau)', async () => {
+    const { res } = await patch({ base_address: '  Place des Palmistes, 97300 Cayenne  ' })
+    expect(res.status).toBe(200)
+    expect(updates[0].base_address).toBe('Place des Palmistes, 97300 Cayenne')
+  })
+})
+
+describe('PATCH /api/washer — audit 2026-11-30', () => {
+  beforeEach(() => { plan.washer = STARTER })
+
+  it('refuse une adresse de logo libre, accepte celle écrite pour ce compte (F20)', async () => {
+    const libre = await patch({ logo_url: 'https://projet-test.supabase.co/storage/v1/object/public/logos/un-autre.png' })
+    expect(libre.res.status).toBe(400)
+    expect(updates).toHaveLength(0)
+    expect((await patch({ logo_url: LOGO_DU_COMPTE })).res.status).toBe(200)
+  })
+
+  it('refuse un nom d’expéditeur déjà approuvé pour un autre compte (F15)', async () => {
+    plan.expediteurPris = [{ id: 'autre' }]
+    const { res } = await patch({ sms_sender: 'PimpMyCar' })
+    expect(res.status).toBe(409)
+    expect(updates).toHaveLength(0)
+  })
+
+  it('un nom de la liste Brevo n’est plus approuvé d’office : il attend l’équipe (F15)', async () => {
+    const { res } = await patch({ sms_sender: 'AutoNett' })
+    expect(res.status).toBe(200)
+    expect(updates[0].sms_sender_statut).toBe('en_attente')
   })
 })

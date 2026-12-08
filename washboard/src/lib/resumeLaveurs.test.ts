@@ -79,3 +79,20 @@ describe('resumerLaveurs', () => {
     expect(l.enEssai).toBe(false)
   })
 })
+
+describe('résumé : paiements et potentiel', () => {
+  const echeance = '2026-11-17T10:00:00Z'
+  it('un laveur payant a une échéance et un montant', () => {
+    const [l] = resumerLaveurs([laveur({ plan: 'pro', subscription_status: 'active', trial_ends_at: null, subscription_ends_at: echeance })], [], { now: NOW })
+    expect(l).toMatchObject({ payant: true, echeance, montant: 49, potentiel: null })
+  })
+  it('un client historique a une échéance mais pas de montant', () => {
+    const [l] = resumerLaveurs([laveur({ grandfathered: true, subscription_status: null, trial_ends_at: null, subscription_ends_at: echeance })], [], { now: NOW })
+    expect(l).toMatchObject({ echeance, montant: null })
+  })
+  it('un laveur en essai n’a pas d’échéance, mais un potentiel', () => {
+    const [l] = resumerLaveurs([laveur()], [], { now: NOW })
+    expect(l.echeance).toBeNull()
+    expect(l.potentiel).toBe('faible') // page pas prête
+  })
+})

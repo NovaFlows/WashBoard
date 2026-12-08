@@ -16,7 +16,7 @@ import type { AcomptePublic } from '@/lib/acompte'
 import type { Washer, Service, ServiceCategory, Availability } from '@/types'
 import type { AbonnementInfo } from '@/lib/plan'
 import type { CentreAutoPublic } from '@/lib/centreAuto'
-import { paysDuTelephone } from '@/lib/phone'
+import { paysDuTelephone, whatsappDigits } from '@/lib/phone'
 import { getT } from '@/lib/i18n/serveur'
 type Props = {
  washer: Pick<Washer, 'id' | 'name' | 'slug' | 'phone' | 'logo_url' | 'welcome_message' | 'brand_color' | 'background_theme' | 'website_url' | 'google_place_id' | 'base_address' | 'team_size' | 'travel_fee_mode' | 'travel_fee_tiers' | 'reservation_jour_meme' | 'silhouettes_vehicules' | 'demander_type_vehicule'> & AbonnementInfo & { profile_updated_at?: string | null; is_preview?: boolean }
@@ -32,9 +32,11 @@ type Props = {
  /** À prévoir sur place (prise électrique, point d'eau) : montré au client avant de réserver. */
  besoinPrise?: boolean
  besoinEau?: boolean
+ /** Fuseau du laveur (lib/fuseaux.ts), lu à part lui aussi ; absent = Paris. */
+ fuseau?: string
 }
 /** Présentation classique : les lectures et contrôles restent dans la route publique. */
-export default async function LegacyBookingPage({washer, services, categories, availabilities, plafondAtteint, facturationPrete, pixelId, promotion = null, acompte = null, fideliteProposee = false, centreAuto = null, plusieursPrestations = false, silhouettesCouleur = false, besoinPrise = false, besoinEau = false}: Props) {
+export default async function LegacyBookingPage({washer, services, categories, availabilities, plafondAtteint, facturationPrete, pixelId, promotion = null, acompte = null, fideliteProposee = false, centreAuto = null, plusieursPrestations = false, silhouettesCouleur = false, besoinPrise = false, besoinEau = false, fuseau}: Props) {
   const t = await getT()
   const personnalisee = hasFeature(washer, 'page_personnalisee')
   const logoUrl       = personnalisee ? washer.logo_url : null
@@ -157,11 +159,12 @@ export default async function LegacyBookingPage({washer, services, categories, a
           washer={{
             id: washer.id,
             name: washer.name,
-            base_address: washer.base_address ?? null,
+            adresse_de_base_renseignee: !!washer.base_address,
             team_size: washer.team_size ?? null,
             travel_fee_mode: washer.travel_fee_mode ?? 'base',
             travel_fee_tiers: washer.travel_fee_tiers ?? null,
             reservation_jour_meme: washer.reservation_jour_meme ?? false,
+            fuseau: fuseau,
             silhouettes_vehicules: washer.silhouettes_vehicules !== false,
             silhouettes_couleur: silhouettesCouleur,
             pays_telephone: paysDuTelephone(washer.phone),
@@ -221,7 +224,7 @@ export default async function LegacyBookingPage({washer, services, categories, a
         {washer.phone && !plafondAtteint && (
           <div className="mt-6 flex justify-center">
             <a
-              href={`https://wa.me/${washer.phone.replace(/\D/g, '').replace(/^0/, '33')}`}
+              href={`https://wa.me/${whatsappDigits(washer.phone)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-5 py-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white text-sm font-semibold rounded-xl transition-colors"

@@ -12,6 +12,7 @@ import { estJourneeEntiere, journeeBloquee, minutesDepuisMinuit, effectiveTeamSi
 import { rdvEnSurcapacite, type RdvSurcapacite } from '@/lib/surcapacite'
 import { plageBloquee } from '@/lib/horaires'
 import { dayKey, formatHeure, isSameDay, layoutDayBookings } from '@/lib/calendarLayout'
+import { useFuseau } from '@/components/FuseauContext'
 import { villeDepuisAdresse } from '@/lib/adresse'
 import { doitDemanderConfirmation, montantPrevu, statutAffiche, type StatutAffiche } from '@/lib/cloture'
 import { useTrajetsRdv } from '@/hooks/useTrajetsRdv'
@@ -29,6 +30,7 @@ import { COULEUR_NON_ATTRIBUE } from '@/lib/couleursLaveurs'
 import { useGlisserRendezVous } from '@/hooks/useGlisserRendezVous'
 import { minutesDepuisMinuitDe } from '@/lib/glisserRdv'
 import FiltreLaveurV2, { TOUS_LES_LAVEURS, NON_ATTRIBUE } from '@/components/dashboard/FiltreLaveurV2'
+import LignePrestationsV2, { type PrestationProposee } from '@/components/dashboard/LignePrestationsV2'
 import { Feuille, puce } from '@/components/dashboard/FeuilleV2'
 import RendezVousManuelV2 from '@/components/dashboard/RendezVousManuelV2'
 import ProposerCreneauV2, { type OrigineCreneau } from '@/components/dashboard/ProposerCreneauV2'
@@ -258,6 +260,23 @@ function origineDuTrou(precedent: Booking, suivant: Booking): OrigineCreneau {
   return { position: null, adresse: null, voisin: 'précédent' }
 }
 
+type PrestationsFiche = {
+  catalogue: PrestationProposee[]
+  debutSuivant: string | null
+  onMaj: (champs: Pick<Booking, 'booked_price' | 'vehicles_detail' | 'selected_addons' | 'ends_at'>) => void
+}
+
+/** Début du rendez-vous suivant le même jour, pour prévenir qu'une prestation ajoutée le fait
+ *  déborder. Seulement pour un laveur seul : en équipe, un autre peut le prendre. */
+function debutDuSuivant(b: Booking, tous: Booking[], teamSize: number): string | null {
+  if (teamSize > 1) return null
+  const debut = new Date(b.scheduled_at)
+  const suivants = tous
+    .filter(x => x.id !== b.id && x.status !== 'cancelled' && isSameDay(new Date(x.scheduled_at), debut) && new Date(x.scheduled_at).getTime() > debut.getTime())
+    .sort((x, y) => new Date(x.scheduled_at).getTime() - new Date(y.scheduled_at).getTime())
+  return suivants[0]?.scheduled_at ?? null
+}
+
 function finRendezVous(b: Booking): Date {
   const duree = effectiveDuration((b.services?.duration_minutes ?? 60) + addonsDuration(b.selected_addons), b.vehicle_count)
   return new Date(new Date(b.scheduled_at).getTime() + duree * 60_000)
@@ -312,6 +331,7 @@ export default function CalendrierDashboardV2(props: CalendrierProps) {
 }
 
 function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavailabilities: initialUnavailabilities, teamSize, services, categories, washerId, centreAuto = null, facturationPrete, googleAgendaConnecte, joursMasques = [], masquees = [], offreDeblocage = 'Pro' }: CalendrierProps & { laveurs?: LaveursAgenda | null }) {
+  const fuseau = useFuseau()
   const loc = useLocale()
   const tr = useT()
   const ro = useContext(LectureSeuleCtx)
@@ -405,7 +425,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
   // commentaire en tête de fichier et `useRendezVousFiche`.
   const {
     selected, setSelected, openBooking,
-    updating, majPrix, majAcompte,
+    updating, majPrix, majAcompte, majPrestations,
     editNotes, setEditNotes, notesSaving, saveNotes,
     rescheduling, setRescheduling, startReschedule, deplacerRendezVous,
     editDate, setEditDate, editTime, setEditTime, rescheduleSaving, rescheduleErr, saveReschedule,
@@ -413,6 +433,11 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
     clotureDemandee, setClotureDemandee,
     factureEnCours, factureMsg, emettreFactureManuelle,
   } = useRendezVousFiche({ bookings, setBookings, unavailabilities: unavails, teamSize })
+
+  // Ajout / retrait de prestation dans la fiche ouverte (LignePrestationsV2).
+  const prestationsFiche: PrestationsFiche | null = selected
+    ? { catalogue: services, debutSuivant: debutDuSuivant(selected, bookings, teamSize), onMaj: champs => majPrestations(selected.id, champs) }
+    : null
 
   // Arrivée depuis une notification : `?rdv=<id>` ouvre la fiche tout de
   // suite, positionnée sur le bon jour — même besoin que
@@ -799,7 +824,8 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
                     factureMsg={factureMsg}
                     emettreFactureManuelle={emettreFactureManuelle}
                     majPrix={majPrix}
-          majAcompte={majAcompte}
+                    majAcompte={majAcompte}
+                    prestations={prestationsFiche}
                   />
                 ) : jour.length > 0 ? (
                   // Aucune fiche ouverte : la journée en grille horaire (rendez-vous simultanés côte à côte).
@@ -1187,7 +1213,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
                 {!ro && gapMin !== null && gapMin >= SEUIL_LIBRE_MIN && suivant && (
                   <div className="flex items-center gap-3 py-1.5">
                     <span className={`w-10 shrink-0 text-right text-[12px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>
-                      {formatHeure(finRendezVous(b))}
+                      {formatHeure(finRendezVous(b), fuseau)}
                     </span>
                     <span className="flex flex-1 items-center justify-between gap-2 rounded-[var(--v2-radius-carte)] border border-dashed border-[color:var(--v2-filet-fort)] px-3.5 py-2.5">
                       <span className={`text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{tr('{dureeLisible} de libre{v1}', { dureeLisible: dureeLisible(gapMin), v1: villeTrou ? ` à ${villeTrou}` : '' })}</span>
@@ -1387,6 +1413,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
           emettreFactureManuelle={emettreFactureManuelle}
           majPrix={majPrix}
           majAcompte={majAcompte}
+          prestations={prestationsFiche}
         />
       )}
     </div>
@@ -1419,6 +1446,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
 }
 
 function RendezVousCarte({ booking: b, onOuvrir, estompe, conflit = false }: { booking: Booking; onOuvrir: () => void; estompe: boolean; conflit?: boolean }) {
+  const fuseau = useFuseau()
   const tr = useT()
   const ro = useContext(LectureSeuleCtx)
   const statut = STATUT[statutAffiche(b)]
@@ -1426,8 +1454,8 @@ function RendezVousCarte({ booking: b, onOuvrir, estompe, conflit = false }: { b
   return (
     <div className="flex items-start gap-3">
       <div className="w-10 shrink-0 flex flex-col items-end pt-3 gap-0.5">
-        <span className={`text-[14px] ${corpsFort} tabular-nums`}>{formatHeure(new Date(b.scheduled_at))}</span>
-        <span className={`text-[11px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>{formatHeure(finRendezVous(b))}</span>
+        <span className={`text-[14px] ${corpsFort} tabular-nums`}>{formatHeure(new Date(b.scheduled_at), fuseau)}</span>
+        <span className={`text-[11px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>{formatHeure(finRendezVous(b), fuseau)}</span>
       </div>
       <span
         aria-hidden
@@ -1488,6 +1516,7 @@ function DetailRendezVous({
   factureEnCours, factureMsg, emettreFactureManuelle,
   majPrix,
   majAcompte,
+  prestations,
 }: {
   booking: Booking
   onClose: () => void
@@ -1515,7 +1544,9 @@ function DetailRendezVous({
   emettreFactureManuelle: (id: string) => void
   majPrix: (id: string, champs: { booked_price: number; remise_laveur: number }) => void
   majAcompte: (id: string, champs: { status: 'pending' | 'cancelled' | 'confirmed' | 'done'; acompte_echeance: string | null }) => void
+  prestations: PrestationsFiche | null
 }) {
+  const fuseau = useFuseau()
   const loc = useLocale()
   const tr = useT()
   const ro = useContext(LectureSeuleCtx)
@@ -1638,7 +1669,7 @@ function DetailRendezVous({
             ) : (
               <p className={`mt-1 flex items-center justify-between gap-2 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
                 <span>
-                  {new Date(b.scheduled_at).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })} · {formatHeure(new Date(b.scheduled_at))}–{formatHeure(finRendezVous(b))}
+                  {new Date(b.scheduled_at).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })} · {formatHeure(new Date(b.scheduled_at), fuseau)}–{formatHeure(finRendezVous(b), fuseau)}
                 </span>
                 {modifiable && (
                   <button
@@ -1665,10 +1696,10 @@ function DetailRendezVous({
         </div>
 
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 20px)' }}>
-          <div className={`flex items-center justify-between rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)] px-3.5 py-3`}>
-            <span className={`text-[14px] ${corps}`}>{lignePrestation(b)}</span>
+          <div className={`flex items-center justify-between gap-3 rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)] px-3.5 py-3`}>
+            <span className={`min-w-0 text-[14px] ${corps}`}>{lignePrestation(b)}</span>
             {!ro && (
-              <span className={`text-[15px] ${corpsFort} tabular-nums`}>
+              <span className={`shrink-0 whitespace-nowrap text-[15px] ${corpsFort} tabular-nums`}>
                 {remise ? formatPrice(prix) : `${prix} €`}
               </span>
             )}
@@ -1679,6 +1710,8 @@ function DetailRendezVous({
           {!ro && (
             <>
               <DetailPrixV2 b={b} className="mt-3 space-y-1.5 px-1" />
+
+              {prestations && <LignePrestationsV2 key={b.id} rdv={b} catalogue={prestations.catalogue} debutSuivant={prestations.debutSuivant} onMaj={prestations.onMaj} />}
 
               <LigneRemiseV2 rdv={b} onMaj={champs => majPrix(b.id, champs)} />
               <LigneAttributionV2 rdvId={b.id} />
@@ -1767,7 +1800,7 @@ function DetailRendezVous({
           {clotureDemandee && (
             <ConfirmerClotureV2
               clientName={b.client_name}
-              quand={`${new Date(b.scheduled_at).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })} à ${formatHeure(new Date(b.scheduled_at))}`}
+              quand={`${new Date(b.scheduled_at).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })} à ${formatHeure(new Date(b.scheduled_at), fuseau)}`}
               professionnel={!!b.is_professional}
               facturationPrete={facturationPrete}
               montantPrevu={montantPrevu(b)}
@@ -1957,6 +1990,7 @@ function LigneRdvBureauV2({
   /** Dépasse la capacité du moment (plus de rendez-vous simultanés que de laveurs). */
   conflit?: boolean
 }) {
+  const fuseau = useFuseau()
   const tr = useT()
   const ro = useContext(LectureSeuleCtx)
   const statut = STATUT[statutAffiche(b)]
@@ -1971,7 +2005,7 @@ function LigneRdvBureauV2({
       } ${estompe ? 'opacity-50' : ''}`}
     >
       <span className={`w-11 shrink-0 text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)] tabular-nums`}>
-        {formatHeure(new Date(b.scheduled_at))}
+        {formatHeure(new Date(b.scheduled_at), fuseau)}
       </span>
       <span className="min-w-0 flex-1">
         <span className={`block text-[14.5px] ${nom} truncate`}>{b.client_name}</span>
@@ -2012,6 +2046,7 @@ function FicheRdvBureauV2({
   factureEnCours, factureMsg, emettreFactureManuelle,
   majPrix,
   majAcompte,
+  prestations,
 }: {
   booking: Booking
   /** Referme la fiche pour revenir à la grille de la journée. */
@@ -2040,7 +2075,9 @@ function FicheRdvBureauV2({
   emettreFactureManuelle: (id: string) => void
   majPrix: (id: string, champs: { booked_price: number; remise_laveur: number }) => void
   majAcompte: (id: string, champs: { status: 'pending' | 'cancelled' | 'confirmed' | 'done'; acompte_echeance: string | null }) => void
+  prestations: PrestationsFiche | null
 }) {
+  const fuseau = useFuseau()
   const loc = useLocale()
   const tr = useT()
   const ro = useContext(LectureSeuleCtx)
@@ -2107,7 +2144,7 @@ function FicheRdvBureauV2({
             ) : (
               <p className={`mt-1 flex items-center gap-2 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
                 <span>
-                  {new Date(b.scheduled_at).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })} · {formatHeure(new Date(b.scheduled_at))}–{formatHeure(finRendezVous(b))} · {lignePrestation(b)}{ro ? '' : ` · ${remise ? formatPrice(prix) : `${prix} €`}`}
+                  {new Date(b.scheduled_at).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })} · {formatHeure(new Date(b.scheduled_at), fuseau)}–{formatHeure(finRendezVous(b), fuseau)} · {lignePrestation(b)}{ro ? '' : ` · ${remise ? formatPrice(prix) : `${prix} €`}`}
                 </span>
                 {modifiable && (
                   <button
@@ -2122,7 +2159,7 @@ function FicheRdvBureauV2({
               </p>
             )}
           </div>
-          <span className={`shrink-0 text-[28px] ${titre} tabular-nums`}>{formatHeure(new Date(b.scheduled_at))}</span>
+          <span className={`shrink-0 text-[28px] ${titre} tabular-nums`}>{formatHeure(new Date(b.scheduled_at), fuseau)}</span>
         </div>
 
         {/* Statuts en pilules (planche Système : « point plein + le mot ») — lecture directe du
@@ -2220,6 +2257,8 @@ function FicheRdvBureauV2({
           <>
             <DetailPrixV2 b={b} className="mt-4 space-y-1.5" />
 
+            {prestations && <LignePrestationsV2 key={b.id} rdv={b} catalogue={prestations.catalogue} debutSuivant={prestations.debutSuivant} onMaj={prestations.onMaj} />}
+
             <LigneRemiseV2 rdv={b} onMaj={champs => majPrix(b.id, champs)} />
             <LigneAttributionV2 rdvId={b.id} />
 
@@ -2258,7 +2297,7 @@ function FicheRdvBureauV2({
           <div className="mt-4">
             <ConfirmerClotureV2
               clientName={b.client_name}
-              quand={`${new Date(b.scheduled_at).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })} à ${formatHeure(new Date(b.scheduled_at))}`}
+              quand={`${new Date(b.scheduled_at).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })} à ${formatHeure(new Date(b.scheduled_at), fuseau)}`}
               professionnel={!!b.is_professional}
               facturationPrete={facturationPrete}
               montantPrevu={montantPrevu(b)}
@@ -2354,10 +2393,11 @@ function GrilleSemaineV2({
   /** Rendez-vous qui dépassent la capacité du moment : contour rouge sur la grille. */
   conflits?: Set<string>
 }) {
+  const fuseau = useFuseau()
   const loc = useLocale()
   const tr = useT()
   const laveurs = useContext(LaveursAgendaCtx)
-  const glisser = useGlisserRendezVous(onDeplacer, d => tr('Rendez-vous déplacé à {heure}', { heure: formatHeure(d) }))
+  const glisser = useGlisserRendezVous(onDeplacer, d => tr('Rendez-vous déplacé à {heure}', { heure: formatHeure(d, fuseau) }))
   const joursActifs = useMemo(
     () => weekDays.map(d => (byDate.get(dayKey(d)) ?? []).filter(b => b.status !== 'cancelled').sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))),
     [weekDays, byDate],
@@ -2492,7 +2532,7 @@ function GrilleSemaineV2({
                         <button
                           type="button"
                           {...(poignees ?? { onClick: () => onOuvrirRdv(b, d) })}
-                          aria-label={`${formatHeure(deb)} ${b.client_name}, ${lignePrestation(b)}${laveur ? `, ${laveur.nom}` : ''}`}
+                          aria-label={`${formatHeure(deb, fuseau)} ${b.client_name}, ${lignePrestation(b)}${laveur ? `, ${laveur.nom}` : ''}`}
                           title={laveur ? laveur.nom : undefined}
                           className={`flex h-full w-full flex-col overflow-hidden rounded-[6px] px-1.5 py-1 text-left motion-reduce:transition-none ${
                             poignees ? 'select-none [-webkit-touch-callout:none]' : ''
@@ -2514,7 +2554,7 @@ function GrilleSemaineV2({
                         >
                           <span className={`flex items-center gap-1 ${unJour ? 'text-[12.5px]' : 'text-[10.5px]'} ${corpsFort}`}>
                             {conflits?.has(b.id) && <TriangleAlert size={unJour ? 13 : 10} strokeWidth={2.4} aria-label={tr('Chevauchement')} style={{ color: 'var(--v2-color-rouge)' }} className="shrink-0" />}
-                            <span className="truncate">{formatHeure(deb)} {b.client_name}</span>
+                            <span className="truncate">{formatHeure(deb, fuseau)} {b.client_name}</span>
                             {/* Le nom du laveur reste sur la première ligne : un rendez-vous de 45 min n'a la place que pour deux lignes. */}
                             {laveur && unJour && (
                               <span className={`ml-auto max-w-[45%] shrink-0 truncate text-[11.5px] ${corpsFort}`} style={{ color: laveur.attribue ? 'var(--v2-color-encre)' : '#52525b' }}>

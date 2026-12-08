@@ -33,6 +33,7 @@ function admin(): SupabaseClient {
           if (suppression) { lignes.delete(v); return Promise.resolve({ error: null }) }
           return b
         },
+        is: () => b,
         gte: () => (compte ? Promise.resolve({ count: enAttente24h, error: null }) : b),
         maybeSingle: async () => ({ data: filtreId ? lignes.get(filtreId) ?? null : null, error: null }),
         upsert: async (l: Ligne) => { lignes.set(l.user_id as string, l); return { error: null } },

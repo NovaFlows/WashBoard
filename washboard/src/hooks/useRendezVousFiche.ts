@@ -2,7 +2,8 @@
 
 import { type Dispatch, type SetStateAction, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { toDateStr } from '@/lib/dateUtils'
+import { instantSaisi, saisieDe } from '@/lib/dateUtils'
+import { useFuseau } from '@/components/FuseauContext'
 import { capaciteCreneau, effectiveTeamSize } from '@/lib/slots'
 import { effectiveDuration, addonsDuration } from '@/lib/pricing'
 import type { Booking, Unavailability } from '@/components/dashboard/calendrierTypes'
@@ -40,6 +41,7 @@ export function useRendezVousFiche({
   unavailabilities: Unavailability[]
   teamSize: number
 }) {
+  const fuseau = useFuseau()
   const router = useRouter()
 
   const [selected, setSelected] = useState<Booking | null>(null)
@@ -67,9 +69,10 @@ export function useRendezVousFiche({
   }
 
   function startReschedule(b: Booking) {
-    const d = new Date(b.scheduled_at)
-    setEditDate(toDateStr(d))
-    setEditTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)
+    // Jour et heure dans le fuseau du laveur, comme l'affichage de la fiche.
+    const saisie = saisieDe(new Date(b.scheduled_at), fuseau)
+    setEditDate(saisie.date)
+    setEditTime(saisie.heure)
     setRescheduleErr(null)
     setRescheduling(true)
   }
@@ -82,8 +85,8 @@ export function useRendezVousFiche({
    */
   async function deplacerRendezVous(b: Booking, newStart: Date): Promise<string | null> {
     if (isNaN(newStart.getTime())) return 'Date ou heure invalide'
-    const dayStr = toDateStr(newStart)
-    const heure = `${String(newStart.getHours()).padStart(2, '0')}:${String(newStart.getMinutes()).padStart(2, '0')}`
+    // Jour et heure dans le fuseau du laveur, comme l'affichage de l'agenda.
+    const { date: dayStr, heure } = saisieDe(newStart, fuseau)
 
     const durationMin = effectiveDuration((b.services?.duration_minutes ?? 60) + addonsDuration(b.selected_addons), b.vehicle_count)
     const newEnd      = new Date(newStart.getTime() + durationMin * 60_000)
@@ -127,7 +130,7 @@ export function useRendezVousFiche({
   async function saveReschedule() {
     if (!selected) return
     setRescheduleErr(null)
-    const newStart = new Date(`${editDate}T${editTime}:00`)
+    const newStart = instantSaisi(editDate, editTime, fuseau)
     setRescheduleSaving(true)
     try {
       const erreur = await deplacerRendezVous(selected, newStart)
@@ -228,6 +231,12 @@ export function useRendezVousFiche({
     setSelected(prev => prev?.id === id ? { ...prev, ...champs } : prev)
   }
 
+  /** Prestation ajoutée ou retirée (LignePrestationsV2) : prix, véhicules, options et fin suivent. */
+  function majPrestations(id: string, champs: Pick<Booking, 'booked_price' | 'vehicles_detail' | 'selected_addons' | 'ends_at'>) {
+    setBookings(prev => prev.map(b => b.id === id ? { ...b, ...champs } : b))
+    setSelected(prev => prev?.id === id ? { ...prev, ...champs } : prev)
+  }
+
   /** Délai d'acompte prolongé (LigneAcompteV2) : le rendez-vous, rétabli s'il était annulé faute de paiement. */
   function majAcompte(id: string, champs: { status: 'pending' | 'cancelled' | 'confirmed' | 'done'; acompte_echeance: string | null }) {
     setBookings(prev => prev.map(b => b.id === id ? { ...b, ...champs } : b))
@@ -236,7 +245,7 @@ export function useRendezVousFiche({
 
   return {
     selected, setSelected, openBooking,
-    updating, majPrix, majAcompte,
+    updating, majPrix, majAcompte, majPrestations,
     editNotes, setEditNotes, notesSaving, saveNotes,
     rescheduling, setRescheduling, startReschedule, deplacerRendezVous,
     editDate, setEditDate, editTime, setEditTime, rescheduleSaving, rescheduleErr, saveReschedule,

@@ -10,7 +10,6 @@ import { ChampExpediteurSms } from '@/components/dashboard/FeuillesReglagesV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { enregistrerReglages } from '@/lib/enregistrerReglages'
 import { enregistrerProfil } from '@/lib/profilApi'
-import { estExpediteurApprouve } from '@/lib/expediteurs'
 import {
   avisActif, blocageAvis, relanceActive, nombreActifs, libelleCanal, DELAI_RELANCE_DEFAUT_JOURS,
   messagesPartis, messagesProgrammes, messageRelanceSuggere,
@@ -322,7 +321,7 @@ export default function MessagesAutomatiquesV2({
   async function enregistrerExpediteur(valeur: string): Promise<string | null> {
     const r = await enregistrerProfil({ sms_sender: valeur })
     if (!r.ok) return r.message
-    if (valeur !== expediteur) setStatutExpediteur(!valeur ? 'aucun' : estExpediteurApprouve(valeur) ? 'approuve' : 'en_attente')
+    if (valeur !== expediteur) setStatutExpediteur(!valeur ? 'aucun' : 'en_attente')
     setExpediteur(valeur)
     router.refresh()
     return null
@@ -518,7 +517,7 @@ export default function MessagesAutomatiquesV2({
           champExpediteur={
             <ChampExpediteurSms
               expediteur={expediteur}
-              statut={estExpediteurApprouve(expediteur) ? 'approuve' : statutExpediteur}
+              statut={statutExpediteur}
               nomEntreprise={nomLaveur}
               telephone={telephone}
               onEnregistrer={enregistrerExpediteur}

@@ -15,6 +15,7 @@
 
 import { BOOKING_QUOTA, freeMonthsLabel, PLAN_CARDS, quotaSmsEnClair, requiredPlanLabel } from '@/lib/plan'
 import { VALIDITE_DEVIS_JOURS } from '@/lib/documents'
+import { DESCRIPTION_OPTION_MAX, SEUIL_OPTIONS_EN_DEPLIANTS } from '@/lib/optionsRubriques'
 import { tarifOffre } from '@/lib/resumeOffres'
 
 /** `une` : question affichée d'office sur la landing, les autres sont derrière « Voir les autres questions ». */
@@ -66,8 +67,16 @@ export const FAQ_ITEMS: FaqItem[] = [
     a: 'Oui. Dans la fiche de la prestation, tu choisis ses heures de début, par exemple 8 h 30, 13 h et 16 h : le client ne voit que ces horaires-là pour cette prestation. Elles valent pour tous les jours de la semaine. Sans heure choisie, tous tes créneaux habituels restent proposés.',
   },
   {
+    q: 'Mes clients peuvent-ils réserver pour aujourd\'hui ?',
+    a: 'Oui, si le réglage « Réservation le jour même » est allumé, dans tes horaires. Ta page propose alors les créneaux encore libres de la journée, et le premier laisse le temps de la route depuis ton adresse de départ ou ton rendez-vous précédent. Éteint, tes clients réservent à partir du lendemain. Sur un compte récent, il est allumé d\'office. Toi, tu peux toujours ajouter un rendez-vous pour aujourd\'hui depuis ton agenda.',
+  },
+  {
     q: 'Mes clients doivent-ils choisir un type de véhicule ?',
     a: 'Seulement si tu le veux. Par défaut, ta page leur demande le type de véhicule (citadine, SUV…) pour afficher le bon prix. Si tes clients hésitent, tu éteins « Demander le type de véhicule » dans Prestations : ils choisissent simplement la prestation et le nombre de véhicules, au prix principal. Tes prix par type restent enregistrés, et tu peux rallumer quand tu veux.',
+  },
+  {
+    q: 'Je peux regrouper les options de mes prestations ?',
+    a: `Oui. Chaque option a sa rubrique, par exemple « Intérieur » ou « Protections » : tu la choisis en ajoutant l'option et tu peux la changer ensuite. Ta page de réservation range les options par rubrique. Au-delà de ${SEUIL_OPTIONS_EN_DEPLIANTS} options réparties dans plusieurs rubriques, chaque rubrique se replie : ton client voit d'abord les titres, puis ouvre celle qui l'intéresse. Sous chaque option, tu peux aussi écrire une courte description (${DESCRIPTION_OPTION_MAX} caractères au plus) pour dire ce qu'elle comprend.`,
   },
   {
     q: 'Ça marche pour d\'autres métiers que le lavage auto ?',
@@ -100,7 +109,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'Un client peut-il réserver plusieurs prestations en une seule fois ?',
-    a: 'Oui, si tu l\'allumes : c\'est un réglage de l\'écran Prestations, éteint par défaut. Une fois allumé, ton client cumule par exemple l\'extérieur et l\'intérieur dans la même réservation. Le prix et la durée s\'additionnent, et toutes les prestations sont nommées dans ton agenda, dans les emails, dans la notification et sur la facture. Une limite : une prestation réservée au domicile ne se cumule pas avec une prestation réservée à un centre auto.',
+    a: 'Oui, si tu l\'allumes : c\'est un réglage de l\'écran Prestations, éteint par défaut. Une fois allumé, ton client cumule par exemple l\'extérieur et l\'intérieur dans la même réservation. Le prix et la durée s\'additionnent, et toutes les prestations sont nommées dans ton agenda, dans les emails, dans la notification et sur la facture. Une limite : une prestation réservée au domicile ne se cumule pas avec une prestation réservée à un centre auto. Et une fois le rendez-vous pris, tu peux toujours ajouter ou retirer une prestation depuis sa fiche, même avec ce réglage éteint : le prix et la durée se mettent à jour, et ton client reçoit le détail par email.',
   },
   {
     q: 'Comment bloquer mes jours de congé ?',
@@ -124,8 +133,12 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     une: true,
-    q: 'Que se passe-t-il après le mois gratuit ?',
+    q: 'Que se passe-t-il après l’essai gratuit ?',
     a: `Tu choisis une formule : ${starter.name} à ${tarifOffre(starter)} ou ${pro.name} à ${tarifOffre(pro)} — ou ${business.name}, ${tarifOffre(business)}, si tu travailles en équipe. Si tu ne choisis pas, ton compte passe tout seul sur l'offre ${decouverte.name} : ${tarifOffre(decouverte)}, limitée à ${BOOKING_QUOTA.decouverte} réservations par mois. On ne coupe rien. Aucune carte n'est demandée pendant l'essai.`,
+  },
+  {
+    q: 'Comment marche le parrainage ?',
+    a: 'Chaque compte a un code de parrainage, dans le menu Plus. Un collègue qui s’inscrit avec ton code a 28 jours d’essai au lieu de 14. Toi, tu gagnes 1 mois offert dès qu’il paie son premier abonnement, sans limite de filleuls. Le code se saisit uniquement à l’inscription.',
   },
   {
     q: 'Je peux arrêter quand je veux ?',
@@ -142,7 +155,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'Que se passe-t-il si un client ne paie pas son acompte ?',
-    a: 'Tu choisis un délai pour le payer (2 h, 12 h, 24 h ou 48 h). Avant l\'échéance, le client reçoit un rappel par email. Passé ce délai, une réservation encore en attente est annulée toute seule : le créneau est libéré et le client est prévenu par email, avec un lien pour réserver à nouveau. Si tu as déjà confirmé le rendez-vous, WashBoard ne l\'annule pas à ta place. Tu peux aussi ne fixer aucun délai.',
+    a: 'Tu choisis un délai pour le payer (2 h, 12 h, 24 h ou 48 h). Avant l\'échéance, le client reçoit un rappel par email. Passé ce délai, une réservation encore en attente est annulée toute seule : le créneau est libéré et le client est prévenu par email, avec un lien pour réserver à nouveau. Si tu as déjà confirmé le rendez-vous, WashBoard ne l\'annule pas à ta place. Tu peux aussi ne fixer aucun délai. Un client en retard ? Depuis la fiche du rendez-vous, tu lui laisses 12 h, 24 h, 48 h ou 72 h de plus, et un nouveau rappel part avant la nouvelle échéance. Si sa réservation a déjà été annulée faute de paiement, tu la rétablis de la même façon, tant que le rendez-vous est à venir et que le créneau est encore libre.',
   },
   {
     q: 'Puis-je faire une promotion sur mes prestations ?',

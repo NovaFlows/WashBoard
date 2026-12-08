@@ -13,7 +13,9 @@ import FeuilleJourV2 from '@/components/dashboard/FeuilleJourV2'
 import HorairesEtatVideV2, { type ModeleHoraires } from '@/components/dashboard/HorairesEtatVideV2'
 import { CongesAVenir, FeuilleAjoutConge, FeuilleSuppressionConge } from '@/components/dashboard/CongesV2'
 import { ConfirmationSuppression, Constat, Interrupteur, nom } from '@/components/dashboard/PrestationsUiV2'
-import { toDateStr } from '@/lib/dateUtils'
+import { FUSEAU, formatHeure, toDateStr } from '@/lib/dateUtils'
+import { libelleFuseau } from '@/lib/fuseaux'
+import { useFuseau } from '@/components/FuseauContext'
 import { enregistrerProfil } from '@/lib/profilApi'
 import {
   FERME, JOURS_AFFICHES, NOMS_JOURS, congesAVenir, libelleJour, libellePlage, phraseEchecAjout, resumeHoraires,
@@ -95,6 +97,9 @@ export default function HorairesV2({ availabilities, unavailabilities, teamSize,
     if (r.ok) setJourMeme(!jourMeme)
     else setJourMemeErreur(r.message)
   }
+
+  // Déduit de l'adresse et du téléphone (lib/fuseaux.ts), jamais choisi ici.
+  const fuseau = useFuseau()
 
   const vide = plages.length === 0
   const [aujourdhui] = useState(() => toDateStr(new Date()))
@@ -257,6 +262,28 @@ export default function HorairesV2({ availabilities, unavailabilities, teamSize,
             )}
             {jourMemeErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{jourMemeErreur}</Constat></div>}
           </section>
+
+          {/* Fuseau horaire, déduit tout seul de l'adresse puis du téléphone
+              (lib/fuseaux.ts). Montré seulement hors de l'heure de Paris : pour
+              presque tous les laveurs, rien ne change à l'écran. */}
+          {fuseau !== FUSEAU && (
+            <section aria-label={t('Fuseau horaire')} className="mt-[26px]">
+              <CarteListe>
+                <div className="py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Fuseau horaire')}</p>
+                  <p suppressHydrationWarning className={`mt-0.5 text-[15px] ${corpsFort} text-[color:var(--v2-color-encre)] tabular-nums`}>
+                    {t('{lieu} : il est {heure}.', { lieu: t(libelleFuseau(fuseau)), heure: formatHeure(new Date(), fuseau) })}
+                  </p>
+                  <p className={`mt-1 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {t('Vos horaires, vos rappels et vos créneaux suivent l’heure de ce lieu.')}
+                  </p>
+                  <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {t('Trouvé grâce à l’adresse de départ et au numéro de votre profil.')}
+                  </p>
+                </div>
+              </CarteListe>
+            </section>
+          )}
 
           {/* Les congés restent gérables même sans aucune plage : un laveur qui
               n'a pas encore réglé sa semaine peut déjà bloquer une période. */}

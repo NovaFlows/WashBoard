@@ -31,6 +31,16 @@
 
 ## 🔴 Priorité haute
 
+- [ ] 2026-12-01 — **Accès support : retirer la coupure au bout de l'heure (F13, PR #42).**
+      Depuis le 2026-12-01, un membre de l'équipe entré dans le compte d'un laveur est
+      déconnecté quand l'heure accordée par le laveur est passée (cookie `wb_acces_support`,
+      vérifié dans `proxy.ts` et `requireWasher`). **Ce n'est pas voulu** (Ryan) : l'équipe
+      doit pouvoir rester connectée au compte du laveur sans limite, comme avant. À retirer :
+      le cookie posé par `/auth/support` et les deux vérifications. À GARDER : la signature
+      du lien support (F19, `lib/lienSupport.ts`), qui ne limite pas la durée, et la limite
+      de réponses support (F14). Ne jamais réintroduire de limite de durée. En attente du go
+      de Ryan (PR + CI).
+
 - [x] 2026-10-25 (PR #17 : vitest 4.1.12, vite 8.3.5 ; + zod 4.6.7, faille haute en prod sur la validation des routes, corrigée. Reste zod@3 embarqué par @imgly/background-removal, côté navigateur, non exploitable) — 2026-10-23 — **4 vulnérabilités npm dans les OUTILS DE TEST** (1 haute, 3 moyennes :
       `vite` via `launch-editor`, `vitest`/`@vitest/mocker`). Jamais déployées : seulement sur
       les postes et dans la CI. Correctif : `vitest` et `@vitest/coverage-v8` en 4.1.12 — mais
@@ -2219,6 +2229,66 @@ aucun écran sombre de la maquette ne permet de les mesurer.
 
 ## 🟠 Robustesse / dette technique
 
+- [ ] 2026-12-01 — **Système anti-bots (Ryan) : ne pas se faire inonder par des robots, au cas
+      où.** Aujourd'hui : champ piège sur la réservation publique, plafonds par adresse IP sur
+      l'inscription, la réservation, le mot de passe, le support, les créneaux et Maps. Ces
+      plafonds sont comptés en mémoire, chaque serveur a donc le sien : un robot qui passe par
+      plusieurs adresses ou tombe sur plusieurs serveurs les contourne. Restes de l'audit du
+      2026-11-30 que ça couvrirait :
+      - F6 : des inscriptions en masse vident le plafond de 30 SMS par jour, et plus personne
+        ne reçoit son code de confirmation.
+      - F9 : 60 fausses réservations bloquent la journée d'un laveur.
+      **Priorité de Ryan : la prise de réservation** (page publique `/book/[slug]`,
+      `POST /api/bookings`, et `/booking`). L'inscription passe après, puisqu'elle demande un
+      numéro. Limite à garder en tête : un robot peut taper un faux 06. Le SMS part quand même,
+      l'inscription reste « en attente » et compte dans le plafond de 30 par jour (F6).
+      **Plan validé par Ryan le 2026-12-03, en 2 PR. PR 1 FAITE (#45, en prod le 2026-12-04,
+      950c2a5) ; PR 2 en cours (#46, interrupteur ANTIROBOT_COMPTEURS, table antirobot_passages
+      créée par Ryan le 2026-12-04, avec `grant select, insert, delete` + usage de la séquence
+      à service_role : sans ce droit, les écritures échouent en silence). Calibrage : un vrai client ne dépasse jamais 3 réservations
+      le même jour chez un laveur ; les journées à 8 et 12 étaient nos tests (autonettoyage).**
+      Principe : un vrai client qui réserve plusieurs fois garde le même email et le même
+      téléphone, alors qu'un robot invente une identité à chaque fois. On compte donc par
+      client, et jamais par adresse IP seule (les opérateurs mobiles partagent une adresse
+      entre des milliers de téléphones).
+      - **PR 1 (faite, #45) :**
+        - Vérification invisible Cloudflare Turnstile au clic final, sur `BookingForm`,
+          `LegacyBookingForm` et `/booking`. On laisse passer si Cloudflare est en panne.
+          Le laveur qui saisit dans son propre agenda est exempté.
+        - Durée minimale de remplissage : 3 s, mesurée à partir de l'heure d'ouverture de la
+          page, signée par le serveur.
+        - Pas de clés Turnstile dans la CI : les tests e2e figent l'horloge, ce que Cloudflare
+          refuse (erreur 200100).
+        - Politique de confidentialité : ligne Cloudflare ajoutée.
+        - Compte Cloudflare créé par Ryan (domaine resté chez OVH). Widget « WashBoard
+          réservation » : noms d'hôte washboard.fr et www.washboard.fr. Clés en Production dans
+          Vercel. Pour tester un aperçu : ajouter son adresse au widget et des entrées Preview
+          limitées à la branche, puis tout retirer après.
+        - Testé par Ryan sur téléphone (normal, navigation privée, Instagram) et contrôlé en
+          production : refus OK, aucune erreur de domaine.
+        - Ménage restant côté Ryan : supprimer les 2 entrées Preview `securite/anti-robots`
+          dans Vercel et l'adresse de l'aperçu dans le widget Cloudflare.
+      - **PR 2 :**
+        - Compteurs partagés entre serveurs (table Supabase, SQL donné à Ryan) au lieu de la
+          mémoire.
+        - Seuils volontairement LARGES (choix de Ryan, « on sait jamais ») :
+          - même client chez le même laveur : 10 demandes en attente (30 pour un
+            professionnel) ;
+          - même adresse IP : plus de 6 clients différents en une heure chez le même laveur ;
+          - plafond par laveur et par jour : RESTE à 60, comme aujourd'hui (choix de Ryan),
+            en dernier filet.
+        - Au-delà d'un seuil : message clair avec le numéro du laveur, trace dans les
+          journaux, jamais de faux succès (leçon du champ piège d'août 2026).
+        - Avant de figer les seuils : requête de calibrage (réservations d'un même client,
+          chez le même laveur, le même jour, sur 6 mois).
+      - **Couper l'anti-robots pour des tests en production : il n'y a PAS de commande SQL.**
+        Supprimer en Production dans Vercel `ANTIROBOT_COMPTEURS` (compteurs) et/ou les 2 clés
+        Turnstile, puis redéployer ; remettre après. SQL de remise à zéro (`delete from
+        public.antirobot_passages;`) et règles de test : voir `SECURITE.md` à la racine.
+      - **En cas d'attaque réelle :** activer à la main le mode « Attack Challenge » de Vercel.
+      - **Tests :** iPhone + Android, une autre langue, bloqueur de pub, navigation privée,
+        robot simulé ; contrôle de la production après chaque fusion.
+
 - [ ] **QUESTION POUR ALEXANDRE — faut-il ajouter `jsdom` + `@testing-library/react`
       pour pouvoir tester les composants ?** Posée par Ryan le 2026-09-19. Rien n'a été
       installé : ajouter deux dépendances engage le projet sur la durée, ce n'est pas une
@@ -2662,6 +2732,18 @@ rien à faire, mais que le projet reste globalement sain.
         VAPID et `SUPPORT_ADMIN_EMAILS` vérifiées, `E2E_CLEANUP_ENABLED` absente.
 
 ## 🟡 Roadmap produit
+
+- [ ] Idée potentielle (Ryan, 2026-11-21, à ne faire que sur sa demande explicite) — **Retirer la
+      prestation principale d'un rendez-vous** qui en a plusieurs. Aujourd'hui (PR #37) seules les
+      prestations ajoutées se retirent depuis la fiche ; la principale reste. Il faudrait promouvoir
+      une prestation ajoutée au rang de principale (`service_id`, prix de base, durée).
+
+- [x] 2026-11-27 — EN PRODUCTION (PR #38, `8374093`, validée par Ryan, parcours vérifié en prod) —
+      **Démo de la landing en plein écran sur téléphone.** Sur mobile, la démo manipulable (`SectionDemo` →
+      `DemoManipulable` / `AppTelephone`, `components/landing/vitrine/demo/`) affiche un téléphone
+      dans le téléphone : petit, et le défilement se mélange entre la page et la démo. Idée : sur
+      téléphone, ouvrir la démo en plein écran comme si c'était l'appli elle-même, avec un bouton
+      bien visible pour la quitter et revenir à la landing. Ordinateur inchangé.
 
 - **Un vrai CRM de suivi client** — Yanis (l'associé d'Alexandre) a proposé cinq écrans dans un
   canevas partagé le 2026-09-28 : Prospects (avant la première réservation), À relancer, Fiche

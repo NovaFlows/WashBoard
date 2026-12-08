@@ -1,6 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { jetonEncoreFrais } from '@/lib/sessionSupabase'
+import { COOKIE_ACCES_SUPPORT, accesSupportTermine } from '@/lib/lienSupport'
+import { COOKIE_LANGUE, detecterLangue } from '@/lib/i18n/langues'
+import { cheminInterne, estCheminInterne, estPageVitrine } from '@/lib/vitrine'
 
 // Rafraîchissement de la session à chaque requête.
 //
@@ -27,6 +30,27 @@ import { jetonEncoreFrais } from '@/lib/sessionSupabase'
 // (même comportement, autre nom de fichier et de fonction exportée).
 
 export async function proxy(request: NextRequest) {
+  // Site public pré-calculé : même choix de langue qu'avant (choix de la personne, robots en
+  // français, langue du navigateur, pays), puis la version prête de cette langue. L'adresse vue
+  // par le visiteur et par Google ne change pas. Aucune session à rafraîchir sur ces pages.
+  const chemin = request.nextUrl.pathname
+  if (estCheminInterne(chemin)) {
+    const introuvable = request.nextUrl.clone()
+    introuvable.pathname = '/page-introuvable'
+    return NextResponse.rewrite(introuvable)
+  }
+  if (estPageVitrine(chemin)) {
+    const langue = detecterLangue({
+      cookie: request.cookies.get(COOKIE_LANGUE)?.value,
+      acceptLanguage: request.headers.get('accept-language'),
+      pays: request.headers.get('x-vercel-ip-country'),
+      userAgent: request.headers.get('user-agent'),
+    })
+    const cible = request.nextUrl.clone()
+    cible.pathname = cheminInterne(chemin, langue)
+    return NextResponse.rewrite(cible)
+  }
+
   let response = NextResponse.next({ request })
 
   // Sans cookie de session, il n'y a rien à rafraîchir : une page de
@@ -36,6 +60,11 @@ export async function proxy(request: NextRequest) {
   const cookies = request.cookies.getAll()
   const aUneSession = cookies.some(c => c.name.startsWith('sb-'))
   if (!aUneSession) return response
+
+  // Navigateur du support dont l'heure d'accès accordée par le laveur est passée : la session
+  // est fermée chez Supabase, puis retour à la connexion (lib/lienSupport, audit 2026-11-30, F13).
+  const acces = request.cookies.get(COOKIE_ACCES_SUPPORT)?.value
+  if (acces && accesSupportTermine(acces, Date.now())) return fermerAccesSupport(request)
 
   // Jeton encore valable un bon moment : il n'y a rien à renouveler, donc rien
   // à demander à Supabase. `getUser()` part sur le réseau à chaque appel, même
@@ -102,6 +131,34 @@ export async function proxy(request: NextRequest) {
   return response
 }
 
+async function fermerAccesSupport(request: NextRequest): Promise<NextResponse> {
+  const cible = request.nextUrl.clone()
+  cible.pathname = '/login'
+  cible.search = ''
+  const redirection = NextResponse.redirect(cible)
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() { return request.cookies.getAll() },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => redirection.cookies.set(name, value, options))
+        },
+      },
+    },
+  )
+  try {
+    await supabase.auth.signOut({ scope: 'local' })
+  } catch {
+    // Les cookies de session sont effacés ci-dessous quoi qu'il arrive.
+  }
+  request.cookies.getAll()
+    .filter(c => c.name.startsWith('sb-') || c.name === COOKIE_ACCES_SUPPORT)
+    .forEach(c => redirection.cookies.set(c.name, '', { path: '/', maxAge: 0 }))
+  return redirection
+}
+
 export const config = {
   // Uniquement les PAGES qui lisent une session laveur.
   //
@@ -126,5 +183,20 @@ export const config = {
     '/onboarding',
     '/employe',
     '/employe/:path*',
+    // Site public pré-calculé (lib/vitrine.ts) : choix de la langue uniquement, sans session.
+    '/',
+    '/blog',
+    '/blog/:path*',
+    '/cgv',
+    '/confidentialite',
+    '/mentions-legales',
+    '/logiciel-lavage-auto',
+    '/logiciel-nettoyage-canape',
+    '/logiciel-services-a-domicile',
+    '/meilleur-logiciel-lavage-auto',
+    '/facturation-laveur-auto',
+    '/optimisation-tournee-lavage-auto',
+    '/vitrine',
+    '/vitrine/:path*',
   ],
 }

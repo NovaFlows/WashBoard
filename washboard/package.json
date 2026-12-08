@@ -28,7 +28,7 @@
     "googleapis": "^171.4.0",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.21.0",
-    "next": "^16.4.3",
+    "next": "~16.4.6",
     "onnxruntime-web": "^1.21.0",
     "qrcode": "^1.5.4",
     "react": "19.2.4",
@@ -60,7 +60,10 @@
   "overrides": {
     "uuid": "^11.1.1",
     "@sentry/bundler-plugins": {
-      "glob": "^14.0.3"
+      "glob": "14.0.6"
+    },
+    "@imgly/background-removal": {
+      "zod": "^4.6.7"
     }
   }
 }

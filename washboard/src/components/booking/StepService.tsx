@@ -324,7 +324,7 @@ export default function StepService({ services, categories, selected, factureApr
                     <span className="text-xs text-slate-400">{tr('{duration_minutes} min', { duration_minutes: service.duration_minutes })}</span>
                   </div>
                   {service.description && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">{service.description}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed whitespace-pre-line">{service.description}</p>
                   )}
                   <MentionLieuAdapte service={service} auCentre={auCentre} className="mt-1.5" />
                   {incompatible && <p className="text-xs text-slate-400 mt-1.5">{tr('Ne se fait pas avec les prestations déjà choisies.')}</p>}

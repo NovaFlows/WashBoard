@@ -7,9 +7,9 @@ import type { Availability } from '@/types'
 import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import { centreParAdresse, centresDe, lieuParDefaut, lieuxPossibles, centreRestreint, type CentreAutoPublic, type Lieu, type LieuRestreint } from '@/lib/centreAuto'
 import { filtrerHeures } from '@/lib/heuresPrestation'
-import { generateSlots, countOverlaps, isSlotInWindows, isSlotFeasible, effectiveTeamSize as computeEffectiveTeamSize, capaciteCreneau, dureeIncompatible, slotEstPasse, debutCreneauIso } from '@/lib/slots'
+import { generateSlots, countOverlaps, effectiveTeamSize as computeEffectiveTeamSize, capaciteCreneau, dureeIncompatible, slotEstPasse, debutCreneauIso } from '@/lib/slots'
 import { effectiveDuration, addonsDuration, smartPrice as computeSmartPrice, smartDiscountAmount, formatDureeFr } from '@/lib/pricing'
-import { toDateStr, aujourdhuiParis } from '@/lib/dateUtils'
+import { toDateStr, aujourdhuiParis, FUSEAU } from '@/lib/dateUtils'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // Supabase peut renvoyer l'embed `services` en objet OU en tableau → on gère les deux
@@ -41,6 +41,8 @@ type Props = {
    *  de demain) ne doit pas changer sous les pieds d'un laveur qui n'a rien
    *  demandé. */
   reservationJourMeme?: boolean
+  /** Fuseau du laveur (lib/fuseaux.ts). Absent = Paris, comme avant. */
+  fuseau?: string
   /** Centre auto du laveur (lib/centreAuto.ts) ; absent = à domicile seulement. */
   centre?: CentreAutoPublic | null
   /** Lieu imposé par la prestation choisie (lib/centreAuto.ts) ; vide = les deux. */
@@ -83,7 +85,7 @@ const memeJour = (a: Date, b: Date) => a.toDateString() === b.toDateString()
 export default function LegacyStepSlot({
   besoinPrise = false, besoinEau = false,
   availabilities, existingBookings, unavailabilities, teamSize, serviceDuration, servicePrice, washerId,
-  hasTravelFee = false, travelFeeMode = 'base', reservationJourMeme = false, centre: centreComplet = null, lieuPrestation = null, heuresPrestation = null, centresPrestation = null, onNext, onBack, accent = '#2563eb',
+  hasTravelFee = false, travelFeeMode = 'base', reservationJourMeme = false, fuseau = FUSEAU, centre: centreComplet = null, lieuPrestation = null, heuresPrestation = null, centresPrestation = null, onNext, onBack, accent = '#2563eb',
 }: Props) {
   const tr = useT()
   const [selectedDate,      setSelectedDate]      = useState<Date | null>(null)
@@ -106,10 +108,9 @@ export default function LegacyStepSlot({
   const [zoneMessage,       setZoneMessage]       = useState<string | null>(null)
   const [travelFeeEstimate, setTravelFeeEstimate] = useState<number | null>(null)
   const [fetchingTravelFee, setFetchingTravelFee] = useState(false)
-  type SmartWindow = { start: string; end: string }
-  type BookingConstraint = { start: string; end: string; travelToNew: number; travelFromNew: number }
-  const [smartWindows,       setSmartWindows]       = useState<SmartWindow[]>([])
-  const [bookingConstraints, setBookingConstraints] = useState<BookingConstraint[]>([])
+  // Verdicts du serveur pour les horaires du jour (`/api/slots/smart`) : trajet impossible, ou remise.
+  const [infaisables,        setInfaisables]        = useState<Set<string>>(() => new Set())
+  const [avantageux,         setAvantageux]         = useState<Set<string>>(() => new Set())
   const [smartDiscountType,  setSmartDiscountType]  = useState<'fixed' | 'percent'>('fixed')
   const [smartDiscountValue, setSmartDiscountValue] = useState(0)
   const [fetchingSmarts,     setFetchingSmarts]     = useState(false)
@@ -118,12 +119,12 @@ export default function LegacyStepSlot({
   // Fenêtre réservable : d'aujourd'hui (si le laveur l'a activé) ou de
   // demain, à l'horizon que le serveur accepte.
   const [premierJour] = useState(() => {
-    const d = aujourdhuiParis()
+    const d = aujourdhuiParis(new Date(), fuseau)
     if (!reservationJourMeme) d.setDate(d.getDate() + 1)
     return d
   })
   const [dernierJour] = useState(() => {
-    const d = aujourdhuiParis()
+    const d = aujourdhuiParis(new Date(), fuseau)
     d.setDate(d.getDate() + BOOKING_HORIZON_DAYS)
     return d
   })
@@ -181,7 +182,7 @@ export default function LegacyStepSlot({
 
     let scheduledAtParam = ''
     if (selectedDate && selectedTime) {
-      scheduledAtParam = `&scheduled_at=${encodeURIComponent(debutCreneauIso(selectedTime, selectedDate))}`
+      scheduledAtParam = `&scheduled_at=${encodeURIComponent(debutCreneauIso(selectedTime, selectedDate, fuseau))}`
     }
 
     setFetchingTravelFee(true)
@@ -190,33 +191,41 @@ export default function LegacyStepSlot({
       .then((data: { fee: number }) => setTravelFeeEstimate(data.fee))
       .catch(() => setTravelFeeEstimate(null))
       .finally(() => setFetchingTravelFee(false))
-  }, [debouncedAddress, selectedDate, selectedTime, washerId, hasTravelFee, travelFeeMode, auCentre])
+  }, [debouncedAddress, selectedDate, selectedTime, washerId, hasTravelFee, travelFeeMode, auCentre, fuseau])
 
   // Adresse du rendez-vous : celle du centre, ou celle tapée par le client.
   const adresseRdv = auCentre && centre ? adresseCentre : debouncedAddress
 
+  // Horaires possibles du jour choisi, avant tout filtre : le serveur rend un verdict pour chacun.
+  const heuresDuJour = selectedDate
+    ? availabilities
+        .filter(a => a.day_of_week === selectedDate.getDay())
+        .flatMap(a => filtrerHeures(generateSlots(a.start_time, a.end_time, serviceDuration), heuresPrestation))
+    : []
+  const cleHeures = [...new Set(heuresDuJour)].sort().join(',')
+
   useEffect(() => {
-    if (!selectedDate || adresseRdv.trim().length <= 5) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- fenêtres de trajet liées à l'adresse et à la date
-      setSmartWindows([])
-      setBookingConstraints([])
+    if (!selectedDate || adresseRdv.trim().length <= 5 || !cleHeures) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- verdicts de trajet liés à l'adresse et à la date
+      setInfaisables(new Set())
+      setAvantageux(new Set())
       return
     }
     // Utiliser la date locale (pas UTC) pour éviter le décalage horaire
     const pad = (n: number) => String(n).padStart(2, '0')
     const dateStr = `${selectedDate.getFullYear()}-${pad(selectedDate.getMonth() + 1)}-${pad(selectedDate.getDate())}`
     setFetchingSmarts(true)
-    fetch(`/api/slots/smart?washer_id=${washerId}&address=${encodeURIComponent(adresseRdv.trim())}&date=${dateStr}`)
+    fetch(`/api/slots/smart?washer_id=${washerId}&address=${encodeURIComponent(adresseRdv.trim())}&date=${dateStr}&duree=${serviceDuration}&heures=${cleHeures}`)
       .then(r => r.json())
       .then(data => {
-        setSmartWindows(data.smartWindows ?? [])
-        setBookingConstraints(data.bookingConstraints ?? [])
+        setInfaisables(new Set(data.infaisables ?? []))
+        setAvantageux(new Set(data.avantageux ?? []))
         setSmartDiscountType(data.discountType ?? 'fixed')
         setSmartDiscountValue(data.discountValue ?? 0)
       })
-      .catch(() => { setSmartWindows([]); setBookingConstraints([]) })
+      .catch(() => { setInfaisables(new Set()); setAvantageux(new Set()) })
       .finally(() => setFetchingSmarts(false))
-  }, [selectedDate, adresseRdv, washerId, auCentre])
+  }, [selectedDate, adresseRdv, washerId, auCentre, serviceDuration, cleHeures])
 
   const availableDaysOfWeek = availabilities.map(a => a.day_of_week)
 
@@ -241,7 +250,7 @@ export default function LegacyStepSlot({
     const horaires = availabilities
       .filter(a => a.day_of_week === d.getDay())
       .flatMap(a => filtrerHeures(generateSlots(a.start_time, a.end_time, serviceDuration), heuresPrestation))
-    return horaires.length > 0 && horaires.every(s => slotEstPasse(s, d))
+    return horaires.length > 0 && horaires.every(s => slotEstPasse(s, d, undefined, fuseau))
   }
 
   /** Jour réservable suivant (1) ou précédent (-1), en sautant les jours
@@ -289,9 +298,9 @@ export default function LegacyStepSlot({
         .flatMap(a => filtrerHeures(generateSlots(a.start_time, a.end_time, serviceDuration), heuresPrestation))
         // Sans effet un jour futur (jamais « passé ») ; retire les horaires du
         // matin quand le jour même est réservable et qu'il est déjà l'après-midi.
-        .filter(slot => !slotEstPasse(slot, selectedDate))
-        .filter(slot => countOverlaps(slot, selectedDate, serviceDuration, overlapBookings) < capaciteCreneau(teamSize, unavailabilities, toDateStr(selectedDate), slot, serviceDuration))
-        .filter(slot => isSlotFeasible(slot, selectedDate, serviceDuration, bookingConstraints, capaciteCreneau(teamSize, unavailabilities, toDateStr(selectedDate), slot, serviceDuration)))
+        .filter(slot => !slotEstPasse(slot, selectedDate, undefined, fuseau))
+        .filter(slot => countOverlaps(slot, selectedDate, serviceDuration, overlapBookings, fuseau) < capaciteCreneau(teamSize, unavailabilities, toDateStr(selectedDate), slot, serviceDuration))
+        .filter(slot => !infaisables.has(slot))
     : []
 
   // Distingue « la prestation ne rentre nulle part ce jour-là » de « tout est
@@ -308,9 +317,9 @@ export default function LegacyStepSlot({
   }, [slotsForDay]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Le créneau avantageux récompense un trajet évité : jamais proposé au centre.
-  const fenetresAvantageuses = auCentre ? [] : smartWindows
-  const smartSlotsInDay = selectedDate ? slotsForDay.filter(s => isSlotInWindows(s, selectedDate, fenetresAvantageuses)) : []
-  const regularSlots    = selectedDate ? slotsForDay.filter(s => !isSlotInWindows(s, selectedDate, fenetresAvantageuses)) : slotsForDay
+  const estAvantageux = (slot: string) => !auCentre && avantageux.has(slot)
+  const smartSlotsInDay = selectedDate ? slotsForDay.filter(estAvantageux) : []
+  const regularSlots    = selectedDate ? slotsForDay.filter(s => !estAvantageux(s)) : slotsForDay
 
   const smartPrice = computeSmartPrice(servicePrice, { type: smartDiscountType, value: smartDiscountValue })
   const smartPriceStr = Number.isInteger(smartPrice) ? String(smartPrice) : smartPrice.toFixed(2)
@@ -319,10 +328,10 @@ export default function LegacyStepSlot({
 
   function handleNext() {
     if (!selectedDate || !selectedTime || (!auCentre && !address)) return
-    const isSmart = isSlotInWindows(selectedTime, selectedDate, fenetresAvantageuses)
+    const isSmart = estAvantageux(selectedTime)
     const discount = isSmart ? smartDiscountAmount(servicePrice, { type: smartDiscountType, value: smartDiscountValue }) : 0
     onNext({
-      scheduled_at: debutCreneauIso(selectedTime, selectedDate),
+      scheduled_at: debutCreneauIso(selectedTime, selectedDate, fuseau),
       address: auCentre && centre ? adresseCentre : address,
       lieu: auCentre ? 'centre' : 'domicile',
       is_smart_slot: isSmart,

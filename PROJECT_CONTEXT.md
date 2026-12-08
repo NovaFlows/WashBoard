@@ -1,6 +1,13 @@
 # Contexte partagé — WashBoard
 
-Dernière mise à jour : 2026-11-05.
+Dernière mise à jour : 2026-12-04.
+
+## Sécurité et anti-robots (2026-12-04) — voir `SECURITE.md`
+- Résumé de tout ce qui a été fait en sécurité, des règles de test et des interrupteurs : `SECURITE.md` à la racine.
+- Anti-robots de la réservation publique :
+  - Turnstile + durée minimale de 3 s (#45, en production) ;
+  - compteurs par client et par connexion (#46), actifs seulement avec `ANTIROBOT_COMPTEURS=actif` en Production.
+- Plus de réservation publique envoyée par un test automatisé en production. Les tests se font sur aperçu, CI ou poste de dev ; en production, Ryan teste sur son téléphone.
 
 ## Continuité de travail
 L'utilisateur développe ce projet depuis plusieurs mois et alterne entre Claude Code (deux comptes) et Codex selon les crédits disponibles. Il souhaite que les assistants entretiennent le contexte dans les fichiers du projet pour faciliter les reprises.
@@ -26,6 +33,14 @@ L'utilisateur développe ce projet depuis plusieurs mois et alterne entre Claude
 - Section « Onboarding » de la fiche laveur (2026-11-09) : toutes les réponses de l'onboarding (source d'acquisition + les 9 questions sur l'activité, en clair), la date de fin et le temps mis. Calcul pur dans `lib/ficheOnboarding.ts` (testé). Un compte « terminé » à sa création (écart 0 s) et sans réponse = créé avant l'onboarding : la section l'écrit (« Inscrit avant la mise en place de l'onboarding »). Remplace l'ancienne ligne « profil » de « Profil et points bloquants », devenue « Points bloquants ».
 - Le code : calculs purs dans `lib/ficheLaveur.ts` et `lib/suiviAppels.ts` (testés), lectures dans `lib/ficheLaveurDonnees.ts` (`exigerEquipe` = garde SUPPORT_ADMIN_USER_IDS), écrans dans `components/dashboard/equipe/`.
 - Banc local, hors git : `/banc-equipe?ecran=accueil|liste|fiche`.
+
+## Fuseau horaire par laveur — EN PRODUCTION depuis le 2026-11-26 (`b55a720`, fusion de `feat/fuseau-horaire` demandée par Alexandre)
+- Déclencheur : un client à Cayenne (UTC−3). Tout était en dur « Europe/Paris » : « aujourd'hui » basculait à 20 h/21 h chez lui, les créneaux du matin passaient pour « déjà passés », les rappels partaient 4 à 5 h trop tôt.
+- **Aucune colonne, aucun réglage** (Alexandre : « ça doit se faire tout seul ») : le fuseau se DÉDUIT de la fiche (`lib/fuseaux.ts`, `fuseauDuLaveur`) — adresse de départ d'abord (code postal 971–976/986–988 → outre-mer ; code postal de métropole → Paris ; sinon nom de territoire en fin d'adresse), puis téléphone (0594/0694 Guyane, 0596/0696/0697 Martinique, 0590/0690/0691 Guadeloupe, 0262/0263/0692/0693 Réunion, 0269/0639 Mayotte, +1 Québec → America/Toronto), sinon Paris. L'heure du téléphone n'est PAS utilisée (vacances). `lib/fuseauLaveur.ts` lit `base_address, phone`. L'écran Horaires n'affiche le fuseau que s'il n'est pas Paris (lecture seule). Toutes les fonctions de `dateUtils`, `bookingWindow`, `slots`, `chiffresPeriode` prennent un `fuseau` en dernier argument (défaut Paris).
+- Branché : page de réservation (StepSlot + Legacy), `booking-availability`, `slots/smart`, contrôle serveur de `POST /api/bookings` + notification + e-mails, e-mails de confirmation/remise/acompte/rappel/prestation modifiée (crons `rappels-rdv`, `acomptes`), tableau de bord (`FuseauProvider` posé par `(dashboard)/layout.tsx`, `useFuseau()` dans l'agenda, l'accueil, le CRM, « Proposer ce créneau », saisie et déplacement d'un RDV par le laveur — `instantSaisi`/`saisieDe` au lieu de l'heure de l'appareil). Écran Horaires (PWA) : le lieu et l'heure locale, en lecture seule, traduits en/es/de.
+- Pas encore branché : statistiques (Chiffres, Dépenses, Documents restent à l'heure de Paris), dates seules des fiches clients, grille de l'agenda (toujours à l'heure de l'APPAREIL, comme avant), espace employé (`/employe`, branche `feat/forfait-business`), espace Équipe interne (volontairement Paris).
+- **Déploiement du 2026-11-26** : 2 laveurs détectés hors Paris sur 39 (Azura → Cayenne par l'adresse, Politech Car → La Réunion par le 0692), ZÉRO rendez-vous chez les deux, vérifié juste avant la fusion : rien n'a été décalé. Un laveur qui changera plus tard son adresse ou son numéro vers l'outre-mer bascule aussitôt ; ses rendez-vous déjà pris en ligne s'afficheront décalés et seraient à corriger un par un.
+- Numéros d'outre-mer (même jour, `36781f0`) : stockés en 10 chiffres (0694…), envoyés en +594/+590/+596/+262 pour les SMS et WhatsApp (`chiffresInternationaux` dans `lib/phone.ts`). Livraison Brevo vers les DOM pas encore prouvée.
 
 ## Luxembourg et Québec (branche `feat/luxembourg-quebec`, 2026-11-14 nuit, PAS poussée sur master)
 - Fait, dans l'esprit de la Belgique et de la Suisse : `lib/phone.ts` (LU : +352 sans zéro de tête, mobile en 6 ; QC : +1 + indicatif québécois seulement — 514, 438, 450, 418, 581, 819, 873, 579, 367, 263, 354, 468 —, les autres numéros en +1 sont refusés ; liste déroulante avec drapeaux SVG luxembourgeois et québécois), `lib/facture.ts` (identifiants : LU = RCS « B123456 » ou matricule 11/13 chiffres, TVA `LU` + 8 chiffres avec clé modulo 89, taux 17/14/8/3 ; QC = NEQ 10 chiffres en 11/22/33/88, TPS `…RT0001` ou TVQ `…TQ0001`, taux 14,975/5/9,975 ; formes juridiques, immatriculation RCS / REQ, mentions de franchise), `sms.ts`, `codeSms.ts`, `changerTelephone.ts`, saisie du téléphone du client à la réservation (`pays` = pays du laveur), recherche d'adresses Google (lu, ca).

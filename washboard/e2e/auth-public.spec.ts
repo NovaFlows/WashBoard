@@ -24,7 +24,7 @@ test.describe('Inscription — validations', () => {
     mdp: page.getByLabel('Mot de passe', { exact: true }),
     confirmation: page.getByLabel('Confirmer le mot de passe'),
     cgv: page.getByLabel(/conditions générales de vente/),
-    envoyer: page.getByRole('button', { name: 'Lancer mon mois gratuit' }),
+    envoyer: page.getByRole('button', { name: 'Lancer mes 14 jours gratuits' }),
   })
 
   test('la page affiche les cinq champs attendus et la case des CGV', async ({ page }) => {
@@ -117,6 +117,18 @@ test.describe('Inscription — validations', () => {
     await expect(page.getByText('Cet email est déjà utilisé')).toBeVisible({ timeout: 15_000 })
   })
 
+  test('un code parrain inconnu est signalé, un champ vide laisse passer', async ({ page }) => {
+    const c = champs(page)
+    const code = page.getByLabel('Code parrain (facultatif)')
+    // La vérification part du code React : taper avant l'hydratation ne déclencherait rien.
+    await page.waitForLoadState('networkidle')
+    await code.fill('ZZZZZZ-ZZZZ')
+    await expect(page.getByText('Ce code n’existe pas. Corrige-le ou laisse le champ vide.')).toBeVisible({ timeout: 15_000 })
+    await expect(c.envoyer).toBeVisible()
+    await code.fill('')
+    await expect(page.getByText('Ce code n’existe pas. Corrige-le ou laisse le champ vide.')).toBeHidden()
+  })
+
   test('lien vers la connexion présent', async ({ page }) => {
     await expect(page.locator('a[href="/login"]')).toBeVisible()
   })
@@ -152,10 +164,12 @@ test.describe('Mot de passe oublié', () => {
     // Ne pas divulguer l'existence d'un compte est un comportement de sécurité
     // volontaire : le test échouera si quelqu'un « améliore » le message.
     await page.goto('/forgot-password')
-    await page.locator('input[type="email"]').fill('inconnu-e2e@example.test')
+    // Adresse sans le mot « inconnu » : l'écran de confirmation la réaffiche, et la regex
+    // ci-dessous la prendrait pour un message d'erreur.
+    await page.locator('input[type="email"]').fill('personne-e2e@example.test')
     await page.locator('button[type="submit"]').click()
     await page.waitForTimeout(3_000)
-    await expect(page.locator("text=/n'existe pas|compte introuvable|inconnu/i")).toHaveCount(0)
+    await expect(page.locator("text=/n'existe pas|compte introuvable|aucun compte trouvé|inconnu/i")).toHaveCount(0)
   })
 })
 

@@ -120,8 +120,11 @@ test.describe('Réservation publique — API', () => {
     const res = await request.get('/api/slots/smart')
     expect(res.status()).toBe(200)
     const body = await res.json()
-    expect(Array.isArray(body.smartWindows)).toBe(true)
-    expect(Array.isArray(body.bookingConstraints)).toBe(true)
+    expect(Array.isArray(body.infaisables)).toBe(true)
+    expect(Array.isArray(body.avantageux)).toBe(true)
+    // Plus jamais l'heure des autres rendez-vous ni un temps de trajet (audit 2026-11-30).
+    expect(body).not.toHaveProperty('bookingConstraints')
+    expect(body).not.toHaveProperty('smartWindows')
   })
 
   test('/api/travel-fee renvoie 0 sans paramètres plutôt que de planter', async ({ request }) => {

@@ -18,7 +18,7 @@ async function fixture(page: Page, chemin: string) {
     if (url.pathname === '/api/zone/check') body = { allowed: true }
     if (url.pathname === '/api/places/autocomplete') body = { suggestions: [] }
     if (url.pathname === '/api/travel-fee') body = { fee: 10 }
-    if (url.pathname === '/api/slots/smart') body = { smartWindows: [], bookingConstraints: [], discountType: 'fixed', discountValue: 0 }
+    if (url.pathname === '/api/slots/smart') body = { infaisables: [], avantageux: [], discountType: 'fixed', discountValue: 0 }
     if (url.pathname === '/api/bookings') body = { data: { id: '00000000-0000-4000-8000-000000000099', booked_price: 75 } }
     await route.fulfill({ json: body })
   })
@@ -261,7 +261,7 @@ test.describe('page personnalisée avec acompte (correctif)', () => {
       if (url.pathname === '/api/zone/check') body = { allowed: true }
       if (url.pathname === '/api/places/autocomplete') body = { suggestions: [] }
       if (url.pathname === '/api/travel-fee') body = { fee: 0 }
-      if (url.pathname === '/api/slots/smart') body = { smartWindows: [], bookingConstraints: [], discountType: 'fixed', discountValue: 0 }
+      if (url.pathname === '/api/slots/smart') body = { infaisables: [], avantageux: [], discountType: 'fixed', discountValue: 0 }
       if (url.pathname === '/api/bookings') body = { data: { id: '00000000-0000-4000-8000-000000000099', booked_price: 45 } }
       await route.fulfill({ json: body })
     })

@@ -8,6 +8,10 @@ import { CarteListe, Chevron, Ligne, NonLus, TitreSection } from '@/components/d
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
 import Link from 'next/link'
+import { useRef, useState, useEffect } from 'react'
+import { useGrandEcran } from '@/hooks/useGrandEcran'
+import { annoncerNavigation } from '@/components/dashboard/BarreBasV2'
+import { SITE_URL_FALLBACK } from '@/lib/plan'
 import { useDesignMobile } from '@/hooks/useDesignMobile'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -42,7 +46,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 // donc `selection="reglages"` ET son propre fil d'Ariane « ‹ Réglages », exactement comme la
 // maquette (écrans 63/64 : la ligne surlignée à gauche reste « Réglages », un petit lien
 // « ‹ Réglages » apparaît en haut du panneau).
-export type ClePlus = 'profil' | 'liens' | 'prestations' | 'horaires' | 'apparence' | 'reglages' | 'abonnement' | null
+export type ClePlus = 'profil' | 'liens' | 'prestations' | 'horaires' | 'apparence' | 'reglages' | 'abonnement' | 'parrainage' | null
 
 export type ReglagesListeProps = {
   nom: string
@@ -59,6 +63,60 @@ const police = '[font-family:var(--font-archivo)]'
 const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 const nom2 = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
+
+// Icônes de l'écran « Plus » sur téléphone : traits de 1,7 px, comme la barre du bas.
+const ICONES = {
+  liste: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  horloge: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  palette: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.5-1.2.3-2.3 1.6-2.3H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z',
+  lien: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  barres: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
+  document: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+  profil: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4 4-6 8-6s8 2 8 6',
+  carte: 'M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3 10h18',
+  cadeau: 'M6 9h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 9v11M3 9h18M12 9c-3 0-4-4-1.5-4S12 9 12 9zM12 9c3 0 4-4 1.5-4S12 9 12 9z',
+  reglages: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  copier: 'M11 9h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5 15V6a2 2 0 0 1 2-2h8',
+} as const
+
+function Icone({ d, taille = 22, className = '' }: { d: string; taille?: number; className?: string }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`shrink-0 ${className}`}>
+      <path d={d} />
+    </svg>
+  )
+}
+
+/** Tuile : grande zone de toucher, icône en haut, titre et détail en bas. */
+function Tuile({ href, icone, titre, detail, pastille, cibleVisite, ouvert, onOuvrir }: { href: string; icone: string; titre: string; detail?: string; pastille?: string; cibleVisite?: string; ouvert: boolean; onOuvrir: (href: string) => void }) {
+  return (
+    <Link href={href} data-visite-cible={cibleVisite} onClick={() => onOuvrir(href)} aria-busy={ouvert || undefined} className={`flex min-h-[92px] min-w-0 flex-col justify-between gap-2.5 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] p-3.5 transition-colors duration-100 active:bg-[color:var(--v2-filet)] ${ouvert ? 'bg-[color:var(--v2-filet)]' : 'bg-[color:var(--v2-color-surface)]'}`}>
+      <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[11px] text-[color:var(--v2-color-accent)]" style={{ background: 'color-mix(in srgb, var(--v2-color-accent) 10%, transparent)' }}>
+        <Icone d={icone} />
+      </span>
+      <span className="min-w-0">
+        <span className={`flex items-center gap-1.5 text-[15px] ${corpsFort}`}>
+          <span className="truncate">{titre}</span>
+          {pastille && <span className="h-3 w-3 shrink-0 rounded-full border border-[color:var(--v2-filet-fort)]" style={{ backgroundColor: pastille }} aria-hidden />}
+        </span>
+        {detail && <span className={`block truncate text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{detail}</span>}
+      </span>
+    </Link>
+  )
+}
+
+/** Ligne de liste avec icône, pour les réglages du compte. */
+function LigneIcone({ href, icone, label, valeur, signal, ouvert, onOuvrir }: { href: string; icone: string; label: string; valeur?: string; signal?: React.ReactNode; ouvert: boolean; onOuvrir: (href: string) => void }) {
+  return (
+    <Link href={href} onClick={() => onOuvrir(href)} aria-busy={ouvert || undefined} className={`-mx-2 flex min-h-[52px] items-center gap-3 rounded-[12px] px-2 py-1.5 transition-colors duration-100 active:bg-[color:var(--v2-filet)] ${ouvert ? 'bg-[color:var(--v2-filet)]' : ''}`}>
+      <Icone d={icone} className="text-[color:var(--v2-color-gris)]" />
+      <span className={`shrink-0 text-[15px] ${corps}`}>{label}</span>
+      {valeur ? <span className={`min-w-0 flex-1 truncate text-right text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{valeur}</span> : <span className="flex-1" />}
+      {signal}
+      <Chevron />
+    </Link>
+  )
+}
 
 // Même algorithme que ClientsViewV2.tsx / RailBureauV2.tsx — dupliqué comme eux plutôt que
 // partagé, voir leur propre commentaire pour pourquoi.
@@ -93,6 +151,96 @@ export default function ListeReglagesV2({
   usePreferenceLocale(CLE_CARTE_CACHEE)
   const notifications = resumeNotifications(etatNotifications, mobile)
   const planLabel = grandfathered ? t('Accès complet') : PLAN_LABELS[plan]
+  const grandEcran = useGrandEcran()
+  const [copie, setCopie] = useState<'ok' | 'echec' | null>(null)
+  const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (minuterie.current) clearTimeout(minuterie.current) }, [])
+  // Destination touchée : la ligne reste grisée et le contour de la barre tourne jusqu'à l'arrivée
+  // de la page (sinon rien ne dit qu'on a touché quand le serveur met du temps à répondre).
+  const [ouvert, setOuvert] = useState<string | null>(null)
+  useEffect(() => {
+    if (!ouvert) return
+    const minuteur = setTimeout(() => setOuvert(null), 15_000)
+    return () => clearTimeout(minuteur)
+  }, [ouvert])
+  function naviguer(href: string) { setOuvert(href); annoncerNavigation() }
+  async function copierLien() {
+    let ok = true
+    try { await navigator.clipboard.writeText(`${SITE_URL_FALLBACK}/book/${slug}`) } catch { ok = false }
+    setCopie(ok ? 'ok' : 'echec')
+    if (minuterie.current) clearTimeout(minuterie.current)
+    minuterie.current = setTimeout(() => setCopie(null), 2500)
+  }
+
+  // Écran « Plus » au repos sur téléphone (refonte du 2026-12-07, Alexandre : « chargé et pas
+  // ergonomique pour un format app ») : des tuiles pour ce qu'on règle de sa page et pour l'argent,
+  // une courte liste pour le compte. Ordinateur et écrans qui ouvrent un réglage (`selection` non
+  // nul) gardent la liste d'avant, inchangée. Les repères du tuto (`voir-page`, `lien`) sont gardés.
+  if (!grandEcran && selection === null) {
+    const nbPrestations = typeof servicesCount === 'number' ? (servicesCount > 1 ? t('{n} prestations', { n: servicesCount }) : t('{n} prestation', { n: servicesCount })) : undefined
+    return (
+      <div className={`flex flex-col gap-[18px] ${police}`}>
+        <div>
+          <TitreSection>{t('Ma page de réservation')}</TitreSection>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Tuile ouvert={ouvert === '/dashboard/parametres/prestations'} onOuvrir={naviguer} href="/dashboard/parametres/prestations" icone={ICONES.liste} titre={t('Prestations et prix')} detail={nbPrestations} />
+            <Tuile ouvert={ouvert === '/dashboard/parametres/horaires'} onOuvrir={naviguer} href="/dashboard/parametres/horaires" icone={ICONES.horloge} titre={t('Horaires')} detail={resumeHoraires} />
+            <Tuile ouvert={ouvert === '/dashboard/parametres/apparence'} onOuvrir={naviguer} href="/dashboard/parametres/apparence" icone={ICONES.palette} titre={t('Apparence')} detail={t('Logo, couleur')} pastille={brandColor ?? undefined} />
+            <Tuile ouvert={ouvert === '/dashboard/parametres/liens'} onOuvrir={naviguer} href="/dashboard/parametres/liens" icone={ICONES.lien} titre={t('Mes liens')} detail={t('Réservation, réseaux')} cibleVisite="lien" />
+          </div>
+        </div>
+
+        <div>
+          <TitreSection>{t('Mon argent')}</TitreSection>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Tuile ouvert={ouvert === '/dashboard/chiffres'} onOuvrir={naviguer} href="/dashboard/chiffres" icone={ICONES.barres} titre={t('Chiffres')} detail={t('Argent, clients')} />
+            <Tuile ouvert={ouvert === '/dashboard/chiffres/documents'} onOuvrir={naviguer} href="/dashboard/chiffres/documents" icone={ICONES.document} titre={t('Devis et factures')} detail={t('Écrits à la main')} />
+          </div>
+        </div>
+
+        <CarteListe>
+          <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
+          <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
+          <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
+          <LigneIcone
+            ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
+            href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
+            signal={notifications.ton === 'ambre' || unreadSupportCount
+              ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden />
+              : undefined}
+          />
+        </CarteListe>
+
+        <div className="rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] border border-[color:var(--v2-filet)] p-3.5">
+          <div className="flex items-center gap-3">
+            <span className={`w-12 h-12 shrink-0 rounded-[14px] bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)] flex items-center justify-center text-[17px] ${corpsFort} tracking-tight`} aria-hidden>{initiales(nom)}</span>
+            <span className="flex-1 min-w-0 flex flex-col gap-px">
+              <span className={`text-[18px] ${nom2} truncate`}>{nom}</span>
+              {slug && <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] truncate`}>{SITE_URL_FALLBACK.replace(/^https?:\/\//, '')}/book/{slug}</span>}
+            </span>
+          </div>
+          {slug && (
+            <div className="mt-3 flex gap-2">
+              <a href={`/book/${slug}`} data-visite-cible="voir-page" className={`flex-1 h-11 rounded-xl flex items-center justify-center text-[15px] ${corpsFort} text-white`} style={{ background: 'var(--v2-color-accent)' }}>{t('Voir ma page')}</a>
+              <button type="button" onClick={copierLien} className={`flex-1 h-11 rounded-xl border border-[color:var(--v2-filet-fort)] flex items-center justify-center gap-1.5 text-[15px] ${corpsFort}`}>
+                <Icone d={ICONES.copier} taille={18} />
+                {copie === 'ok' ? t('Lien copié.') : copie === 'echec' ? t('Copie impossible') : t('Copier le lien')}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {estEquipeSupport && (
+          <div className="px-1.5 text-[14px]">
+            <Link href="/dashboard/support" className={`inline-flex items-center gap-2 ${corps} text-[color:var(--v2-color-gris)]`}>
+              {t('Équipe')} · {t('Outil interne')}
+              <NonLus count={unreadTeamCount} />
+            </Link>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   // `grid-cols-1` + `gap-y-6` se comporte exactement comme le `space-y-6` d'avant : c'est le
   // même rythme vertical, mais on peut y ajouter une seconde colonne sans toucher aux sections.
@@ -187,6 +335,12 @@ export default function ListeReglagesV2({
         <TitreSection>{t('Mon compte')}</TitreSection>
         <CarteListe>
           <Ligne label={t('Abonnement')} valeur={planLabel} href="/dashboard/abonnement" selected={selection === 'abonnement'} />
+          <Ligne
+            label={t('Parrainage')}
+            sousLabel={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')}
+            href="/dashboard/parrainage"
+            selected={selection === 'parrainage'}
+          />
           <Ligne
             label={t('Réglages')}
             signal={notifications.ton === 'ambre' || unreadSupportCount

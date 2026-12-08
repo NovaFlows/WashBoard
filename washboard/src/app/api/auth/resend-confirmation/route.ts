@@ -5,6 +5,7 @@ import { isTrustedOrigin } from '@/lib/appOrigin'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
 import { envoyerCodeSms, phraseEnvoi, telephoneMasque } from '@/lib/codeSms'
 import { trouverCompteParEmail } from '@/lib/compteParEmail'
+import { telephoneAVerifier } from '@/lib/telephoneAVerifier'
 
 // « Renvoyer le code » depuis /verifier-email, pour l'inscription dont l'adresse est affichée
 // sur la page. Pas de session à ce stade : le compte n'est pas encore confirmé.
@@ -62,20 +63,23 @@ export async function POST(req: NextRequest) {
     logger.error('auth.resend_confirmation.user_lookup_failed', {}, e)
     return NextResponse.json({ error: INDISPONIBLE }, { status: 503 })
   }
-  if (!compte) {
-    return NextResponse.json({ error: 'Aucune inscription en attente pour cette adresse. Vérifie-la, ou inscris-toi.' }, { status: 404 })
-  }
-  if (compte.email_confirmed_at) {
-    return NextResponse.json({ error: 'Ton inscription est déjà confirmée. Tu peux te connecter.', confirme: true }, { status: 409 })
-  }
+  // Aucun compte et compte déjà confirmé : même réponse, sans dire lequel des deux
+  // (audit Claude Security, 2026-11-30, F7). Un compte confirmé dont le numéro reste à
+  // vérifier (lib/telephoneAVerifier, F12) reçoit son code comme une inscription en attente.
+  const AUCUNE_EN_ATTENTE = 'Aucune inscription en attente pour cette adresse. Vérifie-la, ou connecte-toi si elle est déjà confirmée.'
+  if (!compte) return NextResponse.json({ error: AUCUNE_EN_ATTENTE }, { status: 404 })
 
   const { data: fiches, error: erreurFiche } = await admin
-    .from('washers').select('phone').eq('user_id', compte.id).limit(1)
+    .from('washers').select('phone, created_at, telephone_verifie_le').eq('user_id', compte.id).limit(1)
   if (erreurFiche) {
     logger.error('auth.resend_confirmation.washer_read_failed', { userId: compte.id }, erreurFiche)
     return NextResponse.json({ error: INDISPONIBLE }, { status: 503 })
   }
-  const telephone = (fiches?.[0] as { phone?: string | null } | undefined)?.phone ?? ''
+  const fiche = fiches?.[0] as { phone?: string | null; created_at?: string | null; telephone_verifie_le?: string | null } | undefined
+  if (compte.email_confirmed_at && !telephoneAVerifier(fiche)) {
+    return NextResponse.json({ error: AUCUNE_EN_ATTENTE }, { status: 404 })
+  }
+  const telephone = fiche?.phone ?? ''
 
   const envoi = await envoyerCodeSms(admin, { userId: compte.id, telephone })
   if (!envoi.ok) {

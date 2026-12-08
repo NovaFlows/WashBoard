@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import type { Washer } from '@/types'
+import type { WasherNavigateur } from '@/lib/washerNavigateur'
 import Link from 'next/link'
 import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import TrafficSourceLinks from '@/components/dashboard/TrafficSourceLinks'
@@ -13,7 +13,6 @@ import { User, Star, Mail, Lock, Link2, Palette, Hourglass, PauseCircle, AlertTr
 import { NotificationsToggle } from '@/components/dashboard/NotificationsToggle'
 import { SupportAccessPanel } from '@/components/dashboard/SupportAccessPanel'
 import { FacturationCard } from '@/components/dashboard/FacturationCard'
-import { estExpediteurApprouve } from '@/lib/expediteurs'
 import { CHOIX_LIEUX, MAX_CENTRES, ReglagesCentreAutoSchema, centresDeReglages, normaliserReglages, type LieuxProposes } from '@/lib/centreAuto'
 import { enregistrerCentreAuto } from '@/lib/profilApi'
 import ChangerTelephoneV1 from '@/components/dashboard/ChangerTelephoneV1'
@@ -50,7 +49,7 @@ import {
 // mot de passe, notifications, accès support, zone de danger...).
 
 type Props = {
-  washer: Washer
+  washer: WasherNavigateur
   email: string
 }
 
@@ -99,7 +98,7 @@ export default function ParametresFormV1({ washer, email }: Props) {
 }
 
 /* ── Onglet Général ── */
-function GeneralTab({ washer, email }: { washer: Washer; email: string }) {
+function GeneralTab({ washer, email }: { washer: WasherNavigateur; email: string }) {
   const router = useRouter()
   const [name, setName] = useState(washer.name)
   const [teamSize, setTeamSize] = useState(String(washer.team_size ?? 1))
@@ -124,7 +123,7 @@ function GeneralTab({ washer, email }: { washer: Washer; email: string }) {
   const [smsSender, setSmsSender] = useState(washer.sms_sender ?? '')
   const [senderEnregistre, setSenderEnregistre] = useState(washer.sms_sender ?? '')
   const [statutSender, setStatutSender] = useState<string>(washer.sms_sender_statut ?? 'aucun')
-  const statutAffiche = estExpediteurApprouve(smsSender.trim()) ? 'approuve' : statutSender
+  const statutAffiche = statutSender
   const [followupEnabled, setFollowupEnabled] = useState(washer.followup_enabled ?? false)
   const [followupDelayDays, setFollowupDelayDays] = useState(String(washer.followup_delay_days ?? 90))
   const [followupMessage, setFollowupMessage] = useState(washer.followup_message ?? '')
@@ -239,7 +238,7 @@ function GeneralTab({ washer, email }: { washer: Washer; email: string }) {
     if (res.ok) {
       const nouveau = smsSender.trim()
       if (nouveau !== senderEnregistre) {
-        setStatutSender(!nouveau ? 'aucun' : estExpediteurApprouve(nouveau) ? 'approuve' : 'en_attente')
+        setStatutSender(!nouveau ? 'aucun' : 'en_attente')
         setSenderEnregistre(nouveau)
       }
       router.refresh()
@@ -744,7 +743,7 @@ function GeneralTab({ washer, email }: { washer: Washer; email: string }) {
 }
 
 /* ── Zone de danger : désactivation / suppression de compte ── */
-function DangerZone({ washer }: { washer: Washer }) {
+function DangerZone({ washer }: { washer: WasherNavigateur }) {
   const router = useRouter()
   const status = washer.account_status ?? 'active'
   const [busy, setBusy]               = useState(false)
@@ -891,7 +890,7 @@ const LIEUX_A_METTRE_A_JOUR = [
   'Instagram', 'Facebook', 'Fiche Google', 'Site internet', 'Cartes de visite', 'QR codes',
 ]
 
-function ClientTab({ washer }: { washer: Washer }) {
+function ClientTab({ washer }: { washer: WasherNavigateur }) {
   const router = useRouter()
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   // Sans `https://`, qui n'apprend rien et mange une ligne entière sur mobile.

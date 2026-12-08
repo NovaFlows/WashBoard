@@ -12,6 +12,7 @@ import { estAuCentre } from '@/lib/lieuAdapte'
 import StepOptions from './StepOptions'
 import StepSlot from './LegacyStepSlot'
 import StepContact from './StepContact'
+import { useVerificationRobot } from './useVerificationRobot'
 import StepConfirmation from './LegacyStepConfirmation'
 import { remisePromotion, type PromotionPublique } from '@/lib/promotion'
 import { conditionsAcompte, montantAcompte, moyensPaiement, type AcomptePublic } from '@/lib/acompte'
@@ -78,7 +79,8 @@ type Disponibilites = { bookings: ExistingBooking[]; unavailabilities: Unavailab
 export type WasherPublic = {
   id: string
   name: string
-  base_address: string | null
+  /** Seul le fait qu'une adresse de départ existe sert ici : l'adresse elle-même reste côté serveur. */
+  adresse_de_base_renseignee: boolean
   team_size: number | null
   travel_fee_mode: 'base' | 'previous'
   travel_fee_tiers: { max_minutes?: number; max_km?: number; fee: number }[] | null
@@ -86,6 +88,8 @@ export type WasherPublic = {
    *  StepSlot retombe sur son défaut (à partir de demain) — jamais sur
    *  « oui » par erreur. */
   reservation_jour_meme?: boolean
+  /** Fuseau du laveur (lib/fuseaux.ts) ; absent = Paris. */
+  fuseau?: string
   /** Le véhicule choisi apparaît en 3D (réglage du laveur, affiché par défaut). */
   silhouettes_vehicules?: boolean
   /** Le véhicule choisi apparaît dans ses vraies couleurs (sinon grisé). */
@@ -140,6 +144,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
   const totalEstime = Math.max(0, avantFidelite - remiseFidelite)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const robot = useVerificationRobot()
   const [dispos, setDispos] = useState<Disponibilites | null>(disponibilites ?? null)
   const [disposEnEchec, setDisposEnEchec] = useState(false)
   const disposDemandees = useRef(!!disponibilites)
@@ -242,6 +247,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
       utm_content:    resolveCreation(typeof window === 'undefined' ? '' : window.location.search),
     }
     try {
+      Object.assign(payload, await robot.preuves())
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -274,6 +280,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
     } catch (e) {
       setError(e instanceof Error ? e.message : tr('Une erreur est survenue'))
     } finally {
+      robot.apresEnvoi()
       setLoading(false)
     }
   }
@@ -445,9 +452,10 @@ export default function LegacyBookingForm({ washer, services, categories, availa
             )}
             servicePrice={form.booked_price ?? services.find(s => s.id === form.service_id)?.price ?? 0}
             washerId={washer.id}
-            hasTravelFee={(washer.travel_fee_tiers ?? []).length > 0 && !!washer.base_address}
+            hasTravelFee={(washer.travel_fee_tiers ?? []).length > 0 && washer.adresse_de_base_renseignee}
             travelFeeMode={washer.travel_fee_mode ?? 'base'}
             reservationJourMeme={washer.reservation_jour_meme === true}
+            fuseau={washer.fuseau}
             centre={centreAuto}
             lieuPrestation={limitesPrestations?.lieu ?? selectedService?.lieu_restreint}
             heuresPrestation={limitesPrestations?.heures ?? selectedService?.heures_debut}
@@ -481,7 +489,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
               className="inline-block px-6 py-3 text-white text-sm font-semibold rounded-xl transition-opacity hover:opacity-90"
               style={{ backgroundColor: accent }}
             >
-              {tr('Activer ma page — 1 mois offert')}
+              {tr('Activer ma page — 14 jours offerts')}
             </a>
             <p className="text-xs text-slate-400 dark:text-slate-500 mt-3">{tr('Sans carte bancaire')}</p>
             <button
@@ -499,6 +507,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
             loading={loading}
             error={error}
             onSubmit={submitBooking}
+            verification={robot.zone}
             onBack={() => setStep(3)}
             onCoordonnees={surCoordonnees}
             fidelite={apercuFidelite ? <EncartFidelite apercu={apercuFidelite} total={avantFidelite} /> : null}

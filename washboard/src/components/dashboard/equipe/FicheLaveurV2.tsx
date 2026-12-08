@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarPlus, MessageCircle, MoreHorizontal, Phone, Plus, UserRound } from 'lucide-react'
+import { CalendarPlus, MessageCircle, MoreHorizontal, Phone, Plus, Send, UserRound } from 'lucide-react'
 import { Feuille, BOUTON, CHAMP, ETIQUETTE, PRESSION, corps, corpsFort, puce } from '@/components/dashboard/FeuilleV2'
 import { Constat, ConfirmationSuppression, nom as styleNom } from '@/components/dashboard/PrestationsUiV2'
 import { useDemandeAcces } from '@/components/dashboard/SupportAccessForm'
@@ -14,6 +14,9 @@ import { EQUIPE } from '@/lib/responsables'
 import { resumerOnboarding } from '@/lib/ficheOnboarding'
 import EcranEquipe, { Carte, Initiales, LigneInfo, Point, Section } from './EcranEquipe'
 import ChoixDate, { dateJour } from './ChoixDate'
+import BlocAbonnementFiche from './BlocAbonnementFiche'
+import type { ParrainageFiche } from '@/lib/ficheLaveurDonnees'
+import { whatsappDigits } from '@/lib/phone'
 
 // Fiche d'un laveur, espace équipe (2026-11-05). On y arrive surtout en touchant la
 // notification « nouvel inscrit » : d'abord de quoi appeler et quoi dire, ensuite le
@@ -22,10 +25,8 @@ import ChoixDate, { dateJour } from './ChoixDate'
 const TON_POINT = { ok: 'vert', attention: 'ambre', alerte: 'rouge', neutre: 'gris' } as const
 const ETAPES = ['Ouvrent la page', 'Vont aux créneaux', 'Donnent leurs coordonnées', 'Réservent']
 
-function numeroWhatsApp(tel: string): string {
-  const chiffres = tel.replace(/\D/g, '')
-  return chiffres.startsWith('0') ? '33' + chiffres.slice(1) : chiffres
-}
+/** Même conversion que partout ailleurs (outre-mer compris : 0694… → 594694…). */
+const numeroWhatsApp = whatsappDigits
 
 /** Enregistre une ligne du suivi. Renvoie le message d'erreur, ou null. */
 async function enregistrerSuivi(washerId: string, corpsRequete: Record<string, unknown>): Promise<string | null> {
@@ -330,9 +331,67 @@ function FeuilleOptions({ nomLaveur, slug, onClose }: { nomLaveur: string; slug:
   )
 }
 
+// ── Écrire dans son application ──────────────────────────────────────────────
+
+function FeuilleMessage({ washerId, nomLaveur, onClose }: { washerId: string; nomLaveur: string; onClose: () => void }) {
+  const [texte, setTexte] = useState('')
+  const [enCours, setEnCours] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [envoye, setEnvoye] = useState(false)
+
+  async function envoyer() {
+    if (enCours) return
+    if (!texte.trim()) { setErreur('Écrivez votre message.'); return }
+    setEnCours(true)
+    setErreur(null)
+    try {
+      const res = await fetch(`/api/support/laveurs/${washerId}/message`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: texte }),
+      })
+      if (res.ok) { setEnvoye(true); return }
+      const reponse = await res.json().catch(() => ({}))
+      setErreur(reponse.error ?? 'Envoi impossible.')
+    } catch {
+      setErreur('Envoi impossible. Vérifiez votre connexion.')
+    } finally { setEnCours(false) }
+  }
+
+  return (
+    <Feuille
+      titre="Message dans l’appli"
+      sousTitre={nomLaveur}
+      onClose={onClose}
+      pied={
+        envoye ? (
+          <button type="button" onClick={onClose} className={`${BOUTON} w-full border border-[color:var(--v2-filet-fort)]`} style={PRESSION}>Fermer</button>
+        ) : (
+          <div>
+            {erreur && <div className="mb-3"><Constat ton="rouge" role="alert">{erreur}</Constat></div>}
+            <button type="button" onClick={() => void envoyer()} disabled={enCours} className={`${BOUTON} w-full text-[color:var(--v2-color-sur-accent)]`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>
+              {enCours ? 'Envoi…' : 'Envoyer'}
+            </button>
+          </div>
+        )
+      }
+    >
+      {envoye ? (
+        <p role="status" className={`m-0 text-[15px] leading-snug ${corps}`}>Envoyé. Il reçoit une notification, et la discussion est ouverte dans son assistance. Sa réponse arrivera dans la boîte de l’équipe.</p>
+      ) : (
+        <div>
+          <label htmlFor="message-laveur" className={ETIQUETTE}>Votre message</label>
+          <textarea id="message-laveur" value={texte} onChange={e => setTexte(e.target.value)} rows={6} maxLength={8000} placeholder="Bonjour, j’ai vu que vous n’aviez pas encore ajouté vos prestations…" className={CHAMP} />
+        </div>
+      )}
+    </Feuille>
+  )
+}
+
 // ── La fiche ─────────────────────────────────────────────────────────────────
 
-export default function FicheLaveurV2({ donnees, topo, appels, suiviActif, responsable, maintenant }: {
+export default function FicheLaveurV2({ donnees, topo, appels, suiviActif, responsable, maintenant, parrainage = null }: {
+  parrainage?: ParrainageFiche | null
   donnees: DonneesLaveur
   topo: Topo
   appels: Appel[]
@@ -342,12 +401,13 @@ export default function FicheLaveurV2({ donnees, topo, appels, suiviActif, respo
   maintenant: number
 }) {
   const now = useMemo(() => new Date(maintenant), [maintenant])
-  const [feuille, setFeuille] = useState<{ quoi: 'appel' } | { quoi: 'rappeler' } | { quoi: 'detail'; appel: Appel } | { quoi: 'options' } | { quoi: 'responsable' } | null>(null)
+  const [feuille, setFeuille] = useState<{ quoi: 'appel' } | { quoi: 'rappeler' } | { quoi: 'detail'; appel: Appel } | { quoi: 'options' } | { quoi: 'responsable' } | { quoi: 'message' } | null>(null)
   const w = donnees.washer
   const a = topo.activite
   const onboarding = useMemo(() => resumerOnboarding(w), [w])
   const lienPage = `washboard.fr/book/${w.slug}`
   const relance = relancePrevue(appels)
+  const notifie = (donnees.appareilsNotifies ?? 0) > 0
   const aujourdhui = aujourdhuiParis(now)
   const max = Math.max(a.parcours[0], 1)
 
@@ -407,6 +467,19 @@ export default function FicheLaveurV2({ donnees, topo, appels, suiviActif, respo
             </a>
           )}
         </div>
+        {/* Message dans son appli : possible seulement s'il a activé les notifications (sinon il ne le verrait pas). */}
+        <div>
+          <button
+            type="button"
+            onClick={() => setFeuille({ quoi: 'message' })}
+            disabled={!notifie}
+            className={`${BOUTON} w-full gap-2 border border-[color:var(--v2-filet-fort)] disabled:cursor-not-allowed disabled:opacity-45`}
+            style={PRESSION}
+          >
+            <Send size={16} strokeWidth={2} aria-hidden />Écrire dans son appli
+          </button>
+          {!notifie && <p className={`mt-1.5 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>Indisponible : il n’a pas activé les notifications sur un appareil.</p>}
+        </div>
         {/* « À rappeler » : la relance en cours (touchée, elle s'ouvre et se retire), sinon le bouton pour l'y mettre. */}
         {suiviActif && (relance ? (
           <button type="button" onClick={() => setFeuille({ quoi: 'detail', appel: relance })} className="flex w-full items-center gap-3 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-3 text-left">
@@ -427,6 +500,8 @@ export default function FicheLaveurV2({ donnees, topo, appels, suiviActif, respo
           </button>
         ))}
       </div>
+
+      <BlocAbonnementFiche washer={w} parrainage={parrainage} />
 
       <Section titre="À dire à l’appel">
         <Carte className="p-4">
@@ -574,6 +649,7 @@ export default function FicheLaveurV2({ donnees, topo, appels, suiviActif, respo
       {feuille?.quoi === 'rappeler' && <FeuilleARappeler washerId={w.id} nomLaveur={w.name} now={now} onClose={() => setFeuille(null)} />}
       {feuille?.quoi === 'detail' && <FeuilleDetailAppel appel={feuille.appel} now={now} onClose={() => setFeuille(null)} />}
       {feuille?.quoi === 'responsable' && <FeuilleResponsable washerId={w.id} nomLaveur={w.name} actuel={responsable ?? null} onClose={() => setFeuille(null)} />}
+      {feuille?.quoi === 'message' && <FeuilleMessage washerId={w.id} nomLaveur={w.name} onClose={() => setFeuille(null)} />}
       {feuille?.quoi === 'options' && <FeuilleOptions nomLaveur={w.name} slug={w.slug} onClose={() => setFeuille(null)} />}
     </EcranEquipe>
   )
