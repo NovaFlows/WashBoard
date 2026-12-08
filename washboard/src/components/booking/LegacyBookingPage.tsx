@@ -7,6 +7,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { getBgStyle, urlVersionnee } from '@/lib/themes'
 import { reviewsForWasher } from '@/lib/googleReviews'
 import { hasFeature, quotaPrestations } from '@/lib/plan'
+import { demandesAbandonneesActives } from '@/lib/demandesAbandonnees'
 import { prestationsAffichees, prestationsSelonLeType } from '@/lib/prestation'
 import ConsentementCookies, { LienGererCookies } from '@/components/booking/ConsentementCookies'
 import BandeauPromotion from '@/components/booking/BandeauPromotion'
@@ -167,7 +168,7 @@ export default async function LegacyBookingPage({washer, services, categories, a
             fuseau: fuseau,
             silhouettes_vehicules: washer.silhouettes_vehicules !== false,
             silhouettes_couleur: silhouettesCouleur,
-            suivi_demandes: hasFeature(washer, 'demandes_abandonnees'),
+            suivi_demandes: demandesAbandonneesActives(washer),
             pays_telephone: paysDuTelephone(washer.phone),
             plusieurs_prestations: plusieursPrestations,
             besoin_prise: besoinPrise,

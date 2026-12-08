@@ -14,6 +14,7 @@ import { minVehiclePrice } from '@/lib/pricing'
 import { DELAI_AVIS_DEFAUT_HEURES, DELAI_RELANCE_DEFAUT_JOURS } from '@/lib/messagesAutomatiques'
 import { seuilsVerrouillage, masquerVerrouillees, compterReservationsDeLaPeriode, montantVerrouille } from '@/lib/reservationsVerrouillees'
 import { FUSEAU } from '@/lib/dateUtils'
+import { demandesAbandonneesActives } from '@/lib/demandesAbandonnees'
 
 // Fichier clients : tiré des réservations, un client par email (voir
 // lib/listeClients.ts). Seules les colonnes utiles à la liste et à la fiche
@@ -208,6 +209,7 @@ export default async function ClientsPage() {
             budget_maj_le: (c.budget_maj_le as string | null | undefined) ?? null,
           })),
           publicitesAutorisees: hasFeature(washer, 'campagnes'),
+          demandesDisponibles: demandesAbandonneesActives(washer),
           libellePlanPublicites: requiredPlanLabel('campagnes'),
         }}
       />

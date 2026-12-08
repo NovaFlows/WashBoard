@@ -1,8 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
 import { logger } from '@/lib/logger'
-import { hasFeature } from '@/lib/plan'
-import { BrouillonSchema, contactRetenu, paysDuLaveur } from '@/lib/demandesAbandonnees'
+import { BrouillonSchema, demandesAbandonneesActives, contactRetenu, paysDuLaveur } from '@/lib/demandesAbandonnees'
 
 // Réception du « brouillon » d'une réservation : le visiteur de la page publique a tapé ses coordonnées. On le garde
 // pour que le laveur (offre Pro) puisse le rappeler s'il ne finit pas. Anonyme et sans compte : ouvert à tous, donc
@@ -30,7 +29,7 @@ export async function POST(req: Request) {
 
   const admin = createAdminClient()
   const { data: washer } = await admin.from('washers').select('*').eq('id', b.washer_id).maybeSingle()
-  if (!washer || !hasFeature(washer, 'demandes_abandonnees')) return nul()
+  if (!washer || !demandesAbandonneesActives(washer)) return nul()
 
   const contact = contactRetenu(b, paysDuLaveur(washer.phone))
   if (!contact) return nul()

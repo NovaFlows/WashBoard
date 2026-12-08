@@ -4,6 +4,7 @@
 // de relance. Les écritures sont dans `api/demandes-abandonnees`.
 
 import { z } from 'zod'
+import { hasFeature, type AbonnementInfo } from './plan'
 import { normalizePhone, paysDuTelephone, type PaysTelephone } from './phone'
 
 /** Une demande reste « en cours » (le visiteur est peut-être encore en train de remplir) pendant ce délai. */
@@ -77,4 +78,14 @@ export function lienSms(telephone: string, message: string): string {
 
 export function lienAppel(telephone: string): string {
   return `tel:${telephone.replace(/[^\d+]/g, '')}`
+}
+
+/** Laveurs chez qui la fonction est ouverte pour l'instant (Alexandre, 2026-12-08) : elle sert d'essai avant d'être
+ *  proposée à tout le Pro. Pour l'ouvrir à tous, vider cette liste. */
+export const SLUGS_ESSAI_DEMANDES: readonly string[] = ['autonettoyage']
+
+/** La fonction est-elle active pour ce laveur ? Offre suffisante ET, pendant l'essai, présent dans la liste. */
+export function demandesAbandonneesActives(washer: (AbonnementInfo & { slug?: string | null }) | null | undefined): boolean {
+  if (!washer || !hasFeature(washer, 'demandes_abandonnees')) return false
+  return SLUGS_ESSAI_DEMANDES.length === 0 || SLUGS_ESSAI_DEMANDES.includes(washer.slug ?? '')
 }

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { errorResponse } from '@/lib/apiError'
-import { hasFeature } from '@/lib/plan'
+import { demandesAbandonneesActives } from '@/lib/demandesAbandonnees'
 
 // Le laveur traite une demande non terminée : « contactée » (déjà rappelée) ou « ne plus relancer » (ignorée, et le
 // même contact ne reviendra plus), ou la supprime. Toujours filtré sur SON identifiant de laveur.
@@ -16,7 +16,7 @@ async function laveurConnecte() {
   if (!user) return { erreur: NextResponse.json({ error: 'Non autorisé' }, { status: 401 }) }
   const { data: washer } = await supabase.from('washers').select('*').eq('user_id', user.id).maybeSingle()
   if (!washer) return { erreur: NextResponse.json({ error: 'Profil introuvable' }, { status: 404 }) }
-  if (!hasFeature(washer, 'demandes_abandonnees')) {
+  if (!demandesAbandonneesActives(washer)) {
     return { erreur: NextResponse.json({ error: 'Les demandes non terminées font partie de l’offre Pro.' }, { status: 403 }) }
   }
   return { washerId: washer.id as string }

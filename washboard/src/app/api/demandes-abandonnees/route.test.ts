@@ -24,7 +24,7 @@ const S = '22222222-2222-4222-8222-222222222222'
 const requete = (corps: unknown) => new Request('http://x/api/demandes-abandonnees', { method: 'POST', body: JSON.stringify(corps), headers: { 'x-forwarded-for': `10.0.0.${Math.floor(Math.random() * 250)}` } })
 
 describe('POST /api/demandes-abandonnees', () => {
-  beforeEach(() => { upsert.mockReset(); washer = { id: W, plan: 'pro', phone: '0600000000' }; ignores = [] })
+  beforeEach(() => { upsert.mockReset(); washer = { id: W, plan: 'pro', slug: 'autonettoyage', phone: '0600000000' }; ignores = [] })
 
   it('enregistre un brouillon avec un contact valide (offre Pro)', async () => {
     const r = await POST(requete({ washer_id: W, session_id: S, client_name: 'Marie', client_phone: '06 12 34 56 78', service_id: '33333333-3333-4333-8333-333333333333' }))
@@ -34,7 +34,7 @@ describe('POST /api/demandes-abandonnees', () => {
   })
 
   it('ne stocke rien sans offre Pro', async () => {
-    washer = { id: W, plan: 'starter', phone: '0600000000' }
+    washer = { id: W, plan: 'starter', slug: 'autonettoyage', phone: '0600000000' }
     await POST(requete({ washer_id: W, session_id: S, client_phone: '0612345678' }))
     expect(upsert).not.toHaveBeenCalled()
   })
@@ -53,6 +53,15 @@ describe('POST /api/demandes-abandonnees', () => {
   it('répond 204 à un corps invalide, sans rien stocker', async () => {
     const r = await POST(requete({ washer_id: 'pas-un-uuid' }))
     expect(r.status).toBe(204)
+    expect(upsert).not.toHaveBeenCalled()
+  })
+})
+
+describe('essai restreint', () => {
+  it('ne stocke rien chez un laveur hors de la liste d’essai, même en Pro', async () => {
+    upsert.mockReset()
+    washer = { id: W, plan: 'pro', slug: 'autre-laveur', phone: '0600000000' }
+    await POST(requete({ washer_id: W, session_id: S, client_phone: '0612345678' }))
     expect(upsert).not.toHaveBeenCalled()
   })
 })

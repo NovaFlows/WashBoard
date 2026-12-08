@@ -10,6 +10,7 @@ import type { Metadata } from 'next'
 import BookingForm from '@/components/booking/BookingForm'
 import { urlVersionnee } from '@/lib/themes'
 import { reviewsForWasher } from '@/lib/googleReviews'
+import { demandesAbandonneesActives } from '@/lib/demandesAbandonnees'
 import { graceEnded, hasFeature, quotaPrestations, quotaReservations, suitRetourGratuit } from '@/lib/plan'
 import { prestationsAffichees, prestationsSelonLeType } from '@/lib/prestation'
 import { COLONNES_PROMOTION, versPublique, type Promotion } from '@/lib/promotion'
@@ -340,7 +341,7 @@ export default async function BookingPage({ params }: Props) {
             fuseau,
             silhouettes_vehicules: washer.silhouettes_vehicules !== false,
             silhouettes_couleur: silhouettesCouleur,
-            suivi_demandes: hasFeature(washer, 'demandes_abandonnees'),
+            suivi_demandes: demandesAbandonneesActives(washer),
             pays_telephone: paysDuTelephone(washer.phone),
             plusieurs_prestations: plusieursPrestations,
             besoin_prise: besoinPrise,

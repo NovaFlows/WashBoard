@@ -4,10 +4,9 @@ import { redirect } from 'next/navigation'
 import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import DemandesAbandonneesV2, { type DemandeLigne } from '@/components/dashboard/DemandesAbandonneesV2'
 import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
-import { hasFeature } from '@/lib/plan'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
-import { estAbandonnee } from '@/lib/demandesAbandonnees'
+import { demandesAbandonneesActives, estAbandonnee } from '@/lib/demandesAbandonnees'
 import { logger } from '@/lib/logger'
 
 // « Clients › Demandes non terminées » (offre Pro) : les visiteurs de la page de réservation qui ont donné leurs
@@ -25,7 +24,7 @@ export default async function DemandesPage() {
   const washer = await washerDuUtilisateur(supabase, user.id, 'demandes-abandonnees')
 
   let demandes: DemandeLigne[] = []
-  const autorise = hasFeature(washer, 'demandes_abandonnees')
+  const autorise = demandesAbandonneesActives(washer)
   if (autorise) {
     const { data, error } = await createAdminClient()
       .from('demandes_abandonnees')
