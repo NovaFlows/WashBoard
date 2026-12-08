@@ -23,8 +23,13 @@ import ConfirmerClotureV2 from '@/components/dashboard/ConfirmerClotureV2'
 import LigneAcompteV2 from '@/components/dashboard/LigneAcompteV2'
 import LigneRemiseV2 from '@/components/dashboard/LigneRemiseV2'
 import LigneAttributionV2, { EVENEMENT_ATTRIBUTION } from '@/components/dashboard/LigneAttributionV2'
+import AvancementRdvV2, { EVENEMENT_AVANCEMENT } from '@/components/dashboard/AvancementRdvV2'
+import { LaveursAgendaCtx, LegendeLaveursV2, type LaveursAgenda, PuceLaveur, laveurDuRdv, useMembresAgenda } from '@/components/dashboard/LaveursAgenda'
+import { COULEUR_NON_ATTRIBUE } from '@/lib/couleursLaveurs'
+import { useGlisserRendezVous } from '@/hooks/useGlisserRendezVous'
+import { minutesDepuisMinuitDe } from '@/lib/glisserRdv'
 import FiltreLaveurV2, { TOUS_LES_LAVEURS, NON_ATTRIBUE } from '@/components/dashboard/FiltreLaveurV2'
-import { Feuille } from '@/components/dashboard/FeuilleV2'
+import { Feuille, puce } from '@/components/dashboard/FeuilleV2'
 import RendezVousManuelV2 from '@/components/dashboard/RendezVousManuelV2'
 import ProposerCreneauV2, { type OrigineCreneau } from '@/components/dashboard/ProposerCreneauV2'
 import FeuilleGoogleAgendaV2, { issueDepuisParametre } from '@/components/dashboard/FeuilleGoogleAgendaV2'
@@ -287,20 +292,26 @@ function plageHeuresSemaine(joursActifs: Booking[][]): { debut: number; fin: num
   return { debut, fin: Math.max(fin, debut + 1) }
 }
 
+const CLE_VUE_JOUR_TEL = 'wb_agenda_vue_jour_tel'
+
 /** Agenda d'un employé : consultation seule, sans prix. Lu par les fiches et les lignes plus bas,
  *  pour ne pas faire descendre une prop à travers chaque composant. Le serveur reste l'autorité :
  *  les routes de modification refusent un employé, et la page ne lui envoie ni prix ni e-mail client. */
 const LectureSeuleCtx = createContext(false)
 
 export default function CalendrierDashboardV2(props: CalendrierProps) {
+  // Laveurs et couleurs de l'entreprise (offre Business, côté manager) : lus une fois, partagés par toutes les vues de l'agenda.
+  const laveurs = useMembresAgenda(!props.lectureSeule)
   return (
     <LectureSeuleCtx.Provider value={!!props.lectureSeule}>
-      <CalendrierInterne {...props} />
+      <LaveursAgendaCtx.Provider value={laveurs}>
+        <CalendrierInterne {...props} laveurs={laveurs} />
+      </LaveursAgendaCtx.Provider>
     </LectureSeuleCtx.Provider>
   )
 }
 
-function CalendrierInterne({ bookings: initialBookings, unavailabilities: initialUnavailabilities, teamSize, services, categories, washerId, centreAuto = null, facturationPrete, googleAgendaConnecte, joursMasques = [], masquees = [], offreDeblocage = 'Pro' }: CalendrierProps) {
+function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavailabilities: initialUnavailabilities, teamSize, services, categories, washerId, centreAuto = null, facturationPrete, googleAgendaConnecte, joursMasques = [], masquees = [], offreDeblocage = 'Pro' }: CalendrierProps & { laveurs?: LaveursAgenda | null }) {
   const loc = useLocale()
   const tr = useT()
   const ro = useContext(LectureSeuleCtx)
@@ -328,9 +339,28 @@ function CalendrierInterne({ bookings: initialBookings, unavailabilities: initia
       const { id, membreId } = (e as CustomEvent<{ id: string; membreId: string | null }>).detail
       setBookings(prev => prev.map(b => (b.id === id ? { ...b, assigned_member_id: membreId } : b)))
     }
+    function surAvancement(e: Event) {
+      const { id, champs } = (e as CustomEvent<{ id: string; champs: Partial<Booking> }>).detail
+      setBookings(prev => prev.map(b => (b.id === id ? { ...b, ...champs } : b)))
+    }
     window.addEventListener(EVENEMENT_ATTRIBUTION, surAttribution)
-    return () => window.removeEventListener(EVENEMENT_ATTRIBUTION, surAttribution)
+    window.addEventListener(EVENEMENT_AVANCEMENT, surAvancement)
+    return () => {
+      window.removeEventListener(EVENEMENT_ATTRIBUTION, surAttribution)
+      window.removeEventListener(EVENEMENT_AVANCEMENT, surAvancement)
+    }
   }, [])
+  // Vue du jour sur téléphone : la liste, ou la grille des heures (où l'on déplace un rendez-vous en le faisant glisser).
+  // Le choix est retenu d'une visite à l'autre.
+  const [vueJourTel, setVueJourTel] = useState<'liste' | 'grille'>('liste')
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture initiale du stockage du navigateur
+    try { if (localStorage.getItem(CLE_VUE_JOUR_TEL) === 'grille') setVueJourTel('grille') } catch { /* liste par défaut */ }
+  }, [])
+  function choisirVueJourTel(v: 'liste' | 'grille') {
+    setVueJourTel(v)
+    try { localStorage.setItem(CLE_VUE_JOUR_TEL, v) } catch { /* rien à faire */ }
+  }
   const [menuAjout, setMenuAjout] = useState(false)
   // Vue d'arrivée = le bandeau de 7 jours (« semaine ») ; « mois » = la couche
   // plein écran de `MoisV2.tsx`.
@@ -377,7 +407,7 @@ function CalendrierInterne({ bookings: initialBookings, unavailabilities: initia
     selected, setSelected, openBooking,
     updating, majPrix, majAcompte,
     editNotes, setEditNotes, notesSaving, saveNotes,
-    rescheduling, setRescheduling, startReschedule,
+    rescheduling, setRescheduling, startReschedule, deplacerRendezVous,
     editDate, setEditDate, editTime, setEditTime, rescheduleSaving, rescheduleErr, saveReschedule,
     updateStatus,
     clotureDemandee, setClotureDemandee,
@@ -574,7 +604,7 @@ function CalendrierInterne({ bookings: initialBookings, unavailabilities: initia
           <div>
             <h1 className={`text-[22px] ${titre}`}>{tr('Agenda')}</h1>
             <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>{sousTitreBureau}</p>
-            {!ro && <FiltreLaveurV2 valeur={laveurFiltre} onChange={setLaveurFiltre} />}
+            {!ro && <FiltreLaveurV2 valeur={laveurFiltre} onChange={setLaveurFiltre} membres={laveurs?.membres} />}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {/* Flèches ‹ › + « Aujourd'hui » : seulement en Jour/Semaine (l'onglet Mois a les
@@ -786,6 +816,7 @@ function CalendrierInterne({ bookings: initialBookings, unavailabilities: initia
                     trajetEntre={trajetEntre}
                     onOuvrirJour={() => {}}
                     onOuvrirRdv={(b, d) => { setDayDate(d); openBooking(b) }}
+                    onDeplacer={ro ? undefined : deplacerRendezVous}
                   />
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-2.5 px-6 text-center">
@@ -851,6 +882,7 @@ function CalendrierInterne({ bookings: initialBookings, unavailabilities: initia
             trajetEntre={trajetEntre}
             onOuvrirJour={d => { setDayDate(d); setVueBureau('jour') }}
             onOuvrirRdv={(b, d) => { setDayDate(d); setVueBureau('jour'); openBooking(b) }}
+            onDeplacer={ro ? undefined : deplacerRendezVous}
           />
         )}
 
@@ -871,6 +903,8 @@ function CalendrierInterne({ bookings: initialBookings, unavailabilities: initia
           />
         )}
       </div>
+
+      <LegendeLaveursV2 className="px-1 pb-4" />
 
       {feuilleGoogle && !ro && (
         <FeuilleGoogleAgendaV2
@@ -985,7 +1019,7 @@ function CalendrierInterne({ bookings: initialBookings, unavailabilities: initia
             </button>
           </h1>
           <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] mt-1 capitalize`}>{sousTitre}</p>
-          {!ro && <FiltreLaveurV2 valeur={laveurFiltre} onChange={setLaveurFiltre} />}
+          {!ro && <FiltreLaveurV2 valeur={laveurFiltre} onChange={setLaveurFiltre} membres={laveurs?.membres} />}
         </div>
         <div className="-mt-1 flex shrink-0 items-center gap-2">
           <button
@@ -1085,10 +1119,55 @@ function CalendrierInterne({ bookings: initialBookings, unavailabilities: initia
         />
       ))}
 
+      {jour.length > 0 && (
+        <div role="radiogroup" aria-label={tr('Affichage de la journée')} className="flex gap-2">
+          {(['liste', 'grille'] as const).map(v => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={vueJourTel === v}
+              onClick={() => choisirVueJourTel(v)}
+              className={puce(vueJourTel === v)}
+            >
+              {v === 'liste' ? tr('Liste') : tr('Grille des heures')}
+            </button>
+          ))}
+        </div>
+      )}
+
       {jour.length === 0 && masqueesDuJour.length === 0 ? (
         <p className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)] text-center py-10`}>
           {tr('Aucun rendez-vous ce jour.')}
         </p>
+      ) : vueJourTel === 'grille' && jour.length > 0 ? (
+        <>
+          {!ro && (
+            <p className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+              {tr('Maintenez un rendez-vous, puis faites-le glisser vers le haut ou le bas pour changer son heure.')}
+            </p>
+          )}
+          <div className="overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)]">
+            <GrilleSemaineV2
+              unJour
+              conflits={enSurcapacite}
+              weekDays={[dayDate]}
+              byDate={byDate}
+              getUnavail={getUnavail}
+              isFullyUnavailable={isFullyUnavailable}
+              unavails={unavails}
+              dayDate={dayDate}
+              today={today}
+              trajetEntre={trajetEntre}
+              onOuvrirJour={() => {}}
+              onOuvrirRdv={(b, d) => { setDayDate(d); openBooking(b) }}
+              onDeplacer={ro ? undefined : deplacerRendezVous}
+            />
+          </div>
+          {masqueesDuJour.map(m => (
+            <CarteJourVerrouilleeV2 key={m.id} reservation={m} offre={offreDeblocage} />
+          ))}
+        </>
       ) : (
         <div className="flex flex-col">
           {jour.map(b => {
@@ -1157,6 +1236,8 @@ function CalendrierInterne({ bookings: initialBookings, unavailabilities: initia
           {!ro && <span className={`text-[14px] ${corpsFort} tabular-nums`}>{totalPrix} €</span>}
         </div>
       )}
+
+      <LegendeLaveursV2 className="px-1" />
 
       {!ro && <CongesAVenir
         conges={congesAVenir}
@@ -1364,6 +1445,7 @@ function RendezVousCarte({ booking: b, onOuvrir, estompe, conflit = false }: { b
           {!ro && <span className={`shrink-0 text-[14.5px] ${corpsFort} tabular-nums`}>{prixAffiche(b)}</span>}
         </span>
         <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] truncate`}>{lignePrestation(b)}</span>
+        <PuceLaveur rdv={b} />
         {conflit && <RepereChevauchement />}
         <span className="flex items-center justify-between gap-2 pt-0.5">
           {/* La ville ne s'affiche que si l'adresse la donne sans ambiguïté
@@ -1591,6 +1673,8 @@ function DetailRendezVous({
               </span>
             )}
           </div>
+
+          <AvancementRdvV2 key={b.id} rdv={b} employe={ro} />
 
           {!ro && (
             <>
@@ -1892,6 +1976,7 @@ function LigneRdvBureauV2({
       <span className="min-w-0 flex-1">
         <span className={`block text-[14.5px] ${nom} truncate`}>{b.client_name}</span>
         <span className={`block text-[12.5px] ${corps} text-[color:var(--v2-color-gris)] truncate`}>{lignePrestation(b)}</span>
+        <PuceLaveur rdv={b} className="mt-0.5" />
         {conflit && <RepereChevauchement className="mt-0.5" />}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
@@ -2129,6 +2214,8 @@ function FicheRdvBureauV2({
 
         {/* Même détail que la feuille du téléphone (`DetailRendezVous`) : sans lui, le laveur voyait
             un total sans savoir d'où venaient les options et les frais de déplacement. */}
+        <AvancementRdvV2 key={b.id} rdv={b} employe={ro} />
+
         {!ro && (
           <>
             <DetailPrixV2 b={b} className="mt-4 space-y-1.5" />
@@ -2245,7 +2332,7 @@ function FicheRdvBureauV2({
  *  ouverture de cet onglet, pour un gain que l'onglet Jour donne déjà sur le jour qui compte. */
 function GrilleSemaineV2({
   weekDays, byDate, getUnavail, isFullyUnavailable, unavails, dayDate, today, trajetEntre,
-  onOuvrirJour, onOuvrirRdv, unJour = false, conflits,
+  onOuvrirJour, onOuvrirRdv, onDeplacer, unJour = false, conflits,
 }: {
   weekDays: Date[]
   byDate: Map<string, Booking[]>
@@ -2258,6 +2345,9 @@ function GrilleSemaineV2({
   trajetEntre: (a: Booking, b: Booking) => Trajet
   onOuvrirJour: (d: Date) => void
   onOuvrirRdv: (b: Booking, d: Date) => void
+  /** Déplace un rendez-vous à un nouveau début (appui long puis glissement vers le haut ou le bas). Absent : agenda
+   *  en lecture seule, le geste est désactivé. Rend `null` si c'est fait, sinon le message d'erreur. */
+  onDeplacer?: (b: Booking, debut: Date) => Promise<string | null>
   /** Une seule journée, dans le panneau de droite de la vue Jour quand aucune fiche n'est ouverte :
    *  prend la hauteur du panneau, sans cadre propre, et détaille chaque rendez-vous. */
   unJour?: boolean
@@ -2266,6 +2356,8 @@ function GrilleSemaineV2({
 }) {
   const loc = useLocale()
   const tr = useT()
+  const laveurs = useContext(LaveursAgendaCtx)
+  const glisser = useGlisserRendezVous(onDeplacer, d => tr('Rendez-vous déplacé à {heure}', { heure: formatHeure(d) }))
   const joursActifs = useMemo(
     () => weekDays.map(d => (byDate.get(dayKey(d)) ?? []).filter(b => b.status !== 'cancelled').sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))),
     [weekDays, byDate],
@@ -2279,6 +2371,7 @@ function GrilleSemaineV2({
   const hauteurMini = unJour ? { minHeight: 52 + heures.length * 64 } : undefined
 
   return (
+    <>
     <div
       className={unJour
         ? 'flex h-full min-h-0 flex-1 overflow-y-auto bg-[color:var(--v2-color-surface)]'
@@ -2329,6 +2422,7 @@ function GrilleSemaineV2({
               </button>
               <div
                 className="relative flex-1"
+                data-grille-colonne
                 style={ferme ? { background: 'color-mix(in srgb, var(--v2-color-ambre) 7%, transparent)' } : undefined}
               >
                 {heures.map(h => (
@@ -2358,12 +2452,23 @@ function GrilleSemaineV2({
                 ) : (
                   placesJour.map((b, idx, tous) => {
                     const deb = new Date(b.scheduled_at)
-                    const h0 = deb.getHours() + deb.getMinutes() / 60
                     const finB = finRendezVous(b)
-                    const hf = finB.getHours() + finB.getMinutes() / 60
+                    const dureeMin = Math.round((finB.getTime() - deb.getTime()) / 60_000)
+                    // Détaché par l'appui long : le rendez-vous suit le doigt (aperçu), avec la même durée.
+                    const detache = glisser.glisse?.id === b.id ? glisser.glisse : null
+                    const h0 = detache ? detache.debutMin / 60 : deb.getHours() + deb.getMinutes() / 60
+                    const hf = detache ? h0 + dureeMin / 60 : finB.getHours() + finB.getMinutes() / 60
                     const top = pct(h0)
                     const hauteur = Math.max(pct(hf) - top, 5)
+                    const poignees = onDeplacer
+                      ? glisser.poignees({
+                          booking: b, jour: d, debutMin: minutesDepuisMinuitDe(deb), dureeMin,
+                          plageDebutMin: debut * 60, plageFinMin: fin * 60, ouvrir: () => onOuvrirRdv(b, d),
+                        })
+                      : null
                     const statut = STATUT[statutAffiche(b)]
+                    // Offre Business avec laveurs : le rendez-vous prend la couleur de son laveur (blanc si personne ne l'a reçu).
+                    const laveur = laveurDuRdv(laveurs, b.assigned_member_id, tr('Non attribué'))
                     // Le trajet n'a de sens qu'entre deux rendez-vous qui se suivent, pas entre deux simultanés.
                     const suivantBrut = estAffiche ? tous[idx + 1] : undefined
                     const suivant = suivantBrut && new Date(suivantBrut.scheduled_at).getTime() >= finB.getTime() ? suivantBrut : undefined
@@ -2372,15 +2477,35 @@ function GrilleSemaineV2({
                     return (
                       <span
                         key={b.id}
-                        className="absolute"
+                        className={`absolute ${detache ? 'z-20' : ''}`}
                         style={{ top: `${top}%`, height: `${hauteur}%`, left: `calc(${b.col * largeur}% + 2px)`, width: `calc(${largeur}% - 4px)` }}
                       >
+                        {detache && (
+                          <span
+                            aria-live="polite"
+                            className={`absolute -top-6 left-0 z-30 whitespace-nowrap rounded-[6px] px-2 py-0.5 text-[11.5px] tabular-nums shadow-md ${corpsFort}`}
+                            style={{ background: 'var(--v2-color-encre)', color: 'var(--v2-color-surface)' }}
+                          >
+                            {formatHeure(new Date(2000, 0, 1, 0, detache.debutMin))} – {formatHeure(new Date(2000, 0, 1, 0, detache.debutMin + dureeMin))}
+                          </span>
+                        )}
                         <button
                           type="button"
-                          onClick={() => onOuvrirRdv(b, d)}
-                          aria-label={`${formatHeure(deb)} ${b.client_name}, ${lignePrestation(b)}`}
-                          className="flex h-full w-full flex-col overflow-hidden rounded-[6px] px-1.5 py-1 text-left transition-transform active:scale-[.98] motion-reduce:transition-none"
-                          style={{
+                          {...(poignees ?? { onClick: () => onOuvrirRdv(b, d) })}
+                          aria-label={`${formatHeure(deb)} ${b.client_name}, ${lignePrestation(b)}${laveur ? `, ${laveur.nom}` : ''}`}
+                          title={laveur ? laveur.nom : undefined}
+                          className={`flex h-full w-full flex-col overflow-hidden rounded-[6px] px-1.5 py-1 text-left motion-reduce:transition-none ${
+                            poignees ? 'select-none [-webkit-touch-callout:none]' : ''
+                          } ${detache ? 'cursor-grabbing shadow-[0_8px_22px_rgba(22,22,26,.28)] ring-2 ring-[color:var(--v2-color-accent)]' : 'transition-transform active:scale-[.98]'}`}
+                          style={laveur ? {
+                            // Non attribué : blanc franc, texte sombre quel que soit le thème ; sinon la couleur du laveur.
+                            background: laveur.attribue ? `color-mix(in srgb, ${laveur.couleur} 24%, var(--v2-color-surface))` : COULEUR_NON_ATTRIBUE,
+                            color: laveur.attribue ? undefined : '#16161a',
+                            borderLeft: `3px solid ${laveur.attribue ? laveur.couleur : 'var(--v2-filet-fort)'}`,
+                            boxShadow: laveur.attribue ? undefined : 'inset 0 0 0 1px var(--v2-filet)',
+                            outline: conflits?.has(b.id) ? '1.5px solid var(--v2-color-rouge)' : undefined,
+                            outlineOffset: '-1.5px',
+                          } : {
                             background: `color-mix(in srgb, ${statut.couleur} 16%, var(--v2-color-surface))`,
                             borderLeft: `2.5px solid ${statut.couleur}`,
                             outline: conflits?.has(b.id) ? '1.5px solid var(--v2-color-rouge)' : undefined,
@@ -2390,9 +2515,18 @@ function GrilleSemaineV2({
                           <span className={`flex items-center gap-1 ${unJour ? 'text-[12.5px]' : 'text-[10.5px]'} ${corpsFort}`}>
                             {conflits?.has(b.id) && <TriangleAlert size={unJour ? 13 : 10} strokeWidth={2.4} aria-label={tr('Chevauchement')} style={{ color: 'var(--v2-color-rouge)' }} className="shrink-0" />}
                             <span className="truncate">{formatHeure(deb)} {b.client_name}</span>
+                            {/* Le nom du laveur reste sur la première ligne : un rendez-vous de 45 min n'a la place que pour deux lignes. */}
+                            {laveur && unJour && (
+                              <span className={`ml-auto max-w-[45%] shrink-0 truncate text-[11.5px] ${corpsFort}`} style={{ color: laveur.attribue ? 'var(--v2-color-encre)' : '#52525b' }}>
+                                {laveur.nom}
+                              </span>
+                            )}
+                            {laveur && (
+                              <span aria-hidden className={`${unJour ? '' : 'ml-auto'} h-[7px] w-[7px] shrink-0 rounded-full`} style={{ background: statut.couleur }} title={tr(statut.label)} />
+                            )}
                           </span>
                           {unJour && (
-                            <span className={`mt-0.5 block truncate text-[11.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{lignePrestation(b)}</span>
+                            <span className={`mt-0.5 block truncate text-[11.5px] ${corps}`} style={{ color: laveur && !laveur.attribue ? '#52525b' : 'var(--v2-color-gris)' }}>{lignePrestation(b)}</span>
                           )}
                         </button>
                         {trajet && (
@@ -2411,6 +2545,22 @@ function GrilleSemaineV2({
         })}
       </div>
     </div>
+    {glisser.retour && (
+      <div
+        role={glisser.retour.type === 'erreur' ? 'alert' : 'status'}
+        className={`fixed inset-x-3 bottom-24 z-50 mx-auto flex max-w-md items-center gap-3 rounded-[var(--v2-radius-carte)] px-4 py-3 text-[13.5px] shadow-lg ${corpsFort}`}
+        style={{ background: glisser.retour.type === 'erreur' ? 'var(--v2-color-rouge)' : 'var(--v2-color-encre)', color: glisser.retour.type === 'erreur' ? '#fff' : 'var(--v2-color-surface)' }}
+      >
+        <span className="min-w-0 flex-1">{tr(glisser.retour.texte)}</span>
+        {glisser.retour.annuler && (
+          <button type="button" onClick={glisser.retour.annuler} className="shrink-0 underline">{tr('Annuler')}</button>
+        )}
+        <button type="button" onClick={glisser.fermerRetour} aria-label={tr('Fermer')} className="shrink-0 p-1 opacity-80 hover:opacity-100">
+          <X size={16} strokeWidth={2.2} aria-hidden />
+        </button>
+      </div>
+    )}
+    </>
   )
 }
 

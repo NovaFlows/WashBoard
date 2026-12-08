@@ -14,6 +14,8 @@ const FICHIERS = [
   'app/api/equipe/membres/route.ts',
   'app/api/equipe/membres/[id]/route.ts',
   'app/api/bookings/[id]/assignation/route.ts',
+  'app/api/bookings/[id]/intervertir/route.ts',
+  'app/api/employe/rdv/[id]/avancement/route.ts',
   'app/api/employe/google-agenda/route.ts',
   'lib/requireManager.ts',
 ]

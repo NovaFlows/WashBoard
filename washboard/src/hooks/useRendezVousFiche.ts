@@ -74,50 +74,65 @@ export function useRendezVousFiche({
     setRescheduling(true)
   }
 
+  /**
+   * Déplace un rendez-vous à un nouveau début (même durée), avec les vérifications de la fiche : congés, plage
+   * bloquée, capacité de l'équipe, et, pour un rendez-vous attribué, laveur déjà pris sur ce créneau.
+   * Rend `null` si c'est fait, sinon le message à montrer. Partagée par le formulaire « Modifier l'heure » et par le
+   * glisser-déposer de l'agenda : une seule règle.
+   */
+  async function deplacerRendezVous(b: Booking, newStart: Date): Promise<string | null> {
+    if (isNaN(newStart.getTime())) return 'Date ou heure invalide'
+    const dayStr = toDateStr(newStart)
+    const heure = `${String(newStart.getHours()).padStart(2, '0')}:${String(newStart.getMinutes()).padStart(2, '0')}`
+
+    const durationMin = effectiveDuration((b.services?.duration_minutes ?? 60) + addonsDuration(b.selected_addons), b.vehicle_count)
+    const newEnd      = new Date(newStart.getTime() + durationMin * 60_000)
+
+    // Capacité de l'équipe sur ce créneau (congés partiels, plages horaires bloquées)
+    const effectiveTeam = capaciteCreneau(teamSize, unavailabilities, dayStr, heure, durationMin)
+    if (effectiveTeamSize(teamSize, unavailabilities, dayStr) === 0) return "Toute l'équipe est en congés ce jour-là"
+    if (effectiveTeam === 0) return 'Cette plage horaire est bloquée dans tes disponibilités'
+
+    // RDV qui se chevauchent (hors le RDV courant et les annulés)
+    const overlapping = bookings.filter(o => {
+      if (o.id === b.id || o.status === 'cancelled') return false
+      const bStart = new Date(o.scheduled_at).getTime()
+      const bEnd   = bStart + effectiveDuration((o.services?.duration_minutes ?? 60) + addonsDuration(o.selected_addons), o.vehicle_count) * 60_000
+      return bStart < newEnd.getTime() && bEnd > newStart.getTime()
+    })
+    if (overlapping.length >= effectiveTeam) {
+      return `Créneau complet — ${overlapping.length}/${effectiveTeam} laveur${effectiveTeam > 1 ? 's' : ''} déjà occupé${effectiveTeam > 1 ? 's' : ''} à cet horaire`
+    }
+    // Un laveur ne fait pas deux rendez-vous en même temps (offre Business) : même règle que l'attribution.
+    if (b.assigned_member_id && overlapping.some(o => o.assigned_member_id === b.assigned_member_id)) {
+      return 'Ce laveur est déjà occupé à cet horaire.'
+    }
+
+    const scheduled_at = newStart.toISOString()
+    const res = await fetch(`/api/bookings/${b.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scheduled_at }),
+    })
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}))
+      return json.error ?? 'Erreur lors de la modification'
+    }
+    setBookings(prev => prev.map(x => x.id === b.id ? { ...x, scheduled_at } : x)
+      .sort((x, y) => x.scheduled_at.localeCompare(y.scheduled_at)))
+    setSelected(prev => prev && prev.id === b.id ? { ...prev, scheduled_at } : prev)
+    return null
+  }
+
   async function saveReschedule() {
     if (!selected) return
     setRescheduleErr(null)
     const newStart = new Date(`${editDate}T${editTime}:00`)
-    if (isNaN(newStart.getTime())) { setRescheduleErr('Date ou heure invalide'); return }
-
-    const durationMin = effectiveDuration((selected.services?.duration_minutes ?? 60) + addonsDuration(selected.selected_addons), selected.vehicle_count)
-    const newEnd      = new Date(newStart.getTime() + durationMin * 60_000)
-    const dayStr      = editDate
-
-    // Capacité de l'équipe sur ce créneau (congés partiels, plages horaires bloquées)
-    const effectiveTeam = capaciteCreneau(teamSize, unavailabilities, dayStr, editTime, durationMin)
-    if (effectiveTeamSize(teamSize, unavailabilities, dayStr) === 0) { setRescheduleErr("Toute l'équipe est en congés ce jour-là"); return }
-    if (effectiveTeam === 0) { setRescheduleErr('Cette plage horaire est bloquée dans tes disponibilités'); return }
-
-    // RDV qui se chevauchent (hors le RDV courant et les annulés)
-    const overlapping = bookings.filter(b => {
-      if (b.id === selected.id || b.status === 'cancelled') return false
-      const bStart = new Date(b.scheduled_at).getTime()
-      const bEnd   = bStart + effectiveDuration((b.services?.duration_minutes ?? 60) + addonsDuration(b.selected_addons), b.vehicle_count) * 60_000
-      return bStart < newEnd.getTime() && bEnd > newStart.getTime()
-    })
-    if (overlapping.length >= effectiveTeam) {
-      setRescheduleErr(`Créneau complet — ${overlapping.length}/${effectiveTeam} laveur${effectiveTeam > 1 ? 's' : ''} déjà occupé${effectiveTeam > 1 ? 's' : ''} à cet horaire`)
-      return
-    }
-
-    const scheduled_at = newStart.toISOString()
     setRescheduleSaving(true)
     try {
-      const res = await fetch(`/api/bookings/${selected.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scheduled_at }),
-      })
-      if (!res.ok) {
-        const json = await res.json().catch(() => ({}))
-        setRescheduleErr(json.error ?? 'Erreur lors de la modification')
-        return
-      }
-      setBookings(prev => prev.map(b => b.id === selected.id ? { ...b, scheduled_at } : b)
-        .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at)))
-      setSelected(prev => prev ? { ...prev, scheduled_at } : prev)
-      setRescheduling(false)
+      const erreur = await deplacerRendezVous(selected, newStart)
+      if (erreur) setRescheduleErr(erreur)
+      else setRescheduling(false)
     } finally {
       setRescheduleSaving(false)
     }
@@ -223,7 +238,7 @@ export function useRendezVousFiche({
     selected, setSelected, openBooking,
     updating, majPrix, majAcompte,
     editNotes, setEditNotes, notesSaving, saveNotes,
-    rescheduling, setRescheduling, startReschedule,
+    rescheduling, setRescheduling, startReschedule, deplacerRendezVous,
     editDate, setEditDate, editTime, setEditTime, rescheduleSaving, rescheduleErr, saveReschedule,
     updateStatus,
     clotureDemandee, setClotureDemandee,

@@ -22,6 +22,7 @@ import { useDesignMobile } from '@/hooks/useDesignMobile'
 import SuiviPwa from '@/components/dashboard/SuiviPwa'
 import SuiviConnexion from '@/components/dashboard/SuiviConnexion'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
+import { formaterDuree, type EvenementAvancement } from '@/lib/avancementRdv'
 
 type Props = {
   // Absent pour un compte qui n'a pas de fiche laveur (ex. un membre du
@@ -192,6 +193,90 @@ function BandeauBureauV2({ etiquette, children, lien, libelleLien, onDismiss }: 
         )}
       </div>
     </div>
+  )
+}
+
+// Arrivées et fins de lavage des laveurs (offre Business), en direct pour le manager devant son ordinateur :
+// « [laveur] est arrivé à son rendez-vous », « [laveur] a terminé le lavage ». Un clic mène à la fiche du rendez-vous.
+// Sur téléphone, le même événement arrive en notification (voir /api/employe/rdv/[id]/avancement).
+//
+// Contrairement aux annonces ci-dessous, ce n'est pas un message qu'on range par priorité : c'est une alerte du
+// moment, elle s'affiche toujours, et chaque événement une seule fois (la clé est retenue dans le navigateur).
+// L'écran interroge le serveur toutes les 45 s, onglet visible seulement : la réponse est minuscule.
+const CLE_AVANCEMENTS_VUS = 'wb_avancements_vus'
+const INTERVALLE_AVANCEMENTS_MS = 45_000
+const AVANCEMENTS_MAX = 2
+
+function lireVus(): string[] {
+  try {
+    const brut = JSON.parse(localStorage.getItem(CLE_AVANCEMENTS_VUS) ?? '[]')
+    return Array.isArray(brut) ? brut.filter((x): x is string => typeof x === 'string') : []
+  } catch { return [] }
+}
+
+function AvancementLaveursBanner({ bureau, actif }: { bureau: boolean; actif: boolean }) {
+  const t = useT()
+  const [evenements, setEvenements] = useState<EvenementAvancement[]>([])
+  const [vus, setVus] = useState<string[]>([])
+
+  useEffect(() => {
+    if (!actif) return
+    let vivant = true
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture initiale du stockage du navigateur
+    setVus(lireVus())
+    async function lire() {
+      if (document.visibilityState === 'hidden') return
+      try {
+        const r = await fetch('/api/equipe/avancements', { cache: 'no-store' })
+        if (!r.ok) return
+        const j = await r.json()
+        if (vivant) setEvenements((j.evenements ?? []) as EvenementAvancement[])
+      } catch { /* alerte facultative : la notification du téléphone reste le canal sûr */ }
+    }
+    void lire()
+    const minuteur = window.setInterval(() => void lire(), INTERVALLE_AVANCEMENTS_MS)
+    const auRetour = () => { if (document.visibilityState === 'visible') void lire() }
+    document.addEventListener('visibilitychange', auRetour)
+    return () => { vivant = false; window.clearInterval(minuteur); document.removeEventListener('visibilitychange', auRetour) }
+  }, [actif])
+
+  if (!actif) return null
+  const aMontrer = evenements.filter(e => !vus.includes(e.cle)).slice(0, AVANCEMENTS_MAX)
+  if (aMontrer.length === 0) return null
+
+  function marquerVu(cle: string) {
+    const suivants = [...vus.filter(c => c !== cle), cle].slice(-100)
+    setVus(suivants)
+    try { localStorage.setItem(CLE_AVANCEMENTS_VUS, JSON.stringify(suivants)) } catch { /* rien à faire */ }
+  }
+
+  return (
+    <>
+      {aMontrer.map(e => {
+        const lien = `/dashboard/calendrier?rdv=${e.rdvId}`
+        const texte = e.etape === 'arrive'
+          ? t('{laveur} est arrivé à son rendez-vous', { laveur: e.laveur })
+          : t('{laveur} a terminé le lavage', { laveur: e.laveur })
+        const detail = e.etape === 'termine' && e.duree !== null
+          ? `${e.client} · ${t('{duree} de prestation', { duree: formaterDuree(e.duree) })}`
+          : e.client
+        const contenu = (
+          <Link href={lien} onClick={() => marquerVu(e.cle)} className="block">
+            <span className="font-semibold">{texte}</span>
+            <span className="text-[color:var(--v2-color-gris)]"> · {detail}</span>
+          </Link>
+        )
+        return bureau ? (
+          <BandeauBureauV2 key={e.cle} etiquette={e.etape === 'arrive' ? t('Sur place') : t('Terminé')} lien={lien} libelleLien={t('Voir le rendez-vous')} onDismiss={() => marquerVu(e.cle)}>
+            {contenu}
+          </BandeauBureauV2>
+        ) : (
+          <BandeauV2 key={e.cle} etiquette={e.etape === 'arrive' ? t('Sur place') : t('Terminé')} ton={e.etape === 'arrive' ? 'accent' : 'vert'} lien={lien} libelleLien={t('Voir le rendez-vous')} onDismiss={() => marquerVu(e.cle)}>
+            {contenu}
+          </BandeauV2>
+        )
+      })}
+    </>
   )
 }
 
@@ -662,6 +747,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // pas avant cette passe — et sélectionne la troisième forme, la ligne discrète (BandeauBureauV2).
   const bandeaux = (
     <>
+      <AvancementLaveursBanner bureau={showRailBureau} actif={offreEffective === 'business'} />
       <TrialBanner
         trialEndsAt={trialEndsAt} subscriptionStatus={subscriptionStatus} stripeSubscriptionId={stripeSubscriptionId}
         cancelsAt={cancelsAt} choisirFormule={choisirFormule} grandfathered={grandfathered} subscriptionEndsAt={subscriptionEndsAt}

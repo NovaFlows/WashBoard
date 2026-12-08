@@ -1,24 +1,32 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
-import { corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
-import { useT } from '@/components/i18n/I18nProvider'
+import { Check, ChevronLeft } from 'lucide-react'
+import { BOUTON as BOUTON_FEUILLE, Feuille, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
+import { Pastille } from '@/components/dashboard/LaveursAgenda'
+import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { MOT_DE_PASSE_MIN } from '@/lib/membresRegles'
+import { PALETTE_LAVEURS, couleursDesLaveurs } from '@/lib/couleursLaveurs'
 
 // « Mes laveurs » (offre Business) : le manager crée le compte de chacun de ses laveurs et leur donne
 // l'identifiant technique généré par WashBoard + le mot de passe qu'il a choisi. Tranche 1 : création,
 // désactivation, nouveau mot de passe, suppression. Les écritures passent par /api/equipe/membres.
 
-type Membre = { id: string; name: string; login: string; active: boolean; rdvAVenir?: number; prochainRdvId?: string | null; googleRelie?: boolean }
+type Membre = { id: string; name: string; login: string; active: boolean; couleur?: string | null; rdvAVenir?: number; prochainRdvId?: string | null; googleRelie?: boolean }
+/** Un rendez-vous à venir encore attribué à un laveur (liste de la fenêtre de confirmation). */
+type RdvAttribue = { id: string; scheduled_at: string; client: string; prestation: string | null }
 
 const CHAMP = 'h-11 w-full rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] px-3 text-[14px] text-[color:var(--v2-color-encre)]'
 const BOUTON = 'h-11 rounded-[var(--v2-radius-bouton)] px-4 text-[14px] font-semibold'
 
 export default function EquipeLaveursV2() {
   const t = useT()
+  const loc = useLocale()
   const [membres, setMembres] = useState<Membre[]>([])
+  // Laveur qu'on s'apprête à désactiver ou supprimer alors qu'il a des rendez-vous à venir : la fenêtre les liste.
+  const [fenetre, setFenetre] = useState<{ membre: Membre; type: 'desactivation' | 'suppression'; rdv: RdvAttribue[] | null } | null>(null)
+  const couleurs = useMemo(() => couleursDesLaveurs(membres), [membres])
   const [pret, setPret] = useState(true)
   const [charge, setCharge] = useState(false)
   const [nom, setNom] = useState('')
@@ -26,7 +34,7 @@ export default function EquipeLaveursV2() {
   const [erreur, setErreur] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
   // Action en cours sur un laveur, affichée sous sa fiche : plus de boîte de dialogue du navigateur.
-  const [action, setAction] = useState<{ id: string; type: 'mot_de_passe' | 'suppression' | 'desactivation' } | null>(null)
+  const [action, setAction] = useState<{ id: string; type: 'mot_de_passe' | 'suppression' } | null>(null)
   const [nouveauMdp, setNouveauMdp] = useState('')
   const [cree, setCree] = useState<{ nom: string; login: string; motDePasse: string } | null>(null)
 
@@ -80,9 +88,34 @@ export default function EquipeLaveursV2() {
     await recharger()
   }
 
-  function ouvrir(id: string, type: 'mot_de_passe' | 'suppression' | 'desactivation') {
+  function ouvrir(id: string, type: 'mot_de_passe' | 'suppression') {
     setErreur(null); setNouveauMdp(''); setAction({ id, type })
   }
+
+  // Désactiver ou supprimer un laveur qui a des rendez-vous à venir : une fenêtre les liste d'abord.
+  async function demander(m: Membre, type: 'desactivation' | 'suppression') {
+    setErreur(null); setAction(null)
+    setFenetre({ membre: m, type, rdv: null })
+    try {
+      const r = await fetch(`/api/equipe/membres/${m.id}/rdv`)
+      const j = r.ok ? await r.json() : null
+      setFenetre(f => (f && f.membre.id === m.id ? { ...f, rdv: (j?.rdv ?? []) as RdvAttribue[] } : f))
+    } catch {
+      setFenetre(f => (f && f.membre.id === m.id ? { ...f, rdv: [] } : f))
+    }
+  }
+
+  async function confirmerFenetre() {
+    if (!fenetre) return
+    const { membre, type } = fenetre
+    setFenetre(null)
+    if (type === 'desactivation') await modifier(membre.id, { actif: false })
+    else await supprimer(membre)
+  }
+
+  const quand = (iso: string) => new Date(iso).toLocaleString(loc, {
+    timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  })
 
   async function validerMotDePasse(e: React.FormEvent, m: Membre) {
     e.preventDefault()
@@ -147,8 +180,9 @@ export default function EquipeLaveursV2() {
       <ul className="mt-3 space-y-3">
         {membres.map(m => (
           <li key={m.id} className="rounded-xl border border-[color:var(--v2-filet)] p-4">
-            <p className="font-semibold">
-              {m.name}{!m.active && <span className="ml-2 text-[12px] font-normal text-[color:var(--v2-color-gris)]">· {t('désactivé')}</span>}
+            <p className="flex items-center gap-2 font-semibold">
+              <Pastille couleur={couleurs.get(m.id) ?? PALETTE_LAVEURS[0]} taille={12} />
+              <span>{m.name}{!m.active && <span className="ml-2 text-[12px] font-normal text-[color:var(--v2-color-gris)]">· {t('désactivé')}</span>}</span>
             </p>
             <p className="mt-0.5 select-all font-mono text-[12.5px] text-[color:var(--v2-color-gris)]">{m.login}</p>
             <p className={`mt-1 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
@@ -172,10 +206,32 @@ export default function EquipeLaveursV2() {
                 </Link>
               </div>
             )}
+            <div className="mt-3">
+              <p className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Couleur dans l’agenda')}</p>
+              <div className="mt-1.5 flex flex-wrap gap-2" role="radiogroup" aria-label={t('Couleur dans l’agenda')}>
+                {PALETTE_LAVEURS.map((c, i) => {
+                  const choisie = couleurs.get(m.id) === c
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={choisie}
+                      aria-label={`${t('Couleur')} ${i + 1}`}
+                      onClick={() => void modifier(m.id, { couleur: c })}
+                      className="flex h-8 w-8 items-center justify-center rounded-full transition-transform active:scale-90 motion-reduce:transition-none"
+                      style={{ background: c, boxShadow: choisie ? `0 0 0 2px var(--v2-color-surface), 0 0 0 4px ${c}` : undefined }}
+                    >
+                      {choisie && <Check size={15} strokeWidth={3} aria-hidden style={{ color: '#fff' }} />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
             <div className="mt-3 flex flex-wrap gap-4 text-[13px]">
-              <button type="button" className="underline" onClick={() => (m.active && (m.rdvAVenir ?? 0) > 0 ? ouvrir(m.id, 'desactivation') : modifier(m.id, { actif: !m.active }))}>{m.active ? t('Désactiver') : t('Réactiver')}</button>
+              <button type="button" className="underline" onClick={() => (m.active && (m.rdvAVenir ?? 0) > 0 ? void demander(m, 'desactivation') : modifier(m.id, { actif: !m.active }))}>{m.active ? t('Désactiver') : t('Réactiver')}</button>
               <button type="button" className="underline" onClick={() => ouvrir(m.id, 'mot_de_passe')}>{t('Nouveau mot de passe')}</button>
-              <button type="button" className="text-[color:var(--v2-color-rouge)] underline" onClick={() => ouvrir(m.id, 'suppression')}>{t('Supprimer')}</button>
+              <button type="button" className="text-[color:var(--v2-color-rouge)] underline" onClick={() => ((m.rdvAVenir ?? 0) > 0 ? void demander(m, 'suppression') : ouvrir(m.id, 'suppression'))}>{t('Supprimer')}</button>
             </div>
             {action?.id === m.id && action.type === 'mot_de_passe' && (
               <form onSubmit={e => void validerMotDePasse(e, m)} className="mt-3 space-y-2">
@@ -189,22 +245,6 @@ export default function EquipeLaveursV2() {
                 </div>
               </form>
             )}
-            {action?.id === m.id && action.type === 'desactivation' && (
-              <div className="mt-3 space-y-2 rounded-lg px-3 py-3" style={{ background: 'color-mix(in srgb, var(--v2-color-ambre) 12%, transparent)' }} role="alertdialog">
-                <p className={`text-[13.5px] leading-snug ${corpsFort}`}>
-                  {m.rdvAVenir === 1
-                    ? t('Attention : ce laveur a encore 1 rendez-vous prévu dans l’agenda.')
-                    : t('Attention : ce laveur a encore {n} rendez-vous prévus dans l’agenda.', { n: m.rdvAVenir })}
-                </p>
-                <p className={`text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
-                  {t('Désactivé, il n’aura plus accès à son agenda. Pensez à réattribuer ses rendez-vous. Voulez-vous vraiment le désactiver ?')}
-                </p>
-                <div className="flex gap-2">
-                  <button type="button" className={`${BOUTON} flex-1`} style={{ background: 'var(--v2-color-encre)', color: 'var(--v2-color-surface)' }} onClick={() => { setAction(null); void modifier(m.id, { actif: false }) }}>{t('Oui, désactiver')}</button>
-                  <button type="button" className={`${BOUTON} border border-[color:var(--v2-filet-fort)]`} onClick={() => setAction(null)}>{t('Annuler')}</button>
-                </div>
-              </div>
-            )}
             {action?.id === m.id && action.type === 'suppression' && (
               <div className="mt-3 space-y-2" role="alertdialog">
                 <p className="text-[13.5px]">{t('Supprimer le compte de {nom} ? Il ne pourra plus se connecter.', { nom: m.name })}</p>
@@ -217,6 +257,50 @@ export default function EquipeLaveursV2() {
           </li>
         ))}
       </ul>
+
+      {fenetre && (
+        <Feuille
+          titre={fenetre.type === 'suppression' ? t('Supprimer {nom} ?', { nom: fenetre.membre.name }) : t('Désactiver {nom} ?', { nom: fenetre.membre.name })}
+          onClose={() => setFenetre(null)}
+          pied={
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={fenetre.rdv === null}
+                className={`${BOUTON_FEUILLE} flex-1 disabled:opacity-50`}
+                style={fenetre.type === 'suppression' ? { background: 'var(--v2-color-rouge)', color: '#fff' } : { background: 'var(--v2-color-encre)', color: 'var(--v2-color-surface)' }}
+                onClick={() => void confirmerFenetre()}
+              >
+                {fenetre.type === 'suppression' ? t('Oui, supprimer') : t('Oui, désactiver')}
+              </button>
+              <button type="button" className={`${BOUTON_FEUILLE} border border-[color:var(--v2-filet-fort)]`} onClick={() => setFenetre(null)}>{t('Annuler')}</button>
+            </div>
+          }
+        >
+          <p className={`text-[14px] leading-snug ${corps}`}>
+            {fenetre.type === 'suppression'
+              ? t('Son compte sera supprimé et il ne pourra plus se connecter. Ses rendez-vous à venir passeront en « Non attribué » : pensez à les confier à un autre laveur.')
+              : t('Désactivé, il n’aura plus accès à son agenda. Ses rendez-vous à venir lui restent attribués : pensez à les confier à un autre laveur.')}
+          </p>
+          <h3 className={`mt-4 text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t('Rendez-vous à venir de {nom}', { nom: fenetre.membre.name })}</h3>
+          {fenetre.rdv === null ? (
+            <p className={`mt-2 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Chargement…')}</p>
+          ) : fenetre.rdv.length === 0 ? (
+            <p className={`mt-2 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Aucun rendez-vous à venir.')}</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-[color:var(--v2-filet)] rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)]">
+              {fenetre.rdv.map(r => (
+                <li key={r.id}>
+                  <Link href={`/dashboard/calendrier?rdv=${r.id}`} className="flex min-h-12 flex-col justify-center px-3.5 py-2">
+                    <span className={`text-[13.5px] ${corpsFort} capitalize`}>{quand(r.scheduled_at)}</span>
+                    <span className={`truncate text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{r.client}{r.prestation ? ` · ${r.prestation}` : ''}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Feuille>
+      )}
     </div>
   )
 }

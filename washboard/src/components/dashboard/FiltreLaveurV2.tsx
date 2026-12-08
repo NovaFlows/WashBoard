@@ -15,24 +15,27 @@ type Membre = { id: string; name: string; active: boolean }
 export const TOUS_LES_LAVEURS = 'tous'
 export const NON_ATTRIBUE = 'aucun'
 
-export default function FiltreLaveurV2({ valeur, onChange }: { valeur: string; onChange: (v: string) => void }) {
+/** `membres` : les laveurs déjà chargés par l'agenda. Sans eux, le filtre les lit lui-même. */
+export default function FiltreLaveurV2({ valeur, onChange, membres }: { valeur: string; onChange: (v: string) => void; membres?: Membre[] }) {
   const { offre } = useOffre()
   if (offre !== 'business') return null
-  return <Selecteur valeur={valeur} onChange={onChange} />
+  return <Selecteur valeur={valeur} onChange={onChange} fournis={membres} />
 }
 
-function Selecteur({ valeur, onChange }: { valeur: string; onChange: (v: string) => void }) {
+function Selecteur({ valeur, onChange, fournis }: { valeur: string; onChange: (v: string) => void; fournis?: Membre[] }) {
   const t = useT()
-  const [membres, setMembres] = useState<Membre[]>([])
+  const [lus, setLus] = useState<Membre[]>([])
+  const membres = fournis ?? lus
 
   useEffect(() => {
+    if (fournis) return
     let actif = true
     fetch('/api/equipe/membres')
       .then(r => (r.ok ? r.json() : null))
-      .then(j => { if (actif && j) setMembres((j.membres ?? []) as Membre[]) })
+      .then(j => { if (actif && j) setLus((j.membres ?? []) as Membre[]) })
       .catch(() => { /* filtre facultatif : en cas de panne, il reste masqué */ })
     return () => { actif = false }
-  }, [])
+  }, [fournis])
 
   if (membres.length === 0) return null
   const options: OptionChoix[] = [

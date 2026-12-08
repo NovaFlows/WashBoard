@@ -7,14 +7,19 @@ import { logger } from '@/lib/logger'
 // Les employés d'une entreprise Business. Réservé au compte manager (voir requireManager).
 
 const COLONNES = 'id, name, login, active, created_at'
+// Avec la couleur choisie par le manager. Colonne créée par le SQL du code couleur : tant qu'il n'est pas passé, on lit sans.
+const COLONNES_AVEC_COULEUR = `${COLONNES}, couleur`
 
 export async function GET() {
   const garde = await requireManager()
   if (!garde.ok) return garde.response
   const { admin, washerId } = garde.ctx
 
-  const { data, error } = await admin
-    .from('washer_members').select(COLONNES).eq('washer_id', washerId).order('created_at')
+  let { data, error }: { data: unknown[] | null; error: { code?: string } | null } = await admin
+    .from('washer_members').select(COLONNES_AVEC_COULEUR).eq('washer_id', washerId).order('created_at')
+  if (error && error.code === '42703') {
+    ;({ data, error } = await admin.from('washer_members').select(COLONNES).eq('washer_id', washerId).order('created_at'))
+  }
   // Table pas encore créée : liste vide, l'écran explique que l'équipe n'est pas encore activée.
   if (error && (error.code === '42P01' || error.code === 'PGRST205')) return NextResponse.json({ membres: [], pret: false })
   if (error) return errorResponse('equipe.membres.liste', error, { washerId })
@@ -22,7 +27,7 @@ export async function GET() {
   // Rendez-vous à venir encore attribués à chaque laveur (nombre + le prochain) : le manager est prévenu avant de
   // désactiver un laveur qui en a, et revoit ceux d'un laveur désactivé pour les réattribuer. Lecture facultative :
   // en cas d'échec, pas de compteur.
-  const membres = (data ?? []) as Array<{ id: string; active: boolean }>
+  const membres = (data ?? []) as unknown as Array<{ id: string; active: boolean }>
   const ids = membres.map(m => m.id)
   const restants = new Map<string, { nombre: number; prochain: string }>()
   if (ids.length > 0) {

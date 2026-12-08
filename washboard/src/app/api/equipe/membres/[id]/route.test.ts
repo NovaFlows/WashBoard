@@ -7,18 +7,26 @@ import { NextRequest } from 'next/server'
 const supprimerCompte = vi.fn(async () => ({ error: null }))
 const majMotDePasse = vi.fn(async () => ({ error: null }))
 const filtres: Array<[string, unknown]> = []
+const miseAJour: Array<{ table: string; valeurs: unknown }> = []
 let membreTrouve: { id: string; user_id: string } | null = null
+let rdvALiberer: Array<{ id: string }> = []
 
 const admin = {
   auth: { admin: { deleteUser: supprimerCompte, updateUserById: majMotDePasse } },
-  from: () => {
+  from: (table: string) => {
+    let lecture = false
     const chaine: Record<string, unknown> = {
-      select: () => chaine,
-      update: () => chaine,
+      select: () => { lecture = true; return chaine },
+      update: (valeurs: unknown) => { miseAJour.push({ table, valeurs }); return chaine },
       delete: () => chaine,
       eq: (champ: string, valeur: unknown) => { filtres.push([champ, valeur]); return chaine },
+      not: () => chaine,
+      gte: () => chaine,
+      in: () => chaine,
+      limit: () => chaine,
       maybeSingle: async () => ({ data: membreTrouve }),
-      then: (ok: (v: unknown) => unknown) => ok({ error: null }),
+      // Lecture de `bookings` (rendez-vous à libérer) ou écriture : une promesse qui rend { data, error }.
+      then: (ok: (v: unknown) => unknown) => ok({ data: table === 'bookings' && lecture ? rdvALiberer : null, error: null }),
     }
     return chaine
   },
@@ -35,7 +43,7 @@ const requete = (corps?: unknown) => new NextRequest('http://localhost/api/equip
   method: 'PATCH', body: corps ? JSON.stringify(corps) : undefined,
 })
 
-beforeEach(() => { supprimerCompte.mockClear(); majMotDePasse.mockClear(); filtres.length = 0; membreTrouve = null })
+beforeEach(() => { supprimerCompte.mockClear(); majMotDePasse.mockClear(); filtres.length = 0; miseAJour.length = 0; membreTrouve = null; rdvALiberer = [] })
 
 describe('/api/equipe/membres/[id]', () => {
   it('cherche le membre filtré sur l’entreprise du manager', async () => {
@@ -78,5 +86,41 @@ describe('/api/equipe/membres/[id]', () => {
     const r = await DELETE(requete(), ctx)
     expect(r.status).toBe(200)
     expect(supprimerCompte).toHaveBeenCalledWith('u9')
+  })
+
+  it('DELETE : les rendez-vous à venir du laveur repassent en « Non attribué » avant la suppression', async () => {
+    membreTrouve = { id: '11111111-1111-4111-8111-111111111111', user_id: 'u9' }
+    rdvALiberer = [{ id: 'r1' }, { id: 'r2' }]
+    const r = await DELETE(requete(), ctx)
+    expect(r.status).toBe(200)
+    expect(miseAJour).toContainEqual({ table: 'bookings', valeurs: { assigned_member_id: null } })
+    expect(supprimerCompte).toHaveBeenCalledWith('u9')
+  })
+
+  it('DELETE : un laveur sans rendez-vous à venir ne touche à aucune réservation', async () => {
+    membreTrouve = { id: '11111111-1111-4111-8111-111111111111', user_id: 'u9' }
+    await DELETE(requete(), ctx)
+    expect(miseAJour.filter(m => m.table === 'bookings')).toHaveLength(0)
+  })
+
+  it('PATCH : enregistre une couleur de la palette', async () => {
+    membreTrouve = { id: '11111111-1111-4111-8111-111111111111', user_id: 'u9' }
+    const r = await PATCH(requete({ couleur: '#2563EB' }), ctx)
+    expect(r.status).toBe(200)
+    expect(miseAJour).toContainEqual({ table: 'washer_members', valeurs: { couleur: '#2563eb' } })
+  })
+
+  it('PATCH : null remet la couleur automatique', async () => {
+    membreTrouve = { id: '11111111-1111-4111-8111-111111111111', user_id: 'u9' }
+    const r = await PATCH(requete({ couleur: null }), ctx)
+    expect(r.status).toBe(200)
+    expect(miseAJour).toContainEqual({ table: 'washer_members', valeurs: { couleur: null } })
+  })
+
+  it('PATCH : refuse une couleur hors palette (400), rien n’est écrit', async () => {
+    membreTrouve = { id: '11111111-1111-4111-8111-111111111111', user_id: 'u9' }
+    const r = await PATCH(requete({ couleur: 'url(javascript:alert(1))' }), ctx)
+    expect(r.status).toBe(400)
+    expect(miseAJour).toHaveLength(0)
   })
 })

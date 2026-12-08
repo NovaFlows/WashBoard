@@ -48,6 +48,8 @@ export async function laveursOccupes(
   washerId: string,
   rdvId: string,
   rdv: RdvPlage,
+  /** Rendez-vous à ignorer en plus de `rdvId` : lors d'un échange, les deux rendez-vous qui changent de mains. */
+  exclure: string[] = [],
 ): Promise<{ occupes: Map<string, number>; erreur: { code?: string } | null }> {
   const fin = finDuRdv(rdv)
   const { data, error } = await admin
@@ -64,6 +66,7 @@ export async function laveursOccupes(
   const occupes = new Map<string, number>()
   if (error) return { occupes, erreur: error }
   for (const b of (data ?? []) as unknown as (RdvPlage & { assigned_member_id: string })[]) {
+    if (b.id && exclure.includes(b.id)) continue
     if (!seChevauchent(rdv, b)) continue
     occupes.set(b.assigned_member_id, Math.max(occupes.get(b.assigned_member_id) ?? 0, finDuRdv(b)))
   }

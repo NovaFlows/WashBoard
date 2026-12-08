@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { requireManager } from '@/lib/requireManager'
 import { estUuid } from '@/lib/membresRegles'
-import { laveursOccupes, COLONNES_PLAGE_RDV, type RdvPlage } from '@/lib/occupationLaveur'
+import { laveursOccupes, seChevauchent, COLONNES_PLAGE_RDV, type RdvPlage } from '@/lib/occupationLaveur'
+import { jourParisDe } from '@/lib/chiffresPeriode'
 import { synchroniserAttribution } from '@/lib/agendaEmploye'
 
 // Attribution d'un rendez-vous à un employé (offre Business, tranche 2 du multi-laveurs). Réservé au manager.
@@ -22,7 +23,7 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
   const { data, error } = await admin
     .from('bookings').select(`assigned_member_id, ${COLONNES_PLAGE_RDV}`).eq('id', id).eq('washer_id', washerId).maybeSingle()
   // Colonne pas encore créée (SQL de la tranche 2) : rien n'est attribué, l'écran reste utilisable.
-  if (error && error.code === COLONNE_ABSENTE) return NextResponse.json({ membreId: null, occupes: {}, pret: false })
+  if (error && error.code === COLONNE_ABSENTE) return NextResponse.json({ membreId: null, occupes: {}, echanges: [], pret: false })
   if (error) return errorResponse('bookings.assignation.lecture', error, { washerId, id })
   if (!data) return NextResponse.json({ error: 'Rendez-vous introuvable' }, { status: 404 })
   const rdv = data as unknown as RdvPlage & { assigned_member_id: string | null }
@@ -30,9 +31,39 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
   // Laveurs déjà pris sur ce créneau (fin de leur autre rendez-vous), pour les griser dans la liste.
   const { occupes, erreur } = await laveursOccupes(admin, washerId, id, rdv)
   if (erreur) return errorResponse('bookings.assignation.occupation', erreur, { washerId, id })
+
+  // Échanges possibles : les autres rendez-vous du même jour confiés à un AUTRE laveur (ceux qui se chevauchent
+  // d'abord, c'est le cas typique : deux laveurs à la même heure qu'on veut intervertir). Seulement si ce
+  // rendez-vous est lui-même attribué : sans laveur, il n'y a rien à échanger, on attribue.
+  const echanges: Array<{ id: string; membreId: string; client: string; heure: string; simultane: boolean }> = []
+  if (rdv.assigned_member_id) {
+    const debut = new Date(rdv.scheduled_at).getTime()
+    const { data: autres, error: errAutres } = await admin
+      .from('bookings')
+      .select(`assigned_member_id, client_name, status, ${COLONNES_PLAGE_RDV}`)
+      .eq('washer_id', washerId)
+      .not('assigned_member_id', 'is', null)
+      .neq('assigned_member_id', rdv.assigned_member_id)
+      .neq('id', id)
+      .in('status', ['pending', 'confirmed'])
+      .gte('scheduled_at', new Date(debut - 24 * 3600_000).toISOString())
+      .lt('scheduled_at', new Date(debut + 24 * 3600_000).toISOString())
+      .order('scheduled_at')
+      .limit(100)
+    // Lecture facultative : sans elle, l'attribution reste utilisable, seule la ligne « Intervertir » manque.
+    if (!errAutres) {
+      const jour = jourParisDe(rdv.scheduled_at)
+      for (const a of (autres ?? []) as unknown as Array<RdvPlage & { id: string; assigned_member_id: string; client_name: string }>) {
+        if (jourParisDe(a.scheduled_at) !== jour) continue
+        echanges.push({ id: a.id, membreId: a.assigned_member_id, client: a.client_name, heure: a.scheduled_at, simultane: seChevauchent(rdv, a) })
+      }
+      echanges.sort((x, y) => Number(y.simultane) - Number(x.simultane) || x.heure.localeCompare(y.heure))
+    }
+  }
   return NextResponse.json({
     membreId: rdv.assigned_member_id ?? null,
     occupes: Object.fromEntries([...occupes].map(([membre, fin]) => [membre, new Date(fin).toISOString()])),
+    echanges: echanges.slice(0, 8),
     pret: true,
   })
 }

@@ -29,6 +29,9 @@ export function assainirPourEmploye(ligne: Record<string, unknown>): Booking {
     vehicle_count: brut.vehicle_count ?? null,
     is_professional: brut.is_professional ?? null,
     assigned_member_id: brut.assigned_member_id ?? null,
+    arrivee_at: brut.arrivee_at ?? null,
+    lavage_termine_at: brut.lavage_termine_at ?? null,
+    duree_lavage_min: brut.duree_lavage_min ?? null,
 
     // Jamais envoyés à un employé.
     client_email: '',
