@@ -1,5 +1,6 @@
 'use client'
 
+import { ChevronDown } from 'lucide-react'
 import type { Etiquette, FiltreEtiquette } from '@/lib/etiquettesClient'
 import { OPTIONS_PAR_DEFAUT, aDesFiltres, nomClient, parLettre, type MontantClients, type OptionsListe, type PeriodeClients, type TriClients } from '@/lib/filtresListeClients'
 import type { ResumeClient } from '@/lib/listeClients'
@@ -125,7 +126,7 @@ function Selecteur({ valeur, onChange, etiquette, actif, children }: {
       >
         {children}
       </select>
-      <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] opacity-70">▾</span>
+      <ChevronDown size={14} aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 opacity-70" />
     </span>
   )
 }
