@@ -15,8 +15,8 @@ import { buildEntrepriseProfile, type EntrepriseListItem } from '@/lib/entrepris
 import { marquerNePlusContacter, supprimerClient, supprimerEntreprise } from '@/lib/clientsApi'
 import { trouverDoublon } from '@/lib/doublons'
 import { etiquettesParClient, correspondAuFiltre, FILTRES_ETIQUETTE, joursDepuisDerniere, type Etiquette, type FiltreEtiquette } from '@/lib/etiquettesClient'
-import { RangeeEtiquettes, FiltresEtiquettes, libelleFiltre } from '@/components/dashboard/EtiquettesClientV2'
-import { AccueilClientsV2, FiltresListeClientsV2, ListeAZV2 } from '@/components/dashboard/AccueilClientsV2'
+import { RangeeEtiquettes, libelleFiltre } from '@/components/dashboard/EtiquettesClientV2'
+import { AccueilClientsV2, FiltresListeClientsV2, GroupesBureauV2, ListeAZV2 } from '@/components/dashboard/AccueilClientsV2'
 import { OPTIONS_PAR_DEFAUT, filtrerClients, prestationsPresentes, trierClients, type OptionsListe } from '@/lib/filtresListeClients'
 import type { RdvMessage } from '@/lib/messagesAutomatiques'
 import { FUSEAU } from '@/lib/dateUtils'
@@ -674,38 +674,20 @@ export default function ClientsViewV2({
             />
           ) : (
           <>
-          {grandEcran && <div className="flex gap-2 overflow-x-auto">
-            {([
-              ['tous', 'Tous'],
-              ['pros', 'Pros'],
-              // Le laveur qui n'a pas encore réglé de relance a quand même le droit de voir qui
-              // n'est pas revenu : voir le mode « pas de relance programmée » de clientsARelancer.
-              ...(reglagesMessages ? [['relancer', 'À relancer'] as const] : []),
-              // Masqué tant qu'aucune entreprise n'existe : un onglet vide n'aiderait personne
-              // (Alexandre, 2026-09-28 — sans lui, une entreprise ne se retrouvait qu'en
-              // rouvrant le contact qui a servi à la créer).
-              ...(entreprisesAffichees.length > 0 ? [['entreprises', 'Entreprises'] as const] : []),
-            ] as const).map(([f, libelle]) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFiltre(f)}
-                aria-pressed={filtre === f}
-                className={`shrink-0 h-11 px-4 rounded-[var(--v2-radius-pilule)] text-[13.5px] ${corpsFort} transition-colors ${
-                  filtre === f
-                    ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]'
-                    : 'bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] border border-[color:var(--v2-filet-fort)]'
-                }`}
-              >
-                {libelle}
-              </button>
-            ))}
-          </div>}
-
-          {grandEcran && (filtre === 'tous' || filtre === 'pros') && (
-            <FiltresEtiquettes filtres={FILTRES_ETIQUETTE} comptes={comptesEtiquettes} actif={etiquetteFiltre} onChoisir={setEtiquetteFiltre} />
+          {/* Grand écran : les groupes à gauche (ils remplacent les onglets et les étiquettes d'avant),
+              la liste et la fiche à droite. */}
+          <div className={grandEcran ? 'flex items-start gap-4' : 'space-y-5'}>
+          {grandEcran && (
+            <GroupesBureauV2
+              elements={[
+                { id: 'tous', libelle: t('Tous'), n: clients.length, actif: filtre === 'tous' && !etiquetteFiltre, choisir: () => { setFiltre('tous'); setEtiquetteFiltre(null) } },
+                ...(reglagesMessages ? [{ id: 'relancer', libelle: t('À relancer'), n: aRelancer.length, actif: filtre === 'relancer', choisir: () => setFiltre('relancer') }] : []),
+                ...FILTRES_ETIQUETTE.map(g => ({ id: g, libelle: libelleFiltre(g, t), n: comptesEtiquettes[g], actif: filtre === 'tous' && etiquetteFiltre === g, choisir: () => { setFiltre('tous'); setEtiquetteFiltre(g) } })),
+                ...(entreprisesAffichees.length > 0 ? [{ id: 'entreprises', libelle: t('Fiches entreprise'), n: entreprisesAffichees.length, actif: filtre === 'entreprises', choisir: () => setFiltre('entreprises') }] : []),
+              ]}
+            />
           )}
-
+          <div className="min-w-0 flex-1 space-y-5">
           {(filtre === 'tous' || filtre === 'pros') && !az && (
             <FiltresListeClientsV2 options={options} onChange={setOptions} prestations={prestations} />
           )}
@@ -764,6 +746,8 @@ export default function ClientsViewV2({
               </div>
             </div>
           ) : contenuListe}
+          </div>
+          </div>
           </>
           )}
         </>

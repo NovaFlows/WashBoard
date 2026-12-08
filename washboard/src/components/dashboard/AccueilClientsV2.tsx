@@ -231,3 +231,31 @@ export function ListeAZV2({ clients, etiquettes, ouvert, onOuvrir }: {
     </div>
   )
 }
+
+/** Grand écran : les groupes en colonne à gauche, avec leur nombre. Un groupe vide n'est pas proposé
+ *  (sauf s'il est actif, pour pouvoir en sortir). */
+export function GroupesBureauV2({ elements }: {
+  elements: { id: string; libelle: string; n: number; actif: boolean; choisir: () => void }[]
+}) {
+  const t = useT()
+  return (
+    <nav aria-label={t('Par groupe')} className="flex w-[190px] shrink-0 flex-col gap-0.5">
+      {elements.filter(e => e.n > 0 || e.actif).map(e => (
+        <button
+          key={e.id}
+          type="button"
+          onClick={e.choisir}
+          aria-current={e.actif ? 'true' : undefined}
+          className={`flex h-10 items-center justify-between rounded-[var(--v2-radius-carte)] px-3 text-[14px] ${corpsFort} transition-colors ${
+            e.actif
+              ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]'
+              : 'text-[color:var(--v2-color-encre)] hover:bg-[color:var(--v2-filet)]'
+          }`}
+        >
+          <span className="truncate">{e.libelle}</span>
+          <span className="tabular-nums opacity-60">{e.n}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}
