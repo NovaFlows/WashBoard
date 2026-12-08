@@ -8,7 +8,8 @@ export const TOUTE_L_EQUIPE = 'Équipe'
 export const ASSIGNES = [...EQUIPE, TOUTE_L_EQUIPE] as const
 export type Assigne = (typeof ASSIGNES)[number]
 
-export type Tache = { id: string; titre: string; assigne_a: Assigne; created_at: string }
+/** `en_cours_depuis` : la personne attribuée a commencé (null = pas commencée). Colonne ajoutée le 2026-12-08. */
+export type Tache = { id: string; titre: string; assigne_a: Assigne; created_at: string; en_cours_depuis?: string | null }
 
 /** Une tâche d'équipe concerne tout le monde. */
 export const concerne = (t: Tache, f: Assigne): boolean => t.assigne_a === f || t.assigne_a === TOUTE_L_EQUIPE

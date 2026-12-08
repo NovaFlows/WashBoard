@@ -7,7 +7,7 @@ import { ASSIGNES, TITRE_MAX, concerne, type Assigne, type Idee, type Tache } fr
 import { Carte, Section } from './EcranEquipe'
 
 // Tâches à faire de l'équipe : on en ajoute une pour Alexandre, Ryan ou Yanis,
-// on la modifie, on la supprime (coche) une fois faite.
+// on la modifie, on la marque « En cours », on la supprime (coche) une fois faite.
 
 type Filtre = 'toutes' | Assigne
 
@@ -15,7 +15,7 @@ const champ = `h-11 rounded-[var(--v2-radius-surface)] border border-[color:var(
 const boutonPlein = `h-11 rounded-[var(--v2-radius-pilule)] bg-[color:var(--v2-color-encre)] px-4 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-surface)] disabled:opacity-40`
 const boutonDiscret = `h-11 px-2 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-gris)]`
 
-export default function TachesEquipe({ taches: initiales, actif, idees: ideesInitiales = [], ideesActives = false }: { taches: Tache[]; actif: boolean; idees?: Idee[]; ideesActives?: boolean }) {
+export default function TachesEquipe({ taches: initiales, actif, enCoursActif = false, idees: ideesInitiales = [], ideesActives = false }: { taches: Tache[]; actif: boolean; enCoursActif?: boolean; idees?: Idee[]; ideesActives?: boolean }) {
   const [taches, setTaches] = useState(initiales)
   const [idees, setIdees] = useState(ideesInitiales)
   const [idee, setIdee] = useState('')
@@ -48,7 +48,7 @@ export default function TachesEquipe({ taches: initiales, actif, idees: ideesIni
       const r = await fetch(`/api/support/${genre === 'tache' ? 'taches' : 'idees'}/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpsRequete) })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) { signaler(j.error ?? 'Modification impossible. Réessayez.'); return }
-      if (genre === 'tache') setTaches(l => l.map(x => x.id === id ? j.tache : x))
+      if (genre === 'tache') setTaches(l => l.map(x => x.id === id ? { ...x, ...j.tache } : x))
       else setIdees(l => l.map(x => x.id === id ? j.idee : x))
       setEdition(null)
     } catch {
@@ -128,6 +128,21 @@ export default function TachesEquipe({ taches: initiales, actif, idees: ideesIni
     }
   }
 
+  async function basculerEnCours(t: Tache) {
+    setErreur(null)
+    const avant = taches
+    const enCours = !t.en_cours_depuis
+    setTaches(l => l.map(x => x.id === t.id ? { ...x, en_cours_depuis: enCours ? new Date().toISOString() : null } : x))
+    try {
+      const r = await fetch(`/api/support/taches/${t.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ en_cours: enCours }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) { setTaches(avant); setErreur(j.error ?? 'Modification impossible. Réessayez.'); return }
+    } catch {
+      setTaches(avant)
+      setErreur('Modification impossible. Réessayez.')
+    }
+  }
+
   async function terminer(t: Tache) {
     setErreur(null)
     const avant = taches
@@ -183,7 +198,18 @@ export default function TachesEquipe({ taches: initiales, actif, idees: ideesIni
                       </span>
                     </button>
                     <span className={`min-w-0 flex-1 break-words text-[14.5px] leading-snug ${corps}`}>{t.titre}</span>
-                    <span className={`shrink-0 text-[12.5px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t.assigne_a}</span>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      {!t.en_cours_depuis && <span className={`text-[12.5px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t.assigne_a}</span>}
+                      {enCoursActif && (
+                        <button
+                          type="button" onClick={() => basculerEnCours(t)} aria-pressed={!!t.en_cours_depuis} aria-label={`En cours : ${t.titre}`}
+                          className={`rounded-[var(--v2-radius-pilule)] border px-2.5 py-1 text-[12px] leading-none ${corpsFort} ${t.en_cours_depuis ? 'border-transparent' : 'border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-gris)]'}`}
+                          style={t.en_cours_depuis ? { background: 'color-mix(in srgb, var(--v2-color-accent) 14%, transparent)', color: 'var(--v2-color-accent)' } : undefined}
+                        >
+                          {t.en_cours_depuis ? `En cours · ${t.assigne_a}` : 'En cours'}
+                        </button>
+                      )}
+                    </div>
                     <button type="button" onClick={() => modifierTache(t)} aria-label={`Modifier : ${t.titre}`} className="flex h-11 w-11 shrink-0 items-center justify-center -mr-2.5 text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]">
                       <Pencil size={15} strokeWidth={2} aria-hidden />
                     </button>

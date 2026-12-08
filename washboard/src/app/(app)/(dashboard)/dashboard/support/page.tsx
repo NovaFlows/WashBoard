@@ -27,7 +27,7 @@ export default async function SupportPage() {
   const laveurs = resumerLaveurs(tous, appels, { now, exclure: washer?.id, responsables: responsables.parLaveur })
   return (
     <CoqueEquipe washer={washer}>
-      <AccueilEquipeV2 idees={idees.idees} ideesActives={idees.actif} taches={taches.taches} tachesActives={taches.actif} resume={resume} email={user.email ?? null} laveurs={laveurs} equipe={resumerEquipe(laveurs, prospects.prospects, now)} maintenant={now.getTime()} prospects={prospects.actif ? resumerProspects(prospects.prospects, now) : null} rappelsProspects={prospects.actif ? prospectsARappeler(prospects.prospects) : []} />
+      <AccueilEquipeV2 idees={idees.idees} ideesActives={idees.actif} taches={taches.taches} tachesActives={taches.actif} enCoursActif={taches.enCoursActif} resume={resume} email={user.email ?? null} laveurs={laveurs} equipe={resumerEquipe(laveurs, prospects.prospects, now)} maintenant={now.getTime()} prospects={prospects.actif ? resumerProspects(prospects.prospects, now) : null} rappelsProspects={prospects.actif ? prospectsARappeler(prospects.prospects) : []} />
     </CoqueEquipe>
   )
 }

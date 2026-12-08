@@ -78,6 +78,41 @@ describe('PATCH /api/support/taches/[id]', () => {
   })
 })
 
+describe('PATCH /api/support/taches/[id] — « En cours »', () => {
+  it('marque en cours avec l’heure, sans toucher au texte ni à la personne', async () => {
+    reponse = { data: { id: ID, en_cours_depuis: '2026-12-08T10:00:00Z' }, error: null }
+    const res = await appeler(taches, { en_cours: true })
+    expect(res.status).toBe(200)
+    expect(ecritures).toHaveLength(1)
+    expect(Object.keys(ecritures[0].valeurs)).toEqual(['en_cours_depuis'])
+    expect(typeof ecritures[0].valeurs.en_cours_depuis).toBe('string')
+  })
+
+  it('remet à « pas commencée »', async () => {
+    reponse = { data: { id: ID, en_cours_depuis: null }, error: null }
+    expect((await appeler(taches, { en_cours: false })).status).toBe(200)
+    expect(ecritures[0].valeurs).toEqual({ en_cours_depuis: null })
+  })
+
+  it('refuse autre chose qu’un booléen', async () => {
+    expect((await appeler(taches, { en_cours: 'oui' })).status).toBe(400)
+    expect(ecritures).toHaveLength(0)
+  })
+
+  it('503 tant que la colonne n’existe pas en base', async () => {
+    reponse = { data: null, error: { code: '42703' } }
+    const res = await appeler(taches, { en_cours: true })
+    expect(res.status).toBe(503)
+    expect((await res.json()).error).toMatch(/pas encore activé/)
+  })
+
+  it('refuse un non-membre', async () => {
+    utilisateur = null
+    expect((await appeler(taches, { en_cours: true })).status).toBe(401)
+    expect(ecritures).toHaveLength(0)
+  })
+})
+
 describe('PATCH /api/support/idees/[id]', () => {
   it('modifie le texte seul et rend l’idée à jour', async () => {
     const idee = { id: ID, titre: 'Idée revue', created_at: '2026-11-15' }
