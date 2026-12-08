@@ -80,7 +80,7 @@ export function FiltresEtiquettes({ filtres, comptes, actif, onChoisir }: {
   const visibles = filtres.filter(f => comptes[f] > 0 || f === actif)
   if (visibles.length === 0) return null
   return (
-    <div className="flex gap-2 overflow-x-auto" role="group" aria-label={t('Filtrer par étiquette')}>
+    <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filtrer par étiquette')}>
       {visibles.map(f => (
         <button
           key={f}

@@ -830,8 +830,8 @@ function LigneClient({ client: c, etiquettes, maintenant, onOuvrir, selectionnee
                 <span className={`shrink-0 text-[12.5px] ${corpsFort} tabular-nums ${pastille.couleur}`}>{pastille.texte}</span>
               )}
             </span>
-            {etiquettes.length > 0 && (
-              <span className="mt-1.5 block"><RangeeEtiquettes etiquettes={etiquettes} /></span>
+            {etiquettes.some(e => e.cle !== 'rdv') && (
+              <span className="mt-1.5 block"><RangeeEtiquettes etiquettes={etiquettes.filter(e => e.cle !== 'rdv')} /></span>
             )}
             {/* Trois repères chiffrés, rien d'autre : le détail (dernière prestation, adresse,
                 d'où il vient) se lit dans la fiche. */}
