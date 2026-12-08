@@ -1,15 +1,19 @@
 'use client'
 
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Pencil } from 'lucide-react'
 import { corps, corpsFort, puce } from '@/components/dashboard/FeuilleV2'
 import { ASSIGNES, TITRE_MAX, concerne, type Assigne, type Idee, type Tache } from '@/lib/tachesEquipe'
 import { Carte, Section } from './EcranEquipe'
 
 // Tâches à faire de l'équipe : on en ajoute une pour Alexandre, Ryan ou Yanis,
-// on la supprime (coche) une fois faite.
+// on la modifie, on la supprime (coche) une fois faite.
 
 type Filtre = 'toutes' | Assigne
+
+const champ = `h-11 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] px-3 text-[14.5px] ${corps}`
+const boutonPlein = `h-11 rounded-[var(--v2-radius-pilule)] bg-[color:var(--v2-color-encre)] px-4 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-surface)] disabled:opacity-40`
+const boutonDiscret = `h-11 px-2 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-gris)]`
 
 export default function TachesEquipe({ taches: initiales, actif, idees: ideesInitiales = [], ideesActives = false }: { taches: Tache[]; actif: boolean; idees?: Idee[]; ideesActives?: boolean }) {
   const [taches, setTaches] = useState(initiales)
@@ -20,6 +24,41 @@ export default function TachesEquipe({ taches: initiales, actif, idees: ideesIni
   // Idée dont on choisit la personne à qui la confier, et son choix.
   const [transfert, setTransfert] = useState<string | null>(null)
   const [cible, setCible] = useState<Assigne>(ASSIGNES[0])
+  // Tâche ou idée en cours de modification (une seule à la fois) et sa saisie.
+  const [edition, setEdition] = useState<{ genre: 'tache' | 'idee'; id: string } | null>(null)
+  const [brouillon, setBrouillon] = useState('')
+  const [brouillonAssigne, setBrouillonAssigne] = useState<Assigne>(ASSIGNES[0])
+  const [enregistrement, setEnregistrement] = useState(false)
+
+  function modifierTache(t: Tache) {
+    setEdition({ genre: 'tache', id: t.id }); setBrouillon(t.titre); setBrouillonAssigne(t.assigne_a); setErreur(null)
+  }
+  function modifierIdee(i: Idee) {
+    setEdition({ genre: 'idee', id: i.id }); setBrouillon(i.titre); setTransfert(null); setErreurIdee(null)
+  }
+
+  async function enregistrer(e: React.FormEvent) {
+    e.preventDefault()
+    if (!edition || !brouillon.trim() || enregistrement) return
+    const { genre, id } = edition
+    const signaler = genre === 'tache' ? setErreur : setErreurIdee
+    setEnregistrement(true); signaler(null)
+    try {
+      const corpsRequete = genre === 'tache' ? { titre: brouillon, assigne_a: brouillonAssigne } : { titre: brouillon }
+      const r = await fetch(`/api/support/${genre === 'tache' ? 'taches' : 'idees'}/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpsRequete) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) { signaler(j.error ?? 'Modification impossible. Réessayez.'); return }
+      if (genre === 'tache') setTaches(l => l.map(x => x.id === id ? j.tache : x))
+      else setIdees(l => l.map(x => x.id === id ? j.idee : x))
+      setEdition(null)
+    } catch {
+      signaler('Modification impossible. Réessayez.')
+    } finally {
+      setEnregistrement(false)
+    }
+  }
+
+  const echapper = (e: React.KeyboardEvent) => { if (e.key === 'Escape') setEdition(null) }
 
   async function ajouterIdee(e: React.FormEvent) {
     e.preventDefault()
@@ -122,7 +161,21 @@ export default function TachesEquipe({ taches: initiales, actif, idees: ideesIni
               <p className={`px-4 py-4 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>Aucune tâche{filtre !== 'toutes' ? ` pour ${filtre === 'Équipe' ? 'l’équipe' : filtre}` : ''}.</p>
             ) : (
               <ul className="divide-y divide-[color:var(--v2-filet)]">
-                {visibles.map(t => (
+                {visibles.map(t => edition?.genre === 'tache' && edition.id === t.id ? (
+                  <li key={t.id} className="px-4 py-3">
+                    <form onSubmit={enregistrer} onKeyDown={echapper} className="flex flex-wrap gap-2">
+                      <input
+                        value={brouillon} onChange={e => setBrouillon(e.target.value)} maxLength={TITRE_MAX} aria-label="Texte de la tâche" autoFocus
+                        className={`${champ} min-w-0 flex-[1_1_220px]`}
+                      />
+                      <select value={brouillonAssigne} onChange={e => setBrouillonAssigne(e.target.value as Assigne)} aria-label="Attribuer à" className={champ}>
+                        {ASSIGNES.map(m => <option key={m} value={m}>{m}</option>)}
+                      </select>
+                      <button type="submit" disabled={!brouillon.trim() || enregistrement} className={boutonPlein}>Enregistrer</button>
+                      <button type="button" onClick={() => setEdition(null)} className={boutonDiscret}>Annuler</button>
+                    </form>
+                  </li>
+                ) : (
                   <li key={t.id} className="flex items-center gap-3 px-4 py-2">
                     <button type="button" onClick={() => terminer(t)} aria-label={`Terminer et supprimer : ${t.titre}`} className="flex h-11 w-11 shrink-0 items-center justify-center -ml-2.5">
                       <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[color:var(--v2-filet-fort)] text-transparent hover:text-[color:var(--v2-color-gris)]">
@@ -131,6 +184,9 @@ export default function TachesEquipe({ taches: initiales, actif, idees: ideesIni
                     </button>
                     <span className={`min-w-0 flex-1 break-words text-[14.5px] leading-snug ${corps}`}>{t.titre}</span>
                     <span className={`shrink-0 text-[12.5px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t.assigne_a}</span>
+                    <button type="button" onClick={() => modifierTache(t)} aria-label={`Modifier : ${t.titre}`} className="flex h-11 w-11 shrink-0 items-center justify-center -mr-2.5 text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]">
+                      <Pencil size={15} strokeWidth={2} aria-hidden />
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -169,6 +225,16 @@ export default function TachesEquipe({ taches: initiales, actif, idees: ideesIni
               <ul className="divide-y divide-[color:var(--v2-filet)]">
                 {idees.map(i => (
                   <li key={i.id} className="px-4 py-3">
+                    {edition?.genre === 'idee' && edition.id === i.id ? (
+                      <form onSubmit={enregistrer} onKeyDown={echapper} className="flex flex-wrap gap-2">
+                        <input
+                          value={brouillon} onChange={e => setBrouillon(e.target.value)} maxLength={TITRE_MAX} aria-label="Texte de l’idée" autoFocus
+                          className={`${champ} min-w-0 flex-[1_1_220px]`}
+                        />
+                        <button type="submit" disabled={!brouillon.trim() || enregistrement} className={boutonPlein}>Enregistrer</button>
+                        <button type="button" onClick={() => setEdition(null)} className={boutonDiscret}>Annuler</button>
+                      </form>
+                    ) : (<>
                     <p className={`break-words text-[14.5px] leading-snug ${corps}`}>{i.titre}</p>
                     {transfert === i.id ? (
                       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -183,10 +249,12 @@ export default function TachesEquipe({ taches: initiales, actif, idees: ideesIni
                       </div>
                     ) : (
                       <div className="mt-1 flex gap-1">
-                        <button type="button" onClick={() => { setTransfert(i.id); setCible(ASSIGNES[0]) }} className={`h-11 pr-3 text-[13.5px] ${corpsFort}`} style={{ color: 'var(--v2-color-accent)' }}>Passer en tâche</button>
+                        <button type="button" onClick={() => { setTransfert(i.id); setCible(ASSIGNES[0]); setEdition(null) }} className={`h-11 pr-3 text-[13.5px] ${corpsFort}`} style={{ color: 'var(--v2-color-accent)' }}>Passer en tâche</button>
+                        <button type="button" onClick={() => modifierIdee(i)} aria-label={`Modifier l’idée : ${i.titre}`} className={`h-11 px-3 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>Modifier</button>
                         <button type="button" onClick={() => supprimerIdee(i)} aria-label={`Supprimer l’idée : ${i.titre}`} className={`h-11 px-3 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>Supprimer</button>
                       </div>
                     )}
+                    </>)}
                   </li>
                 ))}
               </ul>

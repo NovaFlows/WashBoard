@@ -5,7 +5,7 @@ import { logger } from '@/lib/logger'
 import { isSupportMember } from '@/lib/supportAccess'
 import { uuidValide } from '@/lib/uuid'
 import { tableAbsente } from '@/lib/suiviAppels'
-import { validerAssigne } from '@/lib/tachesEquipe'
+import { validerAssigne, validerIdee } from '@/lib/tachesEquipe'
 
 async function equipe(action: string) {
   const supabase = await createClient()
@@ -19,6 +19,27 @@ async function equipe(action: string) {
 }
 
 const INACTIF = 'Les idées ne sont pas encore activées en base.'
+
+// Modifier le texte d'une idée.
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await equipe('patch'))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+  const { id } = await params
+  if (!uuidValide(id)) return NextResponse.json({ error: 'Idée introuvable' }, { status: 404 })
+
+  const saisie = validerIdee(await request.json().catch(() => null))
+  if ('erreur' in saisie) return NextResponse.json({ error: saisie.erreur }, { status: 400 })
+
+  const { data, error } = await createAdminClient().from('idees_equipe')
+    .update({ titre: saisie.titre }).eq('id', id).select('id, titre, created_at').maybeSingle()
+  if (error) {
+    if (tableAbsente(error)) return NextResponse.json({ error: INACTIF }, { status: 503 })
+    logger.error('support.idees.patch.failed', { ideeId: id }, error)
+    return NextResponse.json({ error: 'Modification impossible. Réessayez.' }, { status: 500 })
+  }
+  if (!data) return NextResponse.json({ error: 'Idée introuvable' }, { status: 404 })
+  logger.info('support.idees.patch', { ideeId: id })
+  return NextResponse.json({ idee: data })
+}
 
 // Supprimer une idée.
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {

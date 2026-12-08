@@ -5,21 +5,52 @@ import { logger } from '@/lib/logger'
 import { isSupportMember } from '@/lib/supportAccess'
 import { uuidValide } from '@/lib/uuid'
 import { tableAbsente } from '@/lib/suiviAppels'
+import { validerTache } from '@/lib/tachesEquipe'
+
+async function equipe(action: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
+  if (!isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
+    logger.warn(`support.taches.${action}.denied`, { userId: user.id })
+    return null
+  }
+  return user
+}
+
+const INACTIF = 'Les tâches ne sont pas encore activées en base.'
+
+// Modifier le texte d'une tâche et la personne à qui elle est attribuée.
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await equipe('patch'))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+  const { id } = await params
+  if (!uuidValide(id)) return NextResponse.json({ error: 'Tâche introuvable' }, { status: 404 })
+
+  const saisie = validerTache(await request.json().catch(() => null))
+  if ('erreur' in saisie) return NextResponse.json({ error: saisie.erreur }, { status: 400 })
+
+  const { data, error } = await createAdminClient().from('taches_equipe')
+    .update({ titre: saisie.titre, assigne_a: saisie.assigne_a }).eq('id', id)
+    .select('id, titre, assigne_a, created_at').maybeSingle()
+  if (error) {
+    if (tableAbsente(error)) return NextResponse.json({ error: INACTIF }, { status: 503 })
+    logger.error('support.taches.patch.failed', { tacheId: id }, error)
+    return NextResponse.json({ error: 'Modification impossible. Réessayez.' }, { status: 500 })
+  }
+  if (!data) return NextResponse.json({ error: 'Tâche introuvable' }, { status: 404 })
+  logger.info('support.taches.patch', { tacheId: id })
+  return NextResponse.json({ tache: data })
+}
 
 // Supprimer une tâche une fois faite.
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user || !isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
-    if (user) logger.warn('support.taches.delete.denied', { userId: user.id })
-    return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  }
+  if (!(await equipe('delete'))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Tâche introuvable' }, { status: 404 })
 
   const { error } = await createAdminClient().from('taches_equipe').delete().eq('id', id)
   if (error) {
-    if (tableAbsente(error)) return NextResponse.json({ error: 'Les tâches ne sont pas encore activées en base.' }, { status: 503 })
+    if (tableAbsente(error)) return NextResponse.json({ error: INACTIF }, { status: 503 })
     logger.error('support.taches.delete.failed', { tacheId: id }, error)
     return NextResponse.json({ error: 'Suppression impossible. Réessayez.' }, { status: 500 })
   }
