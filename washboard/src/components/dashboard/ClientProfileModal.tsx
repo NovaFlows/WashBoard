@@ -3,6 +3,7 @@
 import { useDesignMobile } from '@/hooks/useDesignMobile'
 import type { ClientProfile } from '@/lib/clientProfile'
 import type { Doublon } from '@/lib/doublons'
+import type { Etiquette } from '@/lib/etiquettesClient'
 import ClientProfileModalV1 from '@/components/dashboard/ClientProfileModalV1'
 import ClientProfileModalV2 from '@/components/dashboard/ClientProfileModalV2'
 
@@ -39,6 +40,7 @@ export default function ClientProfileModal({
   entreprisesDisponibles,
   onOuvrirEntreprise,
   doublon,
+  etiquettes,
   nomLaveur,
   v2,
   panneau,
@@ -50,6 +52,8 @@ export default function ClientProfileModal({
   entreprisesDisponibles?: { id: string; nom: string }[]
   onOuvrirEntreprise?: (id: string) => void
   doublon?: Doublon | null
+  /** Étiquettes automatiques du client (gros client, absent depuis X mois…) — v2 seulement. */
+  etiquettes?: Etiquette[]
   nomLaveur?: string
   /** Impose la présentation v2 (voir plus haut) sans repasser par `usePwaStandalone()`. */
   v2?: boolean
@@ -66,7 +70,7 @@ export default function ClientProfileModal({
         profile={profile} onClose={onClose}
         entrepriseDuContact={entrepriseDuContact} entreprisesDisponibles={entreprisesDisponibles}
         onOuvrirEntreprise={onOuvrirEntreprise} doublon={doublon} nomLaveur={nomLaveur}
-        panneau={panneau}
+        etiquettes={etiquettes} panneau={panneau}
       />
     )
     : <ClientProfileModalV1 profile={profile} onClose={onClose} />

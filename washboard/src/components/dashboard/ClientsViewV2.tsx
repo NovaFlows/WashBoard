@@ -14,7 +14,8 @@ import { clientsARelancer, type LigneARelancer, type ReglagesRelance } from '@/l
 import { buildEntrepriseProfile, type EntrepriseListItem } from '@/lib/entrepriseProfile'
 import { marquerNePlusContacter, supprimerClient, supprimerEntreprise } from '@/lib/clientsApi'
 import { trouverDoublon } from '@/lib/doublons'
-import { libelleSourceDecouverte } from '@/lib/sourceDecouverte'
+import { etiquettesParClient, correspondAuFiltre, FILTRES_ETIQUETTE, joursDepuisDerniere, type Etiquette, type FiltreEtiquette } from '@/lib/etiquettesClient'
+import { RangeeEtiquettes, FiltresEtiquettes } from '@/components/dashboard/EtiquettesClientV2'
 import type { RdvMessage } from '@/lib/messagesAutomatiques'
 import { FUSEAU } from '@/lib/dateUtils'
 import { formatEuros } from '@/lib/plan'
@@ -128,15 +129,15 @@ function initiales(texte: string): string {
   return (mots[0][0] + mots[mots.length - 1][0]).toUpperCase()
 }
 
-// Le contenu de la ligne secondaire : le contact (pour un pro) puis la
-// dernière prestation réellement faite, ou l'état "pas encore" existant.
-function ligneSecondaire(c: ResumeClient, maintenant: number, t: Traducteur): string {
-  const contact = c.isProfessional && c.companyName ? c.name : null
-  const prestation = c.derniere
-    ? `${c.derniere.service} · ${dateCourte(c.derniere.date, maintenant)}`
-    : t('Pas encore de prestation faite')
-  const connu = c.source ? t('Connu via {source}', { source: t(libelleSourceDecouverte(c.source)) }) : null
-  return [contact, prestation, connu].filter(Boolean).join(' · ')
+// « il y a 4 mois » : une durée courte et lisible plutôt qu'une date. Sert à la ligne de chiffres
+// de chaque tuile (le détail — date exacte, prestation — se lit dans la fiche).
+function ilYa(jours: number, t: Traducteur): string {
+  if (jours < 1) return t('aujourd’hui')
+  if (jours < 14) return t('il y a {n} j', { n: jours })
+  if (jours < 60) return t('il y a {n} sem.', { n: Math.floor(jours / 7) })
+  if (jours < 365) return t('il y a {n} mois', { n: Math.floor(jours / 30) })
+  const ans = Math.floor(jours / 365)
+  return ans === 1 ? t('il y a 1 an') : t('il y a {n} ans', { n: ans })
 }
 
 // La pastille de droite : un seul signal par ligne ("un écran = un héros, le
@@ -145,14 +146,9 @@ function ligneSecondaire(c: ResumeClient, maintenant: number, t: Traducteur): st
 // tout le monde, y compris 0. Ce que la maquette montre à cet endroit pour
 // d'autres lignes (devis en attente, revenu mensuel, jours depuis la
 // dernière visite) n'est pas dans les réservations : voir le compte rendu.
-function pastilleDroite(c: ResumeClient, maintenant: number): { texte: string; couleur: string } {
-  if (c.prochain) {
-    return { texte: `RDV ${jourCourt(c.prochain.date, maintenant)}`, couleur: 'text-[color:var(--v2-color-vert)]' }
-  }
-  return {
-    texte: `${c.honoredCount} lavage${c.honoredCount > 1 ? 's' : ''}`,
-    couleur: 'text-[color:var(--v2-color-gris)]',
-  }
+function pastilleDroite(c: ResumeClient, maintenant: number): { texte: string; couleur: string } | null {
+  if (!c.prochain) return null
+  return { texte: `RDV ${jourCourt(c.prochain.date, maintenant)}`, couleur: 'text-[color:var(--v2-color-vert)]' }
 }
 
 type Filtre = 'tous' | 'pros' | 'relancer' | 'entreprises'
@@ -246,6 +242,7 @@ export default function ClientsViewV2({
   const [maintenant] = useState(() => Date.now())
   const [recherche, setRecherche] = useState('')
   const [filtre, setFiltre] = useState<Filtre>('tous')
+  const [etiquetteFiltre, setEtiquetteFiltre] = useState<FiltreEtiquette | null>(null)
   const [visibles, setVisibles] = useState<Record<Filtre, number>>({
     tous: pas, pros: pas, relancer: pas, entreprises: pas,
   })
@@ -287,6 +284,9 @@ export default function ClientsViewV2({
     [bookings, documents, reglagesEffectifs, maintenant],
   )
   const pros = useMemo(() => clients.filter(c => c.isProfessional).length, [clients])
+  // Étiquettes automatiques (gros client, absent depuis X mois…) : calculées une fois pour tout le
+  // fichier, relues par les tuiles, les filtres et la fiche.
+  const etiquettes = useMemo(() => etiquettesParClient(clients, new Date(maintenant)), [clients, maintenant])
 
   async function confirmerSuppressionClient() {
     if (!suppression || suppressionEnCours) return
@@ -362,11 +362,20 @@ export default function ClientsViewV2({
     () => (filtre === 'pros' ? clients.filter(c => c.isProfessional) : clients),
     [clients, filtre],
   )
-  const affiches = useMemo(() => rechercherClients(parFiltre, recherche), [parFiltre, recherche])
+  const comptesEtiquettes = useMemo(() => {
+    const comptes: Record<FiltreEtiquette, number> = { gros: 0, regulier: 0, nouveau: 0, absent: 0, pro: 0 }
+    for (const c of parFiltre) for (const f of FILTRES_ETIQUETTE) if (correspondAuFiltre(etiquettes.get(c.cle) ?? [], f)) comptes[f]++
+    return comptes
+  }, [parFiltre, etiquettes])
+  const parEtiquette = useMemo(
+    () => etiquetteFiltre ? parFiltre.filter(c => correspondAuFiltre(etiquettes.get(c.cle) ?? [], etiquetteFiltre)) : parFiltre,
+    [parFiltre, etiquetteFiltre, etiquettes],
+  )
+  const affiches = useMemo(() => rechercherClients(parEtiquette, recherche), [parEtiquette, recherche])
   // Les masqués disparaissent dès qu'une recherche est en cours (on n'a ni leur téléphone ni
   // leur email, rien sur quoi chercher), et hors de l'onglet « Tous »/« Pros » — même règle
   // que ClientsViewV1.tsx.
-  const bloquesAffiches = filtre === 'relancer' || filtre === 'entreprises' || recherche.trim() ? [] : bloques
+  const bloquesAffiches = filtre === 'relancer' || filtre === 'entreprises' || recherche.trim() || etiquetteFiltre ? [] : bloques
   const limite = visibles[filtre]
   const chargerPlus = () => setVisibles(v => ({ ...v, [filtre]: v[filtre] + pas }))
   const bloquesVus = bloquesAffiches.slice(0, limite)
@@ -382,6 +391,7 @@ export default function ClientsViewV2({
   // Doublon probable (menu « … » de la fiche, 2026-09-28) : calculé ici, pas dans la fiche —
   // c'est cet écran qui connaît TOUT le fichier (`clients`), une fiche ouverte ne voit qu'elle-même.
   const doublon = fiche ? trouverDoublon(fiche, clients) : null
+  const etiquettesFiche = fiche ? etiquettes.get(fiche.cle) ?? [] : []
   // Panneau à côté plutôt que feuille par-dessus (voir l'en-tête du fichier) : seulement là où
   // cliquer une ligne ouvre CETTE fiche (`ouvert`/`fiche` ci-dessus) — pas dans l'onglet
   // « Entreprises », qui ouvre `FicheEntrepriseV2` en plein écran (branche `entrepriseProfil`
@@ -450,15 +460,20 @@ export default function ClientsViewV2({
         </p>
       )}
 
-      {(affiches.length > 0 || bloquesAffiches.length > 0) && (
+      {bloquesVus.length > 0 && (
         <ul aria-label={t('Liste des clients')} className="rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] divide-y divide-[color:var(--v2-filet)] overflow-hidden">
           {bloquesVus.map(b => (
             <LigneClientVerrouilleeV2 key={b.id} reservation={b} offre={offreDeblocage} />
           ))}
+        </ul>
+      )}
+      {affichesVus.length > 0 && (
+        <ul aria-label={t('Liste des clients')} className="space-y-2">
           {affichesVus.map(c => (
             <LigneClient
               key={c.cle}
               client={c}
+              etiquettes={etiquettes.get(c.cle) ?? []}
               maintenant={maintenant}
               onOuvrir={() => setOuvert(c.cle)}
               selectionnee={modoBureauListe && ouvert === c.cle}
@@ -496,6 +511,7 @@ export default function ClientsViewV2({
             entreprisesDisponibles={entreprisesOptions}
             onOuvrirEntreprise={id => { setOuvert(null); setEntrepriseOuverteId(id) }}
             doublon={doublon}
+            etiquettes={etiquettesFiche}
             nomLaveur={nomLaveur}
             v2
           />
@@ -617,6 +633,10 @@ export default function ClientsViewV2({
             ))}
           </div>
 
+          {(filtre === 'tous' || filtre === 'pros') && (
+            <FiltresEtiquettes filtres={FILTRES_ETIQUETTE} comptes={comptesEtiquettes} actif={etiquetteFiltre} onChoisir={setEtiquetteFiltre} />
+          )}
+
           {modoBureauListe ? (
             // Passe bureau : la liste garde EXACTEMENT le même JSX (`contenuListe`, défini
             // juste au-dessus de ce `return`) — seule la mise en page qui l'entoure change,
@@ -655,6 +675,7 @@ export default function ClientsViewV2({
                     entreprisesDisponibles={entreprisesOptions}
                     onOuvrirEntreprise={id => { setOuvert(null); setEntrepriseOuverteId(id) }}
                     doublon={doublon}
+                    etiquettes={etiquettesFiche}
                     nomLaveur={nomLaveur}
                     v2
                     panneau
@@ -699,6 +720,7 @@ export default function ClientsViewV2({
           entreprisesDisponibles={entreprisesOptions}
           onOuvrirEntreprise={id => { setOuvert(null); setEntrepriseOuverteId(id) }}
           doublon={doublon}
+          etiquettes={etiquettesFiche}
           nomLaveur={nomLaveur}
           v2
         />
@@ -742,8 +764,9 @@ export default function ClientsViewV2({
   )
 }
 
-function LigneClient({ client: c, maintenant, onOuvrir, selectionnee, ouverte, onOuvrirLigne, onFermerLigne, onSupprimer }: {
+function LigneClient({ client: c, etiquettes, maintenant, onOuvrir, selectionnee, ouverte, onOuvrirLigne, onFermerLigne, onSupprimer }: {
   client: ResumeClient
+  etiquettes: Etiquette[]
   maintenant: number
   onOuvrir: () => void
   /** Fiche de ce client affichée dans le panneau d’à côté (mode bureau seulement). */
@@ -756,12 +779,13 @@ function LigneClient({ client: c, maintenant, onOuvrir, selectionnee, ouverte, o
   const t = useT()
   const titreClient = c.isProfessional && c.companyName ? c.companyName : c.name
   const pastille = pastilleDroite(c, maintenant)
+  const jours = joursDepuisDerniere(c, new Date(maintenant))
   const { refLigne, poignee, styleContenu, clicAbsorbe } = useLigneGlissante({
     ouverte, onOuvrir: onOuvrirLigne, onFermer: onFermerLigne,
   })
 
   return (
-    <li ref={refLigne} className="relative overflow-hidden">
+    <li ref={refLigne} className="relative overflow-hidden rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)]">
       {/* Derrière la ligne : cachée tant qu'on n'a pas glissé, retirée de l'ordre de
           tabulation — un client se supprime aussi depuis sa fiche (menu « … »), pas seulement
           d'ici. */}
@@ -800,14 +824,25 @@ function LigneClient({ client: c, maintenant, onOuvrir, selectionnee, ouverte, o
           </span>
 
           <span className="flex-1 min-w-0">
-            <span className={`block text-[15px] ${nom} truncate`}>{titreClient}</span>
-            <span className={`block text-[13px] ${corps} text-[color:var(--v2-color-gris)] mt-0.5`}>
-              {ligneSecondaire(c, maintenant, t)}
+            <span className="flex items-baseline justify-between gap-3">
+              <span className={`block text-[16px] ${nom} truncate`}>{titreClient}</span>
+              {pastille && (
+                <span className={`shrink-0 text-[12.5px] ${corpsFort} tabular-nums ${pastille.couleur}`}>{pastille.texte}</span>
+              )}
             </span>
-          </span>
-
-          <span className={`shrink-0 text-right text-[12.5px] ${corpsFort} tabular-nums ${pastille.couleur}`}>
-            {pastille.texte}
+            {etiquettes.length > 0 && (
+              <span className="mt-1.5 block"><RangeeEtiquettes etiquettes={etiquettes} /></span>
+            )}
+            {/* Trois repères chiffrés, rien d'autre : le détail (dernière prestation, adresse,
+                d'où il vient) se lit dans la fiche. */}
+            <span className={`mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
+              <span className="tabular-nums">
+                <b className={`${corpsFort} text-[color:var(--v2-color-encre)]`}>{c.honoredCount}</b>{' '}
+                {c.honoredCount > 1 ? t('lavages') : t('lavage')}
+              </span>
+              <span className={`${corpsFort} tabular-nums text-[color:var(--v2-color-encre)]`}>{formatEuros(c.totalRevenue)}</span>
+              {jours !== null && <span>{ilYa(jours, t)}</span>}
+            </span>
           </span>
         </button>
         <BoutonSupprimerSurvol libelle={`Supprimer ${titreClient}`} onClick={onSupprimer} />

@@ -1,5 +1,7 @@
 'use client'
 
+import type { Etiquette } from '@/lib/etiquettesClient'
+import { RangeeEtiquettes } from '@/components/dashboard/EtiquettesClientV2'
 import FideliteClientV2 from '@/components/dashboard/FideliteClientV2'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -415,6 +417,7 @@ export default function ClientProfileModalV2({
   entreprisesDisponibles = [],
   onOuvrirEntreprise,
   doublon,
+  etiquettes = [],
   nomLaveur = '',
   panneau = false,
 }: {
@@ -426,6 +429,8 @@ export default function ClientProfileModalV2({
   /** Doublon probable pour cette fiche (`lib/doublons.ts`), calculé par l'écran Clients qui
    *  connaît tout le fichier — cette fiche-ci n'a que SES propres réservations et documents. */
   doublon?: Doublon | null
+  /** Étiquettes automatiques du client (gros client, absent depuis X mois…), calculées par l'écran Clients. */
+  etiquettes?: Etiquette[]
   /** Signature du fichier exporté (article 15 du RGPD) — « Données conservées par {nomLaveur} ». */
   nomLaveur?: string
   /** Passe bureau (2026-10-05, Alexandre, 2026-10-03) : posée en panneau fixe à côté de la
@@ -690,6 +695,7 @@ export default function ClientProfileModalV2({
         <div className="flex items-start gap-3 px-5 pt-1 sm:pt-5">
           <div className="min-w-0 flex-1">
             <h2 className={`truncate text-[24px] ${titre}`}>{titreClient}</h2>
+            {etiquettes.length > 0 && <div className="mt-2"><RangeeEtiquettes etiquettes={etiquettes} max={4} /></div>}
             {sousTitre && (
               <p className={`mt-1 truncate text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{sousTitre}</p>
             )}
@@ -730,11 +736,11 @@ export default function ClientProfileModalV2({
           className="flex-1 overflow-y-auto overscroll-contain px-5 pt-5"
           style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 20px)' }}
         >
-          <dl className="grid grid-cols-3 gap-3">
+          <dl className="grid grid-cols-3 gap-2.5">
             {statistiques.map(s => (
-              <div key={s.label} className="flex flex-col-reverse">
+              <div key={s.label} className="flex flex-col-reverse justify-end gap-1.5 rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-fond)] px-3 py-3">
                 <dt className={`m-0 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{s.label}</dt>
-                <dd className={`m-0 text-[26px] leading-none ${hero}`}>{s.valeur}</dd>
+                <dd className={`m-0 text-[24px] leading-none ${hero}`}>{s.valeur}</dd>
               </div>
             ))}
           </dl>
