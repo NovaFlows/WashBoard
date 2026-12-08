@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import { Feuille, CHAMP, ETIQUETTE, PRESSION, corps, corpsFort, puce } from '@/components/dashboard/FeuilleV2'
+import { Feuille, BOUTON, CHAMP, ETIQUETTE, PRESSION, corps, corpsFort, puce } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
-import { Bloc, Pied } from '@/components/dashboard/ReglageAutomatismeV2'
+import { Bloc } from '@/components/dashboard/ReglageAutomatismeV2'
 import AdresseV2 from '@/components/dashboard/AdresseV2'
 import { montantNombre } from '@/lib/depenses'
 import {
@@ -130,6 +130,11 @@ export default function FeuilleDocumentV2({
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const refErreur = useRef<HTMLDivElement>(null)
+  // Trois étapes plutôt qu'une longue feuille qui défile (Alexandre, 2026-12-08 : « ça fait peur
+  // de faire un nouveau devis »). Chaque écran tient sans défiler : le client, les lignes, puis
+  // les détails. Adresse, véhicule et « professionnel » restent derrière « Plus de détails ».
+  const [etape, setEtape] = useState(0)
+  const [plusClient, setPlusClient] = useState(() => !!(prefill?.clientAdresse || prefill?.clientVehicule || prefill?.professionnel))
 
   // Le formulaire est long : un refus affiché tout en bas, alors qu'on est resté en haut sur
   // le champ fautif, donne un bouton « Créer » qui semble ne rien faire. On amène le message
@@ -164,18 +169,51 @@ export default function FeuilleDocumentV2({
 
   const total = totalDocument({ ...saisie, remiseTtc: montantNombre(remise) || 0 })
 
+  /** Refus qui concerne l'étape `n` seule : on valide une copie où les autres étapes sont
+   *  complétées d'office, pour ne pas reprocher au laveur ce qu'il n'a pas encore vu. */
+  function refusEtape(n: number, complet: SaisieDocument): string | null {
+    const ligneOk = { designation: 'x', quantite: 1, prixUnitaireTtc: 1 }
+    const base: SaisieDocument = {
+      ...complet,
+      clientNom: n === 0 ? complet.clientNom : 'x',
+      professionnel: n === 0 ? complet.professionnel : false,
+      clientTelephone: n === 0 ? complet.clientTelephone : '',
+      lignes: n === 1 ? complet.lignes : [ligneOk],
+      remiseTtc: n === 1 ? complet.remiseTtc : 0,
+      valableJusquau: complet.genre === 'devis' ? (n === 2 ? complet.valableJusquau : dateDansNJours(aujourdhui, 1)) : null,
+      date: complet.genre === 'facture' ? (n === 2 ? complet.date : aujourdhui) : complet.date,
+    }
+    return validerDocument(base, aujourdhui)
+  }
+
+  function suivant() {
+    const refus = refusEtape(etape, { ...saisie, remiseTtc: montantNombre(remise) || 0 })
+    if (refus) { setErreur(refus); return }
+    setErreur(null)
+    setEtape(e => Math.min(e + 1, 2))
+  }
+
   async function soumettre(e: React.FormEvent) {
     e.preventDefault()
     if (enCours) return
+    // « Entrée » sur une étape intermédiaire passe à la suivante, ne crée rien.
+    if (etape < 2) { suivant(); return }
     const complet: SaisieDocument = { ...saisie, remiseTtc: montantNombre(remise) || 0 }
     const refus = validerDocument(complet, aujourdhui)
-    if (refus) { setErreur(refus); return }
+    if (refus) {
+      // Le refus peut venir d'une étape précédente (ex. la date de validité n'est jamais
+      // fautive ici, mais le total à 0 € l'est à l'étape 2) : on y ramène le laveur.
+      for (const n of [0, 1]) { if (refusEtape(n, complet)) { setEtape(n); break } }
+      setErreur(refus); return
+    }
     setEnCours(true)
     const message = await onEnregistrer(complet)
     setEnCours(false)
     if (message) setErreur(message)
     else onClose()
   }
+
+  const dernier = etape === 2
 
   return (
     <Feuille
@@ -184,10 +222,42 @@ export default function FeuilleDocumentV2({
         ? t('Un prix engageant, valable un temps donné. Il ne compte pas tant que le client n’a pas dit oui.')
         : t('Une facture pour un travail fait hors de votre page de réservation.')}
       onClose={onClose}
-      pied={<Pied enCours={enCours} libelle={devis ? t('Créer le devis') : t('Créer la facture')} onClose={onClose} formulaire="document-nouveau" />}
+      pied={(
+        <div className="flex gap-2.5">
+          <button
+            type="button"
+            onClick={() => (etape === 0 ? onClose() : (setErreur(null), setEtape(etape - 1)))}
+            className={`${BOUTON} flex-1 border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-gris)]`}
+            style={PRESSION}
+          >
+            {etape === 0 ? t('Annuler') : t('Retour')}
+          </button>
+          <button
+            type="submit"
+            form="document-nouveau"
+            disabled={enCours}
+            className={`${BOUTON} flex-[1.4] text-white`}
+            style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
+          >
+            {enCours ? t('Enregistrement…') : dernier ? (devis ? t('Créer le devis') : t('Créer la facture')) : t('Suivant')}
+          </button>
+        </div>
+      )}
     >
       <form id="document-nouveau" onSubmit={soumettre} noValidate>
-        <div className="flex gap-2 pb-1" role="group" aria-label={t('Type de document')}>
+        <div className="mb-4 flex items-center gap-1.5" aria-label={t('Étape {n} sur 3', { n: etape + 1 })} role="group">
+          {[0, 1, 2].map(i => (
+            <span
+              key={i}
+              aria-hidden
+              className="h-1 flex-1 rounded-full"
+              style={{ background: i <= etape ? 'var(--v2-color-accent)' : 'var(--v2-filet-fort)' }}
+            />
+          ))}
+        </div>
+
+        {etape === 0 && (<>
+        <div className="flex gap-2 pb-3" role="group" aria-label={t('Type de document')}>
           {(['devis', 'facture'] as const).map(g => (
             <button
               key={g}
@@ -233,6 +303,17 @@ export default function FeuilleDocumentV2({
           <p className={`mt-1.5 text-[12px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
             {t('Le téléphone sert à envoyer le document sur WhatsApp, l’email à l’envoyer d’ici. Sans l’un ni l’autre, il reste téléchargeable.')}
           </p>
+          <button
+            type="button"
+            aria-expanded={plusClient}
+            onClick={() => setPlusClient(v => !v)}
+            className={`mt-2 flex h-10 items-center gap-1.5 text-[13.5px] ${corpsFort}`}
+            style={{ color: 'var(--v2-color-accent)' }}
+          >
+            <Plus size={16} strokeWidth={2.4} aria-hidden />
+            {plusClient ? t('Moins de détails') : t('Plus de détails (adresse, véhicule, pro)')}
+          </button>
+          {plusClient && (<>
           {/* Même champ d'adresse que le reste de la PWA (`AdresseV2`) : suggestions Google
               en ligne, sous le champ, pour ne pas être rognées par la feuille qui défile. */}
           <div className="mt-2">
@@ -284,8 +365,11 @@ export default function FeuilleDocumentV2({
               />
             </>
           )}
+          </>)}
         </Bloc>
+        </>)}
 
+        {etape === 1 && (<>
         <Bloc titre={t('Les lignes')} aide={t('Prix TTC')}>
           {prestations.length > 0 && (
             <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('Ajouter une de mes prestations')}>
@@ -345,6 +429,9 @@ export default function FeuilleDocumentV2({
           </div>
         </Bloc>
 
+        </>)}
+
+        {etape === 2 && (<>
         <Bloc titre={t('La prestation')}>
           <label className="block">
             <span className={ETIQUETTE}>{devis ? t('Date prévue (facultative)') : t('Date de la prestation')}</span>
@@ -393,10 +480,14 @@ export default function FeuilleDocumentV2({
           />
         </Bloc>
 
-        <div className="flex items-baseline justify-between border-t border-[color:var(--v2-filet)] pt-3">
-          <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Total à payer')}</span>
-          <span className={`text-[22px] ${corpsFort} tabular-nums`}>{euros.format(total)}</span>
-        </div>
+        </>)}
+
+        {etape > 0 && (
+          <div className="flex items-baseline justify-between border-t border-[color:var(--v2-filet)] pt-3">
+            <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Total à payer')}</span>
+            <span className={`text-[22px] ${corpsFort} tabular-nums`}>{euros.format(total)}</span>
+          </div>
+        )}
 
         <div ref={refErreur} aria-live="polite">
           {erreur && <div className="mt-3"><Constat ton="rouge" role="alert">{erreur}</Constat></div>}

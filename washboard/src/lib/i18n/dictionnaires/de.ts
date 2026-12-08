@@ -40,6 +40,7 @@ import { optionsRubriques } from './de/optionsRubriques'
 import { paiementsAVenir } from './de/paiementsAVenir'
 import { plusTuiles } from './de/plusTuiles'
 import { inscriptionOutreMer } from './de/inscriptionOutreMer'
+import { documentsEtapes } from './de/documentsEtapes'
 import { tr0 } from './de/tr0'
 import { eq0 } from './de/eq0'
 import { eq1 } from './de/eq1'
@@ -48,4 +49,4 @@ import { prestationsRdv } from './de/prestationsRdv'
 import { antiRobot } from './de/antiRobot'
 
 // Une partie par fichier : pour traduire un nouvel écran, ajouter `./de/<partie>.ts` ici.
-export const de: Dictionnaire = { ...commun, ...landing, ...tableau, ...reglages, ...meteo, ...messages, ...landing2, ...faq, ...landing3, ...demo, ...demo2, ...demo3, ...tb0, ...tb1, ...tb2, ...tb3, ...tb4, ...tb5, ...tc0, ...td0, ...te0, ...tf0, ...tg0, ...th0, ...ti0, ...tj0, ...tk0, ...tl0, ...tl1, ...tm0, ...tn0, ...tn1, ...tn2, ...tp0, ...tp1, ...tq0, ...tr0, ...parrainage, ...optionsRubriques, ...prestationsRdv, ...paiementsAVenir, ...plusTuiles, ...inscriptionOutreMer, ...antiRobot, ...eq0, ...eq1, ...eq2 }
+export const de: Dictionnaire = { ...commun, ...landing, ...tableau, ...reglages, ...meteo, ...messages, ...landing2, ...faq, ...landing3, ...demo, ...demo2, ...demo3, ...tb0, ...tb1, ...tb2, ...tb3, ...tb4, ...tb5, ...tc0, ...td0, ...te0, ...tf0, ...tg0, ...th0, ...ti0, ...tj0, ...tk0, ...tl0, ...tl1, ...tm0, ...tn0, ...tn1, ...tn2, ...tp0, ...tp1, ...tq0, ...tr0, ...parrainage, ...optionsRubriques, ...prestationsRdv, ...paiementsAVenir, ...plusTuiles, ...inscriptionOutreMer, ...documentsEtapes, ...antiRobot, ...eq0, ...eq1, ...eq2 }
