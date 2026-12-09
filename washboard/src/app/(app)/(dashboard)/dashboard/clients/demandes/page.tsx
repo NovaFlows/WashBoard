@@ -6,7 +6,7 @@ import DemandesAbandonneesV2, { type DemandeLigne } from '@/components/dashboard
 import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
-import { demandesAbandonneesActives } from '@/lib/demandesAbandonnees'
+import { demandesAbandonneesActives, pageProspects, vueProspects } from '@/lib/demandesAbandonnees'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
 import { logger } from '@/lib/logger'
 
@@ -18,22 +18,36 @@ import { logger } from '@/lib/logger'
 // 30 minutes d'inactivité d'avant). S'il réserve ensuite, `api/bookings` la supprime. `demandes_abandonnees` n'est lisible que par le serveur (aucune policy) : le filtre `washer_id`
 // est la seule barrière entre laveurs.
 
-export default async function DemandesPage() {
+export default async function DemandesPage({ searchParams }: { searchParams: Promise<{ vue?: string; page?: string }> }) {
+  const { vue: vueBrute, page: pageBrute } = await searchParams
+  const vue = vueProspects(vueBrute)
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
   const washer = await washerDuUtilisateur(supabase, user.id, 'demandes-abandonnees')
 
   let demandes: DemandeLigne[] = []
+  let comptes = { aRappeler: 0, contactees: 0 }
+  let pagination = { page: 1, pages: 1, debut: 0, fin: 0 }
   const autorise = demandesAbandonneesActives(washer)
   if (autorise) {
-    const { data, error } = await createAdminClient()
+    const admin = createAdminClient()
+    // Le nombre de chaque liste (deux comptages sans lecture de lignes), puis seulement la page demandée de la liste
+    // ouverte : l'écran ne charge jamais plus de PROSPECTS_PAR_PAGE lignes, quel que soit le nombre de prospects.
+    const compter = async (statut: 'en_cours' | 'contactee') => {
+      const { count } = await admin.from('demandes_abandonnees').select('id', { count: 'exact', head: true }).eq('washer_id', washer.id).eq('statut', statut)
+      return count ?? 0
+    }
+    const [aRappeler, contactees] = await Promise.all([compter('en_cours'), compter('contactee')])
+    comptes = { aRappeler, contactees }
+    pagination = pageProspects(pageBrute, vue === 'a_rappeler' ? aRappeler : contactees)
+    const { data, error } = await admin
       .from('demandes_abandonnees')
       .select('id, client_name, client_email, client_phone, scheduled_at, updated_at, statut, services(name)')
       .eq('washer_id', washer.id)
-      .neq('statut', 'ignoree')
+      .eq('statut', vue === 'a_rappeler' ? 'en_cours' : 'contactee')
       .order('updated_at', { ascending: false })
-      .limit(200)
+      .range(pagination.debut, pagination.fin)
     // Table pas encore créée (SQL à passer) : liste vide, sans casser l'écran.
     if (error) logger.warn('demandes.page.lecture_impossible', { washerId: washer.id }, error)
     demandes = ((data ?? []) as unknown as Array<{
@@ -52,6 +66,11 @@ export default async function DemandesPage() {
     <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
       {autorise ? (
         <DemandesAbandonneesV2
+          key={`${vue}-${pagination.page}`}
+          vue={vue}
+          page={pagination.page}
+          pages={pagination.pages}
+          comptes={comptes}
           nomLaveur={washer.name}
           demandes={demandes}
           fuseau={fuseauDuLaveur(washer)}

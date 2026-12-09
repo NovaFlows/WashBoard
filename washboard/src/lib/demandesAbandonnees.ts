@@ -116,3 +116,23 @@ export function demandesAbandonneesActives(washer: (AbonnementInfo & { slug?: st
   if (!washer || !hasFeature(washer, 'demandes_abandonnees')) return false
   return SLUGS_ESSAI_DEMANDES.length === 0 || SLUGS_ESSAI_DEMANDES.includes(washer.slug ?? '')
 }
+
+/** Prospects affichés par page : une liste de quinze lignes se lit d'un coup, et ne charge que ce qu'on voit. */
+export const PROSPECTS_PAR_PAGE = 15
+
+export type VueProspects = 'a_rappeler' | 'contactees'
+
+/** Quelle liste ouvrir, d'après `?vue=` : « à rappeler » par défaut, et pour toute valeur inconnue. */
+export function vueProspects(brut: string | undefined): VueProspects {
+  return brut === 'contactees' ? 'contactees' : 'a_rappeler'
+}
+
+/** La page demandée (`?page=`), ramenée dans les bornes : un numéro absurde, négatif ou au-delà de la dernière page
+ *  (des lignes ont pu disparaître depuis) ne donne jamais une page vide. Rend aussi la tranche à lire (`debut`, `fin`
+ *  inclus, comme `.range()`). */
+export function pageProspects(brut: string | undefined, total: number, parPage = PROSPECTS_PAR_PAGE): { page: number; pages: number; debut: number; fin: number } {
+  const pages = Math.max(1, Math.ceil(total / parPage))
+  const demandee = Number.parseInt(brut ?? '', 10)
+  const page = Number.isFinite(demandee) ? Math.min(Math.max(demandee, 1), pages) : 1
+  return { page, pages, debut: (page - 1) * parPage, fin: page * parPage - 1 }
+}

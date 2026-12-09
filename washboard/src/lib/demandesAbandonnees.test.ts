@@ -97,3 +97,35 @@ describe('demandesAbandonneesActives (ouverte à tout le Pro)', () => {
     expect(demandesAbandonneesActives(null)).toBe(false)
   })
 })
+
+describe('pagination des prospects', () => {
+  it('vueProspects : « à rappeler » par défaut et pour toute valeur inconnue', async () => {
+    const { vueProspects } = await import('./demandesAbandonnees')
+    expect(vueProspects(undefined)).toBe('a_rappeler')
+    expect(vueProspects('contactees')).toBe('contactees')
+    expect(vueProspects('n’importe quoi')).toBe('a_rappeler')
+  })
+
+  it('pageProspects : 15 par page, tranche inclusive prête pour .range()', async () => {
+    const { pageProspects, PROSPECTS_PAR_PAGE } = await import('./demandesAbandonnees')
+    expect(PROSPECTS_PAR_PAGE).toBe(15)
+    expect(pageProspects(undefined, 40)).toEqual({ page: 1, pages: 3, debut: 0, fin: 14 })
+    expect(pageProspects('2', 40)).toEqual({ page: 2, pages: 3, debut: 15, fin: 29 })
+    expect(pageProspects('3', 40)).toEqual({ page: 3, pages: 3, debut: 30, fin: 44 })
+  })
+
+  it('pageProspects : exactement 15 = une seule page, zéro = une page vide', async () => {
+    const { pageProspects } = await import('./demandesAbandonnees')
+    expect(pageProspects('1', 15).pages).toBe(1)
+    expect(pageProspects('1', 16).pages).toBe(2)
+    expect(pageProspects('1', 0)).toEqual({ page: 1, pages: 1, debut: 0, fin: 14 })
+  })
+
+  it('pageProspects : un numéro absurde, négatif ou trop grand est ramené dans les bornes', async () => {
+    const { pageProspects } = await import('./demandesAbandonnees')
+    expect(pageProspects('abc', 40).page).toBe(1)
+    expect(pageProspects('-4', 40).page).toBe(1)
+    expect(pageProspects('0', 40).page).toBe(1)
+    expect(pageProspects('99', 40).page).toBe(3)
+  })
+})

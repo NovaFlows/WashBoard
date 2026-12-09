@@ -24,4 +24,7 @@ export const pr0: Dictionnaire = {
   "Elles ont laissé leurs coordonnées : rappelez-les.": "Sie haben ihre Daten hinterlassen: ruf sie zurück.",
   "Ces relances sont envoyées par vous et sous votre responsabilité. Respectez les règles du démarchage : l’accord de la personne avant un SMS ou un e-mail, toute réponse STOP, et la liste Bloctel avant un appel de prospection.": "Diese Nachfassaktionen versendest du selbst und auf deine Verantwortung. Halte die Regeln für Direktwerbung ein: die Einwilligung der Person vor einer SMS oder E-Mail, jede STOP-Antwort und die Sperrliste für Werbeanrufe (Bloctel in Frankreich) vor einem Verkaufsanruf.",
   "Les rappeler": "Zurückrufen",
+  "Précédent": "Zurück",
+  "Page {page} sur {pages}": "Seite {page} von {pages}",
+  "Pagination": "Seitennavigation",
 }

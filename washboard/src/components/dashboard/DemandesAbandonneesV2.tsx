@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, Mail, MessageSquare, Phone, Trash2 } from 'lucide-react'
 import { useT, useLocale } from '@/components/i18n/I18nProvider'
-import { lienAppel, lienEmail, lienSms, messageRelance } from '@/lib/demandesAbandonnees'
+import { lienAppel, lienEmail, lienSms, messageRelance, type VueProspects } from '@/lib/demandesAbandonnees'
 import ModeleRelanceV2 from '@/components/dashboard/ModeleRelanceV2'
 
 // « Demandes non terminées » (offre Pro) : les visiteurs de la page de réservation qui ont donné leurs coordonnées sans
@@ -37,7 +37,20 @@ function ilYA(iso: string, t: (s: string, v?: Record<string, string | number>) =
   return t('il y a {n} j', { n: Math.round(h / 24) })
 }
 
-export default function DemandesAbandonneesV2({ nomLaveur, demandes, fuseau, modeleMessage = null, lienReservation = '' }: {
+/** Adresse d'une liste et d'une page ; les valeurs par défaut restent hors de l'adresse. */
+function adresse(vue: VueProspects, page: number): string {
+  const q = new URLSearchParams()
+  if (vue !== 'a_rappeler') q.set('vue', vue)
+  if (page > 1) q.set('page', String(page))
+  const s = q.toString()
+  return `/dashboard/clients/demandes${s ? `?${s}` : ''}`
+}
+
+export default function DemandesAbandonneesV2({ vue, page, pages, comptes, nomLaveur, demandes, fuseau, modeleMessage = null, lienReservation = '' }: {
+  /** La liste ouverte, sa page et le nombre de pages : le serveur ne renvoie que cette page-là (voir `PROSPECTS_PAR_PAGE`). */
+  vue: VueProspects; page: number; pages: number
+  /** Nombre de demandes de chaque liste, toutes pages confondues. */
+  comptes: { aRappeler: number; contactees: number }
   nomLaveur: string; demandes: DemandeLigne[]; fuseau: string
   /** Message de relance écrit par le laveur (null = message par défaut). */
   modeleMessage?: string | null
@@ -47,28 +60,29 @@ export default function DemandesAbandonneesV2({ nomLaveur, demandes, fuseau, mod
   const t = useT()
   const loc = useLocale()
   const router = useRouter()
-  const [liste, setListe] = useState(demandes)
-  const [onglet, setOnglet] = useState<'a_rappeler' | 'contactees'>('a_rappeler')
+  // Les lignes retirées d'un geste, tout de suite, le temps que le serveur renvoie la page à jour.
+  const [retirees, setRetirees] = useState<ReadonlySet<string>>(new Set())
   const [erreur, setErreur] = useState<string | null>(null)
   const [modele, setModele] = useState<string | null>(modeleMessage)
 
-  const aRappeler = liste.filter(d => d.statut === 'en_cours')
-  const contactees = liste.filter(d => d.statut === 'contactee')
-  const visibles = onglet === 'a_rappeler' ? aRappeler : contactees
+  const visibles = demandes.filter(d => !retirees.has(d.id))
+  const retirer = (id: string) => setRetirees(prev => new Set(prev).add(id))
 
   async function maj(id: string, statut: 'contactee' | 'ignoree' | 'en_cours') {
     setErreur(null)
     const r = await fetch(`/api/demandes-abandonnees/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ statut }) })
     if (!r.ok) { setErreur(t('Impossible de mettre à jour cette demande. Réessayez.')); return }
-    // « Ne plus relancer » : la demande disparaît de la liste (le serveur la garde pour ne pas la recréer).
-    setListe(prev => statut === 'ignoree' ? prev.filter(d => d.id !== id) : prev.map(d => d.id === id ? { ...d, statut } : d))
+    // Dans tous les cas la demande quitte la liste ouverte : « contacté » et « à rappeler » la changent de liste, et
+    // « ne plus relancer » la retire (le serveur la garde pour ne pas la recréer).
+    retirer(id)
     router.refresh()
   }
   async function supprimer(id: string) {
     setErreur(null)
     const r = await fetch(`/api/demandes-abandonnees/${id}`, { method: 'DELETE' })
     if (!r.ok) { setErreur(t('Impossible de supprimer cette demande. Réessayez.')); return }
-    setListe(prev => prev.filter(d => d.id !== id))
+    retirer(id)
+    router.refresh()
   }
 
   const quand = (iso: string) => new Date(iso).toLocaleString(loc, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: fuseau })
@@ -88,11 +102,11 @@ export default function DemandesAbandonneesV2({ nomLaveur, demandes, fuseau, mod
       <ModeleRelanceV2 modele={modele} nomLaveur={nomLaveur} lien={lienReservation} onEnregistre={setModele} />
 
       <div className="mb-3 flex gap-2" role="tablist">
-        {([['a_rappeler', t('À rappeler'), aRappeler.length], ['contactees', t('Contactés'), contactees.length]] as const).map(([cle, libelle, n]) => (
-          <button key={cle} type="button" role="tab" aria-selected={onglet === cle} onClick={() => setOnglet(cle)}
-            className={`h-9 rounded-full px-3.5 text-[13px] ${corpsFort} ${onglet === cle ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]' : 'border border-[color:var(--v2-filet)] text-[color:var(--v2-color-gris)]'}`}>
+        {([['a_rappeler', t('À rappeler'), comptes.aRappeler], ['contactees', t('Contactés'), comptes.contactees]] as const).map(([cle, libelle, n]) => (
+          <Link key={cle} href={adresse(cle, 1)} role="tab" aria-selected={vue === cle}
+            className={`inline-flex h-9 items-center rounded-full px-3.5 text-[13px] ${corpsFort} ${vue === cle ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]' : 'border border-[color:var(--v2-filet)] text-[color:var(--v2-color-gris)]'}`}>
             {libelle} · {n}
-          </button>
+          </Link>
         ))}
       </div>
 
@@ -100,7 +114,7 @@ export default function DemandesAbandonneesV2({ nomLaveur, demandes, fuseau, mod
 
       {visibles.length === 0 ? (
         <p className={`rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-6 text-center text-[14px] ${corps} text-[color:var(--v2-color-gris)]`}>
-          {onglet === 'a_rappeler' ? t('Aucun prospect à rappeler pour le moment. Quand un visiteur laisse ses coordonnées sur votre page de réservation sans la terminer, il apparaît ici aussitôt.') : t('Aucune demande marquée comme contactée.')}
+          {vue === 'a_rappeler' ? t('Aucun prospect à rappeler pour le moment. Quand un visiteur laisse ses coordonnées sur votre page de réservation sans la terminer, il apparaît ici aussitôt.') : t('Aucune demande marquée comme contactée.')}
         </p>
       ) : (
         <ul className="space-y-2.5">
@@ -150,6 +164,18 @@ export default function DemandesAbandonneesV2({ nomLaveur, demandes, fuseau, mod
             )
           })}
         </ul>
+      )}
+
+      {pages > 1 && (
+        <nav aria-label={t('Pagination')} className="mt-4 flex items-center justify-between gap-3">
+          {page > 1 ? (
+            <Link href={adresse(vue, page - 1)} className={`inline-flex h-9 items-center rounded-full border border-[color:var(--v2-filet)] px-3.5 text-[13px] ${corpsFort}`}>{t('Précédent')}</Link>
+          ) : <span aria-hidden className="h-9 w-[84px]" />}
+          <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Page {page} sur {pages}', { page, pages })}</span>
+          {page < pages ? (
+            <Link href={adresse(vue, page + 1)} className={`inline-flex h-9 items-center rounded-full border border-[color:var(--v2-filet)] px-3.5 text-[13px] ${corpsFort}`}>{t('Suivant')}</Link>
+          ) : <span aria-hidden className="h-9 w-[84px]" />}
+        </nav>
       )}
 
       <p className={`mt-4 text-[12px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
