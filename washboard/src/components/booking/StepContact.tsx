@@ -266,6 +266,7 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
 
       {fidelite && <div className="mb-4">{fidelite}</div>}
       {suiviDemande && <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{t('Si vous quittez cette page sans réserver, le laveur pourra vous rappeler pour vous aider à finir. Vos coordonnées sont supprimées au bout de 30 jours.')}</p>}
+      <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{t('Le laveur pourra vous envoyer ses offres par e-mail. Vous pouvez vous désinscrire à tout moment depuis chaque message.')}</p>
       {acompte && !enSaisie && <div className="mb-4">
         <EncartAcompte montant={acompte.montant} conditions={acompte.conditions} moyens={acompte.moyens} />
         <label className="mt-3 flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">

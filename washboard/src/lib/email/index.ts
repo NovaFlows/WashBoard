@@ -1219,3 +1219,64 @@ ${paragraphe('Chaque collègue qui s&apos;abonne avec votre code vous offre un m
     }),
   })
 }
+
+// ── Promo du laveur à ses clients (lib/promos.ts) ─────────────────────────
+export type PromoAEnvoyer = {
+  to: string
+  /** Lien de désinscription propre à cette adresse (lib/promos.ts, `lienDesinscription`). */
+  lienDesinscription: string
+  prenom: string
+}
+
+/** Envoie la même promo à plusieurs clients, par paquets de 100 (limite de Resend). Chaque message porte le nom du
+ *  laveur comme annonceur, la mention « Publicité » et SON lien de désinscription (en pied, et en en-tête
+ *  List-Unsubscribe pour le bouton « Se désabonner » des messageries). Renvoie les adresses envoyées et celles en échec. */
+export async function sendPromos(params: {
+  washerName: string
+  washerPhone?: string | null
+  lienReservation: string
+  sujet: string
+  message: string
+  destinataires: PromoAEnvoyer[]
+}): Promise<{ envoyes: string[]; echecs: { to: string; cause: string }[] }> {
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const nom = escapeHtml(params.washerName)
+  const envoyes: string[] = []
+  const echecs: { to: string; cause: string }[] = []
+
+  for (let i = 0; i < params.destinataires.length; i += 100) {
+    const paquet = params.destinataires.slice(i, i + 100)
+    const messages = paquet.map(d => {
+      const texte = params.message.replace(/\{\{?prenom\}?\}/gi, d.prenom)
+      return {
+        from: `${params.washerName.replace(/[<>"]/g, '')} via WashBoard <promos@washboard.fr>`,
+        to: d.to,
+        subject: params.sujet,
+        headers: {
+          'List-Unsubscribe': `<${d.lienDesinscription}>`,
+          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        },
+        html: page({
+          titre: params.sujet,
+          entete: enteteLaveur(nom),
+          contenu: `
+${etiquette('Publicité', '0 0 8px')}
+${titre({ texte: escapeHtml(params.sujet) })}
+${paragraphe(escapeHtml(texte), { marge: '0 0 22px', style: 'white-space:pre-line;line-height:1.7;' })}
+${bouton('Réserver', escapeHtml(params.lienReservation), 'sombre', '0')}
+${params.washerPhone ? paragraphe(`Ou appelez ${nom} au ${escapeHtml(formatPhone(params.washerPhone))}.`, { ton: 'gris', marge: '16px 0 0' }) : ''}`,
+          pied: `Cette offre vous est envoyée par ${nom} parce que vous avez déjà fait appel à ses services, via WashBoard.<br>Vous ne souhaitez plus recevoir ses offres ? <a href="${escapeHtml(d.lienDesinscription)}" style="color:inherit;text-decoration:underline;">Se désinscrire</a>`,
+        }),
+      }
+    })
+    try {
+      const r = await resend.batch.send(messages)
+      if (r.error) throw new Error(r.error.message)
+      for (const d of paquet) envoyes.push(d.to)
+    } catch (e) {
+      const cause = e instanceof Error ? e.message : String(e)
+      for (const d of paquet) echecs.push({ to: d.to, cause })
+    }
+  }
+  return { envoyes, echecs }
+}

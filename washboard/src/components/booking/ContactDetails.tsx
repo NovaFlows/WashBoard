@@ -133,6 +133,7 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
         </>
         : <><p className="font-semibold">{t('Rien à payer maintenant')}</p><p className="text-zinc-500 dark:text-zinc-400 mt-1">{t('Vous réglez {formatPrice} sur place, une fois le lavage terminé.', { formatPrice: formatPrice(total) })}</p></>)}
       {suiviDemande && <p className="text-zinc-500 dark:text-zinc-400 mt-3 text-xs">{t('Si vous quittez cette page sans réserver, le laveur pourra vous rappeler pour vous aider à finir. Vos coordonnées sont supprimées au bout de 30 jours.')}</p>}
+      <p className="text-zinc-500 dark:text-zinc-400 mt-3 text-xs">{t('Le laveur pourra vous envoyer ses offres par e-mail. Vous pouvez vous désinscrire à tout moment depuis chaque message.')}</p>
       {whatsappHref && <><p className="font-semibold mt-3">{t('Un empêchement ?')}</p><p className="text-zinc-500 dark:text-zinc-400">{t('Écrivez au laveur sur WhatsApp pour décaler ou annuler.')}</p></>}
     </div>
     {verification}

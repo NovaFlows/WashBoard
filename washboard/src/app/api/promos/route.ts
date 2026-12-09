@@ -1,0 +1,126 @@
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { errorResponse } from '@/lib/apiError'
+import { logger } from '@/lib/logger'
+import { graceEnded, hasFeature, SITE_URL_FALLBACK } from '@/lib/plan'
+import { sendPromos } from '@/lib/email'
+import { controlerTexte, lienDesinscription, MOIS_INACTIFS_CHOIX, PROMO_PAR_ENVOI_MAX, PROMO_PAR_MOIS_MAX } from '@/lib/promos'
+import { preparerPromo } from '@/lib/promosServeur'
+
+// Promos par e-mail aux clients du laveur (offre Pro, lib/promos.ts). Trois actions :
+//  - « apercu »  : combien de clients recevraient la promo, sans rien envoyer ;
+//  - « test »    : la même promo, envoyée à l'adresse du laveur seulement ;
+//  - « envoyer » : l'envoi réel, enregistré dans `promos_envoyees` (historique et plafond mensuel).
+
+const Corps = z.object({
+  action: z.enum(['apercu', 'test', 'envoyer']),
+  sujet: z.string().max(500).optional(),
+  message: z.string().max(5000).optional(),
+  audience: z.enum(['tous', 'inactifs']).default('tous'),
+  moisInactifs: z.number().refine(n => (MOIS_INACTIFS_CHOIX as readonly number[]).includes(n)).optional(),
+})
+
+/** Deux envois du même laveur à moins de 10 minutes : presque toujours un double clic. */
+const DELAI_ENTRE_ENVOIS_MS = 10 * 60_000
+
+export async function POST(req: Request) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+  const { data: washer } = await supabase.from('washers').select('*').eq('user_id', user.id).maybeSingle()
+  if (!washer) return NextResponse.json({ error: 'Profil introuvable' }, { status: 404 })
+  if (!hasFeature(washer, 'promos')) {
+    return NextResponse.json({ error: 'Les promos font partie de l’offre Pro.' }, { status: 403 })
+  }
+  // Accès coupé après la grâce de 30 jours : plus d'envoi en son nom.
+  if (washer.subscription_status !== 'active' && graceEnded(washer.subscription_ends_at, washer.trial_ends_at)) {
+    return NextResponse.json({ error: 'Votre abonnement est arrivé à échéance.' }, { status: 403 })
+  }
+
+  const corps = Corps.safeParse(await req.json().catch(() => null))
+  if (!corps.success) return NextResponse.json({ error: 'Demande invalide' }, { status: 400 })
+  const { action, audience, moisInactifs } = corps.data
+  const admin = createAdminClient()
+
+  let prep
+  try {
+    prep = await preparerPromo(admin, washer.id, audience, moisInactifs)
+  } catch (e) {
+    return errorResponse('promos.preparation', e, { washerId: washer.id })
+  }
+
+  if (action === 'apercu') {
+    return NextResponse.json({
+      destinataires: prep.destinataires.length,
+      possibles: prep.possibles,
+      envoyesCeMois: prep.envoyesCeMois,
+      plafondEnvoi: PROMO_PAR_ENVOI_MAX,
+      plafondMois: PROMO_PAR_MOIS_MAX,
+    })
+  }
+
+  const texte = controlerTexte(corps.data.sujet, corps.data.message)
+  if (!texte.ok) return NextResponse.json({ error: texte.erreur }, { status: 400 })
+
+  const base = process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
+  const lienReservation = `${SITE_URL_FALLBACK}/book/${washer.slug}`
+
+  if (action === 'test') {
+    if (!user.email) return NextResponse.json({ error: 'Aucune adresse e-mail sur votre compte.' }, { status: 400 })
+    const lien = lienDesinscription(base, user.email)
+    if (!lien) return errorResponse('promos.test.secret_manquant', new Error('BOOKING_LINK_SECRET absent'), { washerId: washer.id })
+    const r = await sendPromos({
+      washerName: washer.name, washerPhone: washer.phone, lienReservation,
+      sujet: `[Test] ${texte.sujet}`, message: texte.message,
+      destinataires: [{ to: user.email, lienDesinscription: lien, prenom: (washer.name as string).split(' ')[0] ?? '' }],
+    })
+    if (r.echecs.length) return errorResponse('promos.test.echec', new Error(r.echecs[0].cause), { washerId: washer.id })
+    return NextResponse.json({ ok: true, envoyeA: user.email })
+  }
+
+  // ── Envoi réel ──
+  if (prep.destinataires.length === 0) {
+    return NextResponse.json({ error: 'Aucun client à qui envoyer cette promo.' }, { status: 400 })
+  }
+  if (prep.destinataires.length > prep.possibles) {
+    const raison = prep.possibles < PROMO_PAR_ENVOI_MAX
+      ? `Il vous reste ${prep.possibles} e-mail${prep.possibles > 1 ? 's' : ''} ce mois-ci (plafond de ${PROMO_PAR_MOIS_MAX} par mois).`
+      : `Un envoi est limité à ${PROMO_PAR_ENVOI_MAX} clients.`
+    return NextResponse.json({
+      error: `Cette promo toucherait ${prep.destinataires.length} clients. ${raison} Choisissez « Ceux qui ne sont pas revenus » pour réduire la liste.`,
+    }, { status: 409 })
+  }
+
+  const depuis = new Date(Date.now() - DELAI_ENTRE_ENVOIS_MS).toISOString()
+  const { data: recents, error: errRecents } = await admin
+    .from('promos_envoyees').select('id').eq('washer_id', washer.id).gte('cree_le', depuis).limit(1)
+  if (errRecents) return errorResponse('promos.recents', errRecents, { washerId: washer.id })
+  if ((recents ?? []).length > 0) {
+    return NextResponse.json({ error: 'Vous venez d’envoyer une promo. Attendez quelques minutes avant d’en envoyer une autre.' }, { status: 429 })
+  }
+
+  const destinataires = []
+  for (const d of prep.destinataires) {
+    const lien = lienDesinscription(base, d.email)
+    // Sans clé de signature, aucun lien de désinscription : on n'envoie RIEN (un message sans lien serait illégal).
+    if (!lien) return errorResponse('promos.secret_manquant', new Error('BOOKING_LINK_SECRET absent'), { washerId: washer.id })
+    destinataires.push({ to: d.email, lienDesinscription: lien, prenom: d.nom.split(' ')[0] ?? d.nom })
+  }
+
+  const resultat = await sendPromos({
+    washerName: washer.name, washerPhone: washer.phone, lienReservation,
+    sujet: texte.sujet, message: texte.message, destinataires,
+  })
+
+  const { error: errEnreg } = await admin.from('promos_envoyees').insert({
+    washer_id: washer.id, sujet: texte.sujet, message: texte.message,
+    nb_destinataires: destinataires.length, nb_envoyes: resultat.envoyes.length, nb_echecs: resultat.echecs.length,
+  })
+  // L'envoi a eu lieu : on le dit, mais l'enregistrement raté se voit dans les journaux (le plafond mensuel en dépend).
+  if (errEnreg) logger.error('promos.enregistrement_impossible', { washerId: washer.id }, errEnreg)
+  if (resultat.echecs.length) logger.error('promos.envoi_partiel', { washerId: washer.id, echecs: resultat.echecs.length, cause: resultat.echecs[0].cause })
+
+  return NextResponse.json({ ok: true, envoyes: resultat.envoyes.length, echecs: resultat.echecs.length })
+}

@@ -1,0 +1,171 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { ChevronLeft } from 'lucide-react'
+import { useT, useLocale } from '@/components/i18n/I18nProvider'
+import { MOIS_INACTIFS_CHOIX, PROMO_MESSAGE_MAX, PROMO_SUJET_MAX, type AudiencePromo } from '@/lib/promos'
+
+// « Promos » (offre Pro) : le laveur écrit une offre et l'envoie par e-mail à ses clients (lib/promos.ts). Le nom du
+// laveur, la mention « Publicité » et le lien de désinscription sont ajoutés par WashBoard à chaque message.
+
+const police = '[font-family:var(--font-archivo)]'
+const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
+const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
+const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
+const SAISIE = `w-full rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-3.5 py-3 text-[15px] ${corps}`
+
+export type PromoHistorique = { id: string; sujet: string; envoyes: number; date: string }
+
+type Apercu = { destinataires: number; possibles: number; envoyesCeMois: number; plafondMois: number }
+
+async function appeler(corpsJson: Record<string, unknown>): Promise<{ ok: boolean; donnees: Record<string, unknown> }> {
+  try {
+    const r = await fetch('/api/promos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpsJson) })
+    const donnees = await r.json().catch(() => ({}))
+    return { ok: r.ok, donnees }
+  } catch {
+    return { ok: false, donnees: { error: 'Connexion impossible. Vérifiez votre connexion internet et réessayez.' } }
+  }
+}
+
+export default function PromosV2({ historique, fuseau }: { historique: PromoHistorique[]; fuseau: string }) {
+  const t = useT()
+  const loc = useLocale()
+  const router = useRouter()
+  const [sujet, setSujet] = useState('')
+  const [message, setMessage] = useState('')
+  const [audience, setAudience] = useState<AudiencePromo>('tous')
+  const [mois, setMois] = useState<number>(6)
+  const [apercu, setApercu] = useState<Apercu | null>(null)
+  const [confirmer, setConfirmer] = useState(false)
+  const [occupe, setOccupe] = useState<'test' | 'envoi' | null>(null)
+  const [info, setInfo] = useState<{ type: 'ok' | 'erreur'; texte: string } | null>(null)
+  const [liste, setListe] = useState(historique)
+  const numero = useRef(0)
+
+  // Combien de clients recevraient la promo : relu quand l'audience change.
+  const lireApercu = useCallback(async () => {
+    const mon = ++numero.current
+    const r = await appeler({ action: 'apercu', audience, moisInactifs: audience === 'inactifs' ? mois : undefined })
+    if (mon === numero.current && r.ok) setApercu(r.donnees as unknown as Apercu)
+  }, [audience, mois])
+  useEffect(() => { void lireApercu() }, [lireApercu])
+
+  const pret = sujet.trim().length > 0 && message.trim().length > 0
+  const n = apercu?.destinataires ?? 0
+  const trop = !!apercu && n > apercu.possibles
+
+  async function envoyerTest() {
+    setInfo(null); setOccupe('test')
+    const r = await appeler({ action: 'test', sujet, message, audience })
+    setOccupe(null)
+    setInfo(r.ok
+      ? { type: 'ok', texte: t('Test envoyé à {email}. Vérifiez votre boîte de réception.', { email: String(r.donnees.envoyeA ?? '') }) }
+      : { type: 'erreur', texte: String(r.donnees.error ?? t('Impossible d’envoyer le test.')) })
+  }
+
+  async function envoyer() {
+    setInfo(null); setOccupe('envoi'); setConfirmer(false)
+    const r = await appeler({ action: 'envoyer', sujet, message, audience, moisInactifs: audience === 'inactifs' ? mois : undefined })
+    setOccupe(null)
+    if (!r.ok) { setInfo({ type: 'erreur', texte: String(r.donnees.error ?? t('L’envoi a échoué.')) }); return }
+    const envoyes = Number(r.donnees.envoyes ?? 0)
+    const echecs = Number(r.donnees.echecs ?? 0)
+    setInfo({ type: 'ok', texte: echecs > 0 ? t('{envoyes} e-mails envoyés, {echecs} en échec.', { envoyes, echecs }) : t('Promo envoyée à {envoyes} clients.', { envoyes }) })
+    setListe(prev => [{ id: `local-${Date.now()}`, sujet: sujet.trim(), envoyes, date: new Date().toISOString() }, ...prev])
+    setSujet(''); setMessage('')
+    void lireApercu()
+    router.refresh()
+  }
+
+  const quand = (iso: string) => new Date(iso).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric', timeZone: fuseau })
+  const pilule = (actif: boolean) => `h-9 rounded-full px-3.5 text-[13px] ${corpsFort} ${actif ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]' : 'border border-[color:var(--v2-filet)] text-[color:var(--v2-color-gris)]'}`
+
+  return (
+    <div className={`max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-8 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}>
+      <div className="flex items-center gap-1 pb-3">
+        <Link href="/dashboard/clients" aria-label={t('Retour à Clients')} className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]">
+          <ChevronLeft size={22} strokeWidth={2} />
+        </Link>
+        <div className="min-w-0">
+          <h1 className={`text-[21px] leading-none ${titre}`}>{t('Promos')}</h1>
+          <p className={`mt-1.5 text-[13px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>{t('Envoyez une offre par e-mail à vos clients : une remise, une période creuse, une nouvelle prestation. Votre nom, la mention « Publicité » et un lien de désinscription sont ajoutés automatiquement.')}</p>
+        </div>
+      </div>
+
+      <section className="space-y-3 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
+        <label className="block">
+          <span className={`mb-1.5 block text-[13px] ${corpsFort}`}>{t('Objet')}</span>
+          <input value={sujet} onChange={e => setSujet(e.target.value)} maxLength={PROMO_SUJET_MAX} placeholder={t('-20 % sur le lavage complet jusqu’à dimanche')} className={SAISIE} />
+        </label>
+        <label className="block">
+          <span className={`mb-1.5 block text-[13px] ${corpsFort}`}>{t('Message')}</span>
+          <textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={PROMO_MESSAGE_MAX} rows={7}
+            placeholder={t('Bonjour {prenom}, ce mois-ci je vous offre -20 % sur le lavage complet. Réservez en quelques clics, je viens chez vous.')} className={`${SAISIE} resize-y`} />
+          <span className={`mt-1 block text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('{prenom} est remplacé par le prénom du client.')} · {message.length}/{PROMO_MESSAGE_MAX}</span>
+        </label>
+
+        <div>
+          <span className={`mb-1.5 block text-[13px] ${corpsFort}`}>{t('À qui ?')}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={pilule(audience === 'tous')} onClick={() => setAudience('tous')}>{t('Tous mes clients')}</button>
+            <button type="button" className={pilule(audience === 'inactifs')} onClick={() => setAudience('inactifs')}>{t('Ceux qui ne sont pas revenus')}</button>
+            {audience === 'inactifs' && (
+              <select value={mois} onChange={e => setMois(Number(e.target.value))} aria-label={t('Depuis combien de mois')} className={`h-9 rounded-full border border-[color:var(--v2-filet)] bg-transparent px-3 text-[13px] ${corpsFort}`}>
+                {MOIS_INACTIFS_CHOIX.map(m => <option key={m} value={m}>{t('depuis {mois} mois', { mois: m })}</option>)}
+              </select>
+            )}
+          </div>
+          <p className={`mt-2 text-[13px] ${corps} ${trop ? 'text-[color:var(--v2-color-rouge)]' : 'text-[color:var(--v2-color-gris)]'}`}>
+            {apercu === null ? t('Calcul du nombre de clients…')
+              : n === 0 ? t('Aucun client à contacter avec ce choix.')
+              : trop ? t('{n} clients : c’est plus que ce que vous pouvez envoyer maintenant ({possibles}). Choisissez « Ceux qui ne sont pas revenus ».', { n, possibles: apercu.possibles })
+              : t('{n} clients recevront cette promo. Déjà envoyés ce mois-ci : {envoyes} sur {plafond}.', { n, envoyes: apercu.envoyesCeMois, plafond: apercu.plafondMois })}
+          </p>
+        </div>
+
+        {info && <p role={info.type === 'erreur' ? 'alert' : 'status'} className={`text-[13px] ${corpsFort} ${info.type === 'erreur' ? 'text-[color:var(--v2-color-rouge)]' : 'text-[color:var(--v2-color-vert)]'}`}>{info.texte}</p>}
+
+        {confirmer ? (
+          <div className="rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-color-rouge)] p-3.5">
+            <p className={`text-[14px] ${corpsFort}`}>{t('Envoyer cette promo à {n} clients ?', { n })}</p>
+            <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('L’envoi est définitif. Vous êtes responsable du contenu de votre offre.')}</p>
+            <div className="mt-3 flex gap-2">
+              <button type="button" onClick={envoyer} className={`h-10 rounded-full bg-[color:var(--v2-color-accent)] px-4 text-[14px] ${corpsFort} text-white`}>{t('Oui, envoyer')}</button>
+              <button type="button" onClick={() => setConfirmer(false)} className={`h-10 rounded-full border border-[color:var(--v2-filet)] px-4 text-[14px] ${corpsFort}`}>{t('Annuler')}</button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={!pret || occupe !== null} onClick={envoyerTest} className={`h-11 rounded-full border border-[color:var(--v2-filet)] px-4 text-[14px] ${corpsFort} disabled:opacity-40`}>
+              {occupe === 'test' ? t('Envoi du test…') : t('M’envoyer un test')}
+            </button>
+            <button type="button" disabled={!pret || occupe !== null || n === 0 || trop} onClick={() => setConfirmer(true)} className={`h-11 rounded-full bg-[color:var(--v2-color-accent)] px-5 text-[14px] ${corpsFort} text-white disabled:opacity-40`}>
+              {occupe === 'envoi' ? t('Envoi en cours…') : t('Envoyer la promo')}
+            </button>
+          </div>
+        )}
+      </section>
+
+      {liste.length > 0 && (
+        <section className="mt-5">
+          <h2 className={`mb-2 text-[15px] ${corpsFort}`}>{t('Promos envoyées')}</h2>
+          <ul className="divide-y divide-[color:var(--v2-filet)] rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
+            {liste.map(p => (
+              <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <span className={`min-w-0 truncate text-[14px] ${corpsFort}`}>{p.sujet}</span>
+                <span className={`shrink-0 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('{n} clients', { n: p.envoyes })} · {quand(p.date)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className={`mt-4 text-[12px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
+        {t('Un client qui se désinscrit ne reçoit plus aucune promo, de vous comme des autres laveurs WashBoard. Les clients que vous avez marqués « Ne plus contacter » sont exclus, ainsi que ceux sans réservation depuis plus de 3 ans. Les confirmations et rappels de rendez-vous ne sont pas concernés.')}
+      </p>
+    </div>
+  )
+}

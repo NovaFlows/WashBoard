@@ -202,6 +202,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             budget_maj_le: (c.budget_maj_le as string | null | undefined) ?? null,
           })),
           publicitesAutorisees: hasFeature(washer, 'campagnes'),
+          promosAutorisees: hasFeature(washer, 'promos'),
+          libellePlanPromos: requiredPlanLabel('promos'),
           libellePlanPublicites: requiredPlanLabel('campagnes'),
         }}
       />
