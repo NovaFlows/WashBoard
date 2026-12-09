@@ -227,6 +227,28 @@ export default function CGV() {
           novaflows.pro@gmail.com. Passé ce délai, les données sont supprimées conformément à notre
           politique de confidentialité.
         </p>
+        <p>
+          <strong>Données personnelles des clients du Client.</strong> Pour les données personnelles de ses propres
+          clients (réservations, demandes de réservation non terminées, fichier clients), le Client est responsable de
+          traitement et WashBoard agit en qualité de sous-traitant au sens de l&apos;article 28 du RGPD. À ce titre,
+          WashBoard traite ces données uniquement pour fournir le service et sur instruction du Client, garantit la
+          confidentialité des personnes autorisées à y accéder, met en œuvre des mesures de sécurité appropriées,
+          n&apos;a recours qu&apos;aux sous-traitants listés dans la politique de confidentialité, aide le Client à
+          répondre aux demandes d&apos;exercice de droits, l&apos;informe sans délai de toute violation de données, et
+          supprime ou restitue les données à la fin du contrat.
+        </p>
+        <p>
+          <strong>Relances et démarchage.</strong> Les fonctions qui permettent au Client de recontacter une personne
+          (notamment les demandes de réservation non terminées, appelées « Prospects », et les messages préremplis
+          par SMS ou par email) sont des outils mis à sa disposition. C&apos;est le Client qui décide de contacter ou
+          non une personne, qui envoie le message depuis son propre téléphone ou sa propre messagerie, et qui en est
+          seul responsable. Le Client s&apos;engage à respecter les règles applicables au démarchage, en particulier :
+          disposer de l&apos;accord préalable de la personne avant toute prospection par SMS ou par email, respecter
+          sans délai toute opposition (réponse « STOP » ou demande équivalente), consulter la liste
+          d&apos;opposition au démarchage téléphonique (Bloctel) avant un appel de prospection, et informer ses
+          propres clients de l&apos;usage de leurs données. Le Client garantit WashBoard contre toute réclamation,
+          sanction ou condamnation résultant d&apos;un manquement à ces règles dans son usage du service.
+        </p>
       </Section>
 
       <Section title="10. Responsabilité">
@@ -234,6 +256,10 @@ export default function CGV() {
           La responsabilité de WashBoard est limitée aux dommages directs prouvés, dans la limite des sommes
           effectivement versées par le Client au cours des 3 derniers mois précédant le fait générateur.
           WashBoard ne saurait être tenu responsable de pertes d&apos;exploitation, de chiffre d&apos;affaires ou de clientèle.
+        </p>
+        <p>
+          WashBoard n&apos;est pas responsable de l&apos;usage que le Client fait des coordonnées de ses clients et
+          prospects, ni des messages ou appels qu&apos;il leur adresse (voir l&apos;article 9).
         </p>
       </Section>
 

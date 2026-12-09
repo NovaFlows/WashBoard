@@ -20,6 +20,14 @@ export default function Confidentialite() {
           <li><strong>Email :</strong> novaflows.pro@gmail.com</li>
           <li><strong>Adresse :</strong> <Placeholder>ADRESSE DU SIÈGE</Placeholder></li>
         </ul>
+        <p>
+          Cette qualité de responsable vaut pour les données des laveurs (utilisateurs du logiciel), de leur compte et
+          de leur abonnement. Pour les données des <strong>clients des laveurs</strong> (réservations, demandes de
+          réservation non terminées, fichier clients), c&apos;est le laveur concerné qui est responsable du traitement :
+          il décide de leur usage, notamment de recontacter ou non une personne. WashBoard agit alors comme{' '}
+          <strong>sous-traitant</strong> au sens de l&apos;article 28 du RGPD : il héberge ces données et fournit
+          l&apos;outil, sur instruction du laveur, sans les utiliser pour son propre compte.
+        </p>
       </Section>
 
       <Section title="2. Données collectées">
@@ -35,7 +43,14 @@ export default function Confidentialite() {
           <li>Nom, prénom, email, numéro de téléphone</li>
           <li>Adresse du lieu d&apos;intervention</li>
           <li>Détails de la réservation (service, véhicule, créneau, prix)</li>
+          <li>
+            Demandes de réservation non terminées : si vous saisissez votre nom et un moyen de vous joindre (téléphone
+            ou email) sur la page de réservation d&apos;un prestataire sans confirmer, ces informations, ainsi que la
+            prestation et le créneau choisis, sont transmises à ce prestataire pour qu&apos;il puisse vous recontacter
+            au sujet de cette réservation
+          </li>
         </ul>
+        <p>Ce service n&apos;est pas destiné aux mineurs.</p>
         <h3>2.3 Données de navigation</h3>
         <ul>
           <li>
@@ -77,6 +92,7 @@ export default function Confidentialite() {
               ['Gestion du compte laveur et accès au logiciel', 'Exécution du contrat'],
               ["Envoi des emails de confirmation de réservation", 'Exécution du contrat'],
               ["Envoi des demandes d’avis Google aux clients", 'Intérêt légitime'],
+              ["Transmission au prestataire des demandes de réservation non terminées, pour qu’il puisse recontacter la personne (le prestataire est responsable de ce recontact)", 'Intérêt légitime du prestataire'],
               ["Protection anti-spam (rate-limiting par IP)", 'Intérêt légitime'],
               ["Attribution des avantages du parrainage (lien parrain / filleul, statut du filleul)", 'Exécution du contrat'],
               ["Prévention de la fraude au parrainage (adresse IP à l’inscription)", 'Intérêt légitime'],
@@ -97,6 +113,7 @@ export default function Confidentialite() {
           <li><strong>Données des laveurs actifs :</strong> pendant toute la durée de l&apos;abonnement</li>
           <li><strong>Après résiliation :</strong> 30 jours (délai de réactivation possible), puis suppression définitive</li>
           <li><strong>Données de réservation des clients finaux :</strong> conservées pendant la durée du contrat avec le laveur, puis supprimées avec le compte</li>
+          <li><strong>Demandes de réservation non terminées :</strong> 30 jours au maximum à compter de la dernière saisie, puis suppression automatique. Supprimées dès que la personne réserve, ou quand le prestataire les supprime. Si le prestataire choisit « Ne plus relancer », la demande est conservée sous ce statut, uniquement pour qu&apos;elle ne réapparaisse pas, puis supprimée au même délai</li>
           <li><strong>Adresses IP (anti-spam) :</strong> non persistées — stockées en mémoire vive uniquement (supprimées au redémarrage du serveur)</li>
           <li><strong>Données du parrainage :</strong> conservées pendant la durée de vie du compte concerné, puis supprimées avec lui selon les mêmes délais (30 jours après résiliation). L&apos;adresse IP d&apos;inscription du filleul, enregistrée uniquement pour détecter les abus, n&apos;est utilisée à aucune autre fin</li>
         </ul>
@@ -148,6 +165,12 @@ export default function Confidentialite() {
         <p>
           Pour exercer ces droits, contactez-nous à <strong>novaflows.pro@gmail.com</strong>. Nous répondons dans un
           délai maximum de 30 jours.
+        </p>
+        <p>
+          Si vous êtes client d&apos;un laveur, vous pouvez aussi vous adresser directement à lui. Une demande qui nous
+          est envoyée est transmise au laveur concerné, et WashBoard peut effacer directement vos coordonnées de ses
+          serveurs. Pour ne plus être recontacté par un laveur après une réservation non terminée, il suffit de
+          répondre « STOP » à son message, ou de nous écrire.
         </p>
         <p>
           Vous pouvez également introduire une réclamation auprès de la <strong>CNIL</strong> (Commission Nationale

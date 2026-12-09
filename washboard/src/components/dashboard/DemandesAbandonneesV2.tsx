@@ -155,6 +155,9 @@ export default function DemandesAbandonneesV2({ nomLaveur, demandes, fuseau, mod
       <p className={`mt-4 text-[12px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
         {t('Les coordonnées sont gardées 30 jours puis supprimées. « Ne plus relancer » empêche cette personne de réapparaître ici.')}
       </p>
+      <p className={`mt-2 text-[12px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
+        {t('Ces relances sont envoyées par vous et sous votre responsabilité. Respectez les règles du démarchage : l’accord de la personne avant un SMS ou un e-mail, toute réponse STOP, et la liste Bloctel avant un appel de prospection.')}
+      </p>
     </div>
   )
 }
