@@ -88,11 +88,11 @@ describe('BrouillonSchema', () => {
   })
 })
 
-describe('demandesAbandonneesActives (essai restreint)', () => {
-  it('ouverte pour autonettoyage (offre suffisante), fermée pour les autres', async () => {
+describe('demandesAbandonneesActives (ouverte à tout le Pro)', () => {
+  it('ouverte pour tout laveur Pro, fermée sous l’offre Pro', async () => {
     const { demandesAbandonneesActives } = await import('./demandesAbandonnees')
     expect(demandesAbandonneesActives({ plan: 'pro', slug: 'autonettoyage' })).toBe(true)
-    expect(demandesAbandonneesActives({ plan: 'pro', slug: 'kookii-clean' })).toBe(false)
+    expect(demandesAbandonneesActives({ plan: 'pro', slug: 'un-autre-laveur' })).toBe(true)
     expect(demandesAbandonneesActives({ plan: 'starter', slug: 'autonettoyage' })).toBe(false)
     expect(demandesAbandonneesActives(null)).toBe(false)
   })

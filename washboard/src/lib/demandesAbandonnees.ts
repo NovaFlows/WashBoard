@@ -106,9 +106,10 @@ export function lienAppel(telephone: string): string {
   return `tel:${telephone.replace(/[^\d+]/g, '')}`
 }
 
-/** Laveurs chez qui la fonction est ouverte pour l'instant (Alexandre, 2026-12-08) : elle sert d'essai avant d'être
- *  proposée à tout le Pro. Pour l'ouvrir à tous, vider cette liste. */
-export const SLUGS_ESSAI_DEMANDES: readonly string[] = ['autonettoyage']
+/** Laveurs chez qui la fonction est ouverte pendant un essai. Liste vide = ouverte à tout le Pro : Alexandre l'a
+ *  ouverte à tous le 2026-12-09 (elle était réservée à « autonettoyage » depuis le 2026-12-08). Pour refaire un
+ *  essai, remettre des slugs ici. */
+export const SLUGS_ESSAI_DEMANDES: readonly string[] = []
 
 /** La fonction est-elle active pour ce laveur ? Offre suffisante ET, pendant l'essai, présent dans la liste. */
 export function demandesAbandonneesActives(washer: (AbonnementInfo & { slug?: string | null }) | null | undefined): boolean {

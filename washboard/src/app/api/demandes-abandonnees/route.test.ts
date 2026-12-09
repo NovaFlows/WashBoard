@@ -57,11 +57,11 @@ describe('POST /api/demandes-abandonnees', () => {
   })
 })
 
-describe('essai restreint', () => {
-  it('ne stocke rien chez un laveur hors de la liste d’essai, même en Pro', async () => {
+describe('ouverte à tout le Pro (depuis le 2026-12-09)', () => {
+  it('stocke la demande chez n’importe quel laveur Pro, quel que soit son slug', async () => {
     upsert.mockReset()
     washer = { id: W, plan: 'pro', slug: 'autre-laveur', phone: '0600000000' }
     await POST(requete({ washer_id: W, session_id: S, client_phone: '0612345678' }))
-    expect(upsert).not.toHaveBeenCalled()
+    expect(upsert).toHaveBeenCalledTimes(1)
   })
 })
