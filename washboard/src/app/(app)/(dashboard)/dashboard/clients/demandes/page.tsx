@@ -7,6 +7,7 @@ import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { demandesAbandonneesActives } from '@/lib/demandesAbandonnees'
+import { SITE_URL_FALLBACK } from '@/lib/plan'
 import { logger } from '@/lib/logger'
 
 // « Clients › Demandes non terminées » (offre Pro) : les visiteurs de la page de réservation qui ont donné leurs
@@ -50,7 +51,13 @@ export default async function DemandesPage() {
   return (
     <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
       {autorise ? (
-        <DemandesAbandonneesV2 demandes={demandes} fuseau={fuseauDuLaveur(washer)} />
+        <DemandesAbandonneesV2
+          nomLaveur={washer.name}
+          demandes={demandes}
+          fuseau={fuseauDuLaveur(washer)}
+          modeleMessage={(washer.prospect_message as string | null | undefined) ?? null}
+          lienReservation={`${SITE_URL_FALLBACK}/book/${washer.slug}`}
+        />
       ) : (
         <OffreVerrouilleeV2
           feature="demandes_abandonnees"

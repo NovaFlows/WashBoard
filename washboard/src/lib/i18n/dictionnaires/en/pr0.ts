@@ -22,6 +22,6 @@ export const pr0: Dictionnaire = {
   "{n} personnes n’ont pas fini de réserver": "{n} people didn’t finish booking",
   "{n} personne n’a pas fini de réserver": "{n} person didn’t finish booking",
   "Elles ont laissé leurs coordonnées : rappelez-les.": "They left their details: call them back.",
-  "Ces rappels sont faits par vous et sous votre responsabilité. Respectez les règles du démarchage téléphonique : la liste Bloctel avant un appel de prospection, et toute demande de ne plus être appelé.": "You make these calls yourself and are responsible for them. Follow the rules on phone marketing: check the do-not-call list (Bloctel in France) before a sales call, and honour any request not to be called again.",
+  "Ces relances sont envoyées par vous et sous votre responsabilité. Respectez les règles du démarchage : l’accord de la personne avant un SMS ou un e-mail, toute réponse STOP, et la liste Bloctel avant un appel de prospection.": "You send these follow-ups yourself and are responsible for them. Follow the rules on direct marketing: the person’s consent before a text or an email, any STOP reply, and the do-not-call list (Bloctel in France) before a sales call.",
   "Les rappeler": "Call them back",
 }
