@@ -73,7 +73,7 @@ export const pm0: Dictionnaire = {
   "Une ligne « Code promo : {code} » sera ajoutée à la fin du message. Placez {code} dans votre texte pour l’y mettre vous-même.": "Am Ende der Nachricht wird eine Zeile „Gutscheincode: {code}“ ergänzt. Schreiben Sie {code} in Ihren Text, um ihn selbst zu platzieren.",
   "La promotion « {nom} » est en cours : vos clients auront la plus avantageuse des deux, jamais les deux.": "Die Aktion „{nom}“ läuft: Ihre Kunden erhalten die günstigere von beiden, nie beide.",
   "Mes codes promo": "Meine Gutscheincodes",
-  "Un code comme KOOKIICLEAN10 donne une remise sur la page de réservation, une seule fois par numéro de téléphone. Si une promotion est en cours, c’est la plus avantageuse qui s’applique.": "Ein Code wie KOOKIICLEAN10 gibt einen Rabatt auf der Buchungsseite, nur einmal pro Telefonnummer. Läuft eine Aktion, gilt die günstigere.",
+  "Un code comme ETE10 donne une remise sur la page de réservation, une seule fois par numéro de téléphone. Si une promotion est en cours, c’est la plus avantageuse qui s’applique.": "Ein Code wie ETE10 gibt einen Rabatt auf der Buchungsseite, nur einmal pro Telefonnummer. Läuft eine Aktion, gilt die günstigere.",
   "Expiré le {date}": "Abgelaufen am {date}",
   "Jusqu’au {date}": "Bis {date}",
   "Arrêté": "Gestoppt",

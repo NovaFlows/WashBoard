@@ -73,7 +73,7 @@ export const pm0: Dictionnaire = {
   "Une ligne « Code promo : {code} » sera ajoutée à la fin du message. Placez {code} dans votre texte pour l’y mettre vous-même.": "Se añadirá al final del mensaje una línea «Código promocional: {code}». Escriba {code} en su texto para colocarlo usted mismo.",
   "La promotion « {nom} » est en cours : vos clients auront la plus avantageuse des deux, jamais les deux.": "La promoción «{nom}» está en curso: sus clientes tendrán la más ventajosa de las dos, nunca las dos.",
   "Mes codes promo": "Mis códigos promocionales",
-  "Un code comme KOOKIICLEAN10 donne une remise sur la page de réservation, une seule fois par numéro de téléphone. Si une promotion est en cours, c’est la plus avantageuse qui s’applique.": "Un código como KOOKIICLEAN10 da un descuento en la página de reserva, una sola vez por número de teléfono. Si hay una promoción en curso, se aplica la más ventajosa.",
+  "Un code comme ETE10 donne une remise sur la page de réservation, une seule fois par numéro de téléphone. Si une promotion est en cours, c’est la plus avantageuse qui s’applique.": "Un código como ETE10 da un descuento en la página de reserva, una sola vez por número de teléfono. Si hay una promoción en curso, se aplica la más ventajosa.",
   "Expiré le {date}": "Caducó el {date}",
   "Jusqu’au {date}": "Hasta el {date}",
   "Arrêté": "Detenido",

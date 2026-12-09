@@ -7,7 +7,7 @@ const base = { maintenant: MAINTENANT, serviceId: 's1', prix: 60, dejaUtilise: f
 
 describe('normaliserCode', () => {
   it('met en majuscules, retire espaces, accents et signes, garde le tiret', () => {
-    expect(normaliserCode(' kookii clean 10 ')).toBe('KOOKIICLEAN10')
+    expect(normaliserCode(' été 10 ')).toBe('ETE10')
     expect(normaliserCode('Été-2026!')).toBe('ETE-2026')
   })
   it('borne la longueur', () => {

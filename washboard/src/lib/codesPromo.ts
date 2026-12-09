@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { remisePromotion, TYPES_REMISE, type PromotionPublique, type TypeRemise } from '@/lib/promotion'
 
-// Codes promo du laveur (Alexandre, 2026-12-09) : un code commun du genre « KOOKIICLEAN10 » = −10 %, que le laveur envoie
+// Codes promo du laveur (Alexandre, 2026-12-09) : un code commun du genre « ETE10 » = −10 %, que le laveur envoie
 // à ses clients dans une promo (lib/promos.ts) et que le client tape sur la page de réservation.
 //
 // Règles décidées avec Alexandre :
@@ -13,7 +13,7 @@ import { remisePromotion, TYPES_REMISE, type PromotionPublique, type TypeRemise 
 export const CODE_LONGUEUR_MIN = 3
 export const CODE_LONGUEUR_MAX = 30
 
-/** Forme canonique d'un code : majuscules, sans espaces ni accents (« kookii clean 10 » → « KOOKIICLEAN10 »). Le tiret reste. */
+/** Forme canonique d'un code : majuscules, sans espaces ni accents (« été 10 » → « ETE10 »). Le tiret reste. */
 export function normaliserCode(texte: string): string {
   return texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, CODE_LONGUEUR_MAX)
 }

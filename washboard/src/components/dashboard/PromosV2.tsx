@@ -262,7 +262,7 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
 
       <section className="mt-5">
         <h2 className={`mb-1 text-[15px] ${corpsFort}`}>{t('Mes codes promo')}</h2>
-        <p className={`mb-2 text-[12px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>{t('Un code comme KOOKIICLEAN10 donne une remise sur la page de réservation, une seule fois par numéro de téléphone. Si une promotion est en cours, c’est la plus avantageuse qui s’applique.')}</p>
+        <p className={`mb-2 text-[12px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>{t('Un code comme ETE10 donne une remise sur la page de réservation, une seule fois par numéro de téléphone. Si une promotion est en cours, c’est la plus avantageuse qui s’applique.')}</p>
         {codes.length > 0 && (
           <ul className="mb-3 divide-y divide-[color:var(--v2-filet)] rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
             {codes.map(c => {
@@ -283,7 +283,7 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
         )}
         <div className="space-y-2.5 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
           <span className={`block text-[13px] ${corpsFort}`}>{t('Nouveau code')}</span>
-          <input value={nouveau.code} onChange={e => setNouveau({ ...nouveau, code: normaliserCode(e.target.value) })} placeholder="KOOKIICLEAN10" maxLength={30} aria-label={t('Code')} className={`${SAISIE} uppercase`} />
+          <input value={nouveau.code} onChange={e => setNouveau({ ...nouveau, code: normaliserCode(e.target.value) })} placeholder="ETE10" maxLength={30} aria-label={t('Code')} className={`${SAISIE} uppercase`} />
           <div className="flex gap-2">
             <input value={nouveau.valeur} onChange={e => setNouveau({ ...nouveau, valeur: e.target.value })} inputMode="decimal" aria-label={t('Remise')} className={`${SAISIE} w-24`} />
             <select value={nouveau.type} onChange={e => setNouveau({ ...nouveau, type: e.target.value as 'pourcentage' | 'montant' })} aria-label={t('Type de remise')} className={`${SAISIE} w-28`}>
