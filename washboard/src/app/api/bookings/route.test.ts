@@ -292,6 +292,65 @@ describe('POST /api/bookings — promotion en cours', () => {
   })
 })
 
+describe('POST /api/bookings — code promo', () => {
+  const CODE = { id: 'code-1', code: 'KOOKII10', type_remise: 'pourcentage', valeur: 10, fin: '2099-01-01T00:00:00Z', service_ids: null, actif: true }
+  const reserv = () => rpcAppels[0].args.p_booking as Record<string, unknown>
+
+  it('applique la remise du code, recalculée par le serveur, et la trace sur la réservation', async () => {
+    plan.tables.codes_promo = { data: CODE, error: null }
+    plan.countMois = 0
+    const { res } = await poster({ code_promo: ' kookii10 ', booked_price: 1 })
+    expect(res.status).toBe(201)
+    expect(reserv().booked_price).toBe(54) // 60 − 10 %
+    expect(reserv().code_promo_id).toBe('code-1')
+    expect(reserv().code_promo_remise).toBe(6)
+    expect(reserv()).not.toHaveProperty('code_promo')
+  })
+
+  it('refuse un code qui ne vaut pas, sans rien enregistrer', async () => {
+    plan.tables.codes_promo = { data: null, error: null }
+    const { res, body } = await poster({ code_promo: 'FAUX' })
+    expect(res.status).toBe(400)
+    expect(body.error).toBe('Ce code n’existe pas.')
+    expect(rpcAppels).toHaveLength(0)
+  })
+
+  it('refuse un code déjà utilisé avec ce numéro de téléphone', async () => {
+    plan.tables.codes_promo = { data: CODE, error: null }
+    plan.countMois = 1 // une réservation non annulée existe déjà avec ce code et ce numéro
+    const { res, body } = await poster({ code_promo: 'KOOKII10' })
+    expect(res.status).toBe(400)
+    expect(body.error).toMatch(/déjà été utilisé/)
+    expect(rpcAppels).toHaveLength(0)
+  })
+
+  it('face à une promotion moins avantageuse, le code l’emporte (jamais les deux)', async () => {
+    plan.tables.codes_promo = { data: CODE, error: null }
+    plan.countMois = 0
+    plan.tables.promotions = { data: { id: 'promo-1', nom: 'Noël', type_remise: 'pourcentage', valeur: 5, service_ids: null }, error: null }
+    await poster({ code_promo: 'KOOKII10' })
+    expect(reserv().booked_price).toBe(54)
+    expect(reserv().code_promo_id).toBe('code-1')
+    expect(reserv()).not.toHaveProperty('promotion_id')
+  })
+
+  it('face à une promotion plus avantageuse, la promotion s’applique et le code n’est pas consommé', async () => {
+    plan.tables.codes_promo = { data: CODE, error: null }
+    plan.countMois = 0
+    plan.tables.promotions = { data: { id: 'promo-1', nom: 'Noël', type_remise: 'pourcentage', valeur: 20, service_ids: null }, error: null }
+    await poster({ code_promo: 'KOOKII10' })
+    expect(reserv().booked_price).toBe(48)
+    expect(reserv().promotion_id).toBe('promo-1')
+    expect(reserv()).not.toHaveProperty('code_promo_id')
+  })
+
+  it('sans code, n’envoie aucune colonne de code (la base ne les a peut-être pas)', async () => {
+    await poster({})
+    expect(reserv()).not.toHaveProperty('code_promo_id')
+    expect(reserv()).not.toHaveProperty('code_promo_remise')
+  })
+})
+
 describe('POST /api/bookings — page « proposition »', () => {
   it('refuse toute réservation sur une page d\'aperçu', async () => {
     // Ces pages sont construites avant que le laveur ait un compte. Accepter

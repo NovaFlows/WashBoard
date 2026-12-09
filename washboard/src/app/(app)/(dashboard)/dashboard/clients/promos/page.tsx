@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 import { DashboardShell } from '@/components/dashboard/DashboardShell'
-import PromosV2, { type PromoHistorique } from '@/components/dashboard/PromosV2'
+import PromosV2, { type CodeLigne, type PromoHistorique } from '@/components/dashboard/PromosV2'
 import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
@@ -21,19 +21,30 @@ export default async function PromosPage() {
 
   const autorise = hasFeature(washer, 'promos')
   let historique: PromoHistorique[] = []
+  let codes: CodeLigne[] = []
+  let promotionEnCours: string | null = null
   if (autorise) {
     const { data, error } = await createAdminClient()
       .from('promos_envoyees').select('id, sujet, nb_envoyes, cree_le')
       .eq('washer_id', washer.id).order('cree_le', { ascending: false }).limit(20)
     // Table pas encore créée (SQL à passer) : liste vide, sans casser l'écran.
     if (error) logger.warn('promos.page.lecture_impossible', { washerId: washer.id }, error)
+    // Codes promo du laveur et promotion en cours (pour prévenir quand les deux se croisent). Table pas encore créée : rien.
+    const maintenant = new Date().toISOString()
+    const [{ data: lignesCodes, error: errCodes }, { data: promo }] = await Promise.all([
+      createAdminClient().from('codes_promo').select('id, code, type_remise, valeur, fin, actif').eq('washer_id', washer.id).order('cree_le', { ascending: false }).limit(50),
+      createAdminClient().from('promotions').select('nom').eq('washer_id', washer.id).lte('debut', maintenant).gt('fin', maintenant).limit(1).maybeSingle(),
+    ])
+    if (errCodes) logger.warn('promos.page.codes_illisibles', { washerId: washer.id }, errCodes)
+    codes = (lignesCodes ?? []).map(c => ({ id: c.id as string, code: c.code as string, type_remise: c.type_remise as CodeLigne['type_remise'], valeur: Number(c.valeur), fin: c.fin as string, actif: !!c.actif }))
+    promotionEnCours = (promo?.nom as string | undefined) ?? null
     historique = (data ?? []).map(r => ({ id: r.id as string, sujet: r.sujet as string, envoyes: Number(r.nb_envoyes ?? 0), date: r.cree_le as string }))
   }
 
   return (
     <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
       {autorise ? (
-        <PromosV2 historique={historique} fuseau={fuseauDuLaveur(washer)} />
+        <PromosV2 historique={historique} codes={codes} promotionEnCours={promotionEnCours} fuseau={fuseauDuLaveur(washer)} />
       ) : (
         <OffreVerrouilleeV2
           feature="promos"

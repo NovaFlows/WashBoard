@@ -14,6 +14,8 @@ import { optionsAuCatalogue, nombreVehicules, MAX_VEHICULES } from '@/lib/option
 import { analyserJournee, dateDuJour, verdictsCreneaux } from '@/lib/trajetsJournee'
 import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
 import { remisePromotion } from '@/lib/promotion'
+import { departager } from '@/lib/codesPromo'
+import { verifierCode } from '@/lib/codesPromoServeur'
 import { carteVisible, cleFidelite, etatCarte, fideliteActive, phraseCarte, remiseFidelite, tamponsPour, type EtatCarte, type ReglagesFidelite, type ReservationCarte } from '@/lib/fidelite'
 import { apparenceCarte, assurerCarte, reservationsDuClient, type ApparenceCarte, type Carte } from '@/lib/fideliteServeur'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
@@ -86,6 +88,8 @@ const BookingSchema = z.object({
   // Le client a coché « j'accepte les conditions de l'acompte » (2026-10-19) : exigé quand
   // un acompte est demandé, voir plus bas.
   acompte_accepte: z.boolean().optional(),
+  // Code promo tapé par le client (lib/codesPromo.ts) : contrôlé et converti en remise plus bas.
+  code_promo:      z.string().max(60).optional(),
   vehicles_detail: z.array(z.object({
     type:       z.string(),
     count:      z.number().int().min(1).max(MAX_VEHICULES),
@@ -194,6 +198,8 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     utm_campaign, utm_content,
     // Écrite seulement avec un acompte (plus bas), jamais recopiée telle quelle.
     acompte_accepte,
+    // Contrôlé contre la table `codes_promo` plus bas, jamais recopié tel quel dans la réservation.
+    code_promo: codeSaisi,
     ...bookingData
   } = cleanData
   const id = randomUUID()
@@ -766,6 +772,25 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     }
   }
 
+  // ── Code promo (lib/codesPromo.ts) ──────────────────────────────────────
+  //
+  // Un code que le client a tapé et qui ne vaut pas est REFUSÉ (il croit payer moins : mieux vaut le lui dire que de
+  // lui facturer plein tarif sans prévenir). Face à la promotion en cours, la remise la plus avantageuse l'emporte,
+  // jamais les deux ; si la promotion gagne, le code n'est pas consommé. Un laveur qui saisit son propre rendez-vous
+  // n'utilise pas de code (il a sa propre remise).
+  let codePromo: { id: string; code: string; remise: number } | null = null
+  if (!isOwner && codeSaisi?.trim()) {
+    const verdict = await verifierCode(admin, {
+      washerId: bookingData.washer_id, code: codeSaisi, telephone: bookingData.client_phone,
+      serviceId: bookingData.service_id, prix: prix_vehicules + prix_options,
+    })
+    if (!verdict.ok) return Response.json({ error: verdict.raison }, { status: 400 })
+    if (departager(promotion?.remise ?? 0, verdict.remise) === 'code') {
+      promotion = null
+      codePromo = { id: verdict.code.id, code: verdict.code.code, remise: verdict.remise }
+    }
+  }
+
   // ── Carte de fidélité (lib/fidelite.ts) ────────────────────────────────
   //
   // Une récompense disponible s'applique d'elle-même à la réservation d'un CLIENT (pas à un
@@ -802,7 +827,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     }
   }
 
-  const prix_calcule = prix_vehicules + prix_options - (promotion?.remise ?? 0) - (fidelite?.remise ?? 0)
+  const prix_calcule = prix_vehicules + prix_options - (promotion?.remise ?? 0) - (codePromo?.remise ?? 0) - (fidelite?.remise ?? 0)
   // Le prix tapé par le laveur se compare au prix de la prestation, hors frais de déplacement :
   // c'est ce que montre son formulaire.
   const remise_laveur = isOwner ? remiseALaSaisie(prix_calcule, prixSaisi) : 0
@@ -872,6 +897,8 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
       // Seulement quand une remise s'applique : la fonction SQL insère chaque clé reçue,
       // une colonne absente ferait échouer TOUTES les réservations.
       ...(promotion ? { promotion_id: promotion.id, promo_remise: promotion.remise } : {}),
+      // Colonnes `code_promo_id` et `code_promo_remise` : ne partent que si un code s'applique (voir plus haut).
+      ...(codePromo ? { code_promo_id: codePromo.id, code_promo_remise: codePromo.remise } : {}),
       // Même prudence : les colonnes d'acompte ne partent que s'il y a un acompte à demander.
       ...(acompte ? { acompte_montant: acompte.montant, acompte_statut: 'en_attente', acompte_echeance: acompte.echeance, acompte_accepte: true } : {}),
       ...(fidelite && fidelite.remise > 0 ? { fidelite_remise: fidelite.remise } : {}),

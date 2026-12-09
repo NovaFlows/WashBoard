@@ -8,6 +8,8 @@ import { graceEnded, hasFeature, SITE_URL_FALLBACK } from '@/lib/plan'
 import { sendPromos } from '@/lib/email'
 import { controlerTexte, lienDesinscription, MOIS_INACTIFS_CHOIX, PROMO_PAR_ENVOI_MAX, PROMO_PAR_MOIS_MAX } from '@/lib/promos'
 import { preparerPromo } from '@/lib/promosServeur'
+import { libelleCode, type CodePromo } from '@/lib/codesPromo'
+import { fuseauDuLaveur } from '@/lib/fuseaux'
 
 // Promos par e-mail aux clients du laveur (offre Pro, lib/promos.ts). Trois actions :
 //  - « apercu »  : combien de clients recevraient la promo, sans rien envoyer ;
@@ -22,6 +24,8 @@ const Corps = z.object({
   moisInactifs: z.number().refine(n => (MOIS_INACTIFS_CHOIX as readonly number[]).includes(n)).optional(),
   /** Seulement ces clients (parmi ceux qui peuvent recevoir la promo) : le laveur en a décoché ou envoie à un seul. */
   emails: z.array(z.string().max(254)).max(1000).optional(),
+  /** Code promo du laveur (lib/codesPromo.ts) à glisser dans le message. */
+  codeId: z.string().uuid().optional(),
 })
 
 /** Deux envois du même laveur à moins de 10 minutes : presque toujours un double clic. */
@@ -67,6 +71,21 @@ export async function POST(req: Request) {
   const texte = controlerTexte(corps.data.sujet, corps.data.message)
   if (!texte.ok) return NextResponse.json({ error: texte.erreur }, { status: 400 })
 
+  // Code promo à inclure : il doit être au laveur, en cours et pas expiré. Sa ligne est ajoutée à la fin du message (ou
+  // remplace {code} si le laveur l'a placé lui-même).
+  let message = texte.message
+  if (corps.data.codeId) {
+    const { data: code, error: errCode } = await admin.from('codes_promo').select('id, code, type_remise, valeur, fin, actif')
+      .eq('id', corps.data.codeId).eq('washer_id', washer.id).maybeSingle()
+    if (errCode) return errorResponse('promos.code.lecture', errCode, { washerId: washer.id })
+    if (!code || !code.actif || Date.parse(code.fin) <= Date.now()) return NextResponse.json({ error: 'Ce code promo n’est plus valable.' }, { status: 400 })
+    const jusqua = new Date(code.fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: fuseauDuLaveur(washer) })
+    const ligne = `Code promo : ${code.code} (${libelleCode({ type_remise: code.type_remise, valeur: Number(code.valeur) } as Pick<CodePromo, 'type_remise' | 'valeur'>)} jusqu’au ${jusqua})`
+    message = message.includes('{code}') ? message.split('{code}').join(code.code) : `${message}
+
+${ligne}`
+  }
+
   const base = process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
   const lienReservation = `${SITE_URL_FALLBACK}/book/${washer.slug}`
 
@@ -76,7 +95,7 @@ export async function POST(req: Request) {
     if (!lien) return errorResponse('promos.test.secret_manquant', new Error('BOOKING_LINK_SECRET absent'), { washerId: washer.id })
     const r = await sendPromos({
       washerName: washer.name, washerPhone: washer.phone, lienReservation,
-      sujet: `[Test] ${texte.sujet}`, message: texte.message,
+      sujet: `[Test] ${texte.sujet}`, message,
       destinataires: [{ to: user.email, lienDesinscription: lien, prenom: (washer.name as string).split(' ')[0] ?? '' }],
     })
     if (r.echecs.length) return errorResponse('promos.test.echec', new Error(r.echecs[0].cause), { washerId: washer.id })
@@ -123,11 +142,11 @@ export async function POST(req: Request) {
 
   const resultat = await sendPromos({
     washerName: washer.name, washerPhone: washer.phone, lienReservation,
-    sujet: texte.sujet, message: texte.message, destinataires,
+    sujet: texte.sujet, message, destinataires,
   })
 
   const { error: errEnreg } = await admin.from('promos_envoyees').insert({
-    washer_id: washer.id, sujet: texte.sujet, message: texte.message,
+    washer_id: washer.id, sujet: texte.sujet, message,
     nb_destinataires: destinataires.length, nb_envoyes: resultat.envoyes.length, nb_echecs: resultat.echecs.length,
   })
   // L'envoi a eu lieu : on le dit, mais l'enregistrement raté se voit dans les journaux (le plafond mensuel en dépend).

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 let utilisateur: { id: string; email: string } | null
 let washer: Record<string, unknown> | null
 let recents: unknown[]
+let codeLu: Record<string, unknown> | null
 const inserer = vi.fn()
 const envoyer = vi.fn()
 const preparer = vi.fn()
@@ -16,7 +17,11 @@ vi.mock('@/lib/supabase/server', () => ({
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: () => ({
-      select: () => ({ eq: () => ({ gt: () => ({ gte: () => ({ limit: async () => ({ data: recents, error: null }) }) }), gte: () => ({ limit: async () => ({ data: recents, error: null }) }) }) }),
+      select: () => ({ eq: () => ({
+        gt: () => ({ gte: () => ({ limit: async () => ({ data: recents, error: null }) }) }),
+        gte: () => ({ limit: async () => ({ data: recents, error: null }) }),
+        eq: () => ({ maybeSingle: async () => ({ data: codeLu, error: null }) }),
+      }) }),
       insert: (...a: unknown[]) => { inserer(...a); return Promise.resolve({ error: null }) },
     }),
   }),
@@ -35,6 +40,7 @@ describe('POST /api/promos', () => {
     utilisateur = { id: 'u1', email: 'laveur@x.fr' }
     washer = { id: 'w1', name: 'Kooki', slug: 'kooki', phone: '0600000000', plan: 'pro', subscription_status: 'active' }
     recents = []
+    codeLu = null
     inserer.mockReset(); envoyer.mockReset(); preparer.mockReset()
     preparer.mockResolvedValue({ destinataires: [{ email: 'a@x.fr', nom: 'Alice Martin' }, { email: 'b@x.fr', nom: 'Bob' }], envoyesCeMois: 0, possibles: 300 })
     envoyer.mockImplementation(async (p: { destinataires: { to: string }[] }) => ({ envoyes: p.destinataires.map(d => d.to), echecs: [] }))
@@ -106,6 +112,22 @@ describe('POST /api/promos', () => {
   it('refuse si aucune adresse demandée n’est dans la liste', async () => {
     const r = await POST(requete({ action: 'envoyer', ...TEXTE, emails: ['inconnu@x.fr'] }))
     expect(r.status).toBe(400)
+    expect(envoyer).not.toHaveBeenCalled()
+  })
+
+  it('ajoute à la fin du message le code promo du laveur', async () => {
+    codeLu = { id: 'c1', code: 'KOOKII10', type_remise: 'pourcentage', valeur: 10, fin: '2099-12-31T22:59:59Z', actif: true }
+    await POST(requete({ action: 'envoyer', ...TEXTE, codeId: '11111111-1111-4111-8111-111111111111' }))
+    expect(envoyer.mock.calls[0][0].message).toBe('Bonjour {prenom}, une offre.\n\nCode promo : KOOKII10 (−10 % jusqu’au 31 décembre)')
+  })
+
+  it('refuse un code promo inconnu, arrêté ou expiré', async () => {
+    const id = '11111111-1111-4111-8111-111111111111'
+    for (const c of [null, { id, code: 'X', type_remise: 'pourcentage', valeur: 10, fin: '2099-01-01T00:00:00Z', actif: false }, { id, code: 'X', type_remise: 'pourcentage', valeur: 10, fin: '2020-01-01T00:00:00Z', actif: true }]) {
+      codeLu = c
+      const r = await POST(requete({ action: 'envoyer', ...TEXTE, codeId: id }))
+      expect(r.status).toBe(400)
+    }
     expect(envoyer).not.toHaveBeenCalled()
   })
 
