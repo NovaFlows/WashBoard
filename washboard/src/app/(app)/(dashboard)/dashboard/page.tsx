@@ -9,6 +9,8 @@ import { visitesAFaire } from '@/lib/visiteGuidee'
 import { DemarrageCard } from '@/components/dashboard/DemarrageCard'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { revenuNet } from '@/lib/pricing'
+import { compterProspectsARappeler } from '@/lib/demandesAbandonneesCompte'
+import { demandesAbandonneesActives } from '@/lib/demandesAbandonnees'
 import { hasFeature, quotaReservations, planEffectif, offreQuiCouvre, PLAN_LABELS, libelleRemiseAZero } from '@/lib/plan'
 import { seuilsVerrouillage, masquerVerrouillees, compterReservationsDeLaPeriode } from '@/lib/reservationsVerrouillees'
 import { getPeriodRange } from '@/lib/comptaPeriod'
@@ -272,6 +274,9 @@ export default async function DashboardPage() {
 
   const passes = historique.data ?? []
 
+  // Pastille « prospects à rappeler » (visiteurs partis sans réserver), là où la fonction est ouverte.
+  const prospectsARappeler = demandesAbandonneesActives(washer) ? await compterProspectsARappeler(admin, washer.id, 'dashboard') : 0
+
   // Les réservations verrouillées n'arrivent à l'écran que par `verrouillees` (jour seul) :
   // `masquerVerrouillees` a déjà retiré l'heure, le prix, le téléphone et l'adresse.
   const aVenirOuvertes = aVenirVisible.filter(b => !b.verrouillee)
@@ -384,6 +389,7 @@ export default async function DashboardPage() {
         // opérationnel mais sans logo aurait vu la carte « premier jour » à la place de son
         // agenda dès un jour sans rendez-vous — faux signal, corrigé avant d'écrire l'écran.
         configurationIncomplete={etapeDemarrage(progress) !== null}
+        prospectsARappeler={prospectsARappeler}
       />
     </DashboardShell>
   )

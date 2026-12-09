@@ -205,7 +205,7 @@ function versRdvMessage(b: ClientBooking): RdvMessage {
 
 export default function ClientsViewV2({
   bookings, bloques = [], offreDeblocage = 'Pro', montantBloque = 0,
-  documents = [], reglages = [], reglagesMessages, entreprises = [], nomLaveur, automatismes,
+  documents = [], reglages = [], reglagesMessages, entreprises = [], nomLaveur, automatismes, nbProspects = null,
 }: {
   bookings: ClientBooking[]
   /** Clients masqués par le plafond de l'offre (2026-09-28) — voir `ClientsViewV1.tsx`,
@@ -230,6 +230,8 @@ export default function ClientsViewV2({
   nomLaveur?: string
   /** Section « Automatismes » (avis Google, relance, créneaux intelligents), 2026-09-30. */
   automatismes?: AutomatismesClients
+  /** Prospects encore à rappeler (page « Clients › Prospects ») ; `null` = fonction pas ouverte, pas de groupe. */
+  nbProspects?: number | null
 }) {
   const t = useT()
   const router = useRouter()
@@ -671,6 +673,8 @@ export default function ClientsViewV2({
               onGroupe={ouvrirGroupe}
               onARelancer={() => { setFiltre('relancer'); setEcran('liste') }}
               onEntreprises={() => { setFiltre('entreprises'); setEcran('liste') }}
+              nbProspects={nbProspects}
+              onProspects={() => router.push('/dashboard/clients/demandes')}
               onTous={() => { setFiltre('tous'); setEtiquetteFiltre(null); setAz(true); setOptions({ ...OPTIONS_PAR_DEFAUT, tri: 'az' }); setEcran('liste') }}
             />
           ) : (
@@ -683,6 +687,8 @@ export default function ClientsViewV2({
               elements={[
                 { id: 'tous', libelle: t('Tous'), n: clients.length, actif: filtre === 'tous' && !etiquetteFiltre, choisir: () => { setFiltre('tous'); setEtiquetteFiltre(null) } },
                 ...(reglagesMessages ? [{ id: 'relancer', libelle: t('À relancer'), n: aRelancer.length, actif: filtre === 'relancer', choisir: () => setFiltre('relancer') }] : []),
+                // Toujours proposé, même à 0, pour qu'on sache où les retrouver ; ouvre sa propre page.
+                ...(nbProspects !== null ? [{ id: 'prospects', libelle: t('Prospects'), n: nbProspects, actif: false, toujours: true, choisir: () => router.push('/dashboard/clients/demandes') }] : []),
                 ...FILTRES_ETIQUETTE.map(g => ({ id: g, libelle: libelleFiltre(g, t), n: comptesEtiquettes[g], actif: filtre === 'tous' && etiquetteFiltre === g, choisir: () => { setFiltre('tous'); setEtiquetteFiltre(g) } })),
                 ...(entreprisesAffichees.length > 0 ? [{ id: 'entreprises', libelle: t('Fiches entreprise'), n: entreprisesAffichees.length, actif: filtre === 'entreprises', choisir: () => setFiltre('entreprises') }] : []),
               ]}

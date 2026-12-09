@@ -39,7 +39,7 @@ function descriptionGroupe(f: FiltreEtiquette, t: ReturnType<typeof useT>): stri
 }
 
 /** L'écran d'arrivée : à faire en premier, puis les groupes. Aucune liste de clients ici. */
-export function AccueilClientsV2({ comptes, nbARelancer, nbGrosARelancer, nbEntreprises, total, onGroupe, onARelancer, onEntreprises, onTous }: {
+export function AccueilClientsV2({ comptes, nbARelancer, nbGrosARelancer, nbEntreprises, total, onGroupe, onARelancer, onEntreprises, onTous, nbProspects = null, onProspects }: {
   comptes: Record<FiltreEtiquette, number>
   /** Absent si le laveur n'a pas réglé de relance (pas d'onglet « À relancer »). */
   nbARelancer: number | null
@@ -50,6 +50,9 @@ export function AccueilClientsV2({ comptes, nbARelancer, nbGrosARelancer, nbEntr
   onARelancer: () => void
   onEntreprises: () => void
   onTous: () => void
+  /** Prospects à rappeler ; `null` = fonction pas ouverte, pas de tuile. */
+  nbProspects?: number | null
+  onProspects?: () => void
 }) {
   const t = useT()
   return (
@@ -85,6 +88,17 @@ export function AccueilClientsV2({ comptes, nbARelancer, nbGrosARelancer, nbEntr
               <span className={`text-[12px] leading-snug text-[color:var(--v2-color-gris)] ${corps}`}>{descriptionGroupe(f, t)}</span>
             </button>
           ))}
+          {nbProspects !== null && (
+            <button
+              type="button"
+              onClick={onProspects}
+              className="flex flex-col gap-1 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-3.5 text-left"
+            >
+              <span className={`text-[30px] leading-none tabular-nums ${nom}`} style={{ color: 'var(--v2-color-accent)' }}>{nbProspects}</span>
+              <span className={`mt-1 text-[15px] ${nom}`}>{t('Prospects')}</span>
+              <span className={`text-[12px] leading-snug text-[color:var(--v2-color-gris)] ${corps}`}>{t('Ont laissé leurs coordonnées sans réserver')}</span>
+            </button>
+          )}
           {nbEntreprises > 0 && (
             <button
               type="button"
@@ -236,12 +250,12 @@ export function ListeAZV2({ clients, etiquettes, ouvert, onOuvrir }: {
 /** Grand écran : les groupes en colonne à gauche, avec leur nombre. Un groupe vide n'est pas proposé
  *  (sauf s'il est actif, pour pouvoir en sortir). */
 export function GroupesBureauV2({ elements }: {
-  elements: { id: string; libelle: string; n: number; actif: boolean; choisir: () => void }[]
+  elements: { id: string; libelle: string; n: number; actif: boolean; choisir: () => void; toujours?: boolean }[]
 }) {
   const t = useT()
   return (
     <nav aria-label={t('Par groupe')} className="flex w-[190px] shrink-0 flex-col gap-0.5">
-      {elements.filter(e => e.n > 0 || e.actif).map(e => (
+      {elements.filter(e => e.n > 0 || e.actif || e.toujours).map(e => (
         <button
           key={e.id}
           type="button"

@@ -3,9 +3,10 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, MessageSquare, Phone, Trash2 } from 'lucide-react'
+import { ChevronLeft, Mail, MessageSquare, Phone, Trash2 } from 'lucide-react'
 import { useT, useLocale } from '@/components/i18n/I18nProvider'
-import { lienAppel, lienSms, messageRelance } from '@/lib/demandesAbandonnees'
+import { lienAppel, lienEmail, lienSms, messageRelance } from '@/lib/demandesAbandonnees'
+import ModeleRelanceV2 from '@/components/dashboard/ModeleRelanceV2'
 
 // « Demandes non terminées » (offre Pro) : les visiteurs de la page de réservation qui ont donné leurs coordonnées sans
 // réserver. Le laveur les rappelle ou leur écrit, puis les marque « contacté » ou « ne plus relancer ».
@@ -36,13 +37,20 @@ function ilYA(iso: string, t: (s: string, v?: Record<string, string | number>) =
   return t('il y a {n} j', { n: Math.round(h / 24) })
 }
 
-export default function DemandesAbandonneesV2({ nomLaveur, demandes, fuseau }: { nomLaveur: string; demandes: DemandeLigne[]; fuseau: string }) {
+export default function DemandesAbandonneesV2({ nomLaveur, demandes, fuseau, modeleMessage = null, lienReservation = '' }: {
+  nomLaveur: string; demandes: DemandeLigne[]; fuseau: string
+  /** Message de relance écrit par le laveur (null = message par défaut). */
+  modeleMessage?: string | null
+  /** Lien public de réservation du laveur, glissé dans le message ({lien}). */
+  lienReservation?: string
+}) {
   const t = useT()
   const loc = useLocale()
   const router = useRouter()
   const [liste, setListe] = useState(demandes)
   const [onglet, setOnglet] = useState<'a_rappeler' | 'contactees'>('a_rappeler')
   const [erreur, setErreur] = useState<string | null>(null)
+  const [modele, setModele] = useState<string | null>(modeleMessage)
 
   const aRappeler = liste.filter(d => d.statut === 'en_cours')
   const contactees = liste.filter(d => d.statut === 'contactee')
@@ -72,10 +80,12 @@ export default function DemandesAbandonneesV2({ nomLaveur, demandes, fuseau }: {
           <ChevronLeft size={22} strokeWidth={2} />
         </Link>
         <div className="min-w-0">
-          <h1 className={`text-[21px] leading-none ${titre}`}>{t('Demandes non terminées')}</h1>
-          <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Ils ont donné leurs coordonnées sans réserver.')}</p>
+          <h1 className={`text-[21px] leading-none ${titre}`}>{t('Prospects')}</h1>
+          <p className={`mt-1.5 text-[13px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>{t('Ces personnes sont venues sur votre page de réservation et ont laissé leurs coordonnées, mais n’ont pas terminé la réservation. Rappelez-les pour les aider à finir. Elles disparaissent d’elles-mêmes dès qu’elles réservent.')}</p>
         </div>
       </div>
+
+      <ModeleRelanceV2 modele={modele} nomLaveur={nomLaveur} lien={lienReservation} onEnregistre={setModele} />
 
       <div className="mb-3 flex gap-2" role="tablist">
         {([['a_rappeler', t('À rappeler'), aRappeler.length], ['contactees', t('Contactés'), contactees.length]] as const).map(([cle, libelle, n]) => (
@@ -90,12 +100,12 @@ export default function DemandesAbandonneesV2({ nomLaveur, demandes, fuseau }: {
 
       {visibles.length === 0 ? (
         <p className={`rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-6 text-center text-[14px] ${corps} text-[color:var(--v2-color-gris)]`}>
-          {onglet === 'a_rappeler' ? t('Aucune demande à rappeler pour le moment. Quand un visiteur donne ses coordonnées sans réserver, il apparaît ici après 30 minutes.') : t('Aucune demande marquée comme contactée.')}
+          {onglet === 'a_rappeler' ? t('Aucun prospect à rappeler pour le moment. Quand un visiteur laisse ses coordonnées sur votre page de réservation sans la terminer, il apparaît ici aussitôt.') : t('Aucune demande marquée comme contactée.')}
         </p>
       ) : (
         <ul className="space-y-2.5">
           {visibles.map(d => {
-            const message = messageRelance(nomLaveur, d.nom, d.prestation)
+            const message = messageRelance(nomLaveur, d.nom, d.prestation, modele, lienReservation)
             return (
               <li key={d.id} className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-3.5">
                 <div className="flex items-start justify-between gap-3">
@@ -120,6 +130,11 @@ export default function DemandesAbandonneesV2({ nomLaveur, demandes, fuseau }: {
                         <MessageSquare size={14} strokeWidth={2.2} aria-hidden /> {t('SMS')}
                       </a>
                     </>
+                  )}
+                  {d.email && (
+                    <a href={lienEmail(d.email, t('Votre réservation'), message)} className={`inline-flex h-9 items-center gap-1.5 rounded-full border border-[color:var(--v2-filet)] px-3.5 text-[13px] ${corpsFort}`}>
+                      <Mail size={14} strokeWidth={2.2} aria-hidden /> {t('E-mail')}
+                    </a>
                   )}
                   {d.statut === 'en_cours' ? (
                     <button type="button" onClick={() => maj(d.id, 'contactee')} className={`h-9 rounded-full border border-[color:var(--v2-filet)] px-3.5 text-[13px] ${corpsFort}`}>{t('Marquer comme contacté')}</button>

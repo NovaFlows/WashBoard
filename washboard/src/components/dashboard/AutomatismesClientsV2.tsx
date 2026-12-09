@@ -138,7 +138,7 @@ export default function AutomatismesClientsV2({ automatismes }: { automatismes: 
           />
           {demandesDisponibles && (
             <LigneDeuxNiveaux
-              label={t('Demandes non terminées')}
+              label={t('Prospects')}
               valeur={t('Les visiteurs partis sans réserver, à rappeler')}
               onClick={() => router.push('/dashboard/clients/demandes')}
             />

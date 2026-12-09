@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  BrouillonSchema, DELAI_ABANDON_MIN, contactRetenu, emailSurPourFiltre, estAbandonnee, lienAppel, lienSms, limiteConservation, messageRelance, prenomDe,
+  BrouillonSchema, DELAI_ABANDON_MIN, contactRetenu, emailSurPourFiltre, estAbandonnee, lienAppel, lienSms, limiteConservation, messageRelance, prenomDe, MENTION_STOP, lienEmail,
 } from './demandesAbandonnees'
 
 describe('contactRetenu', () => {
@@ -57,6 +57,19 @@ describe('message et liens', () => {
   })
   it('message sans nom ni prestation', () => {
     expect(messageRelance('Yanis', null, null).startsWith('Bonjour, c')).toBe(true)
+  })
+  it('la mention STOP finit toujours le message, même personnalisé', () => {
+    expect(messageRelance('Yanis', 'Marie', null).endsWith(MENTION_STOP)).toBe(true)
+    const m = messageRelance('Yanis', 'Marie Dupont', 'Lavage', 'Salut {prenom}, {laveur} ici. {prestation} ? {lien}', 'https://x/book/y')
+    expect(m).toBe(`Salut Marie, Yanis ici. « Lavage » ? https://x/book/y
+${MENTION_STOP}`)
+    expect(messageRelance('Y', null, null, '   ').endsWith(MENTION_STOP)).toBe(true)
+  })
+  it('le lien de réservation est glissé dans le message par défaut', () => {
+    expect(messageRelance('Yanis', 'Marie', null, null, 'https://x/book/y')).toContain('https://x/book/y')
+  })
+  it('lien e-mail', () => {
+    expect(lienEmail('a@b.fr', 'Sujet', 'x y')).toBe('mailto:a@b.fr?subject=Sujet&body=x%20y')
   })
   it('liens sms et appel', () => {
     expect(lienAppel('+33 6 12 34 56 78')).toBe('tel:+33612345678')

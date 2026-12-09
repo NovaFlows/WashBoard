@@ -15,6 +15,7 @@ import { DELAI_AVIS_DEFAUT_HEURES, DELAI_RELANCE_DEFAUT_JOURS } from '@/lib/mess
 import { seuilsVerrouillage, masquerVerrouillees, compterReservationsDeLaPeriode, montantVerrouille } from '@/lib/reservationsVerrouillees'
 import { FUSEAU } from '@/lib/dateUtils'
 import { demandesAbandonneesActives } from '@/lib/demandesAbandonnees'
+import { compterProspectsARappeler } from '@/lib/demandesAbandonneesCompte'
 
 // Fichier clients : tiré des réservations, un client par email (voir
 // lib/listeClients.ts). Seules les colonnes utiles à la liste et à la fiche
@@ -160,6 +161,10 @@ export default async function ClientsPage() {
   //
   // Un échec est silencieux et rend une liste vide : la migration 006 peut ne
   // pas avoir tourné, et l'écran Clients n'a aucune raison de tomber pour ça.
+  // Groupe « Prospects » (visiteurs partis sans réserver, page `clients/demandes`) : seulement là où la fonction est
+  // ouverte ; `null` = pas de groupe.
+  const nbProspects = demandesAbandonneesActives(washer) ? await compterProspectsARappeler(admin, washer.id, 'clients') : null
+
   const { data: campagnesLues } = await supabase
     .from('campagnes')
     .select('debut, fin, budget_maj_le')
@@ -181,6 +186,7 @@ export default async function ClientsPage() {
           followup_message: washer.followup_message ?? null,
         } satisfies ReglagesRelance}
         entreprises={entreprises}
+        nbProspects={nbProspects}
         automatismes={{
           messages: {
             review_enabled: !!washer.review_enabled,

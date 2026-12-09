@@ -311,6 +311,8 @@ type Props = {
   configurationIncomplete: boolean
   /** Nom du laveur, pour le « Bonjour » de l'en-tête. */
   nomLaveur?: string
+  /** Prospects (visiteurs partis sans réserver) encore à rappeler ; 0 ou absent = rien à montrer. */
+  prospectsARappeler?: number
   /** Accueil d'un employé (offre Business) : ses seuls rendez-vous, sans prix ni chiffres de l'entreprise,
    *  liens vers son agenda (/employe/calendrier). Le serveur n'envoie de toute façon ni prix ni widget. */
   employe?: boolean
@@ -353,6 +355,7 @@ function AccueilInterne({
   demainStr,
   configurationIncomplete,
   nomLaveur,
+  prospectsARappeler = 0,
 }: Props) {
   const t = useT()
   const loc = useLocale()
@@ -476,6 +479,18 @@ function AccueilInterne({
               <LigneRdvVerrouilleeV2 key={r.id} reservation={r} offre={offreDeblocage} />
             ))}
           </CarteListe>
+        </section>
+      )}
+
+      {prospectsARappeler > 0 && (
+        <section className="mt-6">
+          <Link href="/dashboard/clients/demandes" className="flex items-center justify-between gap-3 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-3">
+            <span className="min-w-0">
+              <span className={`block text-[15px] ${corpsFort}`}>{t(prospectsARappeler > 1 ? '{n} personnes n’ont pas fini de réserver' : '{n} personne n’a pas fini de réserver', { n: prospectsARappeler })}</span>
+              <span className={`block text-[12.5px] text-[color:var(--v2-color-gris)] ${corps}`}>{t('Elles ont laissé leurs coordonnées : rappelez-les.')}</span>
+            </span>
+            <span className={`shrink-0 text-[13px] ${corpsFort}`}>{t('Les rappeler')}</span>
+          </Link>
         </section>
       )}
     </>

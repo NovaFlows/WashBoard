@@ -63,12 +63,38 @@ export function prenomDe(nom: string | null | undefined): string {
   return (nom ?? '').trim().split(/\s+/)[0] ?? ''
 }
 
-/** Message de relance prérempli (français ; le laveur le relit avant d'envoyer). */
-export function messageRelance(laveur: string, nom: string | null, prestation: string | null): string {
+/** Message de relance par défaut. Le laveur peut écrire le sien (`washers.prospect_message`) ; ces mots y sont
+ *  remplacés : {prenom}, {laveur}, {prestation}, {lien}. */
+export const MODELE_RELANCE_DEFAUT = "Bonjour {prenom}, c'est {laveur}. Vous avez commencé à réserver {prestation} sur ma page mais ce n'est pas finalisé. Je reste disponible : voulez-vous que je vous propose un créneau ? Vous pouvez aussi finir ici : {lien}"
+
+/** Ajoutée à la fin de CHAQUE message (prospection par SMS ou e-mail : moyen simple de refuser). Elle ne fait pas
+ *  partie du texte enregistré par le laveur, il ne peut donc pas la retirer. */
+export const MENTION_STOP = 'Pour ne plus être contacté : répondez STOP.'
+
+/** Longueur maximale du texte que le laveur peut écrire. */
+export const MODELE_RELANCE_MAX = 500
+
+/** Message de relance prérempli (français ; le laveur le relit avant d'envoyer) : son modèle, ou celui par défaut,
+ *  avec les mots remplacés, puis toujours la mention STOP. */
+export function messageRelance(
+  laveur: string, nom: string | null, prestation: string | null, modele?: string | null, lien = '',
+): string {
   const prenom = prenomDe(nom)
-  const salut = prenom ? `Bonjour ${prenom},` : 'Bonjour,'
-  const objet = prestation ? `une réservation (${prestation})` : 'une réservation'
-  return `${salut} c'est ${laveur}. Vous avez commencé ${objet} sur ma page mais elle n'a pas été finalisée. Je reste disponible : voulez-vous que je vous propose un créneau ?`
+  const texte = (modele?.trim() || MODELE_RELANCE_DEFAUT)
+    // Sans prénom : « Bonjour {prenom}, » devient « Bonjour, ».
+    .split(prenom ? '{prenom}' : ' {prenom}').join(prenom)
+    .split('{prenom}').join(prenom)
+    .split('{laveur}').join(laveur)
+    .split('{prestation}').join(prestation ? `« ${prestation} »` : 'un lavage')
+    .split('{lien}').join(lien)
+    .trim()
+  return `${texte}
+${MENTION_STOP}`
+}
+
+/** Lien e-mail (`mailto:`) avec objet et texte préremplis. */
+export function lienEmail(email: string, objet: string, message: string): string {
+  return `mailto:${email}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(message)}`
 }
 
 /** Lien SMS (`sms:`) avec le texte prérempli ; `&` fonctionne sur iPhone et Android récents. */
