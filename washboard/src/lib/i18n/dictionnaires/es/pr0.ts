@@ -22,6 +22,6 @@ export const pr0: Dictionnaire = {
   "{n} personnes n’ont pas fini de réserver": "{n} personas no terminaron de reservar",
   "{n} personne n’a pas fini de réserver": "{n} persona no terminó de reservar",
   "Elles ont laissé leurs coordonnées : rappelez-les.": "Dejaron sus datos: llámalas.",
-  "Ces relances sont envoyées par vous et sous votre responsabilité. Respectez les règles du démarchage : l’accord de la personne avant un SMS ou un e-mail, toute réponse STOP, et la liste Bloctel avant un appel de prospection.": "Estos seguimientos los envías tú y bajo tu responsabilidad. Respeta las normas de prospección: el consentimiento de la persona antes de un SMS o un correo, cualquier respuesta STOP y la lista de exclusión publicitaria (Bloctel en Francia) antes de una llamada comercial.",
+  "Ces rappels sont faits par vous et sous votre responsabilité. Respectez les règles du démarchage téléphonique : la liste Bloctel avant un appel de prospection, et toute demande de ne plus être appelé.": "Estas llamadas las haces tú y bajo tu responsabilidad. Respeta las normas de prospección telefónica: la lista de exclusión publicitaria (Bloctel en Francia) antes de una llamada comercial y cualquier petición de no ser llamado de nuevo.",
   "Les rappeler": "Llamarlas",
 }

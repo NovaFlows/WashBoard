@@ -239,10 +239,9 @@ export default function CGV() {
         </p>
         <p>
           <strong>Relances et démarchage.</strong> Les fonctions qui permettent au Client de recontacter une personne
-          (notamment les demandes de réservation non terminées, appelées « Prospects », et les messages préremplis
-          par SMS ou par email) sont des outils mis à sa disposition. C&apos;est le Client qui décide de contacter ou
-          non une personne, qui envoie le message depuis son propre téléphone ou sa propre messagerie, et qui en est
-          seul responsable. Le Client s&apos;engage à respecter les règles applicables au démarchage, en particulier :
+          (notamment les demandes de réservation non terminées, appelées « Prospects ») sont des outils mis à sa
+          disposition. C&apos;est le Client qui décide de contacter ou non une personne, qui passe l&apos;appel ou
+          envoie le message depuis son propre téléphone ou sa propre messagerie, et qui en est seul responsable. Le Client s&apos;engage à respecter les règles applicables au démarchage, en particulier :
           disposer de l&apos;accord préalable de la personne avant toute prospection par SMS ou par email, respecter
           sans délai toute opposition (réponse « STOP » ou demande équivalente), consulter la liste
           d&apos;opposition au démarchage téléphonique (Bloctel) avant un appel de prospection, et informer ses
