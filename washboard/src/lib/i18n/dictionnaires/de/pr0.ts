@@ -27,4 +27,9 @@ export const pr0: Dictionnaire = {
   "Précédent": "Zurück",
   "Page {page} sur {pages}": "Seite {page} von {pages}",
   "Pagination": "Seitennavigation",
+  "Zone": "Gebiet",
+  "Zone non renseignée": "Gebiet nicht angegeben",
+  "Aucun prospect pour ces filtres.": "Keine Interessenten für diese Filter.",
+  "Hier": "Gestern",
+  "Toutes": "Alle",
 }

@@ -27,4 +27,9 @@ export const pr0: Dictionnaire = {
   "Précédent": "Anterior",
   "Page {page} sur {pages}": "Página {page} de {pages}",
   "Pagination": "Paginación",
+  "Zone": "Zona",
+  "Zone non renseignée": "Zona no indicada",
+  "Aucun prospect pour ces filtres.": "Ningún prospecto con estos filtros.",
+  "Hier": "Ayer",
+  "Toutes": "Todas",
 }

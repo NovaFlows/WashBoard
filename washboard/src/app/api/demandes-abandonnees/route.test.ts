@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const upsert = vi.fn()
 let washer: Record<string, unknown> | null
 let ignores: unknown[]
+let erreurUpsert: { code: string } | null = null
+let appelsUpsert = 0
 
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
@@ -11,7 +13,7 @@ vi.mock('@/lib/supabase/admin', () => ({
       if (table === 'services') return { select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 's1' } }) }) }) }) }
       return {
         select: () => ({ eq: () => ({ eq: () => ({ or: () => ({ limit: async () => ({ data: ignores, error: null }) }) }) }) }),
-        upsert: (...a: unknown[]) => { upsert(...a); return Promise.resolve({ error: null }) },
+        upsert: (...a: unknown[]) => { upsert(...a); appelsUpsert++; return Promise.resolve({ error: appelsUpsert === 1 ? erreurUpsert : null }) },
       }
     },
   }),
@@ -24,7 +26,7 @@ const S = '22222222-2222-4222-8222-222222222222'
 const requete = (corps: unknown) => new Request('http://x/api/demandes-abandonnees', { method: 'POST', body: JSON.stringify(corps), headers: { 'x-forwarded-for': `10.0.0.${Math.floor(Math.random() * 250)}` } })
 
 describe('POST /api/demandes-abandonnees', () => {
-  beforeEach(() => { upsert.mockReset(); washer = { id: W, plan: 'pro', slug: 'autonettoyage', phone: '0600000000' }; ignores = [] })
+  beforeEach(() => { upsert.mockReset(); erreurUpsert = null; appelsUpsert = 0; washer = { id: W, plan: 'pro', slug: 'autonettoyage', phone: '0600000000' }; ignores = [] })
 
   it('enregistre un brouillon avec un contact valide (offre Pro)', async () => {
     const r = await POST(requete({ washer_id: W, session_id: S, client_name: 'Marie', client_phone: '06 12 34 56 78', service_id: '33333333-3333-4333-8333-333333333333' }))
@@ -63,5 +65,30 @@ describe('ouverte à tout le Pro (depuis le 2026-12-09)', () => {
     washer = { id: W, plan: 'pro', slug: 'autre-laveur', phone: '0600000000' }
     await POST(requete({ washer_id: W, session_id: S, client_phone: '0612345678' }))
     expect(upsert).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('ville du visiteur (filtre par zone)', () => {
+  beforeEach(() => { upsert.mockReset(); erreurUpsert = null; appelsUpsert = 0; washer = { id: W, plan: 'pro', slug: 'autonettoyage', phone: '0600000000' }; ignores = [] })
+
+  it('enregistre la ville et le département, jamais l’adresse', async () => {
+    await POST(requete({ washer_id: W, session_id: S, client_phone: '0612345678', ville: '  Chambéry ', departement: '73' }))
+    expect(upsert.mock.calls[0][0]).toMatchObject({ ville: 'Chambéry', departement: '73' })
+    expect(JSON.stringify(upsert.mock.calls[0][0])).not.toContain('address')
+  })
+
+  it('sans ville, enregistre null', async () => {
+    await POST(requete({ washer_id: W, session_id: S, client_phone: '0612345678' }))
+    expect(upsert.mock.calls[0][0]).toMatchObject({ ville: null, departement: null })
+  })
+
+  it('colonne `ville` pas encore créée : la demande est quand même enregistrée, sans la ville', async () => {
+    erreurUpsert = { code: '42703' }
+    const r = await POST(requete({ washer_id: W, session_id: S, client_phone: '0612345678', ville: 'Lyon' }))
+    expect(r.status).toBe(204)
+    expect(upsert).toHaveBeenCalledTimes(2)
+    expect(upsert.mock.calls[1][0]).not.toHaveProperty('ville')
+    expect(upsert.mock.calls[1][0]).not.toHaveProperty('departement')
+    expect(upsert.mock.calls[1][0]).toMatchObject({ client_phone: '0612345678' })
   })
 })

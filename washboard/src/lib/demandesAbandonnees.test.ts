@@ -106,19 +106,19 @@ describe('pagination des prospects', () => {
     expect(vueProspects('n’importe quoi')).toBe('a_rappeler')
   })
 
-  it('pageProspects : 15 par page, tranche inclusive prête pour .range()', async () => {
+  it('pageProspects : 10 par page, tranche inclusive prête pour .range()', async () => {
     const { pageProspects, PROSPECTS_PAR_PAGE } = await import('./demandesAbandonnees')
-    expect(PROSPECTS_PAR_PAGE).toBe(15)
-    expect(pageProspects(undefined, 40)).toEqual({ page: 1, pages: 3, debut: 0, fin: 14 })
-    expect(pageProspects('2', 40)).toEqual({ page: 2, pages: 3, debut: 15, fin: 29 })
-    expect(pageProspects('3', 40)).toEqual({ page: 3, pages: 3, debut: 30, fin: 44 })
+    expect(PROSPECTS_PAR_PAGE).toBe(10)
+    expect(pageProspects(undefined, 25)).toEqual({ page: 1, pages: 3, debut: 0, fin: 9 })
+    expect(pageProspects('2', 25)).toEqual({ page: 2, pages: 3, debut: 10, fin: 19 })
+    expect(pageProspects('3', 25)).toEqual({ page: 3, pages: 3, debut: 20, fin: 29 })
   })
 
-  it('pageProspects : exactement 15 = une seule page, zéro = une page vide', async () => {
+  it('pageProspects : exactement 10 = une seule page, zéro = une page vide', async () => {
     const { pageProspects } = await import('./demandesAbandonnees')
-    expect(pageProspects('1', 15).pages).toBe(1)
-    expect(pageProspects('1', 16).pages).toBe(2)
-    expect(pageProspects('1', 0)).toEqual({ page: 1, pages: 1, debut: 0, fin: 14 })
+    expect(pageProspects('1', 10).pages).toBe(1)
+    expect(pageProspects('1', 11).pages).toBe(2)
+    expect(pageProspects('1', 0)).toEqual({ page: 1, pages: 1, debut: 0, fin: 9 })
   })
 
   it('pageProspects : un numéro absurde, négatif ou trop grand est ramené dans les bornes', async () => {
@@ -126,6 +126,110 @@ describe('pagination des prospects', () => {
     expect(pageProspects('abc', 40).page).toBe(1)
     expect(pageProspects('-4', 40).page).toBe(1)
     expect(pageProspects('0', 40).page).toBe(1)
-    expect(pageProspects('99', 40).page).toBe(3)
+    expect(pageProspects('99', 25).page).toBe(3)
+  })
+})
+
+describe('filtres des prospects : ville et jour', () => {
+  it('villeDepuisAdresse : la ville après le code postal, jamais le reste de l’adresse', async () => {
+    const { villeDepuisAdresse } = await import('./demandesAbandonnees')
+    expect(villeDepuisAdresse('12 rue des Lilas, 73000 Chambéry, France')).toBe('Chambéry')
+    expect(villeDepuisAdresse('Avenue Louise 54, 1050 Bruxelles, Belgique')).toBe('Bruxelles')
+    expect(villeDepuisAdresse('3 place Bellecour, 69002 Lyon Cedex 02, France')).toBe('Lyon')
+    expect(villeDepuisAdresse('3 place Bellecour, 69002 Lyon Cedex 02, France')).not.toContain('Bellecour')
+  })
+
+  it('villeDepuisAdresse : rien de lisible → null', async () => {
+    const { villeDepuisAdresse } = await import('./demandesAbandonnees')
+    expect(villeDepuisAdresse(null)).toBeNull()
+    expect(villeDepuisAdresse('')).toBeNull()
+    expect(villeDepuisAdresse('chez moi')).toBeNull()
+  })
+
+  it('jourValide : un vrai jour AAAA-MM-JJ, sinon null', async () => {
+    const { jourValide } = await import('./demandesAbandonnees')
+    expect(jourValide('2026-12-09')).toBe('2026-12-09')
+    expect(jourValide('2026-02-31')).toBeNull()
+    expect(jourValide('09/12/2026')).toBeNull()
+    expect(jourValide(undefined)).toBeNull()
+  })
+
+  it('plageDuJour : minuit à minuit dans le fuseau du laveur', async () => {
+    const { plageDuJour } = await import('./demandesAbandonnees')
+    // Paris en décembre = UTC+1 ; Cayenne = UTC−3 ; Paris en été = UTC+2.
+    expect(plageDuJour('2026-12-09', 'Europe/Paris')).toEqual({ debut: '2026-12-08T23:00:00.000Z', fin: '2026-12-09T23:00:00.000Z' })
+    expect(plageDuJour('2026-12-09', 'America/Cayenne')).toEqual({ debut: '2026-12-09T03:00:00.000Z', fin: '2026-12-10T03:00:00.000Z' })
+    expect(plageDuJour('2026-07-01', 'Europe/Paris')).toEqual({ debut: '2026-06-30T22:00:00.000Z', fin: '2026-07-01T22:00:00.000Z' })
+  })
+
+  it('plageDuJour : le changement d’heure ne décale pas la fin de la journée', async () => {
+    const { plageDuJour } = await import('./demandesAbandonnees')
+    // 2026-10-25 : Paris repasse à l’heure d’hiver, la journée dure 25 h.
+    expect(plageDuJour('2026-10-25', 'Europe/Paris')).toEqual({ debut: '2026-10-24T22:00:00.000Z', fin: '2026-10-25T23:00:00.000Z' })
+  })
+})
+
+describe('zone = département', () => {
+  it('departementDepuisCodePostal : deux chiffres, trois outre-mer, 2A/2B en Corse', async () => {
+    const { departementDepuisCodePostal } = await import('./demandesAbandonnees')
+    expect(departementDepuisCodePostal('75008')).toBe('75')
+    expect(departementDepuisCodePostal('92100')).toBe('92')
+    expect(departementDepuisCodePostal('01000')).toBe('01')
+    expect(departementDepuisCodePostal('97300')).toBe('973')
+    expect(departementDepuisCodePostal('97400')).toBe('974')
+    expect(departementDepuisCodePostal('20000')).toBe('2A')
+    expect(departementDepuisCodePostal('20200')).toBe('2B')
+  })
+
+  it('departementDepuisCodePostal : pas un code français → null', async () => {
+    const { departementDepuisCodePostal } = await import('./demandesAbandonnees')
+    expect(departementDepuisCodePostal('1050')).toBeNull()
+    expect(departementDepuisCodePostal('99999')).toBeNull()
+    expect(departementDepuisCodePostal('abcde')).toBeNull()
+  })
+
+  it('departementDepuisAdresse : lit le code postal de l’adresse', async () => {
+    const { departementDepuisAdresse } = await import('./demandesAbandonnees')
+    expect(departementDepuisAdresse('12 rue Victor Hugo, 92100 Boulogne-Billancourt, France')).toBe('92')
+    expect(departementDepuisAdresse('Avenue Louise 54, 1050 Bruxelles, Belgique')).toBeNull()
+    expect(departementDepuisAdresse('chez moi')).toBeNull()
+  })
+
+  it('libelleDepartement : le nom seul, sans le numéro', async () => {
+    const { libelleDepartement } = await import('./demandesAbandonnees')
+    expect(libelleDepartement('92')).toBe('Hauts-de-Seine')
+    expect(libelleDepartement('2A')).toBe('Corse-du-Sud')
+    expect(libelleDepartement('inconnu')).toBe('inconnu')
+  })
+})
+
+describe('facettesProspects : les choix de filtre et leurs nombres', () => {
+  const l = (maj: string, departement: string | null) => ({ maj, departement })
+  const lignes = [
+    l('2026-12-09T10:00:00Z', '92'), l('2026-12-09T11:00:00Z', '92'), l('2026-12-09T12:00:00Z', '75'),
+    l('2026-12-08T10:00:00Z', '92'), l('2026-12-08T11:00:00Z', null),
+  ]
+
+  it('sans filtre : tous les jours (récent d’abord) et tous les départements (le plus fourni d’abord, inconnu en dernier)', async () => {
+    const { facettesProspects, ZONE_INCONNUE } = await import('./demandesAbandonnees')
+    const f = facettesProspects(lignes, 'Europe/Paris', null, null)
+    expect(f.jours).toEqual([{ jour: '2026-12-09', n: 3 }, { jour: '2026-12-08', n: 2 }])
+    expect(f.zones).toEqual([{ nom: '92', n: 3 }, { nom: '75', n: 1 }, { nom: ZONE_INCONNUE, n: 1 }])
+  })
+
+  it('avec un département choisi, les jours ne comptent que ce département', async () => {
+    const { facettesProspects } = await import('./demandesAbandonnees')
+    expect(facettesProspects(lignes, 'Europe/Paris', null, '92').jours).toEqual([{ jour: '2026-12-09', n: 2 }, { jour: '2026-12-08', n: 1 }])
+  })
+
+  it('avec un jour choisi, les départements ne comptent que ce jour', async () => {
+    const { facettesProspects, ZONE_INCONNUE } = await import('./demandesAbandonnees')
+    expect(facettesProspects(lignes, 'Europe/Paris', '2026-12-08', null).zones).toEqual([{ nom: '92', n: 1 }, { nom: ZONE_INCONNUE, n: 1 }])
+  })
+
+  it('jourLocal : le jour est celui du fuseau du laveur (23 h 30 UTC = lendemain à Paris)', async () => {
+    const { jourLocal } = await import('./demandesAbandonnees')
+    expect(jourLocal('2026-12-09T23:30:00Z', 'Europe/Paris')).toBe('2026-12-10')
+    expect(jourLocal('2026-12-09T23:30:00Z', 'America/Cayenne')).toBe('2026-12-09')
   })
 })

@@ -56,7 +56,7 @@ export async function POST(req: Request) {
   }
   const date = b.scheduled_at ? new Date(b.scheduled_at) : null
 
-  const { error } = await admin.from('demandes_abandonnees').upsert({
+  const ligne = {
     washer_id: b.washer_id,
     session_id: b.session_id,
     client_name: contact.nom,
@@ -65,7 +65,13 @@ export async function POST(req: Request) {
     service_id: serviceId,
     scheduled_at: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
     updated_at: new Date().toISOString(),
-  }, { onConflict: 'washer_id,session_id' })
+  }
+  const options = { onConflict: 'washer_id,session_id' }
+  let { error } = await admin.from('demandes_abandonnees').upsert({ ...ligne, ville: b.ville?.trim() || null, departement: b.departement?.trim() || null }, options)
+  // Colonnes `ville` / `departement` pas encore créées (SQL à passer) : on garde la demande sans le lieu plutôt que de la perdre.
+  if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+    ({ error } = await admin.from('demandes_abandonnees').upsert(ligne, options))
+  }
   if (error) logger.warn('demandes.brouillon.enregistrement_impossible', { washerId: b.washer_id }, error)
   return nul()
 }
