@@ -20,6 +20,8 @@ const Corps = z.object({
   message: z.string().max(5000).optional(),
   audience: z.enum(['tous', 'inactifs']).default('tous'),
   moisInactifs: z.number().refine(n => (MOIS_INACTIFS_CHOIX as readonly number[]).includes(n)).optional(),
+  /** Seulement ces clients (parmi ceux qui peuvent recevoir la promo) : le laveur en a décoché ou envoie à un seul. */
+  emails: z.array(z.string().max(254)).max(1000).optional(),
 })
 
 /** Deux envois du même laveur à moins de 10 minutes : presque toujours un double clic. */
@@ -54,6 +56,7 @@ export async function POST(req: Request) {
   if (action === 'apercu') {
     return NextResponse.json({
       destinataires: prep.destinataires.length,
+      liste: prep.destinataires,
       possibles: prep.possibles,
       envoyesCeMois: prep.envoyesCeMois,
       plafondEnvoi: PROMO_PAR_ENVOI_MAX,
@@ -81,28 +84,37 @@ export async function POST(req: Request) {
   }
 
   // ── Envoi réel ──
-  if (prep.destinataires.length === 0) {
+  // Le laveur peut avoir décoché des clients, ou envoyer à un seul : on ne garde que les adresses demandées QUI SONT dans
+  // la liste autorisée (jamais une adresse inventée par la requête).
+  const demandes = corps.data.emails ? new Set(corps.data.emails.map(e => e.trim().toLowerCase())) : null
+  const cibles = demandes ? prep.destinataires.filter(d => demandes.has(d.email)) : prep.destinataires
+  if (cibles.length === 0) {
     return NextResponse.json({ error: 'Aucun client à qui envoyer cette promo.' }, { status: 400 })
   }
-  if (prep.destinataires.length > prep.possibles) {
+  if (cibles.length > prep.possibles) {
     const raison = prep.possibles < PROMO_PAR_ENVOI_MAX
       ? `Il vous reste ${prep.possibles} e-mail${prep.possibles > 1 ? 's' : ''} ce mois-ci (plafond de ${PROMO_PAR_MOIS_MAX} par mois).`
       : `Un envoi est limité à ${PROMO_PAR_ENVOI_MAX} clients.`
     return NextResponse.json({
-      error: `Cette promo toucherait ${prep.destinataires.length} clients. ${raison} Choisissez « Ceux qui ne sont pas revenus » pour réduire la liste.`,
+      error: `Cette promo toucherait ${cibles.length} clients. ${raison} Choisissez « Ceux qui ne sont pas revenus » pour réduire la liste.`,
     }, { status: 409 })
   }
 
+  // Seuls les envois à plusieurs comptent : le laveur qui écrit à ses clients un par un n'est pas bloqué.
   const depuis = new Date(Date.now() - DELAI_ENTRE_ENVOIS_MS).toISOString()
-  const { data: recents, error: errRecents } = await admin
-    .from('promos_envoyees').select('id').eq('washer_id', washer.id).gte('cree_le', depuis).limit(1)
-  if (errRecents) return errorResponse('promos.recents', errRecents, { washerId: washer.id })
-  if ((recents ?? []).length > 0) {
+  let recents: unknown[] = []
+  if (cibles.length > 1) {
+    const { data, error: errRecents } = await admin
+      .from('promos_envoyees').select('id').eq('washer_id', washer.id).gt('nb_destinataires', 1).gte('cree_le', depuis).limit(1)
+    if (errRecents) return errorResponse('promos.recents', errRecents, { washerId: washer.id })
+    recents = data ?? []
+  }
+  if (recents.length > 0) {
     return NextResponse.json({ error: 'Vous venez d’envoyer une promo. Attendez quelques minutes avant d’en envoyer une autre.' }, { status: 429 })
   }
 
   const destinataires = []
-  for (const d of prep.destinataires) {
+  for (const d of cibles) {
     const lien = lienDesinscription(base, d.email)
     // Sans clé de signature, aucun lien de désinscription : on n'envoie RIEN (un message sans lien serait illégal).
     if (!lien) return errorResponse('promos.secret_manquant', new Error('BOOKING_LINK_SECRET absent'), { washerId: washer.id })

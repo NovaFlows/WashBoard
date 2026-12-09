@@ -44,4 +44,13 @@ export const pm0: Dictionnaire = {
   "Impossible de vous désinscrire pour le moment. Réessayez dans un instant.": "Couldn’t unsubscribe you right now. Try again in a moment.",
   "Envoyez une offre par e-mail à vos clients : une remise, une période creuse, une nouvelle prestation.": "Send an offer by email to your customers: a discount, a quiet period, a new service.",
   "Le laveur pourra vous envoyer ses offres par e-mail. Vous pouvez vous désinscrire à tout moment depuis chaque message.": "The washer may send you their offers by email. You can unsubscribe at any time from any message.",
+  "Vos clients": "Your customers",
+  "Tout décocher": "Uncheck all",
+  "Tout cocher": "Check all",
+  "Inclure {nom}": "Include {nom}",
+  "Envoyé": "Sent",
+  "Envoi…": "Sending…",
+  "Envoyer": "Send",
+  "Décochez ceux à qui vous ne voulez pas écrire, ou appuyez sur « Envoyer » à côté d’un client pour ne lui écrire qu’à lui.": "Uncheck those you don’t want to write to, or tap “Send” next to a customer to write only to them.",
+  "Envoyer aux {n} clients cochés": "Send to the {n} checked customers",
 }

@@ -15,7 +15,7 @@ import { cleClient } from '@/lib/clientProfile'
 /** Combien de destinataires au plus pour UN envoi (une requête HTTP doit rester courte). */
 export const PROMO_PAR_ENVOI_MAX = 300
 /** Combien d'e-mails promo au plus par laveur et par mois civil. */
-export const PROMO_PAR_MOIS_MAX = 1000
+export const PROMO_PAR_MOIS_MAX = 500
 export const PROMO_SUJET_MAX = 100
 export const PROMO_MESSAGE_MAX = 1500
 /** Au-delà, le client n'est plus considéré comme contactable (3 ans sans commande). */

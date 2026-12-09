@@ -44,4 +44,13 @@ export const pm0: Dictionnaire = {
   "Impossible de vous désinscrire pour le moment. Réessayez dans un instant.": "Abmeldung derzeit nicht möglich. Versuchen Sie es gleich noch einmal.",
   "Envoyez une offre par e-mail à vos clients : une remise, une période creuse, une nouvelle prestation.": "Senden Sie Ihren Kunden ein Angebot per E-Mail: einen Rabatt, eine ruhige Phase, eine neue Leistung.",
   "Le laveur pourra vous envoyer ses offres par e-mail. Vous pouvez vous désinscrire à tout moment depuis chaque message.": "Der Autowäscher kann Ihnen seine Angebote per E-Mail senden. Sie können sich jederzeit über jede Nachricht abmelden.",
+  "Vos clients": "Ihre Kunden",
+  "Tout décocher": "Alle abwählen",
+  "Tout cocher": "Alle auswählen",
+  "Inclure {nom}": "{nom} einschließen",
+  "Envoyé": "Gesendet",
+  "Envoi…": "Wird gesendet …",
+  "Envoyer": "Senden",
+  "Décochez ceux à qui vous ne voulez pas écrire, ou appuyez sur « Envoyer » à côté d’un client pour ne lui écrire qu’à lui.": "Wählen Sie Kunden ab, denen Sie nicht schreiben möchten, oder tippen Sie neben einem Kunden auf „Senden“, um nur ihm zu schreiben.",
+  "Envoyer aux {n} clients cochés": "An die {n} ausgewählten Kunden senden",
 }

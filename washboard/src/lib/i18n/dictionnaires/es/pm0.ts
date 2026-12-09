@@ -44,4 +44,13 @@ export const pm0: Dictionnaire = {
   "Impossible de vous désinscrire pour le moment. Réessayez dans un instant.": "No se pudo darle de baja por ahora. Inténtelo de nuevo en un momento.",
   "Envoyez une offre par e-mail à vos clients : une remise, une période creuse, une nouvelle prestation.": "Envíe una oferta por e-mail a sus clientes: un descuento, un periodo flojo, un nuevo servicio.",
   "Le laveur pourra vous envoyer ses offres par e-mail. Vous pouvez vous désinscrire à tout moment depuis chaque message.": "El lavador podrá enviarle sus ofertas por e-mail. Puede darse de baja en cualquier momento desde cada mensaje.",
+  "Vos clients": "Sus clientes",
+  "Tout décocher": "Desmarcar todo",
+  "Tout cocher": "Marcar todo",
+  "Inclure {nom}": "Incluir a {nom}",
+  "Envoyé": "Enviado",
+  "Envoi…": "Enviando…",
+  "Envoyer": "Enviar",
+  "Décochez ceux à qui vous ne voulez pas écrire, ou appuyez sur « Envoyer » à côté d’un client pour ne lui écrire qu’à lui.": "Desmarque a quienes no quiera escribir, o pulse «Enviar» junto a un cliente para escribirle solo a él.",
+  "Envoyer aux {n} clients cochés": "Enviar a los {n} clientes marcados",
 }

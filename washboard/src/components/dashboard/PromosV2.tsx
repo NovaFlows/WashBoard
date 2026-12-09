@@ -18,7 +18,8 @@ const SAISIE = `w-full rounded-[var(--v2-radius-bouton)] border border-[color:va
 
 export type PromoHistorique = { id: string; sujet: string; envoyes: number; date: string }
 
-type Apercu = { destinataires: number; possibles: number; envoyesCeMois: number; plafondMois: number }
+type Client = { email: string; nom: string }
+type Apercu = { destinataires: number; liste: Client[]; possibles: number; envoyesCeMois: number; plafondMois: number }
 
 async function appeler(corpsJson: Record<string, unknown>): Promise<{ ok: boolean; donnees: Record<string, unknown> }> {
   try {
@@ -42,19 +43,25 @@ export default function PromosV2({ historique, fuseau }: { historique: PromoHist
   const [confirmer, setConfirmer] = useState(false)
   const [occupe, setOccupe] = useState<'test' | 'envoi' | null>(null)
   const [info, setInfo] = useState<{ type: 'ok' | 'erreur'; texte: string } | null>(null)
-  const [liste, setListe] = useState(historique)
+  const [envois, setEnvois] = useState(historique)
+  // Clients que le laveur a décochés, et clients déjà servis par le bouton « Envoyer » de leur ligne.
+  const [decoches, setDecoches] = useState<Set<string>>(new Set())
+  const [servis, setServis] = useState<Set<string>>(new Set())
+  const [enCours, setEnCours] = useState<string | null>(null)
   const numero = useRef(0)
 
   // Combien de clients recevraient la promo : relu quand l'audience change.
   const lireApercu = useCallback(async () => {
     const mon = ++numero.current
     const r = await appeler({ action: 'apercu', audience, moisInactifs: audience === 'inactifs' ? mois : undefined })
-    if (mon === numero.current && r.ok) setApercu(r.donnees as unknown as Apercu)
+    if (mon === numero.current && r.ok) { setApercu(r.donnees as unknown as Apercu); setDecoches(new Set()) }
   }, [audience, mois])
   useEffect(() => { void lireApercu() }, [lireApercu])
 
   const pret = sujet.trim().length > 0 && message.trim().length > 0
-  const n = apercu?.destinataires ?? 0
+  // Ceux qui recevront l'envoi groupé : la liste, moins les décochés et ceux déjà servis un à un.
+  const aServir = (apercu?.liste ?? []).filter(c => !decoches.has(c.email) && !servis.has(c.email))
+  const n = aServir.length
   const trop = !!apercu && n > apercu.possibles
 
   async function envoyerTest() {
@@ -68,16 +75,31 @@ export default function PromosV2({ historique, fuseau }: { historique: PromoHist
 
   async function envoyer() {
     setInfo(null); setOccupe('envoi'); setConfirmer(false)
-    const r = await appeler({ action: 'envoyer', sujet, message, audience, moisInactifs: audience === 'inactifs' ? mois : undefined })
+    const r = await appeler({ action: 'envoyer', sujet, message, audience, moisInactifs: audience === 'inactifs' ? mois : undefined, emails: aServir.map(c => c.email) })
     setOccupe(null)
     if (!r.ok) { setInfo({ type: 'erreur', texte: String(r.donnees.error ?? t('L’envoi a échoué.')) }); return }
     const envoyes = Number(r.donnees.envoyes ?? 0)
     const echecs = Number(r.donnees.echecs ?? 0)
     setInfo({ type: 'ok', texte: echecs > 0 ? t('{envoyes} e-mails envoyés, {echecs} en échec.', { envoyes, echecs }) : t('Promo envoyée à {envoyes} clients.', { envoyes }) })
-    setListe(prev => [{ id: `local-${Date.now()}`, sujet: sujet.trim(), envoyes, date: new Date().toISOString() }, ...prev])
-    setSujet(''); setMessage('')
+    setEnvois(prev => [{ id: `local-${Date.now()}`, sujet: sujet.trim(), envoyes, date: new Date().toISOString() }, ...prev])
+    setSujet(''); setMessage(''); setServis(new Set())
     void lireApercu()
     router.refresh()
+  }
+
+  // Un seul client, tout de suite, depuis sa ligne : part du serveur comme l'envoi groupé, rien ne s'ouvre sur le téléphone.
+  async function envoyerA(c: Client) {
+    setInfo(null); setEnCours(c.email)
+    const r = await appeler({ action: 'envoyer', sujet, message, audience, moisInactifs: audience === 'inactifs' ? mois : undefined, emails: [c.email] })
+    setEnCours(null)
+    if (!r.ok || Number(r.donnees.envoyes ?? 0) < 1) { setInfo({ type: 'erreur', texte: String(r.donnees.error ?? t('L’envoi a échoué.')) }); return }
+    setServis(prev => new Set(prev).add(c.email))
+    setEnvois(prev => [{ id: `local-${Date.now()}-${c.email}`, sujet: sujet.trim(), envoyes: 1, date: new Date().toISOString() }, ...prev])
+    setApercu(prev => prev ? { ...prev, envoyesCeMois: prev.envoyesCeMois + 1, possibles: Math.max(0, prev.possibles - 1) } : prev)
+  }
+
+  function basculer(email: string) {
+    setDecoches(prev => { const suite = new Set(prev); if (suite.has(email)) suite.delete(email); else suite.add(email); return suite })
   }
 
   const quand = (iso: string) => new Date(iso).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric', timeZone: fuseau })
@@ -126,6 +148,41 @@ export default function PromosV2({ historique, fuseau }: { historique: PromoHist
           </p>
         </div>
 
+        {apercu && apercu.liste.length > 0 && (
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className={`text-[13px] ${corpsFort}`}>{t('Vos clients')}</span>
+              <button type="button" className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)] underline`}
+                onClick={() => setDecoches(decoches.size === 0 ? new Set(apercu.liste.map(c => c.email)) : new Set())}>
+                {decoches.size === 0 ? t('Tout décocher') : t('Tout cocher')}
+              </button>
+            </div>
+            <ul className="max-h-72 divide-y divide-[color:var(--v2-filet)] overflow-y-auto rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet)]">
+              {apercu.liste.map(c => {
+                const servi = servis.has(c.email)
+                return (
+                  <li key={c.email} className="flex items-center gap-3 px-3 py-2">
+                    <input type="checkbox" checked={!servi && !decoches.has(c.email)} disabled={servi} onChange={() => basculer(c.email)} aria-label={t('Inclure {nom}', { nom: c.nom })} className="h-4 w-4 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className={`truncate text-[14px] ${corpsFort}`}>{c.nom}</p>
+                      <p className={`truncate text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{c.email}</p>
+                    </div>
+                    {servi ? (
+                      <span className={`shrink-0 text-[12px] ${corpsFort} text-[color:var(--v2-color-vert)]`}>{t('Envoyé')}</span>
+                    ) : (
+                      <button type="button" disabled={!pret || occupe !== null || enCours !== null || (apercu.possibles < 1)} onClick={() => envoyerA(c)}
+                        className={`h-8 shrink-0 rounded-full border border-[color:var(--v2-filet)] px-3 text-[12px] ${corpsFort} disabled:opacity-40`}>
+                        {enCours === c.email ? t('Envoi…') : t('Envoyer')}
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+            <p className={`mt-1.5 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Décochez ceux à qui vous ne voulez pas écrire, ou appuyez sur « Envoyer » à côté d’un client pour ne lui écrire qu’à lui.')}</p>
+          </div>
+        )}
+
         {info && <p role={info.type === 'erreur' ? 'alert' : 'status'} className={`text-[13px] ${corpsFort} ${info.type === 'erreur' ? 'text-[color:var(--v2-color-rouge)]' : 'text-[color:var(--v2-color-vert)]'}`}>{info.texte}</p>}
 
         {confirmer ? (
@@ -143,17 +200,17 @@ export default function PromosV2({ historique, fuseau }: { historique: PromoHist
               {occupe === 'test' ? t('Envoi du test…') : t('M’envoyer un test')}
             </button>
             <button type="button" disabled={!pret || occupe !== null || n === 0 || trop} onClick={() => setConfirmer(true)} className={`h-11 rounded-full bg-[color:var(--v2-color-accent)] px-5 text-[14px] ${corpsFort} text-white disabled:opacity-40`}>
-              {occupe === 'envoi' ? t('Envoi en cours…') : t('Envoyer la promo')}
+              {occupe === 'envoi' ? t('Envoi en cours…') : n > 0 ? t('Envoyer aux {n} clients cochés', { n }) : t('Envoyer la promo')}
             </button>
           </div>
         )}
       </section>
 
-      {liste.length > 0 && (
+      {envois.length > 0 && (
         <section className="mt-5">
           <h2 className={`mb-2 text-[15px] ${corpsFort}`}>{t('Promos envoyées')}</h2>
           <ul className="divide-y divide-[color:var(--v2-filet)] rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
-            {liste.map(p => (
+            {envois.map(p => (
               <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <span className={`min-w-0 truncate text-[14px] ${corpsFort}`}>{p.sujet}</span>
                 <span className={`shrink-0 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('{n} clients', { n: p.envoyes })} · {quand(p.date)}</span>

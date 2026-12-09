@@ -16,7 +16,7 @@ vi.mock('@/lib/supabase/server', () => ({
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: () => ({
-      select: () => ({ eq: () => ({ gte: () => ({ limit: async () => ({ data: recents, error: null }) }) }) }),
+      select: () => ({ eq: () => ({ gt: () => ({ gte: () => ({ limit: async () => ({ data: recents, error: null }) }) }), gte: () => ({ limit: async () => ({ data: recents, error: null }) }) }) }),
       insert: (...a: unknown[]) => { inserer(...a); return Promise.resolve({ error: null }) },
     }),
   }),
@@ -87,6 +87,25 @@ describe('POST /api/promos', () => {
     recents = [{ id: 'p1' }]
     const r = await POST(requete({ action: 'envoyer', ...TEXTE }))
     expect(r.status).toBe(429)
+    expect(envoyer).not.toHaveBeenCalled()
+  })
+
+  it('n’envoie qu’aux clients demandés, jamais à une adresse hors de la liste', async () => {
+    const r = await POST(requete({ action: 'envoyer', ...TEXTE, emails: ['B@x.fr', 'inconnu@x.fr'] }))
+    expect(await r.json()).toMatchObject({ ok: true, envoyes: 1 })
+    expect(envoyer.mock.calls[0][0].destinataires.map((d: { to: string }) => d.to)).toEqual(['b@x.fr'])
+  })
+
+  it('un envoi à un seul client n’est pas bloqué par le délai entre deux envois', async () => {
+    recents = [{ id: 'p1' }]
+    const r = await POST(requete({ action: 'envoyer', ...TEXTE, emails: ['a@x.fr'] }))
+    expect(r.status).toBe(200)
+    expect(envoyer).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuse si aucune adresse demandée n’est dans la liste', async () => {
+    const r = await POST(requete({ action: 'envoyer', ...TEXTE, emails: ['inconnu@x.fr'] }))
+    expect(r.status).toBe(400)
     expect(envoyer).not.toHaveBeenCalled()
   })
 
