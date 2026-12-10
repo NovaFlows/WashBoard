@@ -412,13 +412,6 @@ export function jeuDeDonneesDemo(): {
     relanceAutorisee: true,
     libellePlanAvis: 'Pro',
     libellePlanRelance: 'Pro',
-    creneaux: { actif: true, proximite: 15, type: 'percent', valeur: 10 },
-    prestationsPrix: [
-      { nom: SERVICE_EXPRESS.name, prix: SERVICE_EXPRESS.price },
-      { nom: SERVICE_COMPLET.name, prix: SERVICE_COMPLET.price },
-      { nom: SERVICE_SIEGES.name, prix: SERVICE_SIEGES.price },
-      { nom: 'Forfait flotte', prix: 70 },
-    ],
   }
 
   // Trois réservations qui existent (un vrai client a réservé) mais que l'offre Starter ne

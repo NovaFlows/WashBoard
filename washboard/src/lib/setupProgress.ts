@@ -164,7 +164,7 @@ export function computeSetupProgress(input: SetupInput): SetupProgress {
       done: input.smartSlotEnabled,
       blocking: false, essential: false,
       href: '/dashboard/admin#creneaux',
-      hrefV2: '/dashboard/clients#creneaux',
+      hrefV2: '/dashboard/parametres/remises#creneaux',
     },
     {
       key: 'welcome',

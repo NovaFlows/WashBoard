@@ -187,7 +187,7 @@ export const GUIDE: GuideSection[] = [
         id: 'creneaux-groupes',
         question: 'À quoi servent les créneaux groupés ?',
         answer:
-          `Disponible à partir de la formule ${requiredPlanLabel('creneaux_intelligents')}. Quand un client réserve dans un secteur où vous avez déjà un rendez-vous, WashBoard lui propose en priorité les horaires qui vous évitent un trajet. Vous pouvez accorder une petite remise sur ces créneaux depuis [vos automatismes clients](/dashboard/admin#creneaux) pour encourager le regroupement : vous roulez moins et vous casez plus de rendez-vous dans la journée.`,
+          `Disponible à partir de la formule ${requiredPlanLabel('creneaux_intelligents')}. Quand un client réserve dans un secteur où vous avez déjà un rendez-vous, WashBoard lui propose en priorité les horaires qui vous évitent un trajet. Vous pouvez accorder une petite remise sur ces créneaux depuis [Remises et fidélité](/dashboard/admin#creneaux) pour encourager le regroupement : vous roulez moins et vous casez plus de rendez-vous dans la journée.`,
         keywords: ['creneau', 'groupe', 'zone', 'tournee', 'trajet', 'optimisation', 'remise'],
       },
     ],

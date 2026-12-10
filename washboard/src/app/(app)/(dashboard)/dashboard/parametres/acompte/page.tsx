@@ -5,7 +5,7 @@ import AcompteV2 from '@/components/dashboard/AcompteV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 
 // « Acompte » (2026-10-17) : l'acompte demandé à la réservation, payé par le lien du laveur
-// (voir lib/acompte.ts). Rangé dans Prestations et prix ; sous `/dashboard/parametres/`
+// (voir lib/acompte.ts). Rangé dans « Mon argent » ; sous `/dashboard/parametres/`
 // pour que « Plus » reste allumé dans la barre du bas. Les réglages sont chargés par
 // l'écran (`GET /api/washer/acompte`).
 const COLONNES =

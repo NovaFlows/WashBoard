@@ -16,7 +16,7 @@ const CORRESPONDANCES: Record<string, string> = {
   '/dashboard/admin#prestations': '/dashboard/parametres/prestations?vue=prestations',
   '/dashboard/admin#disponibilites': '/dashboard/parametres/horaires',
   '/dashboard/admin#zone': '/dashboard/parametres/prestations#zone',
-  '/dashboard/admin#creneaux': '/dashboard/clients#creneaux',
+  '/dashboard/admin#creneaux': '/dashboard/parametres/remises#creneaux',
   '/dashboard/admin#identite': '/dashboard/parametres/apparence',
   '/dashboard/admin#agenda': '/dashboard/calendrier?google=ouvrir',
 

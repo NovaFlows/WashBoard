@@ -97,7 +97,7 @@ export default function ReglagesV2({ liste, progress }: Props) {
         <TitreSection>{t('L’application')}</TitreSection>
         <CarteListe>
           <Ligne
-            label={t('Apparence')}
+            label={t('Mode clair ou sombre')}
             valeur={theme === 'dark' ? t('Sombre') : t('Clair')}
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             chevron={false}

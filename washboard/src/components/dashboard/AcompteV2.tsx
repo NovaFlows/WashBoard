@@ -138,7 +138,7 @@ export default function AcompteV2({ slug, liste }: { slug: string; liste: Reglag
       ? 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'
       : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
       <div className="flex items-center gap-1 pb-3">
-        <Link href="/dashboard/parametres/prestations" aria-label={t('Retour à Prestations et prix')} className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]">
+        <Link href="/dashboard/parametres" aria-label={t('Retour à Plus')} className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]">
           <ChevronLeft size={22} strokeWidth={2} />
         </Link>
         <div className="min-w-0 flex-1">
@@ -328,7 +328,7 @@ export default function AcompteV2({ slug, liste }: { slug: string; liste: Reglag
   return (
     <div className="flex items-start gap-5">
       <div className="sticky top-0 w-[320px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto">
-        <ListeReglagesV2 {...liste} selection="prestations" />
+        <ListeReglagesV2 {...liste} selection="acompte" />
       </div>
       <div className="min-w-0 max-w-[620px] flex-1">{contenu}</div>
     </div>
