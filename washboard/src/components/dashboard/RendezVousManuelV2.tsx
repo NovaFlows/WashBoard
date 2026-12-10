@@ -6,6 +6,7 @@ import type { ServiceFull } from '@/components/dashboard/calendrierTypes'
 import { VEHICLE_TYPES, refusClientRendezVous, refusSiretRendezVous, type ManualBooking } from '@/hooks/useRendezVousManuel'
 import { centreParAdresse, centresDe, type CentreAutoPublic } from '@/lib/centreAuto'
 import { formatPrice } from '@/lib/pricing'
+import { montantNombre } from '@/lib/depenses'
 import { Feuille, BOUTON, CHAMP, ETIQUETTE, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -49,12 +50,18 @@ function prixCatalogue(services: ServiceFull[], form: { service_id: string; vehi
   return (svc.vehicle_price_overrides?.[form.vehicle_type] ?? svc.price) * form.vehicle_count
 }
 
-/** Le prix tapé ne peut que baisser : plus bas, c'est une remise gardée en mémoire ; plus haut, le prix calculé s'applique. */
-function phrasePrixSaisi(services: ServiceFull[], form: { service_id: string; vehicle_type: string; vehicle_count: number; booked_price: number }): string {
-  const catalogue = prixCatalogue(services, form)
-  if (catalogue === null || form.booked_price === catalogue) return 'Calculé automatiquement. Vous pouvez le baisser pour faire une remise.'
-  if (form.booked_price < catalogue) return `Remise de ${formatPrice(Math.round((catalogue - form.booked_price) * 100) / 100)} sur le prix normal (${formatPrice(catalogue)}), gardée en mémoire.`
-  return `Le prix ne peut que baisser : c'est le prix normal (${formatPrice(catalogue)}) qui sera enregistré.`
+/** Ce que le client paiera, avec le prix normal rappelé à côté quand il y a une remise. */
+function Total({ prix, normal }: { prix: number; normal: number }) {
+  const tr = useT()
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-t border-[color:var(--v2-filet)] pt-3">
+      <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Total à payer')}</span>
+      <span className="flex items-baseline gap-2">
+        {prix < normal && <span className={`text-[14px] ${corps} text-[color:var(--v2-color-gris)] line-through tabular-nums`}>{formatPrice(normal)}</span>}
+        <span className={`text-[22px] ${corpsFort} tabular-nums`}>{formatPrice(prix)}</span>
+      </span>
+    </div>
+  )
 }
 
 export default function RendezVousManuelV2({
@@ -93,6 +100,15 @@ export default function RendezVousManuelV2({
   const haut = useRef<HTMLDivElement>(null)
   // Chaque étape se lit depuis le haut, même si la précédente avait été fait défiler.
   useEffect(() => { haut.current?.scrollIntoView({ block: 'nearest' }) }, [etape])
+
+  // La remise se tape à part, comme sur un devis ; le prix envoyé est le prix normal moins elle.
+  // Le texte vit ici : « 12, » n'est pas encore un nombre. Changer de prestation garde la remise.
+  const [remise, setRemise] = useState('')
+  const normal = prixCatalogue(services, form) ?? form.booked_price
+  const prix = Math.max(0, Math.round((normal - Math.max(0, montantNombre(remise) || 0)) * 100) / 100)
+  useEffect(() => {
+    if (form.booked_price !== prix) updateManual('booked_price', prix)
+  }, [prix, form.booked_price, updateManual])
 
   function maj<K extends keyof ManualBooking>(cle: K, valeur: ManualBooking[K]) {
     setErreur(null)
@@ -400,19 +416,21 @@ export default function RendezVousManuelV2({
                 </Champ>
               </div>
             </div>
-            <Champ id="rdvm-prix" label={tr('Prix total (€)')}>
-              <input
-                id="rdvm-prix"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step={0.01}
-                value={form.booked_price}
-                onChange={e => maj('booked_price', parseFloat(e.target.value) || 0)}
-                className={CHAMP}
-              />
-              <p className={`mt-1.5 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr(phrasePrixSaisi(services, form))}</p>
+            <Champ id="rdvm-remise" label={tr('Remise (facultative)')}>
+              <div className="relative">
+                <input
+                  id="rdvm-remise"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  value={remise}
+                  onChange={e => { setErreur(null); setRemise(e.target.value) }}
+                  className={`${CHAMP} pr-8 text-right tabular-nums`}
+                />
+                <span aria-hidden className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[14px] ${corps} text-[color:var(--v2-color-gris)]`}>€</span>
+              </div>
             </Champ>
+            <Total prix={prix} normal={normal} />
           </section>
         )}
 
@@ -473,10 +491,7 @@ export default function RendezVousManuelV2({
             </Champ>
           </section>
 
-          <div className="flex items-baseline justify-between border-t border-[color:var(--v2-filet)] pt-3">
-            <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Total à payer')}</span>
-            <span className={`text-[22px] ${corpsFort} tabular-nums`}>{formatPrice(Math.min(form.booked_price, prixCatalogue(services, form) ?? form.booked_price))}</span>
-          </div>
+          <Total prix={prix} normal={normal} />
         </>)}
       </div>
     </Feuille>

@@ -17,4 +17,5 @@ export const rg0: Dictionnaire = {
   "Sélectionnez une prestation": "Elige un servicio",
   "SIRET (14 chiffres), numéro BCE belge (10 chiffres) ou numéro IDE suisse (CHE + 9 chiffres) invalide": "Número de empresa no válido: SIRET (14 cifras), BCE belga (10 cifras) o IDE suizo (CHE + 9 cifras)",
   "Choisissez une date et une heure": "Elige una fecha y una hora",
+  "Remise (facultative)": "Descuento (opcional)",
 }
