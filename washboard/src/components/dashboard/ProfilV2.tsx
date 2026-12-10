@@ -173,11 +173,11 @@ export default function ProfilV2({ washer, email, peutEquipe, peutComptes = fals
         </CarteListe>
       </Section>
 
-      <Section titre={t('Mes factures')}>
+      <Section titre={t('Facturation')}>
         <CarteListe>
           <ul>
             <Ligne
-              label={t('Mon statut et mes factures')}
+              label={t('Mes informations de facturation')}
               valeur={facturation.texte}
               ton={facturation.ton}
               onClick={() => setFeuille('facturation')}

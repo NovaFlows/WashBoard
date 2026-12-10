@@ -21,7 +21,6 @@ export const da0: Dictionnaire = {
   "Remettre à rappeler": "Move back to call back",
   "Ne plus relancer": "Stop following up",
   "Les coordonnées sont gardées 30 jours puis supprimées. « Ne plus relancer » empêche cette personne de réapparaître ici.": "Details are kept for 30 days, then deleted. “Stop following up” keeps this person from appearing here again.",
-  "Les visiteurs partis sans réserver, à rappeler": "Visitors who left without booking, to call back",
   "Retrouvez les visiteurs qui ont donné leurs coordonnées sans réserver, et rappelez-les en un geste.": "Find the visitors who gave their details without booking, and call them back in one tap.",
   "Rien n'est enregistré tant que vous n'avez pas l'offre.": "Nothing is saved until you have the plan.",
   "Les demandes non terminées font partie de l’offre Pro.": "Unfinished requests are part of the Pro plan.",

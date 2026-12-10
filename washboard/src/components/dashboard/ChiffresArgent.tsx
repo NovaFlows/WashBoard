@@ -440,7 +440,7 @@ export default function ChiffresArgent({
     <>
       {([
         { href: '/dashboard/factures', texte: t('Factures · {v0} émise{v1}', { v0: nombre.format(facturesCount), v1: facturesCount > 1 ? 's' : '' }) },
-        { href: '/dashboard/chiffres/documents', texte: t('Devis et factures à la main') },
+        { href: '/dashboard/chiffres/documents', texte: t('Faire un devis ou une facture') },
       ] as const).map(l => (
         <Link key={l.href} href={l.href} className="flex items-center justify-between px-1 h-11">
           <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{l.texte}</span>

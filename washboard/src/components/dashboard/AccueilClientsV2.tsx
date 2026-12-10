@@ -107,7 +107,7 @@ export function AccueilClientsV2({ comptes, nbARelancer, nbGrosARelancer, nbEntr
             >
               <span className={`text-[30px] leading-none tabular-nums text-[color:var(--v2-color-gris)] ${nom}`}>{nbEntreprises}</span>
               <span className={`mt-1 text-[15px] ${nom}`}>{t('Fiches entreprise')}</span>
-              <span className={`text-[12px] leading-snug text-[color:var(--v2-color-gris)] ${corps}`}>{t('Contacts et sites')}</span>
+              <span className={`text-[12px] leading-snug text-[color:var(--v2-color-gris)] ${corps}`}>{t('Plusieurs contacts, plusieurs sites')}</span>
             </button>
           )}
         </div>

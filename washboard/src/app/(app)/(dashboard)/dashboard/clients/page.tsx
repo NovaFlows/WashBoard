@@ -215,7 +215,6 @@ export default async function ClientsPage() {
             budget_maj_le: (c.budget_maj_le as string | null | undefined) ?? null,
           })),
           publicitesAutorisees: hasFeature(washer, 'campagnes'),
-          demandesDisponibles: demandesAbandonneesActives(washer),
           libellePlanPublicites: requiredPlanLabel('campagnes'),
         }}
       />

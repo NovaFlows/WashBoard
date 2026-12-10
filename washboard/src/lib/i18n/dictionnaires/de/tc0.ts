@@ -129,7 +129,7 @@ export const tc0: Dictionnaire = {
   'Aucun rendez-vous terminé ni frais sur cette période.': 'Kein erledigter Termin und keine Ausgabe in diesem Zeitraum.',
   'Aucun rendez-vous terminé sur cette période.': 'Kein erledigter Termin in diesem Zeitraum.',
   'Aucun encaissement à tracer sur cette période.': 'Keine Einnahme zum Darstellen in diesem Zeitraum.',
-  'Devis et factures à la main': 'Angebote und Rechnungen von Hand',
+  'Faire un devis ou une facture': 'Angebot oder Rechnung erstellen',
   'masquée': 'ausgeblendet',
   'Impossible de mettre cette prestation en veille': 'Diese Leistung kann nicht pausiert werden',
   'ont été masquées': 'wurden ausgeblendet',

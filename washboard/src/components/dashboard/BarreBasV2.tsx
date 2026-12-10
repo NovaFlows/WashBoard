@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import Link from 'next/link'
+import { FilePlus } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -432,9 +433,9 @@ export function BarreBasV2() {
           className="flex h-[46px] w-[46px] items-center justify-center rounded-full text-white shadow-[0_2px_8px_rgba(22,22,26,.22)] transition-transform active:scale-[.92] motion-reduce:transition-none"
           style={{ background: 'var(--v2-color-accent)' }}
         >
-          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
-            <path d="M12 5v14M5 12h14" />
-          </svg>
+          {/* Une feuille avec un « + », pas un « + » seul : un « + » nu se lit « ajouter un
+              rendez-vous », et le « + » de l'agenda fait déjà cela. Ici on écrit un document. */}
+          <FilePlus size={23} strokeWidth={2.2} aria-hidden />
         </span>
       </Link>
     </nav>

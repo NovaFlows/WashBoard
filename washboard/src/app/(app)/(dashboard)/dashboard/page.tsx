@@ -291,8 +291,11 @@ export default async function DashboardPage() {
   // Strictement APRÈS aujourd'hui, avant de prendre les trois premiers : sans borne, trois
   // anciens rendez-vous jamais clôturés occupaient les trois places, et un vrai rendez-vous
   // à venir n'apparaissait jamais (compte NovaFlows, 2026-10-09).
+  // Les demandes en attente n'en font pas partie : elles ont leur propre section (« À confirmer »),
+  // et les compter ici prendrait la place de vrais rendez-vous dans les trois.
   const rdvProchains = aVenirOuvertes
-    .filter(b => new Date(b.scheduled_at).toLocaleDateString('en-CA', { timeZone: fuseau }) > aujourdhui)
+    .filter(b => b.status !== 'pending'
+      && new Date(b.scheduled_at).toLocaleDateString('en-CA', { timeZone: fuseau }) > aujourdhui)
     .slice(0, 3)
 
   // « À confirmer » : les demandes en attente APRÈS aujourd'hui — celles du

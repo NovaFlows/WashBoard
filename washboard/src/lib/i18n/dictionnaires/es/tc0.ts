@@ -129,7 +129,7 @@ export const tc0: Dictionnaire = {
   'Aucun rendez-vous terminé ni frais sur cette période.': 'Ninguna cita terminada ni gasto en este periodo.',
   'Aucun rendez-vous terminé sur cette période.': 'Ninguna cita terminada en este periodo.',
   'Aucun encaissement à tracer sur cette période.': 'Ningún cobro que trazar en este periodo.',
-  'Devis et factures à la main': 'Presupuestos y facturas a mano',
+  'Faire un devis ou une facture': 'Hacer un presupuesto o una factura',
   'masquée': 'oculta',
   'Impossible de mettre cette prestation en veille': 'No se puede poner este servicio en pausa',
   'ont été masquées': 'se han ocultado',

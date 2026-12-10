@@ -22,6 +22,7 @@ import MeteoAccueilV2, { STYLE_VERRE } from '@/components/dashboard/MeteoAccueil
 import { LigneRdvVerrouilleeV2, type ReservationMasquee } from '@/components/dashboard/ReservationVerrouilleeV2'
 import { PLAN_LABELS, PLAN_COULEURS, PLAN_PRICES, PLAN_CARDS, LIBELLE_CONTACT, type Plan } from '@/lib/plan'
 import type { JourSemaine } from '@/lib/semaineAccueil'
+import { repartirProchains } from '@/lib/prochainsAccueil'
 import { adresseAvecLieu } from '@/lib/centreAuto'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { CarteParrainageV2, CelebrationParrainageV2 } from '@/components/dashboard/ParrainageAccueilV2'
@@ -400,7 +401,8 @@ function AccueilInterne({
   const finDe = (b: RdvAccueil) =>
     new Date(b.scheduled_at).getTime() + (b.services?.duration_minutes ?? 60) * 60_000
   const prochainDuJour = rdvAujourdhui.find(b => finDe(b) > maintenant) ?? null
-  const prochain = prochainDuJour ?? prochainsAVenir[0] ?? null
+  // Un rendez-vous n'apparaît qu'UNE fois sur l'écran (règle dans `lib/prochainsAccueil.ts`).
+  const { prochain, ensuite } = repartirProchains(prochainsAVenir, prochainDuJour)
   const reste = rdvAujourdhui.filter(b => b !== prochainDuJour)
   const routeDuJour = useMemo(() => minutesDeRoute(rdvAujourdhui), [rdvAujourdhui])
   const totalDuJour = useMemo(() => rdvAujourdhui.reduce((s, b) => s + montant(b), 0), [rdvAujourdhui])
@@ -486,8 +488,8 @@ function AccueilInterne({
         <section className="mt-6">
           <Link href="/dashboard/clients/demandes" className="flex items-center justify-between gap-3 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-3">
             <span className="min-w-0">
-              <span className={`block text-[15px] ${corpsFort}`}>{t(prospectsARappeler > 1 ? '{n} personnes n’ont pas fini de réserver' : '{n} personne n’a pas fini de réserver', { n: prospectsARappeler })}</span>
-              <span className={`block text-[12.5px] text-[color:var(--v2-color-gris)] ${corps}`}>{t('Elles ont laissé leurs coordonnées : rappelez-les.')}</span>
+              <span className={`block text-[15px] ${corpsFort}`}>{t(prospectsARappeler > 1 ? '{n} prospects à rappeler' : '{n} prospect à rappeler', { n: prospectsARappeler })}</span>
+              <span className={`block text-[12.5px] text-[color:var(--v2-color-gris)] ${corps}`}>{t('Ils ont laissé leurs coordonnées sans finir de réserver.')}</span>
             </span>
             <span className={`shrink-0 text-[13px] ${corpsFort}`}>{t('Les rappeler')}</span>
           </Link>
@@ -502,7 +504,7 @@ function AccueilInterne({
   const colonneWidgets = (
     <BlocsOptionnels
       widgets={widgets}
-      rdvProchains={prochainsAVenir}
+      rdvProchains={ensuite}
       stats={stats}
       clients={clients}
       trafic={trafic}

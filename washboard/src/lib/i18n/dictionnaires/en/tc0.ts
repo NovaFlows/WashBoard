@@ -129,7 +129,7 @@ export const tc0: Dictionnaire = {
   'Aucun rendez-vous terminé ni frais sur cette période.': 'No completed appointment or expense in this period.',
   'Aucun rendez-vous terminé sur cette période.': 'No completed appointment in this period.',
   'Aucun encaissement à tracer sur cette période.': 'No collection to trace in this period.',
-  'Devis et factures à la main': 'Quotes and invoices by hand',
+  'Faire un devis ou une facture': 'Write a quote or an invoice',
   'masquée': 'hidden',
   'Impossible de mettre cette prestation en veille': 'Unable to pause this service',
   'ont été masquées': 'have been hidden',

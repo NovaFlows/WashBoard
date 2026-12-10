@@ -21,7 +21,6 @@ export const da0: Dictionnaire = {
   "Remettre à rappeler": "Wieder zum Zurückrufen",
   "Ne plus relancer": "Nicht mehr nachfassen",
   "Les coordonnées sont gardées 30 jours puis supprimées. « Ne plus relancer » empêche cette personne de réapparaître ici.": "Die Daten werden 30 Tage aufbewahrt und dann gelöscht. „Nicht mehr nachfassen“ verhindert, dass diese Person hier erneut erscheint.",
-  "Les visiteurs partis sans réserver, à rappeler": "Besucher, die ohne Buchung gegangen sind, zum Zurückrufen",
   "Retrouvez les visiteurs qui ont donné leurs coordonnées sans réserver, et rappelez-les en un geste.": "Finden Sie die Besucher, die ihre Daten ohne Buchung angegeben haben, und rufen Sie sie mit einem Tipp zurück.",
   "Rien n'est enregistré tant que vous n'avez pas l'offre.": "Nichts wird gespeichert, bis Sie den Tarif haben.",
   "Les demandes non terminées font partie de l’offre Pro.": "Nicht abgeschlossene Anfragen gehören zum Pro-Tarif.",

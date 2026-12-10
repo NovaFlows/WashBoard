@@ -21,7 +21,6 @@ export const da0: Dictionnaire = {
   "Remettre à rappeler": "Volver a por llamar",
   "Ne plus relancer": "No volver a contactar",
   "Les coordonnées sont gardées 30 jours puis supprimées. « Ne plus relancer » empêche cette personne de réapparaître ici.": "Los datos se guardan 30 días y luego se eliminan. «No volver a contactar» evita que esta persona vuelva a aparecer aquí.",
-  "Les visiteurs partis sans réserver, à rappeler": "Visitantes que se fueron sin reservar, por llamar",
   "Retrouvez les visiteurs qui ont donné leurs coordonnées sans réserver, et rappelez-les en un geste.": "Encuentre a los visitantes que dieron sus datos sin reservar y llámelos con un toque.",
   "Rien n'est enregistré tant que vous n'avez pas l'offre.": "No se guarda nada hasta que tenga el plan.",
   "Les demandes non terminées font partie de l’offre Pro.": "Las solicitudes sin terminar forman parte del plan Pro.",

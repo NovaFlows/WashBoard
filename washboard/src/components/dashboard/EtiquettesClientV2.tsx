@@ -40,7 +40,7 @@ export function libelleFiltre(f: FiltreEtiquette, t: Traducteur): string {
     case 'regulier': return t('Réguliers')
     case 'nouveau': return t('Nouveaux')
     case 'absent': return t('Absents')
-    case 'pro': return t('Entreprises')
+    case 'pro': return t('Clients pros')
   }
 }
 

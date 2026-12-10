@@ -111,14 +111,16 @@ describe('/dashboard — heure des réservations au-delà du quota', () => {
     expect(brut).not.toContain('87.13')
   })
 
+  // `rdvProchains` ne porte jamais de demande en attente (elle vit dans « À confirmer », pour
+  // qu'un même rendez-vous ne s'affiche pas trois fois) : ici A et B sont en attente, donc vide.
   it.each([
-    ['la veille', VEILLE, ['rdvProchains', 'aConfirmer', 'rdvDemain']],
-    ['le jour même', JOUR_MEME, ['rdvAujourdhui']],
-  ])('ne range jamais une réservation verrouillée parmi les rendez-vous lisibles (%s)', async (_cas, maintenant, remplies) => {
+    ['la veille', VEILLE, { rdvProchains: [], aConfirmer: ['a', 'b'], rdvDemain: ['a', 'b'] }],
+    ['le jour même', JOUR_MEME, { rdvAujourdhui: ['a', 'b'] }],
+  ])('ne range jamais une réservation verrouillée parmi les rendez-vous lisibles (%s)', async (_cas, maintenant, attendu) => {
     vi.setSystemTime(new Date(maintenant))
     const page = await DashboardPage() as ReactElement
     const accueil = trouver(page, p => Array.isArray(p.verrouillees) && Array.isArray(p.aConfirmer))!
-    for (const cle of remplies) expect((accueil[cle] as { id: string }[]).map(b => b.id)).toEqual(['a', 'b'])
+    for (const [cle, ids] of Object.entries(attendu)) expect((accueil[cle] as { id: string }[]).map(b => b.id)).toEqual(ids)
     for (const cle of ['rdvAujourdhui', 'rdvProchains', 'aConfirmer', 'rdvDemain']) {
       expect((accueil[cle] as { id: string }[]).map(b => b.id)).not.toContain('c')
     }

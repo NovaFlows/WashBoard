@@ -39,8 +39,6 @@ export type AutomatismesClients = {
   /** Les campagnes déclarées, pour le résumé de la ligne « Publicités ». */
   campagnes: CampagneResumee[]
   publicitesAutorisees: boolean
-  /** « Demandes non terminées » ouvertes pour ce laveur (essai restreint, lib/demandesAbandonnees.ts). */
-  demandesDisponibles?: boolean
   libellePlanPublicites: string
   smsAutorise: boolean
   avisAutorise: boolean
@@ -57,7 +55,7 @@ export default function AutomatismesClientsV2({ automatismes }: { automatismes: 
   const { peut } = useOffre()
   const {
     messages, smsAutorise, avisAutorise, relanceAutorisee, libellePlanAvis, libellePlanRelance, prestationsPrix,
-    campagnes, publicitesAutorisees, libellePlanPublicites, demandesDisponibles = false,
+    campagnes, publicitesAutorisees, libellePlanPublicites,
   } = automatismes
   const [creneaux, setCreneaux] = useState(automatismes.creneaux)
   // Lien de l'accueil (`/dashboard/clients#creneaux`) : on ouvre directement la feuille. Lu au
@@ -136,13 +134,6 @@ export default function AutomatismesClientsV2({ automatismes }: { automatismes: 
             ton={publicites.ton}
             onClick={() => router.push(publicitesAutorisees ? '/dashboard/clients/publicites' : '/dashboard/abonnement')}
           />
-          {demandesDisponibles && (
-            <LigneDeuxNiveaux
-              label={t('Prospects')}
-              valeur={t('Les visiteurs partis sans réserver, à rappeler')}
-              onClick={() => router.push('/dashboard/clients/demandes')}
-            />
-          )}
           <LigneDeuxNiveaux
             label={t('Créneaux intelligents')}
             valeur={peut('creneaux_intelligents')

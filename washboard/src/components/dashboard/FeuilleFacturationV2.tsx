@@ -137,7 +137,7 @@ export default function FeuilleFacturationV2({ washer, onEnregistrer, onClose }:
 
   return (
     <Feuille
-      titre={t('Mon statut et mes factures')}
+      titre={t('Mes informations de facturation')}
       verrou="facturation"
       sousTitre={t('Ce qui figure sur les factures envoyées à vos clients.')}
       onClose={onClose}

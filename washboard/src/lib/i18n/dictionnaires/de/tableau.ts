@@ -21,6 +21,7 @@ export const tableau: Dictionnaire = {
   'Voir l’abonnement': 'Abonnement ansehen',
   'Navigation': 'Navigation',
   'Nouveau devis ou facture': 'Neues Angebot oder neue Rechnung',
+  'Devis ou facture': 'Angebot oder Rechnung',
   'Déconnexion': 'Abmelden',
   'Aujourd’hui': 'Heute',
   'Agenda': 'Kalender',
