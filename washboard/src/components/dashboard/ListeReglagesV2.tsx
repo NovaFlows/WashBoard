@@ -98,7 +98,7 @@ function Tuile({ href, icone, titre, detail, pastille, cibleVisite, ouvert, onOu
       </span>
       <span className="min-w-0">
         <span className={`flex items-center gap-1.5 text-[15px] ${corpsFort}`}>
-          <span className="truncate">{titre}</span>
+          <span className="min-w-0 leading-tight">{titre}</span>
           {pastille && <span className="h-3 w-3 shrink-0 rounded-full border border-[color:var(--v2-filet-fort)]" style={{ backgroundColor: pastille }} aria-hidden />}
         </span>
         {detail && <span className={`block truncate text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{detail}</span>}
@@ -198,8 +198,7 @@ export default function ListeReglagesV2({
             <Tuile ouvert={ouvert === '/dashboard/chiffres'} onOuvrir={naviguer} href="/dashboard/chiffres" icone={ICONES.barres} titre={t('Chiffres')} detail={t('Argent, clients')} />
             <Tuile ouvert={ouvert === '/dashboard/chiffres/documents'} onOuvrir={naviguer} href="/dashboard/chiffres/documents" icone={ICONES.document} titre={t('Devis et factures')} detail={t('Écrits à la main')} />
             <Tuile ouvert={ouvert === '/dashboard/parametres/acompte'} onOuvrir={naviguer} href="/dashboard/parametres/acompte" icone={ICONES.billet} titre={t('Acompte')} detail={t('À la réservation')} />
-            {/* Titre court : « Remises et fidélité » ne tient pas dans une demi-largeur. */}
-            <Tuile ouvert={ouvert === '/dashboard/parametres/remises'} onOuvrir={naviguer} href="/dashboard/parametres/remises" icone={ICONES.etiquette} titre={t('Remises')} detail={t('Promos, fidélité')} />
+            <Tuile ouvert={ouvert === '/dashboard/parametres/remises'} onOuvrir={naviguer} href="/dashboard/parametres/remises" icone={ICONES.etiquette} titre={t('Remises et fidélité')} detail={t('Promos, créneaux')} />
           </div>
         </div>
 

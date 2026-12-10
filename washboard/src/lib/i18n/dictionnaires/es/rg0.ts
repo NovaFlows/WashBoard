@@ -8,6 +8,5 @@ export const rg0: Dictionnaire = {
   "Mode clair ou sombre": "Modo claro u oscuro",
   "Pour donner envie de réserver, et de revenir": "Para animar a reservar, y a volver",
   "Retour à Remises et fidélité": "Volver a Descuentos y fidelidad",
-  "Remises": "Descuentos",
-  "Promos, fidélité": "Promos, fidelidad",
+  "Promos, créneaux": "Promos, horarios",
 }
