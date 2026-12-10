@@ -2,7 +2,6 @@ import type { Dictionnaire } from '../../traduire'
 
 // Promos par e-mail (écran Clients › Promos) et page publique de désinscription.
 export const pm0: Dictionnaire = {
-  "Promos": "Promotions",
   "Envoyez une offre par e-mail à vos clients : une remise, une période creuse, une nouvelle prestation. Votre nom, la mention « Publicité » et un lien de désinscription sont ajoutés automatiquement.": "Send an offer by email to your customers: a discount, a quiet period, a new service. Your name, the “Advertisement” label and an unsubscribe link are added automatically.",
   "Objet": "Subject",
   "-20 % sur le lavage complet jusqu’à dimanche": "-20% on the full wash until Sunday",
@@ -25,7 +24,6 @@ export const pm0: Dictionnaire = {
   "Envoi du test…": "Sending the test…",
   "Envoyer la promo": "Send the promotion",
   "Envoi en cours…": "Sending…",
-  "Promos envoyées": "Promotions sent",
   "{n} clients": "{n} customers",
   "Un client qui se désinscrit ne reçoit plus aucune promo, de vous comme des autres laveurs WashBoard. Les clients que vous avez marqués « Ne plus contacter » sont exclus, ainsi que ceux sans réservation depuis plus de 3 ans. Les confirmations et rappels de rendez-vous ne sont pas concernés.": "A customer who unsubscribes no longer receives any promotion, from you or from other WashBoard washers. Customers you marked “Do not contact” are excluded, as are those with no booking for over 3 years. Appointment confirmations and reminders are not affected.",
   "Test envoyé à {email}. Vérifiez votre boîte de réception.": "Test sent to {email}. Check your inbox.",
@@ -33,7 +31,6 @@ export const pm0: Dictionnaire = {
   "L’envoi a échoué.": "Sending failed.",
   "{envoyes} e-mails envoyés, {echecs} en échec.": "{envoyes} emails sent, {echecs} failed.",
   "Promo envoyée à {envoyes} clients.": "Promotion sent to {envoyes} customers.",
-  "Envoyer une offre par e-mail à vos clients": "Send an offer by email to your customers",
   "Inclus dans l’offre {libellePlanPromos}": "Included in the {libellePlanPromos} plan",
   "Se désinscrire des offres": "Unsubscribe from offers",
   "Ce lien n’est pas valide. Utilisez le lien en bas du message que vous avez reçu.": "This link is not valid. Use the link at the bottom of the message you received.",
@@ -83,4 +80,9 @@ export const pm0: Dictionnaire = {
   "Code": "Code",
   "Type de remise": "Discount type",
   "Créer le code": "Create the code",
+  "Offres à mes clients": "Offers for my clients",
+  "Offres envoyées": "Offers sent",
+  "Un e-mail avec un code promo, pour vos clients": "An email with a promo code, for your clients",
+  "Cet écran sert à écrire à vos clients. Pour baisser vos prix pour tout le monde sur votre page de réservation, c’est ici :": "This screen is for writing to your clients. To lower your prices for everyone on your booking page, go here:",
+  "Une promotion s’adresse à tout le monde. Pour une remise réservée à vos clients, avec un code envoyé par e-mail :": "A promotion is for everyone. For a discount reserved for your clients, with a code sent by email:",
 }

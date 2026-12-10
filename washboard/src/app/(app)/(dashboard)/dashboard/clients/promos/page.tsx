@@ -48,7 +48,7 @@ export default async function PromosPage() {
       ) : (
         <OffreVerrouilleeV2
           feature="promos"
-          titre="Promos"
+          titre="Offres à mes clients"
           description="Envoyez une offre par e-mail à vos clients : une remise, une période creuse, une nouvelle prestation."
         />
       )}

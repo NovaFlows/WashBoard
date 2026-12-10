@@ -154,10 +154,16 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
           <ChevronLeft size={22} strokeWidth={2} />
         </Link>
         <div className="min-w-0">
-          <h1 className={`text-[21px] leading-none ${titre}`}>{t('Promos')}</h1>
+          <h1 className={`text-[21px] leading-none ${titre}`}>{t('Offres à mes clients')}</h1>
           <p className={`mt-1.5 text-[13px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>{t('Envoyez une offre par e-mail à vos clients : une remise, une période creuse, une nouvelle prestation. Votre nom, la mention « Publicité » et un lien de désinscription sont ajoutés automatiquement.')}</p>
         </div>
       </div>
+
+      {/* Deux écrans voisins qu'un laveur confond : celui-ci s'adresse à SES CLIENTS ; « Promotions » à tout le monde. */}
+      <p className={`mb-4 rounded-[var(--v2-radius-carte)] bg-[color:var(--v2-color-surface)] px-3.5 py-2.5 text-[13px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
+        {t('Cet écran sert à écrire à vos clients. Pour baisser vos prix pour tout le monde sur votre page de réservation, c’est ici :')}{' '}
+        <Link href="/dashboard/parametres/promotions" className={`underline ${corpsFort} text-[color:var(--v2-color-encre)]`}>{t('Promotions')}</Link>
+      </p>
 
       <section className="space-y-3 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
         <label className="block">
@@ -301,7 +307,7 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
 
       {envois.length > 0 && (
         <section className="mt-5">
-          <h2 className={`mb-2 text-[15px] ${corpsFort}`}>{t('Promos envoyées')}</h2>
+          <h2 className={`mb-2 text-[15px] ${corpsFort}`}>{t('Offres envoyées')}</h2>
           <ul className="divide-y divide-[color:var(--v2-filet)] rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
             {envois.map(p => (
               <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
