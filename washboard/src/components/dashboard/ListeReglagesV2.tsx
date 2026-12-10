@@ -193,18 +193,13 @@ export default function ListeReglagesV2({
         </div>
 
         <div>
-          <TitreSection>{t('Faire revenir mes clients')}</TitreSection>
-          <div className="grid grid-cols-1">
-            <Tuile ouvert={ouvert === '/dashboard/parametres/remises'} onOuvrir={naviguer} href="/dashboard/parametres/remises" icone={ICONES.etiquette} titre={t('Remises et fidélité')} detail={t('Promotions, créneaux, tampons')} />
-          </div>
-        </div>
-
-        <div>
           <TitreSection>{t('Mon argent')}</TitreSection>
           <div className="grid grid-cols-2 gap-2.5">
             <Tuile ouvert={ouvert === '/dashboard/chiffres'} onOuvrir={naviguer} href="/dashboard/chiffres" icone={ICONES.barres} titre={t('Chiffres')} detail={t('Argent, clients')} />
             <Tuile ouvert={ouvert === '/dashboard/chiffres/documents'} onOuvrir={naviguer} href="/dashboard/chiffres/documents" icone={ICONES.document} titre={t('Devis et factures')} detail={t('Écrits à la main')} />
             <Tuile ouvert={ouvert === '/dashboard/parametres/acompte'} onOuvrir={naviguer} href="/dashboard/parametres/acompte" icone={ICONES.billet} titre={t('Acompte')} detail={t('À la réservation')} />
+            {/* Titre court : « Remises et fidélité » ne tient pas dans une demi-largeur. */}
+            <Tuile ouvert={ouvert === '/dashboard/parametres/remises'} onOuvrir={naviguer} href="/dashboard/parametres/remises" icone={ICONES.etiquette} titre={t('Remises')} detail={t('Promos, fidélité')} />
           </div>
         </div>
 
