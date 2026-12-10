@@ -4,7 +4,7 @@ import { resumeNotifications } from '@/components/dashboard/FeuilleNotifications
 import { useNotificationsPush } from '@/hooks/useNotificationsPush'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
 import { CLE_CARTE_CACHEE } from '@/lib/reglagesMasques'
-import { CarteListe, Chevron, Ligne, NonLus, TitreSection } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe, Chevron, LIGNE_SELECTIONNEE, Ligne, NonLus, TitreSection } from '@/components/dashboard/ParametresFormV2'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
 import Link from 'next/link'
@@ -326,7 +326,7 @@ export default function ListeReglagesV2({
           />
           <Link
             href="/dashboard/parametres/apparence"
-            className={`flex items-center gap-2.5 min-h-[46px] py-1.5 w-full ${selection === 'apparence' ? 'bg-[color:var(--v2-filet)]' : ''}`}
+            className={`flex items-center gap-2.5 min-h-[46px] py-1.5 w-full ${selection === 'apparence' ? LIGNE_SELECTIONNEE : ''}`}
           >
             <span className={`flex-1 text-[15px] ${corps}`}>{t('Apparence de ma page')}</span>
             {brandColor && (

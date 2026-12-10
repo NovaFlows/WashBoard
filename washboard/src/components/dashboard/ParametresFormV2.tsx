@@ -88,20 +88,19 @@ type LigneProps = {
    *  `.compte-row.selected` dans la maquette. Toujours `false` ailleurs (défaut), où `Ligne`
    *  n'a jamais porté de notion de sélection avant cette passe.
    *
-   *  Essayé puis abandonné : un débordement par marge négative (`-mx-4 px-4`) jusqu'aux bords
-   *  de la carte — repéré en capturant cette passe, il changeait la largeur réellement
-   *  disponible pour `sousLabel` (le navigateur recalcule `margin-right` quand les deux marges
-   *  négatives sur-contraignent l'équation de boîte, voir CSS 2.1 §10.3.3), et tronquait « Mon
-   *  profil » en un seul caractère sur l'écran Profil alors que la même ligne, non
-   *  sélectionnée, affichait « Entr… » sur l'écran de repos. La teinte reste donc INSET des
-   *  16px de padding de `CarteListe`, pas de bord à bord — compromis visuel mineur, largeur
-   *  garantie identique à l'état non sélectionné. */
+   *  Le gris va de bord à bord de la carte sans toucher à la mise en page : `LIGNE_SELECTIONNEE`
+   *  prolonge le fond par deux ombres pleines de 16px (le padding de `CarteListe`) que
+   *  `overflow-hidden` coupe au bord et aux coins arrondis. Une marge négative (`-mx-4 px-4`)
+   *  a été essayée puis abandonnée : elle changeait la largeur de `sousLabel` et le tronquait. */
   selected?: boolean
   /** Repère de la visite guidée (`VisiteGuidee.tsx`), quand cette ligne mène à
    *  un écran que le tuto présente — ex. « Mes liens », qui porte le lien de
    *  réservation (onglet « Page client » côté site). */
   cibleVisite?: string
 }
+
+// Fond de la ligne ouverte : `--v2-filet` + ombres latérales de 16px (voir `selected`).
+export const LIGNE_SELECTIONNEE = 'bg-[color:var(--v2-filet)] shadow-[-16px_0_0_var(--v2-filet),16px_0_0_var(--v2-filet)]'
 
 // Une ligne du menu. `href` → lien (navigation), `onClick` sans `href` →
 // bouton (action sur place, ex. le thème). `chevron` par défaut vrai, mis à
@@ -123,7 +122,7 @@ export function Ligne({ label, valeur, sousLabel, signal, href, onClick, chevron
       {chevron && <Chevron />}
     </>
   )
-  const classe = `flex items-center gap-2.5 min-h-[46px] py-1.5 w-full text-left ${selected ? 'bg-[color:var(--v2-filet)]' : ''}`
+  const classe = `flex items-center gap-2.5 min-h-[46px] py-1.5 w-full text-left ${selected ? LIGNE_SELECTIONNEE : ''}`
   if (href) {
     return <Link href={href} data-visite-cible={cibleVisite} className={classe}>{contenu}</Link>
   }
