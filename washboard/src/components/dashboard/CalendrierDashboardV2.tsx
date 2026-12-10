@@ -1075,16 +1075,20 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
 
       <JoursMasquesV2 dates={joursMasques} />
 
-      <div data-bandeau-semaine className="flex items-center gap-1.5">
+      {/* Les sept jours tiennent TOUJOURS dans la largeur : à taille fixe (44 px), seuls six
+          rentraient sur un téléphone et le septième était coupé. Ils se partagent la place,
+          sans dépasser 44 px sur les écrans plus larges ; le bandeau mord un peu sur la marge
+          de la page (`-mx-2`) pour leur en laisser davantage. */}
+      <div data-bandeau-semaine className="-mx-2 flex items-center gap-0.5">
         <button
           type="button"
           onClick={() => allerSemaine(-1)}
           aria-label={tr('Semaine précédente')}
-          className="shrink-0 flex h-11 w-8 items-center justify-center text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]"
+          className="shrink-0 flex h-11 w-7 items-center justify-center text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]"
         >
           <ChevronLeft size={18} strokeWidth={2} />
         </button>
-        <div ref={bandeauRef} className="flex flex-1 justify-between gap-1 overflow-x-auto">
+        <div ref={bandeauRef} className="flex min-w-0 flex-1 justify-between gap-0.5 overflow-hidden">
           {weekDays.map((d, i) => {
             const actif = d.getFullYear() === dayDate.getFullYear() && d.getMonth() === dayDate.getMonth() && d.getDate() === dayDate.getDate()
             const estJourReel = d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate()
@@ -1096,7 +1100,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
                 onClick={() => { decalageBandeau.current = i - 3; setDayDate(d) }}
                 aria-current={actif ? 'date' : undefined}
                 aria-label={d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }) + (enConge ? ', indisponible' : '')}
-                className={`relative flex h-14 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[var(--v2-radius-bouton)] ${
+                className={`relative flex h-14 min-w-0 max-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-[var(--v2-radius-bouton)] ${
                   actif ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]' : 'text-[color:var(--v2-color-encre)]'
                 }`}
               >
@@ -1119,7 +1123,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
           type="button"
           onClick={() => allerSemaine(1)}
           aria-label={tr('Semaine suivante')}
-          className="shrink-0 flex h-11 w-8 items-center justify-center text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]"
+          className="shrink-0 flex h-11 w-7 items-center justify-center text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]"
         >
           <ChevronRight size={18} strokeWidth={2} />
         </button>
