@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
-import { FilePlus, LogOut } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
 import SelecteurLangue from '@/components/i18n/SelecteurLangue'
 
@@ -230,9 +230,10 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
         className={`mx-0.5 mb-[18px] flex h-11 items-center justify-center gap-2 rounded-[var(--v2-radius-pilule)] text-[13.5px] ${corpsFort} shadow-[0_4px_14px_rgba(48,96,144,.35)] dark:shadow-[0_4px_14px_rgba(110,159,208,.35)]`}
         style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)' }}
       >
-        {/* « Nouveau » tout seul ne dit pas quoi : on nomme ce que le bouton ouvre. */}
-        <FilePlus size={17} strokeWidth={2.2} aria-hidden />
-        <span className={COMPACT_MASQUE}>{t('Devis ou facture')}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        <span className={COMPACT_MASQUE}>{t('Nouveau')}</span>
       </Link>}
 
       {/* Les 5 destinations */}
