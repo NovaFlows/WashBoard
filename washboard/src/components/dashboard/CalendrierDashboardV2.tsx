@@ -1609,6 +1609,8 @@ function DetailRendezVous({
   // annulé ou déjà terminé ne se reprogramme plus et ne change plus de
   // statut. Jamais pour un employé : il consulte, le manager modifie.
   const modifiable = !ro && b.status !== 'cancelled' && b.status !== 'done'
+  // Fini ou annulé : on n'a plus de route à faire, l'itinéraire s'efface au profit de la facture.
+  const fini = b.status === 'cancelled' || b.status === 'done'
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={tr('Rendez-vous de {client_name}', { client_name: b.client_name })}>
@@ -1735,7 +1737,17 @@ function DetailRendezVous({
           )}
 
           <p className={`mt-4 text-[13.5px] ${corps} text-[color:var(--v2-color-encre)]`}>{adresseAvecLieu(b.address, b.lieu)}</p>
-          {adresse && (
+          {adresse && (fini ? (
+            <button
+              type="button"
+              onClick={() => setChoixItineraire(true)}
+              aria-haspopup="dialog"
+              className={`mt-1 flex h-9 items-center gap-1.5 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}
+            >
+              <Navigation size={14} strokeWidth={2} aria-hidden />
+              {tr('Itinéraire')}
+            </button>
+          ) : (
             <button
               type="button"
               onClick={() => setChoixItineraire(true)}
@@ -1745,6 +1757,39 @@ function DetailRendezVous({
               <Navigation size={16} strokeWidth={2} aria-hidden />
               {tr('Itinéraire')}
             </button>
+          ))}
+
+          {/* Facture : émise au passage en « Terminé », ou à la demande */}
+          {!ro && b.status === 'done' && (
+            <div className="mt-3">
+              {b.facture_numero ? (
+                <a
+                  href={`/api/bookings/${b.id}/pdf`}
+                  className={`flex h-11 items-center justify-center rounded-[var(--v2-radius-bouton)] text-[15px] ${corpsFort} transition-transform active:scale-[.97]`}
+                  style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
+                >{tr('Télécharger la facture {facture_numero}', { facture_numero: b.facture_numero })}</a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => emettreFactureManuelle(b.id)}
+                  disabled={factureEnCours}
+                  className={`flex h-11 w-full items-center justify-center rounded-[var(--v2-radius-bouton)] text-[15px] ${corpsFort} disabled:opacity-50 transition-transform active:scale-[.97]`}
+                  style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
+                >
+                  {factureEnCours ? tr('Émission…') : tr('Émettre la facture')}
+                </button>
+              )}
+              {factureMsg?.id === b.id && (
+                <p className={`mt-1.5 text-[12.5px] ${corps}`} style={{ color: 'var(--v2-color-ambre)' }}>
+                  {factureMsg.texte}{' '}
+                  {factureMsg.completer && (
+                    <a href="/dashboard/parametres/profil#facturation" className={`${corpsFort} underline`}>
+                      {tr('Compléter mes informations')}
+                    </a>
+                  )}
+                </p>
+              )}
+            </div>
           )}
 
           {ro ? (
@@ -1826,39 +1871,6 @@ function DetailRendezVous({
               onPasFait={() => { setClotureDemandee(false); updateStatus(b.id, 'cancelled') }}
               onClose={() => setClotureDemandee(false)}
             />
-          )}
-
-          {/* Facture : émise au passage en « Terminé », ou à la demande */}
-          {!ro && b.status === 'done' && (
-            <div className="mt-5">
-              {b.facture_numero ? (
-                <a
-                  href={`/api/bookings/${b.id}/pdf`}
-                  className={`flex h-11 items-center justify-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] text-[15px] ${corpsFort} text-[color:var(--v2-color-encre)] transition-transform active:scale-[.97]`}
-                  style={{ transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
-                >{tr('Télécharger la facture {facture_numero}', { facture_numero: b.facture_numero })}</a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => emettreFactureManuelle(b.id)}
-                  disabled={factureEnCours}
-                  className={`flex h-11 w-full items-center justify-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] text-[15px] ${corpsFort} text-[color:var(--v2-color-encre)] disabled:opacity-50 transition-transform active:scale-[.97]`}
-                  style={{ transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
-                >
-                  {factureEnCours ? tr('Émission…') : tr('Émettre la facture')}
-                </button>
-              )}
-              {factureMsg?.id === b.id && (
-                <p className={`mt-1.5 text-[12.5px] ${corps}`} style={{ color: 'var(--v2-color-ambre)' }}>
-                  {factureMsg.texte}{' '}
-                  {factureMsg.completer && (
-                    <a href="/dashboard/parametres/profil#facturation" className={`${corpsFort} underline`}>
-                      {tr('Compléter mes informations')}
-                    </a>
-                  )}
-                </p>
-              )}
-            </div>
           )}
 
           {!ro && b.client_email?.trim() && <div className={`mt-5 space-y-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
@@ -2099,6 +2111,7 @@ function FicheRdvBureauV2({
   const prix = montant(b)
   const remise = b.is_smart_slot && Number(b.smart_discount) > 0
   const modifiable = !ro && b.status !== 'cancelled' && b.status !== 'done'
+  const fini = b.status === 'cancelled' || b.status === 'done'
   const adresse = b.address?.trim()
 
   return (
@@ -2218,8 +2231,8 @@ function FicheRdvBureauV2({
                 type="button"
                 onClick={() => setChoixItineraire(true)}
                 aria-haspopup="dialog"
-                className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-[var(--v2-radius-bouton)] text-[13.5px] ${corpsFort} text-white transition-transform active:scale-[.97]`}
-                style={{ background: 'var(--v2-color-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
+                className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-[var(--v2-radius-bouton)] text-[13.5px] ${corpsFort} ${fini ? 'border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] text-[color:var(--v2-color-encre)]' : 'text-white'} transition-transform active:scale-[.97]`}
+                style={{ background: fini ? undefined : 'var(--v2-color-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
               >
                 <Navigation size={15} strokeWidth={2} aria-hidden />
                 {tr('Itinéraire')}
@@ -2255,6 +2268,38 @@ function FicheRdvBureauV2({
               >
                 {tr('WhatsApp')}
               </button>
+            )}
+          </div>
+        )}
+
+        {!ro && b.status === 'done' && (
+          <div className="mt-3">
+            {b.facture_numero ? (
+              <a
+                href={`/api/bookings/${b.id}/pdf`}
+                className={`flex h-10 items-center justify-center rounded-[var(--v2-radius-bouton)] text-[13.5px] ${corpsFort} transition-transform active:scale-[.97]`}
+                style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
+              >{tr('Télécharger la facture {facture_numero}', { facture_numero: b.facture_numero })}</a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => emettreFactureManuelle(b.id)}
+                disabled={factureEnCours}
+                className={`flex h-10 w-full items-center justify-center rounded-[var(--v2-radius-bouton)] text-[13.5px] ${corpsFort} disabled:opacity-50 transition-transform active:scale-[.97]`}
+                style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
+              >
+                {factureEnCours ? tr('Émission…') : tr('Émettre la facture')}
+              </button>
+            )}
+            {factureMsg?.id === b.id && (
+              <p className={`mt-1.5 text-[12.5px] ${corps}`} style={{ color: 'var(--v2-color-ambre)' }}>
+                {factureMsg.texte}{' '}
+                {factureMsg.completer && (
+                  <a href="/dashboard/parametres/profil#facturation" className={`${corpsFort} underline`}>
+                    {tr('Compléter mes informations')}
+                  </a>
+                )}
+              </p>
             )}
           </div>
         )}
@@ -2323,38 +2368,6 @@ function FicheRdvBureauV2({
               onPasFait={() => { setClotureDemandee(false); updateStatus(b.id, 'cancelled') }}
               onClose={() => setClotureDemandee(false)}
             />
-          </div>
-        )}
-
-        {!ro && b.status === 'done' && (
-          <div className="mt-4">
-            {b.facture_numero ? (
-              <a
-                href={`/api/bookings/${b.id}/pdf`}
-                className={`flex h-10 items-center justify-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] text-[13.5px] ${corpsFort} text-[color:var(--v2-color-encre)] transition-transform active:scale-[.97]`}
-                style={{ transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
-              >{tr('Télécharger la facture {facture_numero}', { facture_numero: b.facture_numero })}</a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => emettreFactureManuelle(b.id)}
-                disabled={factureEnCours}
-                className={`flex h-10 w-full items-center justify-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] text-[13.5px] ${corpsFort} text-[color:var(--v2-color-encre)] disabled:opacity-50 transition-transform active:scale-[.97]`}
-                style={{ transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
-              >
-                {factureEnCours ? tr('Émission…') : tr('Émettre la facture')}
-              </button>
-            )}
-            {factureMsg?.id === b.id && (
-              <p className={`mt-1.5 text-[12.5px] ${corps}`} style={{ color: 'var(--v2-color-ambre)' }}>
-                {factureMsg.texte}{' '}
-                {factureMsg.completer && (
-                  <a href="/dashboard/parametres/profil#facturation" className={`${corpsFort} underline`}>
-                    {tr('Compléter mes informations')}
-                  </a>
-                )}
-              </p>
-            )}
           </div>
         )}
 

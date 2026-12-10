@@ -105,7 +105,7 @@ export default function LigneAcompteV2({ rdv, modifiable, onProlonge }: { rdv: A
               ? { borderColor: 'var(--v2-filet-fort)', color: 'var(--v2-color-gris)' }
               : { borderColor: 'var(--v2-color-vert)', color: 'var(--v2-color-vert)' }}
           >
-            {enCours ? '…' : recu ? t('Annuler') : t('Acompte reçu')}
+            {enCours ? '…' : recu ? t('Marquer non reçu') : t('Acompte reçu')}
           </button>
         )}
       </div>

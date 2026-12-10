@@ -18,4 +18,5 @@ export const rg0: Dictionnaire = {
   "SIRET (14 chiffres), numéro BCE belge (10 chiffres) ou numéro IDE suisse (CHE + 9 chiffres) invalide": "Ungültige Firmennummer: SIRET (14 Ziffern), belgische BCE (10 Ziffern) oder Schweizer UID (CHE + 9 Ziffern)",
   "Choisissez une date et une heure": "Wähle Datum und Uhrzeit",
   "Remise (facultative)": "Rabatt (optional)",
+  "Marquer non reçu": "Doch nicht erhalten",
 }
