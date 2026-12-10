@@ -9,4 +9,6 @@ export const rg0: Dictionnaire = {
   "Pour donner envie de réserver, et de revenir": "Damit Kunden buchen und wiederkommen",
   "Retour à Remises et fidélité": "Zurück zu Rabatte und Treue",
   "Promos, créneaux": "Aktionen, Zeiten",
+  "À envoyer à un client": "Zum Versenden an einen Kunden",
+  "Ce bouton ajoute un rendez-vous pris par téléphone, un devis ou une facture — les gestes les plus fréquents sur le terrain.": "Mit diesem Button fügst du einen telefonisch vereinbarten Termin, ein Angebot oder eine Rechnung hinzu – das, was du unterwegs am häufigsten machst.",
 }

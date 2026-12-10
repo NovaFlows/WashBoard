@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MutableRefObject, RefObject } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { CalendarX2, ChevronLeft, ChevronRight, Mail, Navigation, Phone, Plus, TriangleAlert, Users2, X } from 'lucide-react'
 import MoisV2 from '@/components/dashboard/MoisV2'
 import { effectiveDuration, addonsDuration, formatPrice } from '@/lib/pricing'
@@ -460,6 +460,16 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
   const [feuilleGoogle, setFeuilleGoogle] = useState(
     issueGoogle !== null || searchParams.get('google') === 'ouvrir',
   )
+  // `?nouveau=rdv` : le « + » de la barre du bas (ChoixNouveauV2.tsx). La saisie s'ouvre, et le
+  // paramètre est retiré aussitôt pour que le toucher suivant soit bien une nouvelle navigation.
+  const router = useRouter()
+  const nouveauRdv = searchParams.get('nouveau') === 'rdv'
+  useEffect(() => {
+    if (!nouveauRdv || ro) return
+    openManualModal(dayDate)
+    router.replace('/dashboard/calendrier', { scroll: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'arrivée du paramètre seulement
+  }, [nouveauRdv])
   const rdvApplique = useRef(false)
 
   useEffect(() => {

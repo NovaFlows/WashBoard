@@ -127,7 +127,7 @@ const CHEMIN_CONFIGURER = `${CHEMIN_PAGE_CLIENT} → « Configurer ma page clien
 // les arrêts existants les uns par rapport aux autres.
 export const ETAPES_VISITE: readonly EtapeVisite[] = [
   { route: '/dashboard', texte: "Voilà ton tableau de bord : tes rendez-vous du jour et ceux à venir, en un coup d'œil." },
-  { pwaSeulement: true, cible: 'barre-bas-nouveau', cibleBureau: 'rail-nouveau', texte: 'Ce bouton va droit à un nouveau devis ou une nouvelle facture — le geste le plus fréquent sur le terrain.' },
+  { pwaSeulement: true, cible: 'barre-bas-nouveau', cibleBureau: 'rail-nouveau', texte: 'Ce bouton ajoute un rendez-vous pris par téléphone, un devis ou une facture — les gestes les plus fréquents sur le terrain.' },
   { pwaSeulement: true, cible: 'barre-bas-plus', cibleBureau: 'rail-plus', texte: 'Plus loin dans Plus : tout ce que tu ne consultes pas tous les jours — prestations, horaires, factures, compte.' },
   { route: '/dashboard/parametres#lien-reservation', cible: 'lien', texte: "Le lien à donner à tes clients — celui que tu as choisi à l'inscription.", chemin: CHEMIN_PAGE_CLIENT },
   // Juste après le lien, pas ailleurs (Ryan, 2026-10-11 : « important d'avoir

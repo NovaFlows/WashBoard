@@ -1,7 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
+import { useState } from 'react'
+import ChoixNouveauV2 from '@/components/dashboard/ChoixNouveauV2'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { LogOut } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -137,10 +139,6 @@ function destinationDocuments(): Destination {
   }
 }
 
-// Même raisonnement que `destinationDocuments()` ci-dessus : une seule adresse, qui marche
-// aussi bien pour la PWA que pour le site en mode bureau.
-const NOUVEAU_HREF = '/dashboard/chiffres/documents?nouveau=1'
-
 // Rail RÉDUIT sous 1024px (audit du 2026-10-10) : entre 880 et 1023px de fenêtre — un écran de
 // 1366px affiché à 150 % dans Windows n'en donne que ~910 au navigateur — le rail ne garde que ses
 // icônes (`--bureau-rail-largeur` passe à 76px, globals.css) pour laisser aux écrans la place de
@@ -188,12 +186,12 @@ type Props = {
 export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, employe = false }: Props) {
   const t = useT()
   const pathname = usePathname() ?? ''
-  const router = useRouter()
   const items = destinations(employe)
   const docs = destinationDocuments()
-  const nouveauHref = NOUVEAU_HREF
+  const [choixOuvert, setChoixOuvert] = useState(false)
 
   return (
+    <>
     <nav
       aria-label={t('Navigation')}
       className={`wb-rail-verre m-3.5 mr-0 flex shrink-0 flex-col rounded-[var(--bureau-radius-chassis)] p-3.5 ${police}`}
@@ -215,18 +213,14 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
         </span>
       </div>
 
-      {/* Nouveau — même destination que le bouton central de BarreBasV2.tsx (devis ou
-          facture), mêmes règles de remplacement plutôt que d'empilement quand on y est déjà. */}
-      {!employe && <Link
-        href={nouveauHref}
-        title={t('Nouveau devis ou facture')}
+      {/* Nouveau — même choix que le bouton central de BarreBasV2.tsx (rendez-vous, ou devis
+          et facture). */}
+      {!employe && <button
+        type="button"
+        title={t('Ajouter')}
+        aria-haspopup="dialog"
         data-visite-cible="rail-nouveau"
-        onClick={e => {
-          if (pathname.startsWith('/dashboard/chiffres/documents')) {
-            e.preventDefault()
-            router.replace(nouveauHref, { scroll: false })
-          }
-        }}
+        onClick={() => setChoixOuvert(true)}
         className={`mx-0.5 mb-[18px] flex h-11 items-center justify-center gap-2 rounded-[var(--v2-radius-pilule)] text-[13.5px] ${corpsFort} shadow-[0_4px_14px_rgba(48,96,144,.35)] dark:shadow-[0_4px_14px_rgba(110,159,208,.35)]`}
         style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)' }}
       >
@@ -234,7 +228,7 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
           <path d="M12 5v14M5 12h14" />
         </svg>
         <span className={COMPACT_MASQUE}>{t('Nouveau')}</span>
-      </Link>}
+      </button>}
 
       {/* Les 5 destinations */}
       <div className="flex flex-1 flex-col gap-0.5">
@@ -292,5 +286,8 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
         )}
       </div>
     </nav>
+    {/* Hors du rail : son effet de verre enfermerait la fenêtre dans sa largeur. */}
+    {choixOuvert && <ChoixNouveauV2 onClose={() => setChoixOuvert(false)} />}
+    </>
   )
 }

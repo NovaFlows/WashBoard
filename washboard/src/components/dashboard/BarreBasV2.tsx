@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useT } from '@/components/i18n/I18nProvider'
+import ChoixNouveauV2, { HREF_NOUVEAU_DOCUMENT } from '@/components/dashboard/ChoixNouveauV2'
 
 // Barre du bas de la refonte 2026 (passe 4) — n'apparaît QUE dans la PWA
 // installée, quand `washer.beta_refonte` est vrai (voir DashboardShell.tsx,
@@ -20,8 +21,9 @@ import { useT } from '@/components/i18n/I18nProvider'
 //   Aujourd'hui · Agenda · [ + ] · Clients · Plus
 //
 // « Chiffres » a quitté la barre pour « Plus » : on le consulte, on n'y va pas dix fois par
-// jour. La place libérée revient au geste qu'on fait vraiment sur le terrain — écrire un devis
-// ou une facture — d'où le bouton du milieu, qui ouvre directement la saisie.
+// jour. La place libérée revient aux gestes qu'on fait vraiment sur le terrain — noter un
+// rendez-vous pris par téléphone, écrire un devis ou une facture — d'où le bouton du milieu,
+// qui propose les deux (ChoixNouveauV2.tsx, 2026-12-10).
 //
 // Le milieu n'est donc PAS une destination : c'est une action. Il ne s'allume pas, la pastille
 // ne s'y arrête jamais, et les quatre onglets portent leur propre numéro de colonne (0, 1, 3, 4)
@@ -30,10 +32,9 @@ import { useT } from '@/components/i18n/I18nProvider'
 // Mapping :
 //   Aujourd'hui → /dashboard
 //   Agenda      → /dashboard/calendrier
-//   +           → /dashboard/chiffres/documents?nouveau=1 (la feuille s'ouvre à l'arrivée)
+//   +           → choix : nouveau rendez-vous, ou nouveau devis / facture
 //   Clients     → /dashboard/clients
 //   Plus        → /dashboard/parametres (Chiffres y a sa ligne)
-const CENTRE_HREF = '/dashboard/chiffres/documents?nouveau=1'
 
 const DESTINATIONS = [
   {
@@ -295,7 +296,7 @@ export function BarreBasV2() {
     } catch { /* stockage refusé : on chauffe, sans mémoire */ }
     if (dejaFait) return
     let vivant = true
-    const cibles = [...DESTINATIONS.map(d => d.href), CENTRE_HREF].filter(h => h !== pathname)
+    const cibles = [...DESTINATIONS.map(d => d.href), HREF_NOUVEAU_DOCUMENT].filter(h => h !== pathname)
     const timer = setTimeout(async () => {
       for (const href of cibles) {
         if (!vivant) return
@@ -348,8 +349,10 @@ export function BarreBasV2() {
 
   const navRef = useRef<HTMLElement>(null)
   useRecalerBarre(navRef)
+  const [choixOuvert, setChoixOuvert] = useState(false)
 
   return (
+    <>
     <nav
       ref={navRef}
       aria-label={t('Navigation')}
@@ -408,24 +411,15 @@ export function BarreBasV2() {
         )
       })}
 
-      {/* Le geste, au milieu : écrire un devis ou une facture. Il est posé en colonne 3 de la
-          grille — la place qu'occupait « Chiffres » — et n'est pas un onglet : pas de pastille,
-          pas d'état actif, il emmène directement à la saisie. */}
-      <Link
-        href={CENTRE_HREF}
-        aria-label={t('Nouveau devis ou facture')}
+      {/* Le geste, au milieu : ajouter un rendez-vous, un devis ou une facture. Il est posé en
+          colonne 3 de la grille — la place qu'occupait « Chiffres » — et n'est pas un onglet :
+          pas de pastille, pas d'état actif, il ouvre le choix. */}
+      <button
+        type="button"
+        aria-label={t('Ajouter')}
+        aria-haspopup="dialog"
         data-visite-cible="barre-bas-nouveau"
-        // Déjà sur l'écran : la feuille s'ouvre sur place, il n'y a pas de page à attendre.
-        // Allumer le contour de chargement ferait tourner un trait pour rien.
-        onClick={e => {
-          if (pathname?.startsWith('/dashboard/chiffres/documents')) {
-            // Remplacer, pas empiler : la flèche retour de l'écran doit mener là d'où l'on vient.
-            e.preventDefault()
-            router.replace(CENTRE_HREF, { scroll: false })
-          } else {
-            setAttente({ href: CENTRE_HREF, depuis: pathname ?? '' })
-          }
-        }}
+        onClick={() => setChoixOuvert(true)}
         className="relative z-10 col-start-3 row-start-1 flex items-center justify-center select-none"
       >
         <span
@@ -436,7 +430,19 @@ export function BarreBasV2() {
             <path d="M12 5v14M5 12h14" />
           </svg>
         </span>
-      </Link>
+      </button>
     </nav>
+    {/* Hors de la barre : son effet de verre enfermerait la feuille dans ses 66 px. */}
+    {choixOuvert && (
+      <ChoixNouveauV2
+        onClose={() => setChoixOuvert(false)}
+        // Le rendez-vous s'écrit dans l'agenda : son onglet s'allume pendant le chargement.
+        onNaviguer={href => setAttente({
+          href: href === HREF_NOUVEAU_DOCUMENT ? href : href.split('?')[0],
+          depuis: pathname ?? '',
+        })}
+      />
+    )}
+    </>
   )
 }
