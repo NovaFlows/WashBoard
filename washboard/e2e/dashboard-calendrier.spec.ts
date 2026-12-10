@@ -75,10 +75,27 @@ test.describe('Agenda — actions', () => {
     const formulaire = page.getByRole('dialog', { name: 'Nouveau rendez-vous' })
     await expect(formulaire).toBeVisible()
     // Un formulaire vide ou cassé se verrait ici. On referme sans rien créer.
-    for (const champ of ['Date', 'Heure', 'Service', 'Nom complet *', 'Téléphone *']) {
+    // Trois étapes : le client, la prestation, le jour.
+    for (const champ of ['Nom complet *', 'Téléphone *']) {
+      await expect(formulaire.getByLabel(champ, { exact: true })).toBeVisible()
+    }
+    // Rien de rempli : on reste sur la première étape, et on dit pourquoi.
+    await formulaire.getByRole('button', { name: 'Suivant' }).click()
+    await expect(formulaire.getByRole('alert')).toHaveText('Nom du client requis')
+    await formulaire.getByLabel('Nom complet *', { exact: true }).fill('Client Test')
+    await formulaire.getByLabel('Téléphone *', { exact: true }).fill('06 00 00 00 00')
+    await formulaire.getByPlaceholder('12 rue de la Paix, 75001 Paris').fill('12 rue de la Paix, 75001 Paris')
+    await formulaire.getByRole('button', { name: 'Suivant' }).click()
+    await expect(formulaire.getByLabel('Service', { exact: true })).toBeVisible()
+    await formulaire.getByRole('button', { name: 'Suivant' }).click()
+    for (const champ of ['Date', 'Heure']) {
       await expect(formulaire.getByLabel(champ, { exact: true })).toBeVisible()
     }
     await expect(formulaire.getByRole('button', { name: 'Créer le rendez-vous' })).toBeVisible()
+    await formulaire.getByRole('button', { name: 'Retour' }).click()
+    await formulaire.getByRole('button', { name: 'Retour' }).click()
+    // Ce qui a été tapé est toujours là.
+    await expect(formulaire.getByLabel('Nom complet *', { exact: true })).toHaveValue('Client Test')
     await formulaire.getByRole('button', { name: 'Annuler' }).click()
     await expect(formulaire).toBeHidden()
   })

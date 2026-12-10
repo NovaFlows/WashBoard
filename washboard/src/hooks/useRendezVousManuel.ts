@@ -58,6 +58,28 @@ export function lieuDuRendezVous(
   return { lieu: 'domicile', address: m.address, lat: m.lat, lng: m.lng }
 }
 
+/** Ce qui manque côté client (nom, téléphone, adresse), ou `null`. L'email est facultatif : un
+ *  rendez-vous pris par téléphone n'en a pas toujours — le client ne reçoit alors simplement aucun
+ *  email (confirmation, facture, avis, relance par email). */
+export function refusClientRendezVous(
+  m: Pick<ManualBooking, 'client_name' | 'client_phone' | 'lieu' | 'address' | 'lat' | 'lng' | 'centre'>,
+  centreAuto: CentreAutoPublic | null,
+): string | null {
+  if (!m.client_name.trim()) return 'Nom du client requis'
+  if (!m.client_phone.trim()) return 'Téléphone du client requis'
+  const { lieu, address } = lieuDuRendezVous(m, centreAuto)
+  if (lieu !== 'centre' && !address.trim()) return 'Adresse requise'
+  return null
+}
+
+/** Numéro d'entreprise mal formé (il reste facultatif), ou `null`. */
+export function refusSiretRendezVous(m: Pick<ManualBooking, 'is_professional' | 'siret'>): string | null {
+  if (m.is_professional && m.siret && !/^(\d{14}|[01]\d{9}|CHE\d{9})$/.test(m.siret)) {
+    return 'SIRET (14 chiffres), numéro BCE belge (10 chiffres) ou numéro IDE suisse (CHE + 9 chiffres) invalide'
+  }
+  return null
+}
+
 /**
  * Ajout manuel de rendez-vous (le bouton « Ajouter un RDV » de v1, le « + »
  * de la maquette v2) : validation, contrôle de disponibilité (capacité
@@ -170,17 +192,13 @@ export function useRendezVousManuel({
   async function submitManualBooking(forceOverride = false) {
     if (!manualModal) return
     setManualErr(null)
-    if (!manualModal.client_name.trim()) { setManualErr('Nom du client requis'); return }
-    // Email facultatif : un rendez-vous pris par téléphone n'en a pas toujours. Sans lui, le
-    // client ne reçoit simplement aucun email (confirmation, facture, avis, relance par email).
-    if (!manualModal.client_phone.trim()) { setManualErr('Téléphone du client requis'); return }
+    const refusClient = refusClientRendezVous(manualModal, centreAuto)
+    if (refusClient) { setManualErr(refusClient); return }
     const { lieu, address, lat, lng } = lieuDuRendezVous(manualModal, centreAuto)
     const auCentre = lieu === 'centre'
-    if (!auCentre && !address.trim()) { setManualErr('Adresse requise'); return }
     if (!manualModal.service_id) { setManualErr('Sélectionnez une prestation'); return }
-    if (manualModal.is_professional && manualModal.siret && !/^(\d{14}|[01]\d{9}|CHE\d{9})$/.test(manualModal.siret)) {
-      setManualErr('SIRET (14 chiffres), numéro BCE belge (10 chiffres) ou numéro IDE suisse (CHE + 9 chiffres) invalide'); return
-    }
+    const refusSiret = refusSiretRendezVous(manualModal)
+    if (refusSiret) { setManualErr(refusSiret); return }
 
     // ── Vérification de disponibilité ──────────────────────────────────────
     const selectedStart = instantSaisi(manualModal.date, manualModal.time, fuseau)

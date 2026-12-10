@@ -11,4 +11,10 @@ export const rg0: Dictionnaire = {
   "Promos, créneaux": "Deals, time slots",
   "À envoyer à un client": "To send to a client",
   "Ce bouton ajoute un rendez-vous pris par téléphone, un devis ou une facture — les gestes les plus fréquents sur le terrain.": "This button adds an appointment taken over the phone, a quote or an invoice — the things you do most out in the field.",
+  "Nom du client requis": "Client name required",
+  "Téléphone du client requis": "Client phone number required",
+  "Adresse requise": "Address required",
+  "Sélectionnez une prestation": "Choose a service",
+  "SIRET (14 chiffres), numéro BCE belge (10 chiffres) ou numéro IDE suisse (CHE + 9 chiffres) invalide": "Invalid company number: SIRET (14 digits), Belgian BCE (10 digits) or Swiss UID (CHE + 9 digits)",
+  "Choisissez une date et une heure": "Choose a date and a time",
 }

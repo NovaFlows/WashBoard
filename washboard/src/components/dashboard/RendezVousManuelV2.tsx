@@ -1,9 +1,9 @@
 'use client'
 
-import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import type { ServiceFull } from '@/components/dashboard/calendrierTypes'
-import { VEHICLE_TYPES, type ManualBooking } from '@/hooks/useRendezVousManuel'
+import { VEHICLE_TYPES, refusClientRendezVous, refusSiretRendezVous, type ManualBooking } from '@/hooks/useRendezVousManuel'
 import { centreParAdresse, centresDe, type CentreAutoPublic } from '@/lib/centreAuto'
 import { formatPrice } from '@/lib/pricing'
 import { Feuille, BOUTON, CHAMP, ETIQUETTE, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
@@ -18,6 +18,9 @@ import { useT } from '@/components/i18n/I18nProvider'
 // présentation. Mêmes champs, mêmes libellés d'erreur, mêmes obligations
 // (l'email est facultatif depuis le 2026-10-10 : un rendez-vous pris par téléphone
 // n'en a pas toujours).
+//
+// Trois étapes depuis le 2026-12-10, comme le devis (FeuilleDocumentV2.tsx) : « il y a trop de
+// scroll » (Alexandre). Le client, la prestation, puis le jour.
 //
 // Pas dans la maquette `Agenda.dc.html` : construit avec les conventions v2
 // déjà posées. Les titres de section en capitales espacées de v1 disparaissent
@@ -85,6 +88,39 @@ export default function RendezVousManuelV2({
   onClose: () => void
 }) {
   const tr = useT()
+  const [etape, setEtape] = useState(0)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const haut = useRef<HTMLDivElement>(null)
+  // Chaque étape se lit depuis le haut, même si la précédente avait été fait défiler.
+  useEffect(() => { haut.current?.scrollIntoView({ block: 'nearest' }) }, [etape])
+
+  function maj<K extends keyof ManualBooking>(cle: K, valeur: ManualBooking[K]) {
+    setErreur(null)
+    updateManual(cle, valeur)
+  }
+
+  function refus(n: number): string | null {
+    if (n === 0) return refusClientRendezVous(form, centreAuto) ?? refusSiretRendezVous(form)
+    if (n === 1) return form.service_id ? null : 'Sélectionnez une prestation'
+    return form.date && form.time ? null : 'Choisissez une date et une heure'
+  }
+
+  function avancer() {
+    const r = refus(etape)
+    if (r) { setErreur(r); return }
+    setErreur(null)
+    if (etape < 2) setEtape(etape + 1)
+    else onSubmit()
+  }
+
+  function reculer() {
+    setErreur(null)
+    if (etape === 0) onClose()
+    else setEtape(etape - 1)
+  }
+
+  // Le refus du serveur ou du planning (`err`) ne concerne que la création : dernière étape.
+  const message = erreur ?? (etape === 2 ? err : null)
   const typesDuService = serviceTypes(form.service_id)
   const optionsType = typesDuService.length > 0
     ? typesDuService.map(t => ({ value: t.id, label: t.name }))
@@ -120,29 +156,29 @@ export default function RendezVousManuelV2({
     </div>
   ) : (
     <div>
-      {err && (
+      {message && (
         <p role="alert" className="mb-3 flex items-start gap-2">
           <span className="mt-[7px] h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-rouge)' }} aria-hidden />
-          <span className={`text-[14px] ${corpsFort}`}>{err}</span>
+          <span className={`text-[14px] ${corpsFort}`}>{tr(message)}</span>
         </p>
       )}
       <div className="flex gap-2.5">
         <button
           type="button"
-          onClick={onClose}
+          onClick={reculer}
           className={`${BOUTON} flex-1 border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-encre)]`}
           style={PRESSION}
         >
-          {tr('Annuler')}
+          {etape === 0 ? tr('Annuler') : tr('Retour')}
         </button>
         <button
           type="button"
-          onClick={onSubmit}
+          onClick={avancer}
           disabled={saving}
           className={`${BOUTON} flex-[1.6] text-white`}
           style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
         >
-          {saving ? tr('Création…') : tr('Créer le rendez-vous')}
+          {saving ? tr('Création…') : etape === 2 ? tr('Créer le rendez-vous') : tr('Suivant')}
         </button>
       </div>
     </div>
@@ -150,277 +186,298 @@ export default function RendezVousManuelV2({
 
   return (
     <Feuille titre={tr('Nouveau rendez-vous')} onClose={onClose} pied={pied}>
-      <div className="space-y-6">
-        <section className="space-y-3">
-          <Titre>{tr('Quand')}</Titre>
-          <div className="flex gap-3">
-            <div className="min-w-0 flex-1">
-              <Champ id="rdvm-date" label={tr('Date')}>
-                <input id="rdvm-date" type="date" value={form.date} onChange={e => updateManual('date', e.target.value)} className={CHAMP} />
-              </Champ>
-            </div>
-            <div className="w-32 shrink-0">
-              <Champ id="rdvm-heure" label={tr('Heure')}>
-                <input id="rdvm-heure" type="time" value={form.time} onChange={e => updateManual('time', e.target.value)} className={CHAMP} />
-              </Champ>
-            </div>
-          </div>
-        </section>
+      <div ref={haut} className="mb-4 flex items-center gap-1.5" aria-label={tr('Étape {n} sur 3', { n: etape + 1 })} role="group">
+        {[0, 1, 2].map(i => (
+          <span
+            key={i}
+            aria-hidden
+            className="h-1 flex-1 rounded-full"
+            style={{ background: i <= etape ? 'var(--v2-color-accent)' : 'var(--v2-filet-fort)' }}
+          />
+        ))}
+      </div>
 
-        <section className="space-y-3 border-t border-[color:var(--v2-filet)] pt-5">
-          <Titre>{tr('Prestation')}</Titre>
-          <Champ id="rdvm-service" label={tr('Service')}>
-            <select id="rdvm-service" value={form.service_id} onChange={e => updateManual('service_id', e.target.value)} className={CHAMP}>
-              {services.map(s => <option key={s.id} value={s.id}>{s.name} — {s.price}€</option>)}
-            </select>
-          </Champ>
-          <div className="flex gap-3">
-            <div className="min-w-0 flex-1">
-              <Champ id="rdvm-type" label={tr('Type')}>
-                <select id="rdvm-type" value={form.vehicle_type} onChange={e => updateManual('vehicle_type', e.target.value)} className={CHAMP}>
-                  {optionsType.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}
-                </select>
-              </Champ>
-            </div>
-            <div className="w-24 shrink-0">
-              <Champ id="rdvm-qte" label={tr('Quantité')}>
-                <input
-                  id="rdvm-qte"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={99}
-                  value={form.vehicle_count}
-                  onChange={e => updateManual('vehicle_count', Math.max(1, parseInt(e.target.value) || 1))}
+      <div className="space-y-5">
+        {etape === 0 && (<>
+          <section className="space-y-3">
+            <Titre>{tr('Le client')}</Titre>
+            <Champ id="rdvm-nom" label={tr('Nom complet *')}>
+              <input
+                id="rdvm-nom"
+                type="text"
+                autoComplete="off"
+                placeholder={tr('Jean Dupont')}
+                value={form.client_name}
+                onChange={e => maj('client_name', e.target.value)}
+                className={CHAMP}
+              />
+            </Champ>
+            <Champ id="rdvm-tel" label={tr('Téléphone *')}>
+              <input
+                id="rdvm-tel"
+                type="tel"
+                autoComplete="off"
+                placeholder="06 00 00 00 00"
+                value={form.client_phone}
+                onChange={e => maj('client_phone', e.target.value)}
+                className={CHAMP}
+              />
+            </Champ>
+            {centreAuto && (
+              <div>
+                <p className={ETIQUETTE} id="rdvm-lieu-label">{tr('Lieu')}</p>
+                <div className="flex gap-2.5" role="group" aria-labelledby="rdvm-lieu-label">
+                  {(['domicile', 'centre'] as const).map(l => {
+                    const actif = form.lieu === l
+                    return (
+                      <button
+                        key={l}
+                        type="button"
+                        aria-pressed={actif}
+                        onClick={() => maj('lieu', l)}
+                        className={`flex h-11 flex-1 items-center justify-center rounded-[var(--v2-radius-bouton)] border text-[15px] ${corpsFort} transition-transform active:scale-[.97] ${
+                          actif
+                            ? 'border-[color:var(--v2-color-encre)] text-[color:var(--v2-color-encre)]'
+                            : 'border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-gris)]'
+                        }`}
+                        style={PRESSION}
+                      >
+                        {l === 'domicile' ? tr('À domicile') : tr('En centre auto')}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+            {centreAuto && form.lieu === 'centre' ? (
+              centresDe(centreAuto).length > 1 ? (
+                <div role="radiogroup" aria-label={tr('Centre auto')} className="flex flex-col gap-2">
+                  {centresDe(centreAuto).map(c => {
+                    const choisi = centreParAdresse(centreAuto, form.centre).adresse === c.adresse
+                    return (
+                      <button
+                        key={c.adresse}
+                        type="button"
+                        role="radio"
+                        aria-checked={choisi}
+                        onClick={() => maj('centre', c.adresse)}
+                        className={`rounded-[var(--v2-radius-bouton)] border px-3.5 py-2.5 text-left text-[14px] ${corps} ${
+                          choisi
+                            ? 'border-[color:var(--v2-color-encre)] text-[color:var(--v2-color-encre)]'
+                            : 'border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-gris)]'
+                        }`}
+                        style={PRESSION}
+                      >
+                        {c.nom && <span className={`block ${corpsFort}`}>{c.nom}</span>}
+                        <span className="block">{c.adresse}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className={`text-[14px] ${corps} text-[color:var(--v2-color-encre)]`}>{tr('Au centre auto · {adresse}', { adresse: centreAuto.adresse })}</p>
+              )
+            ) : (
+              <div role="group" aria-labelledby="rdvm-adresse-label">
+                <p id="rdvm-adresse-label" className={ETIQUETTE}>{tr('Adresse d’intervention *')}</p>
+                <AddressAutocomplete
+                  value={form.address}
+                  onChange={v => maj('address', v)}
+                  onSelectWithCoords={(label, lat, lng) => { setErreur(null); setForm(m => (m ? { ...m, address: label, lat, lng } : m)) }}
+                  placeholder={tr('12 rue de la Paix, 75001 Paris')}
                   className={CHAMP}
                 />
-              </Champ>
-            </div>
-          </div>
-          <Champ id="rdvm-prix" label={tr('Prix total (€)')}>
-            <input
-              id="rdvm-prix"
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step={0.01}
-              value={form.booked_price}
-              onChange={e => updateManual('booked_price', parseFloat(e.target.value) || 0)}
-              className={CHAMP}
-            />
-            <p className={`mt-1.5 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr(phrasePrixSaisi(services, form))}</p>
-          </Champ>
-        </section>
+              </div>
+            )}
+            <Champ id="rdvm-email" label={tr('Email (facultatif)')}>
+              <input
+                id="rdvm-email"
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                placeholder={tr('jean@exemple.com')}
+                value={form.client_email}
+                onChange={e => maj('client_email', e.target.value)}
+                className={CHAMP}
+              />
+            </Champ>
+          </section>
 
-        <section className="space-y-3 border-t border-[color:var(--v2-filet)] pt-5">
-          <Titre>{tr('Client')}</Titre>
-          <Champ id="rdvm-nom" label={tr('Nom complet *')}>
-            <input
-              id="rdvm-nom"
-              type="text"
-              autoComplete="off"
-              placeholder={tr('Jean Dupont')}
-              value={form.client_name}
-              onChange={e => updateManual('client_name', e.target.value)}
-              className={CHAMP}
-            />
-          </Champ>
-          <Champ id="rdvm-email" label={tr('Email (facultatif)')}>
-            <input
-              id="rdvm-email"
-              type="email"
-              inputMode="email"
-              autoComplete="off"
-              placeholder={tr('jean@exemple.com')}
-              value={form.client_email}
-              onChange={e => updateManual('client_email', e.target.value)}
-              className={CHAMP}
-            />
-          </Champ>
-          <Champ id="rdvm-tel" label={tr('Téléphone *')}>
-            <input
-              id="rdvm-tel"
-              type="tel"
-              autoComplete="off"
-              placeholder="06 00 00 00 00"
-              value={form.client_phone}
-              onChange={e => updateManual('client_phone', e.target.value)}
-              className={CHAMP}
-            />
-          </Champ>
-          {centreAuto && (
-            <div>
-              <p className={ETIQUETTE} id="rdvm-lieu-label">{tr('Lieu')}</p>
-              <div className="flex gap-2.5" role="group" aria-labelledby="rdvm-lieu-label">
-                {(['domicile', 'centre'] as const).map(l => {
-                  const actif = form.lieu === l
+          <section className="border-t border-[color:var(--v2-filet)] pt-3">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={form.is_professional}
+              onClick={() => maj('is_professional', !form.is_professional)}
+              className="flex min-h-11 w-full items-center justify-between gap-3 text-left"
+            >
+              <span className={`text-[15px] ${corpsFort}`}>{tr('Client professionnel')}</span>
+              <span
+                aria-hidden
+                className="relative h-7 w-12 shrink-0 rounded-full transition-colors"
+                style={{
+                  background: form.is_professional ? 'var(--v2-color-accent)' : 'var(--v2-filet-fort)',
+                  transitionDuration: 'var(--v2-duration-press)',
+                  transitionTimingFunction: 'var(--v2-ease-out)',
+                }}
+              >
+                <span
+                  className="absolute top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-sm transition-transform"
+                  style={{
+                    transform: form.is_professional ? 'translateX(23px)' : 'translateX(3px)',
+                    transitionDuration: 'var(--v2-duration-press)',
+                    transitionTimingFunction: 'var(--v2-ease-out)',
+                  }}
+                />
+              </span>
+            </button>
+            {form.is_professional && (
+              <div className="mt-2 space-y-3">
+                <Champ id="rdvm-societe" label={tr('Nom de l’entreprise')}>
+                  <input
+                    id="rdvm-societe"
+                    type="text"
+                    placeholder={tr('Ma Société SAS')}
+                    value={form.company_name}
+                    onChange={e => maj('company_name', e.target.value)}
+                    className={CHAMP}
+                  />
+                </Champ>
+                <Champ id="rdvm-siret" label={tr('SIRET (14 chiffres)')}>
+                  <input
+                    id="rdvm-siret"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="12345678901234"
+                    value={form.siret}
+                    onChange={e => maj('siret', e.target.value.replace(/\D/g, '').slice(0, 14))}
+                    className={`${CHAMP} tabular-nums`}
+                  />
+                </Champ>
+                <Champ id="rdvm-facturation" label={tr('Adresse de facturation')}>
+                  <input
+                    id="rdvm-facturation"
+                    type="text"
+                    placeholder={tr('Identique à l’adresse d’intervention si vide')}
+                    value={form.billing_address}
+                    onChange={e => maj('billing_address', e.target.value)}
+                    className={CHAMP}
+                  />
+                </Champ>
+              </div>
+            )}
+          </section>
+        </>)}
+
+        {etape === 1 && (
+          <section className="space-y-3">
+            <Titre>{tr('La prestation')}</Titre>
+            <Champ id="rdvm-service" label={tr('Service')}>
+              <select id="rdvm-service" value={form.service_id} onChange={e => maj('service_id', e.target.value)} className={CHAMP}>
+                {services.map(s => <option key={s.id} value={s.id}>{s.name} — {s.price}€</option>)}
+              </select>
+            </Champ>
+            <div className="flex gap-3">
+              <div className="min-w-0 flex-1">
+                <Champ id="rdvm-type" label={tr('Type')}>
+                  <select id="rdvm-type" value={form.vehicle_type} onChange={e => maj('vehicle_type', e.target.value)} className={CHAMP}>
+                    {optionsType.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}
+                  </select>
+                </Champ>
+              </div>
+              <div className="w-24 shrink-0">
+                <Champ id="rdvm-qte" label={tr('Quantité')}>
+                  <input
+                    id="rdvm-qte"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={99}
+                    value={form.vehicle_count}
+                    onChange={e => maj('vehicle_count', Math.max(1, parseInt(e.target.value) || 1))}
+                    className={CHAMP}
+                  />
+                </Champ>
+              </div>
+            </div>
+            <Champ id="rdvm-prix" label={tr('Prix total (€)')}>
+              <input
+                id="rdvm-prix"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step={0.01}
+                value={form.booked_price}
+                onChange={e => maj('booked_price', parseFloat(e.target.value) || 0)}
+                className={CHAMP}
+              />
+              <p className={`mt-1.5 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr(phrasePrixSaisi(services, form))}</p>
+            </Champ>
+          </section>
+        )}
+
+        {etape === 2 && (<>
+          <section className="space-y-3">
+            <Titre>{tr('Quand')}</Titre>
+            <div className="flex gap-3">
+              <div className="min-w-0 flex-1">
+                <Champ id="rdvm-date" label={tr('Date')}>
+                  <input id="rdvm-date" type="date" value={form.date} onChange={e => maj('date', e.target.value)} className={CHAMP} />
+                </Champ>
+              </div>
+              <div className="w-32 shrink-0">
+                <Champ id="rdvm-heure" label={tr('Heure')}>
+                  <input id="rdvm-heure" type="time" value={form.time} onChange={e => maj('time', e.target.value)} className={CHAMP} />
+                </Champ>
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-3 border-t border-[color:var(--v2-filet)] pt-5">
+                      <div>
+              <p className={ETIQUETTE} id="rdvm-statut-label">{tr('Statut initial')}</p>
+              <div className="flex gap-2.5" role="radiogroup" aria-labelledby="rdvm-statut-label">
+                {(['confirmed', 'pending'] as const).map(s => {
+                  const actif = form.status === s
+                  const couleur = s === 'confirmed' ? 'var(--v2-color-vert)' : 'var(--v2-color-ambre)'
                   return (
                     <button
-                      key={l}
+                      key={s}
                       type="button"
-                      aria-pressed={actif}
-                      onClick={() => updateManual('lieu', l)}
-                      className={`flex h-11 flex-1 items-center justify-center rounded-[var(--v2-radius-bouton)] border text-[15px] ${corpsFort} transition-transform active:scale-[.97] ${
+                      role="radio"
+                      aria-checked={actif}
+                      onClick={() => maj('status', s)}
+                      className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-[var(--v2-radius-bouton)] border text-[15px] ${corpsFort} transition-transform active:scale-[.97] ${
                         actif
                           ? 'border-[color:var(--v2-color-encre)] text-[color:var(--v2-color-encre)]'
                           : 'border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-gris)]'
                       }`}
                       style={PRESSION}
                     >
-                      {l === 'domicile' ? tr('À domicile') : tr('En centre auto')}
+                      <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: couleur }} aria-hidden />
+                      {s === 'confirmed' ? tr('Confirmé') : tr('En attente')}
                     </button>
                   )
                 })}
               </div>
             </div>
-          )}
-          {centreAuto && form.lieu === 'centre' ? (
-            centresDe(centreAuto).length > 1 ? (
-              <div role="radiogroup" aria-label={tr('Centre auto')} className="flex flex-col gap-2">
-                {centresDe(centreAuto).map(c => {
-                  const choisi = centreParAdresse(centreAuto, form.centre).adresse === c.adresse
-                  return (
-                    <button
-                      key={c.adresse}
-                      type="button"
-                      role="radio"
-                      aria-checked={choisi}
-                      onClick={() => updateManual('centre', c.adresse)}
-                      className={`rounded-[var(--v2-radius-bouton)] border px-3.5 py-2.5 text-left text-[14px] ${corps} ${
-                        choisi
-                          ? 'border-[color:var(--v2-color-encre)] text-[color:var(--v2-color-encre)]'
-                          : 'border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-gris)]'
-                      }`}
-                      style={PRESSION}
-                    >
-                      {c.nom && <span className={`block ${corpsFort}`}>{c.nom}</span>}
-                      <span className="block">{c.adresse}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            ) : (
-              <p className={`text-[14px] ${corps} text-[color:var(--v2-color-encre)]`}>{tr('Au centre auto · {adresse}', { adresse: centreAuto.adresse })}</p>
-            )
-          ) : (
-            <div role="group" aria-labelledby="rdvm-adresse-label">
-              <p id="rdvm-adresse-label" className={ETIQUETTE}>{tr('Adresse d’intervention *')}</p>
-              <AddressAutocomplete
-                value={form.address}
-                onChange={v => updateManual('address', v)}
-                onSelectWithCoords={(label, lat, lng) => setForm(m => (m ? { ...m, address: label, lat, lng } : m))}
-                placeholder={tr('12 rue de la Paix, 75001 Paris')}
-                className={CHAMP}
+            <Champ id="rdvm-notes" label={tr('Notes internes')}>
+              <textarea
+                id="rdvm-notes"
+                rows={2}
+                placeholder={tr('Code portail, instructions particulières…')}
+                value={form.notes}
+                onChange={e => maj('notes', e.target.value)}
+                className={`${CHAMP} h-auto py-2.5 resize-none`}
               />
-            </div>
-          )}
-        </section>
+            </Champ>
+          </section>
 
-        <section className="border-t border-[color:var(--v2-filet)] pt-3">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={form.is_professional}
-            onClick={() => updateManual('is_professional', !form.is_professional)}
-            className="flex min-h-11 w-full items-center justify-between gap-3 text-left"
-          >
-            <span className={`text-[15px] ${corpsFort}`}>{tr('Client professionnel')}</span>
-            <span
-              aria-hidden
-              className="relative h-7 w-12 shrink-0 rounded-full transition-colors"
-              style={{
-                background: form.is_professional ? 'var(--v2-color-accent)' : 'var(--v2-filet-fort)',
-                transitionDuration: 'var(--v2-duration-press)',
-                transitionTimingFunction: 'var(--v2-ease-out)',
-              }}
-            >
-              <span
-                className="absolute top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-sm transition-transform"
-                style={{
-                  transform: form.is_professional ? 'translateX(23px)' : 'translateX(3px)',
-                  transitionDuration: 'var(--v2-duration-press)',
-                  transitionTimingFunction: 'var(--v2-ease-out)',
-                }}
-              />
-            </span>
-          </button>
-          {form.is_professional && (
-            <div className="mt-2 space-y-3">
-              <Champ id="rdvm-societe" label={tr('Nom de l’entreprise')}>
-                <input
-                  id="rdvm-societe"
-                  type="text"
-                  placeholder={tr('Ma Société SAS')}
-                  value={form.company_name}
-                  onChange={e => updateManual('company_name', e.target.value)}
-                  className={CHAMP}
-                />
-              </Champ>
-              <Champ id="rdvm-siret" label={tr('SIRET (14 chiffres)')}>
-                <input
-                  id="rdvm-siret"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="12345678901234"
-                  value={form.siret}
-                  onChange={e => updateManual('siret', e.target.value.replace(/\D/g, '').slice(0, 14))}
-                  className={`${CHAMP} tabular-nums`}
-                />
-              </Champ>
-              <Champ id="rdvm-facturation" label={tr('Adresse de facturation')}>
-                <input
-                  id="rdvm-facturation"
-                  type="text"
-                  placeholder={tr('Identique à l’adresse d’intervention si vide')}
-                  value={form.billing_address}
-                  onChange={e => updateManual('billing_address', e.target.value)}
-                  className={CHAMP}
-                />
-              </Champ>
-            </div>
-          )}
-        </section>
-
-        <section className="space-y-3 border-t border-[color:var(--v2-filet)] pt-5">
-          <Titre>{tr('Statut et notes')}</Titre>
-          <div>
-            <p className={ETIQUETTE} id="rdvm-statut-label">{tr('Statut initial')}</p>
-            <div className="flex gap-2.5" role="radiogroup" aria-labelledby="rdvm-statut-label">
-              {(['confirmed', 'pending'] as const).map(s => {
-                const actif = form.status === s
-                const couleur = s === 'confirmed' ? 'var(--v2-color-vert)' : 'var(--v2-color-ambre)'
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    role="radio"
-                    aria-checked={actif}
-                    onClick={() => updateManual('status', s)}
-                    className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-[var(--v2-radius-bouton)] border text-[15px] ${corpsFort} transition-transform active:scale-[.97] ${
-                      actif
-                        ? 'border-[color:var(--v2-color-encre)] text-[color:var(--v2-color-encre)]'
-                        : 'border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-gris)]'
-                    }`}
-                    style={PRESSION}
-                  >
-                    <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: couleur }} aria-hidden />
-                    {s === 'confirmed' ? tr('Confirmé') : tr('En attente')}
-                  </button>
-                )
-              })}
-            </div>
+          <div className="flex items-baseline justify-between border-t border-[color:var(--v2-filet)] pt-3">
+            <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Total à payer')}</span>
+            <span className={`text-[22px] ${corpsFort} tabular-nums`}>{formatPrice(Math.min(form.booked_price, prixCatalogue(services, form) ?? form.booked_price))}</span>
           </div>
-          <Champ id="rdvm-notes" label={tr('Notes internes')}>
-            <textarea
-              id="rdvm-notes"
-              rows={2}
-              placeholder={tr('Code portail, instructions particulières…')}
-              value={form.notes}
-              onChange={e => updateManual('notes', e.target.value)}
-              className={`${CHAMP} h-auto py-2.5 resize-none`}
-            />
-          </Champ>
-        </section>
+        </>)}
       </div>
     </Feuille>
   )
