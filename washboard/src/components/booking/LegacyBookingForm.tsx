@@ -13,7 +13,6 @@ import StepOptions from './StepOptions'
 import StepSlot from './LegacyStepSlot'
 import StepContact from './StepContact'
 import { useDemandeEnCours } from '@/hooks/useDemandeEnCours'
-import { departementDepuisAdresse, villeDepuisAdresse } from '@/lib/demandesAbandonnees'
 import { useVerificationRobot } from './useVerificationRobot'
 import StepConfirmation from './LegacyStepConfirmation'
 import { remisePromotion, type PromotionPublique } from '@/lib/promotion'
@@ -142,7 +141,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
   const deplacement = form.travel_fee ?? 0
   // Carte de fidélité : cherchée à partir des coordonnées tapées (voir BookingForm).
   const { apercu: apercuFidelite, verifier: verifierFidelite } = useApercuFidelite(washer.id, fideliteProposee)
-  const garderDemande = useDemandeEnCours(washer.id, washer.suivi_demandes === true, { service_id: form.service_id, scheduled_at: form.scheduled_at, ville: villeDepuisAdresse(form.address), departement: departementDepuisAdresse(form.address) })
+  const garderDemande = useDemandeEnCours(washer.id, washer.suivi_demandes === true, { service_id: form.service_id, scheduled_at: form.scheduled_at, adresse: form.address })
   const surCoordonnees = useCallback((email: string, telephone: string, nom: string) => {
     garderDemande(email, telephone, nom)
     return verifierFidelite(email, telephone, { prestation: prixPrestation, options: prixOptionsApresPromo, deplacement })

@@ -92,3 +92,14 @@ describe('ville du visiteur (filtre par zone)', () => {
     expect(upsert.mock.calls[1][0]).toMatchObject({ client_phone: '0612345678' })
   })
 })
+
+describe('adresse saisie : seuls la ville et le département sont gardés', () => {
+  beforeEach(() => { upsert.mockReset(); erreurUpsert = null; appelsUpsert = 0; washer = { id: W, plan: 'pro', slug: 'autonettoyage', phone: '0600000000' }; ignores = [] })
+
+  it('déduit la ville et le département du code postal, sans stocker l’adresse', async () => {
+    await POST(requete({ washer_id: W, session_id: S, client_phone: '0612345678', adresse: '3 allée des Roses, 92000 Nanterre, France' }))
+    const ligne = upsert.mock.calls[0][0]
+    expect(ligne).toMatchObject({ ville: 'Nanterre', departement: '92' })
+    expect(JSON.stringify(ligne)).not.toContain('allée des Roses')
+  })
+})

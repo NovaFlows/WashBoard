@@ -21,7 +21,6 @@ import StepSlot from './StepSlot'
 import ContactDetails from './ContactDetails'
 import { useVerificationRobot } from './useVerificationRobot'
 import { useDemandeEnCours } from '@/hooks/useDemandeEnCours'
-import { departementDepuisAdresse, villeDepuisAdresse } from '@/lib/demandesAbandonnees'
 import StepConfirmation from './StepConfirmation'
 import type { CentreAutoPublic } from '@/lib/centreAuto'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -303,7 +302,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
   const prixPrestation = Math.max(0, (form.booked_price ?? 0) - optionsEstimees - remise)
   const deplacement = form.travel_fee ?? 0
   const { apercu: apercuFidelite, verifier: verifierFidelite } = useApercuFidelite(washer.id, fideliteProposee)
-  const garderDemande = useDemandeEnCours(washer.id, washer.suivi_demandes === true, { service_id: form.service_id, scheduled_at: form.scheduled_at, ville: villeDepuisAdresse(form.address), departement: departementDepuisAdresse(form.address) })
+  const garderDemande = useDemandeEnCours(washer.id, washer.suivi_demandes === true, { service_id: form.service_id, scheduled_at: form.scheduled_at, adresse: form.address })
   const surCoordonnees = useCallback((email: string, telephone: string, nom: string) => {
     garderDemande(email, telephone, nom)
     return verifierFidelite(email, telephone, { prestation: prixPrestation, options: prixOptionsApresPromo, deplacement })

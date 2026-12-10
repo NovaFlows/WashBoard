@@ -3,6 +3,7 @@
 // rappeler. Ici, la logique sans écran ni base : ce qui est retenu, quand une demande est « abandonnée », et le message
 // de relance. Les écritures sont dans `api/demandes-abandonnees`.
 
+import { DEPARTMENTS } from '@/lib/france-departments'
 import { z } from 'zod'
 import { hasFeature, type AbonnementInfo } from './plan'
 import { normalizePhone, paysDuTelephone, type PaysTelephone } from './phone'
@@ -23,6 +24,8 @@ export const BrouillonSchema = z.object({
   service_id:   z.string().uuid().nullish(),
   scheduled_at: z.string().max(40).nullish(),
   /** La ville de l'adresse du visiteur, jamais l'adresse entière : elle ne sert qu'à filtrer par zone. */
+  /** L'adresse saisie : sert seulement à en déduire la ville et le département côté serveur, jamais stockée. */
+  adresse:      z.string().trim().max(300).nullish(),
   ville:        z.string().trim().max(80).nullish(),
   /** Le département de cette adresse (« 75 », « 2A », « 971 »), déduit du code postal : c'est lui qui sert de zone. */
   departement:  z.string().trim().max(3).nullish(),
@@ -160,13 +163,23 @@ export function departementDepuisAdresse(adresse: string | null | undefined): st
   return cp ? departementDepuisCodePostal(cp) : null
 }
 
-function lireAdresse(adresse: string | null | undefined): { codePostal: string; ville: string } | null {
+function lireAdresse(adresse: string | null | undefined): { codePostal: string; ville: string | null } | null {
   if (!adresse) return null
+  const nettoyer = (t: string) => t.replace(/\bcedex\b.*$/i, '').replace(/\s+(france|belgique|suisse)\s*$/i, '').replace(/^[\s,.-]+|[\s,.-]+$/g, '')
+  const valide = (t: string) => (t && !/\d/.test(t) ? t.slice(0, 80) : null)
+  // Code postal français à 5 chiffres, n'importe où : « 10 rue X, 75008 Paris », « 10 rue X 75008 Paris », « Paris 75008 ».
   for (const morceau of adresse.split(',')) {
-    const m = morceau.trim().match(/^(?:[A-Z]{1,2}[- ])?(\d{4,5})\s+(.+)$/i)
+    const m = /\b(\d{5})\b/.exec(morceau)
     if (!m) continue
-    const ville = m[2].replace(/\s+cedex.*$/i, '').trim()
-    if (ville) return { codePostal: m[1], ville: ville.slice(0, 80) }
+    const apres = nettoyer(morceau.slice((m.index ?? 0) + 5))
+    const avant = nettoyer(morceau.slice(0, m.index))
+    return { codePostal: m[1], ville: valide(apres) ?? valide(avant) }
+  }
+  // Code postal à 4 chiffres (Belgique, Suisse…) : on retient la ville, pas de département français.
+  for (const morceau of adresse.split(',')) {
+    const m = morceau.trim().match(/^(\d{4})\s+(.+)$/)
+    const ville = m ? valide(nettoyer(m[2])) : null
+    if (m && ville) return { codePostal: m[1], ville }
   }
   return null
 }
@@ -217,109 +230,7 @@ export function zoneProspects(brut: string | undefined): string | null {
   const z = brut?.trim().slice(0, 80)
   return z ? z : null
 }
-export const DEPARTEMENTS: Readonly<Record<string, string>> = {
-  '01': 'Ain',
-  '02': 'Aisne',
-  '03': 'Allier',
-  '04': 'Alpes-de-Haute-Provence',
-  '05': 'Hautes-Alpes',
-  '06': 'Alpes-Maritimes',
-  '07': 'Ardèche',
-  '08': 'Ardennes',
-  '09': 'Ariège',
-  '10': 'Aube',
-  '11': 'Aude',
-  '12': 'Aveyron',
-  '13': 'Bouches-du-Rhône',
-  '14': 'Calvados',
-  '15': 'Cantal',
-  '16': 'Charente',
-  '17': 'Charente-Maritime',
-  '18': 'Cher',
-  '19': 'Corrèze',
-  '2A': 'Corse-du-Sud',
-  '2B': 'Haute-Corse',
-  '21': "Côte-d'Or",
-  '22': "Côtes-d'Armor",
-  '23': 'Creuse',
-  '24': 'Dordogne',
-  '25': 'Doubs',
-  '26': 'Drôme',
-  '27': 'Eure',
-  '28': 'Eure-et-Loir',
-  '29': 'Finistère',
-  '30': 'Gard',
-  '31': 'Haute-Garonne',
-  '32': 'Gers',
-  '33': 'Gironde',
-  '34': 'Hérault',
-  '35': 'Ille-et-Vilaine',
-  '36': 'Indre',
-  '37': 'Indre-et-Loire',
-  '38': 'Isère',
-  '39': 'Jura',
-  '40': 'Landes',
-  '41': 'Loir-et-Cher',
-  '42': 'Loire',
-  '43': 'Haute-Loire',
-  '44': 'Loire-Atlantique',
-  '45': 'Loiret',
-  '46': 'Lot',
-  '47': 'Lot-et-Garonne',
-  '48': 'Lozère',
-  '49': 'Maine-et-Loire',
-  '50': 'Manche',
-  '51': 'Marne',
-  '52': 'Haute-Marne',
-  '53': 'Mayenne',
-  '54': 'Meurthe-et-Moselle',
-  '55': 'Meuse',
-  '56': 'Morbihan',
-  '57': 'Moselle',
-  '58': 'Nièvre',
-  '59': 'Nord',
-  '60': 'Oise',
-  '61': 'Orne',
-  '62': 'Pas-de-Calais',
-  '63': 'Puy-de-Dôme',
-  '64': 'Pyrénées-Atlantiques',
-  '65': 'Hautes-Pyrénées',
-  '66': 'Pyrénées-Orientales',
-  '67': 'Bas-Rhin',
-  '68': 'Haut-Rhin',
-  '69': 'Rhône',
-  '70': 'Haute-Saône',
-  '71': 'Saône-et-Loire',
-  '72': 'Sarthe',
-  '73': 'Savoie',
-  '74': 'Haute-Savoie',
-  '75': 'Paris',
-  '76': 'Seine-Maritime',
-  '77': 'Seine-et-Marne',
-  '78': 'Yvelines',
-  '79': 'Deux-Sèvres',
-  '80': 'Somme',
-  '81': 'Tarn',
-  '82': 'Tarn-et-Garonne',
-  '83': 'Var',
-  '84': 'Vaucluse',
-  '85': 'Vendée',
-  '86': 'Vienne',
-  '87': 'Haute-Vienne',
-  '88': 'Vosges',
-  '89': 'Yonne',
-  '90': 'Territoire de Belfort',
-  '91': 'Essonne',
-  '92': 'Hauts-de-Seine',
-  '93': 'Seine-Saint-Denis',
-  '94': 'Val-de-Marne',
-  '95': "Val-d'Oise",
-  '971': 'Guadeloupe',
-  '972': 'Martinique',
-  '973': 'Guyane',
-  '974': 'La Réunion',
-  '976': 'Mayotte',
-}
+export const DEPARTEMENTS: Readonly<Record<string, string>> = Object.fromEntries(DEPARTMENTS.map(d => [d.code, d.name]))
 
 /** Le jour `AAAA-MM-JJ` d'un instant, DANS le fuseau du laveur. */
 export function jourLocal(iso: string, fuseau: string): string {

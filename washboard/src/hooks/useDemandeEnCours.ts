@@ -12,7 +12,7 @@ import { getOrCreateSessionId } from '@/lib/funnelTracking'
 
 const DELAI_MS = 1500
 
-type Contexte = { service_id?: string | null; scheduled_at?: string | null; /** La ville de l'adresse saisie (jamais l'adresse entière). */ ville?: string | null; /** Son département (« 75 »), qui sert de zone. */ departement?: string | null }
+type Contexte = { service_id?: string | null; scheduled_at?: string | null; /** La ville de l'adresse saisie (jamais l'adresse entière). */ /** L'adresse saisie : le serveur en tire la ville et le département et ne la garde pas. */ adresse?: string | null }
 
 export function useDemandeEnCours(washerId: string, actif: boolean, contexte: Contexte) {
   const ctx = useRef(contexte)
@@ -37,8 +37,7 @@ export function useDemandeEnCours(washerId: string, actif: boolean, contexte: Co
         client_phone: chiffres.length >= 9 ? telephone.trim() : undefined,
         service_id: ctx.current.service_id ?? undefined,
         scheduled_at: ctx.current.scheduled_at ?? undefined,
-        ville: ctx.current.ville ?? undefined,
-        departement: ctx.current.departement ?? undefined,
+        adresse: ctx.current.adresse?.trim() || undefined,
       }
       const cle = JSON.stringify(corps)
       if (cle === dernier.current || !corps.session_id) return

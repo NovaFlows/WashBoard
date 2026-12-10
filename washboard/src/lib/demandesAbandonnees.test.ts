@@ -233,3 +233,26 @@ describe('facettesProspects : les choix de filtre et leurs nombres', () => {
     expect(jourLocal('2026-12-09T23:30:00Z', 'America/Cayenne')).toBe('2026-12-09')
   })
 })
+
+describe('adresses saisies à la main (texte libre)', () => {
+  it('lit le code postal n’importe où, avec ou sans virgules', async () => {
+    const { villeDepuisAdresse, departementDepuisAdresse } = await import('./demandesAbandonnees')
+    expect(villeDepuisAdresse('10 rue de la Paix 75002 Paris')).toBe('Paris')
+    expect(departementDepuisAdresse('10 rue de la Paix 75002 Paris')).toBe('75')
+    expect(villeDepuisAdresse('Paris 75008')).toBe('Paris')
+    expect(departementDepuisAdresse('Paris 75008')).toBe('75')
+    expect(departementDepuisAdresse('3 allée des Roses, 92000 Nanterre, France')).toBe('92')
+  })
+
+  it('un code postal sans ville lisible donne quand même le département (la ville n’est pas devinée)', async () => {
+    const { villeDepuisAdresse, departementDepuisAdresse } = await import('./demandesAbandonnees')
+    expect(villeDepuisAdresse('12 rue des Lilas 94000')).toBeNull()
+    expect(departementDepuisAdresse('12 rue des Lilas 94000')).toBe('94')
+  })
+
+  it('sans code postal : ni département ni ville inventés', async () => {
+    const { villeDepuisAdresse, departementDepuisAdresse } = await import('./demandesAbandonnees')
+    expect(departementDepuisAdresse('10 rue de la Paix, Paris')).toBeNull()
+    expect(villeDepuisAdresse('10 rue de la Paix, Paris')).toBeNull()
+  })
+})

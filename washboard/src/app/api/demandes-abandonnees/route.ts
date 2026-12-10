@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
 import { logger } from '@/lib/logger'
+import { resoudreLieu } from '@/lib/demandesAbandonneesLieu'
 import { BrouillonSchema, demandesAbandonneesActives, contactRetenu, paysDuLaveur } from '@/lib/demandesAbandonnees'
 
 // Réception du « brouillon » d'une réservation : le visiteur de la page publique a tapé ses coordonnées. On le garde
@@ -67,7 +68,9 @@ export async function POST(req: Request) {
     updated_at: new Date().toISOString(),
   }
   const options = { onConflict: 'washer_id,session_id' }
-  let { error } = await admin.from('demandes_abandonnees').upsert({ ...ligne, ville: b.ville?.trim() || null, departement: b.departement?.trim() || null }, options)
+  // Ville et département : lus dans l'adresse saisie (jamais gardée) ; les anciennes pages envoyaient déjà la ville seule.
+  const lieu = await resoudreLieu(b.adresse, { ville: b.ville?.trim() || null, departement: b.departement?.trim() || null })
+  let { error } = await admin.from('demandes_abandonnees').upsert({ ...ligne, ville: lieu.ville, departement: lieu.departement }, options)
   // Colonnes `ville` / `departement` pas encore créées (SQL à passer) : on garde la demande sans le lieu plutôt que de la perdre.
   if (error && (error.code === '42703' || error.code === 'PGRST204')) {
     ({ error } = await admin.from('demandes_abandonnees').upsert(ligne, options))
