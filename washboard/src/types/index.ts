@@ -31,6 +31,8 @@ export type Washer = {
   silhouettes_couleur?: boolean | null
   /** Le client peut cumuler plusieurs prestations dans une réservation (lib/plusieursPrestations.ts). Éteint par défaut ; absent avant le SQL. */
   plusieurs_prestations?: boolean | null
+  /** Page de réservation : « Trouvez votre voiture » (marque puis modèle) choisit le type de véhicule (lib/voitures.ts). Éteint par défaut ; absent avant le SQL. */
+  recherche_voiture?: boolean | null
   /** Le client choisit le type de véhicule (citadine, SUV…). `false` : un seul prix par
    *  prestation, voir `prestationsSelonLeType` (lib/prestation.ts). */
   demander_type_vehicule?: boolean | null

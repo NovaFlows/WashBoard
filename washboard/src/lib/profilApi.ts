@@ -17,6 +17,7 @@ export type ChampsProfil = Partial<{
   silhouettes_vehicules: boolean
   silhouettes_couleur: boolean
   plusieurs_prestations: boolean
+  recherche_voiture: boolean
   demander_type_vehicule: boolean
   besoin_prise: boolean
   besoin_eau: boolean

@@ -95,6 +95,9 @@ type Props = {
   /** `washers.silhouettes_couleur` : le véhicule choisi apparaît dans ses vraies couleurs
    *  (photos d'Alexandre) plutôt que grisé. Éteint par défaut (2026-11-13). */
   silhouettesCouleur?: boolean
+  /** `washers.recherche_voiture` : « Trouvez votre voiture » (marque puis modèle) au-dessus des types
+   *  de véhicule sur la page de réservation (lib/voitures.ts). Éteint par défaut (2026-12-12). */
+  rechercheVoiture?: boolean
   /** Le laveur propose à la fois le déplacement et le centre auto : une prestation peut alors n'être faite qu'à l'un des deux. */
   lieuxMixtes?: boolean
   /** Centres du laveur avec identifiant (plusieurs centres : choix des centres d'une prestation). */
@@ -278,7 +281,7 @@ function LignePrestation({ service, categorie, typeDemande, onOuvrir, ouverte, o
 
 export default function PrestationsV2({
   services: servicesServeur, categories: categoriesServeur, availabilities, lectureIncomplete,
-  zone: zoneServeur, adresseDeBase, silhouettesVehicules, demanderTypeVehicule, plusieursPrestations = false, silhouettesCouleur = false, besoinPrise = false, besoinEau = false, lieuxMixtes = false, centresProposes = [], plafond, offre, liste,
+  zone: zoneServeur, adresseDeBase, silhouettesVehicules, demanderTypeVehicule, plusieursPrestations = false, silhouettesCouleur = false, rechercheVoiture = false, besoinPrise = false, besoinEau = false, lieuxMixtes = false, centresProposes = [], plafond, offre, liste,
 }: Props) {
   const t = useT()
   const router = useRouter()
@@ -329,6 +332,20 @@ export default function PrestationsV2({
     setCouleurEnCours(false)
     if (r.ok) setCouleur(!couleur)
     else setCouleurErreur(r.message)
+  }
+
+  const [voiture, setVoiture] = useState(rechercheVoiture)
+  const [voitureEnCours, setVoitureEnCours] = useState(false)
+  const [voitureErreur, setVoitureErreur] = useState<string | null>(null)
+
+  async function basculerVoiture() {
+    if (voitureEnCours) return
+    setVoitureEnCours(true)
+    setVoitureErreur(null)
+    const r = await enregistrerProfil({ recherche_voiture: !voiture })
+    setVoitureEnCours(false)
+    if (r.ok) setVoiture(!voiture)
+    else setVoitureErreur(r.message)
   }
 
   const [plusieurs, setPlusieurs] = useState(plusieursPrestations)
@@ -726,6 +743,29 @@ export default function PrestationsV2({
               </div>
             </CarteListe>
             {couleurErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{couleurErreur}</Constat></div>}
+          </section>}
+
+          {/* Recherche par marque et modèle (2026-12-12) : au choix du laveur, éteinte par défaut. */}
+          {typeDemande && <section aria-label={t('Trouvez votre voiture')} className="mt-[22px]">
+            <CarteListe>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Recherche par marque et modèle')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {voiture
+                      ? t('Vos clients peuvent choisir leur voiture (Renault, Clio V…) : le type de véhicule se choisit tout seul.')
+                      : t('Vos clients choisissent directement le type de véhicule (citadine, SUV…).')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={voiture}
+                  enCours={voitureEnCours}
+                  libelle={t('Proposer le choix de la voiture par marque et modèle')}
+                  onClick={basculerVoiture}
+                />
+              </div>
+            </CarteListe>
+            {voitureErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{voitureErreur}</Constat></div>}
           </section>}
 
           {/* Plusieurs prestations par réservation (2026-11-13), demande de Paint Étrier 77 : éteint par défaut. */}

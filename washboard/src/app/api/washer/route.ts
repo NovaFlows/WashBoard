@@ -25,7 +25,7 @@ export async function PATCH(request: NextRequest) {
   const {
     name, phone, slug, logo_url, welcome_message, brand_color, team_size, booking_page_mode,
     smart_slot_enabled, smart_slot_radius_minutes, smart_slot_discount_type, smart_slot_discount_value,
-    reservation_jour_meme, silhouettes_vehicules, silhouettes_couleur, plusieurs_prestations, demander_type_vehicule, besoin_prise, besoin_eau,
+    reservation_jour_meme, silhouettes_vehicules, silhouettes_couleur, plusieurs_prestations, recherche_voiture, demander_type_vehicule, besoin_prise, besoin_eau,
     travel_fee_tiers, base_address, travel_fee_mode, background_theme, website_url, google_place_id,
     meta_pixel_id,
     review_enabled, review_delay_hours, google_review_url, review_channel, sms_sender,
@@ -262,6 +262,7 @@ export async function PATCH(request: NextRequest) {
   if (silhouettes_vehicules !== undefined) updates.silhouettes_vehicules = Boolean(silhouettes_vehicules)
   if (silhouettes_couleur !== undefined) updates.silhouettes_couleur = Boolean(silhouettes_couleur)
   if (plusieurs_prestations !== undefined) updates.plusieurs_prestations = Boolean(plusieurs_prestations)
+  if (recherche_voiture !== undefined) updates.recherche_voiture = Boolean(recherche_voiture)
   if (demander_type_vehicule !== undefined) updates.demander_type_vehicule = Boolean(demander_type_vehicule)
   // À prévoir sur place (prise, eau) : montré au client avant la réservation.
   if (besoin_prise !== undefined) updates.besoin_prise = Boolean(besoin_prise)

@@ -115,6 +115,8 @@ export type WasherPublic = {
   pays_telephone?: PaysTelephone
   /** Le client peut cumuler plusieurs prestations (lib/plusieursPrestations.ts). */
   plusieurs_prestations?: boolean
+  /** Réglage du laveur : « Trouvez votre voiture » (marque puis modèle). Éteint par défaut. */
+  recherche_voiture?: boolean
   /** À prévoir sur place (prise électrique, point d'eau). */
   besoin_prise?: boolean
   besoin_eau?: boolean
@@ -368,7 +370,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
           >
             <StepPrestation services={services} categories={categories} category={categorie} onCategory={setCategorie} form={form} onChange={updatePrestation} promotion={promotion}
               vehicule3D={washer.silhouettes_vehicules !== false} auCentre={estAuCentre(washer.centre_auto, form.lieu)}
-              plusieurs={washer.plusieurs_prestations === true} couleurSilhouette={washer.silhouettes_couleur === true} />
+              plusieurs={washer.plusieurs_prestations === true} couleurSilhouette={washer.silhouettes_couleur === true} rechercheVoiture={washer.recherche_voiture === true} />
             <BookingAction target={section === 1 ? actionTarget : null} accent={accent} disabled={!form.service_id || !form.vehicle_count}
               onClick={() => { setPrestationComplete(true); reouvrir(2) }}>
               {!form.service_id ? t('Choisissez une prestation') : sansVehicule ? t('Choisissez un véhicule') : t('Choisir le créneau')}

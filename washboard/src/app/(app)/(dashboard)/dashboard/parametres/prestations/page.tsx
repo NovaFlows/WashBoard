@@ -80,13 +80,15 @@ export default async function PrestationsPage() {
 
   // Plusieurs prestations par réservation et silhouette en couleur (2026-11-13) : un réglage
   // chacun, lus à part de la fiche ; sans la colonne, éteints (une prestation, silhouette grisée).
-  const [{ data: fichePlusieurs, error: errPlusieurs }, { data: ficheCouleur, error: errCouleur }, { data: ficheSurPlace, error: errSurPlace }] = await Promise.all([
+  const [{ data: fichePlusieurs, error: errPlusieurs }, { data: ficheCouleur, error: errCouleur }, { data: ficheSurPlace, error: errSurPlace }, { data: ficheVoiture, error: errVoiture }] = await Promise.all([
     supabase.from('washers').select('plusieurs_prestations').eq('id', washer.id).maybeSingle(),
     supabase.from('washers').select('silhouettes_couleur').eq('id', washer.id).maybeSingle(),
     // À prévoir sur place (prise électrique, point d'eau) : lu à part, absent avant le SQL = rien demandé.
     supabase.from('washers').select('besoin_prise, besoin_eau').eq('id', washer.id).maybeSingle(),
+    // « Trouvez votre voiture » (marque puis modèle) : éteint par défaut, absent avant le SQL.
+    supabase.from('washers').select('recherche_voiture').eq('id', washer.id).maybeSingle(),
   ])
-  for (const e of [errPlusieurs, errCouleur, errSurPlace]) {
+  for (const e of [errPlusieurs, errCouleur, errSurPlace, errVoiture]) {
     if (e && !migrationEnAttente(e)) logger.error('prestations.reglages_page.read_failed', { washerId: washer.id }, e)
   }
 
@@ -118,6 +120,7 @@ export default async function PrestationsPage() {
           demanderTypeVehicule={washer.demander_type_vehicule !== false}
           plusieursPrestations={(fichePlusieurs as { plusieurs_prestations?: unknown } | null)?.plusieurs_prestations === true}
           silhouettesCouleur={(ficheCouleur as { silhouettes_couleur?: unknown } | null)?.silhouettes_couleur === true}
+          rechercheVoiture={(ficheVoiture as { recherche_voiture?: unknown } | null)?.recherche_voiture === true}
           besoinPrise={(ficheSurPlace as { besoin_prise?: unknown } | null)?.besoin_prise === true}
           besoinEau={(ficheSurPlace as { besoin_eau?: unknown } | null)?.besoin_eau === true}
           lieuxMixtes={lieuxMixtes}

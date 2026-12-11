@@ -27,7 +27,7 @@ function PrixPrestation({ prix, remise }: { prix: number; remise: number }) {
   )
 }
 
-export default function StepPrestation({ services, categories, category, onCategory, form, onChange, promotion = null, vehicule3D = true, auCentre = false, plusieurs = false, couleurSilhouette = false }: {
+export default function StepPrestation({ services, categories, category, onCategory, form, onChange, promotion = null, vehicule3D = true, auCentre = false, plusieurs = false, couleurSilhouette = false, rechercheVoiture = false }: {
   services: Service[]
   categories: ServiceCategory[]
   /** Catégorie affichée — tenue par BookingForm, dont le « À partir de » en dépend. */
@@ -46,6 +46,8 @@ export default function StepPrestation({ services, categories, category, onCateg
   plusieurs?: boolean
   /** Le véhicule choisi apparaît dans ses couleurs d'origine ; sinon grisé (par défaut). */
   couleurSilhouette?: boolean
+  /** Le laveur a activé « Trouvez votre voiture » (marque puis modèle) ; sinon seuls les boutons de type. */
+  rechercheVoiture?: boolean
 }) {
   const tr = useT()
   const catalogue = services.filter(s => s.category_id === category)
@@ -167,7 +169,7 @@ export default function StepPrestation({ services, categories, category, onCateg
       {!sansChoixDeType(types) && <h3 className="font-semibold mb-2">{tr('Votre véhicule')}</h3>}
       {/* Raccourci : marque puis modèle choisissent le type. Un seul véhicule à la fois, et seulement
           si les types du laveur correspondent à des voitures. */}
-      {!sansChoixDeType(types) && vehicles.length <= 1 && !mixed && listeUtile(types.map(id => ({ id, nom: label(id) }))) && <ChoixVoiture
+      {rechercheVoiture && !sansChoixDeType(types) && vehicles.length <= 1 && !mixed && listeUtile(types.map(id => ({ id, nom: label(id) }))) && <ChoixVoiture
         types={types.map(id => ({ id, nom: label(id) }))}
         nomDuType={label}
         onChoisir={(type, voiture) => { setDernier(type); change([{ type, count: 1, unit_price: 0, addons: [], models: [voiture] }]) }}

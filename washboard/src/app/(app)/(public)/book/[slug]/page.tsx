@@ -165,7 +165,7 @@ export default async function BookingPage({ params }: Props) {
   // cette page, la majorité venait de l'appel externe vers le site du laveur
   // (voir plus bas).
   const maintenantIso = new Date().toISOString()
-  const [{ data: services }, { data: categories }, { data: availabilities }, { data: promoEnCours }, { data: ficheAcompte }, { data: ficheFidelite }, { data: ficheCentre }, { data: fichePlusieurs }, { data: ficheCouleur }, { data: ficheSurPlace }, fuseau] = await Promise.all([
+  const [{ data: services }, { data: categories }, { data: availabilities }, { data: promoEnCours }, { data: ficheAcompte }, { data: ficheFidelite }, { data: ficheCentre }, { data: fichePlusieurs }, { data: ficheCouleur }, { data: ficheVoiture }, { data: ficheSurPlace }, fuseau] = await Promise.all([
     admin
       .from('services')
       .select('*')
@@ -235,6 +235,12 @@ export default async function BookingPage({ params }: Props) {
       .select('silhouettes_couleur')
       .eq('id', washer.id)
       .maybeSingle(),
+    // « Trouvez votre voiture » (marque puis modèle) : réglage du laveur, éteint par défaut ; lu à part (colonne absente avant le SQL = éteint).
+    admin
+      .from('washers')
+      .select('recherche_voiture')
+      .eq('id', washer.id)
+      .maybeSingle(),
     // À prévoir sur place (prise électrique, point d'eau) : lu à part, colonnes absentes avant le SQL = rien demandé.
     admin
       .from('washers')
@@ -245,6 +251,7 @@ export default async function BookingPage({ params }: Props) {
     lireFuseauLaveur(admin, washer.id),
   ])
   const plusieursPrestations = (fichePlusieurs as { plusieurs_prestations?: unknown } | null)?.plusieurs_prestations === true
+  const rechercheVoiture = (ficheVoiture as { recherche_voiture?: unknown } | null)?.recherche_voiture === true
   const silhouettesCouleur = (ficheCouleur as { silhouettes_couleur?: unknown } | null)?.silhouettes_couleur === true
   const besoinPrise = (ficheSurPlace as { besoin_prise?: unknown } | null)?.besoin_prise === true
   const besoinEau = (ficheSurPlace as { besoin_eau?: unknown } | null)?.besoin_eau === true
@@ -344,6 +351,7 @@ export default async function BookingPage({ params }: Props) {
             suivi_demandes: demandesAbandonneesActives(washer),
             pays_telephone: paysDuTelephone(washer.phone),
             plusieurs_prestations: plusieursPrestations,
+            recherche_voiture: rechercheVoiture,
             besoin_prise: besoinPrise,
             besoin_eau: besoinEau,
             is_preview: washer.is_preview ?? false,

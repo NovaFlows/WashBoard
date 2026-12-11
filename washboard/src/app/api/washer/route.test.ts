@@ -193,6 +193,12 @@ describe('PATCH /api/washer — ce que chaque offre ouvre (H6)', () => {
       expect(updates.map(u => [u.silhouettes_couleur, u.plusieurs_prestations])).toEqual([[true, undefined], [undefined, true]])
     })
 
+    it('laisse allumer puis éteindre « Trouvez votre voiture » (marque et modèle)', async () => {
+      expect((await patch({ recherche_voiture: true })).res.status).toBe(200)
+      expect((await patch({ recherche_voiture: false })).res.status).toBe(200)
+      expect(updates.map(u => u.recherche_voiture)).toEqual([true, false])
+    })
+
     it('laisse ne plus demander le type de véhicule, puis le redemander, dès l’offre gratuite', async () => {
       expect((await patch({ demander_type_vehicule: false })).res.status).toBe(200)
       expect((await patch({ demander_type_vehicule: true })).res.status).toBe(200)

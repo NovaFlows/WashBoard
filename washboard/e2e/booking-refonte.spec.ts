@@ -315,8 +315,15 @@ test('récapitulatif sur la page personnalisée', async ({ page }, testInfo) => 
   await expect.poll(() => envois).toBe(1)
 })
 
-test('trouver sa voiture : la marque et le modèle choisissent le type, et le modèle suit jusqu’aux coordonnées', async ({ page }) => {
+test('trouver sa voiture : absent tant que le laveur ne l’a pas activé', async ({ page }) => {
   await fixture(page)
+  await page.getByRole('radio', { name: /^Intérieur/ }).check()
+  await expect(page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true })).toBeVisible()
+  await expect(page.getByLabel('Marque')).toHaveCount(0)
+})
+
+test('trouver sa voiture : la marque et le modèle choisissent le type, et le modèle suit jusqu’aux coordonnées', async ({ page }) => {
+  await fixture(page, '/dev/booking-preview?voiture=1')
   await page.getByRole('radio', { name: /^Intérieur/ }).check()
   const types = page.getByLabel('Type de véhicule')
   await expect(types.getByRole('button', { name: 'Citadine', exact: true })).toHaveAttribute('aria-pressed', 'false')
