@@ -32,4 +32,5 @@ export const rg0: Dictionnaire = {
   "Non, le garder": "No, mantenerla",
   "Oui, annuler": "Sí, anular",
   "Annulation…": "Anulando…",
+  "Choisissez un véhicule": "Elige un vehículo",
 }

@@ -17,8 +17,8 @@ async function fixture(page: Page) {
   await page.goto('/dev/booking-preview?scenario=plage-bloquee')
   await expect(page.getByRole('heading', { name: 'Que faut-il laver ?' })).toBeVisible()
   const citadine = page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true })
-  if (await citadine.count()) await citadine.click()
   await page.getByRole('radio', { name: /^Extérieur/ }).check()
+  if (await citadine.count()) await citadine.click()
   await page.getByTestId('booking-continue').click()
   await page.getByLabel('Adresse du lavage').fill('12 rue Mercière, 69002 Lyon')
 }

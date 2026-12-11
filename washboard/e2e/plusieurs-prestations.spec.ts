@@ -35,10 +35,24 @@ async function ouvrir(page: Page, chemin: string) {
 test.describe('plusieurs prestations — page par défaut', () => {
   test('sans le réglage, une seule prestation : des boutons radio', async ({ page }) => {
     await ouvrir(page, '/dev/booking-preview')
-    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await expect(page.getByRole('radio', { name: /^Extérieur/ })).toBeVisible()
     await expect(page.getByRole('checkbox', { name: /^Extérieur/ })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'La prestation' })).toBeVisible()
+  })
+
+  test('la prestation se choisit avant le véhicule, avec un « dès » sans option', async ({ page }) => {
+    await ouvrir(page, '/dev/booking-preview')
+    // Rien à choisir côté véhicule tant qu'aucune prestation n'est choisie.
+    await expect(page.getByLabel('Type de véhicule')).toHaveCount(0)
+    await expect(page.getByText(/^dès 35/).first()).toBeVisible()
+    await expect(page.locator('.wb-booking-footer')).toContainText('À partir de')
+    await page.getByRole('radio', { name: /^Extérieur/ }).check()
+    await expect(page.getByTestId('booking-continue')).toBeDisabled()
+    await expect(page.getByTestId('booking-continue')).toContainText('Choisissez un véhicule')
+    await expect(page.locator('.wb-booking-footer')).toContainText('À partir de')
+    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
+    await expect(page.getByTestId('booking-continue')).toBeEnabled()
+    await expect(page.locator('.wb-booking-footer')).toContainText('Total estimé')
   })
 
   test('avec le réglage, on coche plusieurs prestations : prix, durée et réservation les comptent', async ({ page }, testInfo) => {
@@ -46,8 +60,8 @@ test.describe('plusieurs prestations — page par défaut', () => {
     page.on('pageerror', e => erreurs.push(e.message))
     await ouvrir(page, '/dev/booking-preview?multi=1')
     await expect(page.getByRole('heading', { name: 'Les prestations' })).toBeVisible()
-    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await page.getByRole('checkbox', { name: /^Extérieur/ }).check()
+    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await expect(page.locator('.wb-booking-footer')).toContainText('35')
     await page.getByRole('checkbox', { name: /^Intérieur/ }).check()
     // 35 + 45 : les deux prestations s'additionnent.
@@ -84,9 +98,9 @@ test.describe('plusieurs prestations — page par défaut', () => {
 
   test('décocher la première prestation fait passer la suivante en tête', async ({ page }) => {
     await ouvrir(page, '/dev/booking-preview?multi=1')
-    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await page.getByRole('checkbox', { name: /^Extérieur/ }).check()
     await page.getByRole('checkbox', { name: /^Intérieur/ }).check()
+    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await page.getByRole('checkbox', { name: /^Extérieur/ }).uncheck()
     await expect(page.locator('.wb-booking-footer')).toContainText('45')
     // Il ne reste que l'Intérieur : sa liste d'options (« En plus, si besoin ») s'affiche.
@@ -95,9 +109,9 @@ test.describe('plusieurs prestations — page par défaut', () => {
 
   test('changer de type de véhicule retarife toutes les prestations cochées (SUV : +10 € chacune)', async ({ page }) => {
     await ouvrir(page, '/dev/booking-preview?multi=1')
-    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await page.getByRole('checkbox', { name: /^Extérieur/ }).check()
     await page.getByRole('checkbox', { name: /^Intérieur/ }).check()
+    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await page.getByLabel('Type de véhicule').getByRole('button', { name: 'SUV', exact: true }).click()
     // (35 + 10) + (45 + 10) = 100
     await expect(page.locator('.wb-booking-footer')).toContainText('100')
@@ -107,17 +121,17 @@ test.describe('plusieurs prestations — page par défaut', () => {
 
   test('deux véhicules : chacun porte les deux prestations', async ({ page }) => {
     await ouvrir(page, '/dev/booking-preview?multi=1')
-    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await page.getByRole('checkbox', { name: /^Extérieur/ }).check()
     await page.getByRole('checkbox', { name: /^Intérieur/ }).check()
+    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await page.getByRole('button', { name: 'Ajouter un véhicule (citadine)' }).click()
     await expect(page.locator('.wb-booking-footer')).toContainText('160')
   })
 
   test('une prestation « déplacement seulement » ne se cumule pas avec une « centre seulement »', async ({ page }) => {
     await ouvrir(page, '/dev/booking-preview?multi=1&prest=1&centre=3')
-    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await page.getByRole('checkbox', { name: /^Extérieur/ }).check()
+    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await expect(page.getByRole('checkbox', { name: /^Intérieur/ })).toBeDisabled()
     await expect(page.getByText('Ne se fait pas avec les prestations déjà choisies.')).toBeVisible()
     // En décochant, elle redevient disponible.
@@ -177,6 +191,7 @@ test.describe('plusieurs prestations — page personnalisée', () => {
 test.describe('silhouette du véhicule : grisée ou en couleur', () => {
   test('grisée par défaut : l’image grise du véhicule', async ({ page }) => {
     await ouvrir(page, '/dev/booking-preview')
+    await page.getByRole('radio', { name: /^Extérieur/ }).check()
     await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await expect(page.locator('.wb-sv')).toBeVisible()
     await expect(page.locator('.wb-sv-dessin').first()).toHaveAttribute('src', /\/silhouettes\/citadine\.webp/)
@@ -184,6 +199,7 @@ test.describe('silhouette du véhicule : grisée ou en couleur', () => {
 
   test('en couleur : la voiture dans ses couleurs d’origine', async ({ page }, testInfo) => {
     await ouvrir(page, '/dev/booking-preview?teinte=1')
+    await page.getByRole('radio', { name: /^Extérieur/ }).check()
     await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await expect(page.locator('.wb-sv')).toBeVisible()
     await expect(page.locator('.wb-sv-dessin').first()).toHaveAttribute('src', /\/silhouettes\/couleur\/citadine\.webp/)

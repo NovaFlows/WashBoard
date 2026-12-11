@@ -22,9 +22,9 @@ async function fixture(page: Page, chemin = '/dev/booking-preview') {
 }
 
 async function chooseService(page: Page) {
-  // Le véhicule d'abord : les prestations restent désactivées tant qu'il n'est pas choisi.
-  await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
+  // La prestation d'abord, puis le véhicule (ses types dépendent de la prestation).
   await page.getByRole('radio', { name: /^Intérieur/ }).check()
+  await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
   await page.getByRole('checkbox', { name: /Shampoing/ }).check()
   await expect(page.locator('.wb-booking-footer')).toContainText('75€')
   await page.getByTestId('booking-continue').click()
@@ -166,8 +166,8 @@ test('échec de vérification de zone, reprise et affichage sombre sans déborde
 test('petit écran, types différents, puis affichage ordinateur', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await fixture(page)
-  await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
   await page.getByRole('radio', { name: /^Intérieur/ }).check()
+  await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
   await page.getByRole('button', { name: 'Ajouter un véhicule (citadine)', exact: true }).click()
   await page.getByRole('button', { name: 'Mes véhicules sont de types différents' }).click()
   await page.getByRole('button', { name: 'SUV', exact: true }).click()

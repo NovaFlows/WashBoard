@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react'
 import type { Service, ServiceCategory, VehicleItem } from '@/types'
 import type { FormState } from './BookingForm'
-import { vehiclePrice, formatPrice, formatDureeFr, prixOptions } from '@/lib/pricing'
+import { vehiclePrice, formatPrice, formatDureeFr, prixOptions, minVehiclePrice } from '@/lib/pricing'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
 import { remisePromotion, type PromotionPublique } from '@/lib/promotion'
 import { silhouettePour } from '@/lib/silhouettesVehicules'
 import { nombreDeVehicules, sansChoixDeType } from '@/lib/prestation'
-import { appliquerPrestations, basculerPrestation, MAX_PRESTATIONS, prestationsChoisies, prestationsCompatibles } from '@/lib/plusieursPrestations'
+import { appliquerPrestations, basculerPrestation, MAX_PRESTATIONS, prestationsChoisies, prestationsCompatibles, typesCommuns } from '@/lib/plusieursPrestations'
 import MentionLieuAdapte from './MentionLieuAdapte'
 import OptionsEnRubriques from './OptionsEnRubriques'
 import SilhouetteVehicule3D, { ApparitionVehicule, prechargerSilhouettes } from './SilhouetteVehicule3D'
@@ -47,31 +47,49 @@ export default function StepPrestation({ services, categories, category, onCateg
 }) {
   const tr = useT()
   const catalogue = services.filter(s => s.category_id === category)
-  const types = [...new Set(catalogue.flatMap(s => s.vehicle_types))]
+  // Tous les types de la catégorie : sert à précharger les silhouettes et à nommer un type.
+  const typesCategorie = [...new Set(catalogue.flatMap(s => s.vehicle_types))]
   const service = services.find(s => s.id === form.service_id)
   const label = (type: string) => categories.find(c => c.id === category)?.types.find(t => t.id === type)?.name ?? VEHICLE_LABELS[type] ?? type
-  // Aucun véhicule présélectionné (demande d'Alexandre, 2026-10-18) : le client choisit, et sa
-  // voiture apparaît en 3D. Seule exception, un catalogue à un seul type : il n'y a rien à choisir.
-  const vehicles = form.vehicles_detail?.length ? form.vehicles_detail : types.length === 1 ? [{ type: types[0], count: 1, unit_price: 0, label: label(types[0]), addons: [] }] : []
-  const activeTypes = [...new Set(vehicles.map(v => v.type))]
-  // Les prestations cochées, dans l'ordre : la première est celle de la réservation, les autres
-  // voyagent comme options de chaque véhicule (lib/plusieursPrestations.ts).
-  const choisies = plusieurs ? prestationsChoisies(form.service_id, vehicles) : service ? [service.id] : []
+  // La prestation se choisit d'abord (demande d'Alexandre, 2026-12-11 : des clients butaient sur
+  // le choix du véhicule en premier) ; le véhicule vient ensuite, parmi les types que la ou les
+  // prestations choisies proposent.
+  const vehiculesForm = form.vehicles_detail ?? []
+  // Tant qu'aucun véhicule n'est choisi, les prestations en plus de la première n'ont nulle part où
+  // voyager (elles se rangent dans les options de chaque véhicule) : on les garde ici en attendant.
+  const [enAttente, setEnAttente] = useState<string[]>([])
+  const choisies = !plusieurs ? (service ? [service.id] : [])
+    : vehiculesForm.length ? prestationsChoisies(form.service_id, vehiculesForm)
+    : [...new Set([...(form.service_id ? [form.service_id] : []), ...enAttente])]
   const ordreActuel = choisies.map(id => services.find(s => s.id === id)).filter((s): s is Service => !!s)
+  const types = typesCommuns(ordreActuel)
+  // Aucun véhicule présélectionné (demande d'Alexandre, 2026-10-18) : le client choisit, et sa
+  // voiture apparaît en 3D. Seule exception, une prestation à un seul type : il n'y a rien à choisir.
+  const vehicles = vehiculesForm.length ? vehiculesForm : types.length === 1 ? [{ type: types[0], count: 1, unit_price: 0, label: label(types[0]), addons: [] }] : []
+  const activeTypes = [...new Set(vehicles.map(v => v.type))]
   const [mixed, setMixed] = useState(activeTypes.length > 1)
   const [dernier, setDernier] = useState<string | null>(null)
-  const visible = catalogue.filter(s => activeTypes.every(t => s.vehicle_types.includes(t)))
   const sansVehicule = vehicles.length === 0
   // La voiture affichée : le dernier type touché, sinon le dernier de la liste (types mélangés).
   const typeAffiche = dernier && activeTypes.includes(dernier) ? dernier : activeTypes[activeTypes.length - 1] ?? null
   // Un type a son image s'il est reconnu à son identifiant ou à son nom (lib/silhouettesVehicules).
-  const images = vehicule3D ? types.map(t => silhouettePour(t, label(t), couleurSilhouette)).filter((u): u is string => !!u) : []
+  const images = vehicule3D ? typesCategorie.map(t => silhouettePour(t, label(t), couleurSilhouette)).filter((u): u is string => !!u) : []
   const avecSilhouettes = images.length > 0
   // Les images des véhicules proposés se chargent en fond : le premier clic n'attend pas.
   const imagesCle = [...new Set(images)].join('|')
   useEffect(() => { if (imagesCle) prechargerSilhouettes(imagesCle.split('|')) }, [imagesCle])
-  /** Avant le choix du véhicule : le prix de départ de la prestation, tous types confondus. */
-  const prixDepart = (s: Service) => Math.min(...s.vehicle_types.filter(t => types.includes(t)).map(t => vehiclePrice(s, t)))
+  /** Avant le choix du véhicule : le prix de départ de la prestation — son type le moins cher,
+   *  sans option. */
+  const prixDepart = (s: Service) => minVehiclePrice(s)
+
+  /** Les véhicules à garder quand la sélection devient `ordre` : ceux dont toutes les prestations
+   *  proposent le type. Un seul type possible : il est choisi d'office. */
+  function vehiculesPour(ordre: Service[]): VehicleItem[] {
+    const possibles = typesCommuns(ordre)
+    const gardes = vehicles.filter(v => possibles.includes(v.type))
+    if (gardes.length) return gardes
+    return possibles.length === 1 ? [{ type: possibles[0], count: 1, unit_price: 0, addons: [] }] : []
+  }
 
   function change(nextVehicles: VehicleItem[], ordre: Service[] = ordreActuel) {
     // Une prestation que le nouveau véhicule ne propose pas sort de la sélection.
@@ -96,31 +114,11 @@ export default function StepPrestation({ services, categories, category, onCateg
     <h2 className="wb-booking-title">{tr('Que faut-il laver ?')}</h2>
     {new Set(services.map(s => s.category_id)).size > 1 && <div className="wb-booking-chips mb-4" aria-label={tr('Catégorie')}>
       {[...new Set(services.map(s => s.category_id))].map(id => <button key={id ?? 'other'} type="button" aria-pressed={category === id}
-        onClick={() => { onCategory(id); setMixed(false); onChange({ service_id: '', vehicles_detail: [], selected_addons: [], booked_price: 0 }) }}>
+        onClick={() => { onCategory(id); setMixed(false); setEnAttente([]); onChange({ service_id: '', vehicles_detail: [], selected_addons: [], booked_price: 0 }) }}>
         {categories.find(c => c.id === id)?.name ?? 'Autres'}
       </button>)}
     </div>}
-    {avecSilhouettes && typeAffiche && <ApparitionVehicule>
-      <SilhouetteVehicule3D key={typeAffiche} type={typeAffiche} nom={label(typeAffiche)} couleur={couleurSilhouette} />
-    </ApparitionVehicule>}
-    {/* Le laveur ne demande pas le type (lib/prestation.ts) : rien à choisir, seul le nombre reste. */}
-    {!sansChoixDeType(types) && <div className="wb-booking-chips" aria-label={tr('Type de véhicule')}>
-      {types.map(type => <button key={type} type="button" aria-pressed={activeTypes.includes(type)} onClick={() => {
-        setDernier(type)
-        if (mixed) count(type, vehicles.filter(v => v.type === type).length ? 0 : 1)
-        else if (activeTypes.length !== 1 || activeTypes[0] !== type) change([{ type, count: 1, unit_price: 0, addons: [] }])
-      }}>{label(type)}</button>)}
-    </div>}
-    {activeTypes.map(type => <div key={type} className="flex items-center justify-between gap-3 my-3">
-      <span className="text-sm font-medium">{mixed ? label(type) : tr('Nombre de véhicules')}</span>
-      <div className="wb-booking-counter">
-        <button type="button" aria-label={tr('Retirer un véhicule ({type})', { type })} disabled={vehicles.length <= 1} onClick={() => count(type, vehicles.filter(v => v.type === type).length - 1)}>−</button>
-        <span aria-live="polite">{vehicles.filter(v => v.type === type).length}</span>
-        <button type="button" aria-label={tr('Ajouter un véhicule ({type})', { type })} disabled={vehicles.length >= 99} onClick={() => count(type, vehicles.filter(v => v.type === type).length + 1)}>+</button>
-      </div>
-    </div>)}
-    {vehicles.length > 1 && !mixed && types.length > 1 && <button type="button" className="text-xs underline mb-3" onClick={() => setMixed(true)}>{tr('Mes véhicules sont de types différents')}</button>}
-    <div className="flex items-baseline justify-between gap-3 mt-6 mb-2">
+    <div className="flex items-baseline justify-between gap-3 mt-2 mb-2">
       <h3 className="font-semibold">{plusieurs ? tr('Les prestations') : tr('La prestation')}</h3>
       <span className="text-xs text-zinc-500">{sansVehicule
         ? tr('Prix selon votre véhicule')
@@ -128,21 +126,23 @@ export default function StepPrestation({ services, categories, category, onCateg
         : <>{tr('Prix pour {length} {v1}', { length: vehicles.length, v1: activeTypes.length === 1 ? label(activeTypes[0]).toLowerCase() : tr('véhicules') })}</>}</span>
     </div>
     <div className="divide-y divide-zinc-200/70 dark:divide-zinc-700">
-      {visible.map(s => <div key={s.id} className="py-4">
+      {catalogue.map(s => <div key={s.id} className="py-4">
         {(() => {
           // Plusieurs prestations : une case par prestation, grisée si elle ne peut pas se cumuler
-          // avec celles déjà cochées (lieu, centres ou heures qui ne se recoupent pas) ou si le maximum est atteint.
+          // avec celles déjà cochées (lieu, centres, heures ou types de véhicule qui ne se recoupent
+          // pas) ou si le maximum est atteint.
           const cochee = choisies.includes(s.id)
-          const incompatible = plusieurs && !cochee && ordreActuel.length > 0 && !prestationsCompatibles([...ordreActuel, s])
+          const incompatible = plusieurs && !cochee && ordreActuel.length > 0 && (!prestationsCompatibles([...ordreActuel, s]) || typesCommuns([...ordreActuel, s]).length === 0)
           const pleine = plusieurs && !cochee && choisies.length >= MAX_PRESTATIONS
+          const choisir = (ordre: Service[]) => { setEnAttente(ordre.slice(1).map(x => x.id)); change(vehiculesPour(ordre), ordre) }
           return <label className={`flex items-start gap-3 ${incompatible || pleine ? 'opacity-50' : 'cursor-pointer'}`}>
           {plusieurs
-            ? <input type="checkbox" name="booking-service" className="wb-booking-checkbox mt-0.5" checked={cochee} disabled={sansVehicule || incompatible || pleine}
-              onChange={() => change(vehicles, basculerPrestation(choisies, s.id).map(id => services.find(x => x.id === id)).filter((x): x is Service => !!x))} />
-            : <input type="radio" name="booking-service" className="wb-booking-radio" checked={service?.id === s.id} disabled={sansVehicule}
-              onChange={() => change(vehicles, [s])} />}
+            ? <input type="checkbox" name="booking-service" className="wb-booking-checkbox mt-0.5" checked={cochee} disabled={incompatible || pleine}
+              onChange={() => choisir(basculerPrestation(choisies, s.id).map(id => services.find(x => x.id === id)).filter((x): x is Service => !!x))} />
+            : <input type="radio" name="booking-service" className="wb-booking-radio" checked={service?.id === s.id}
+              onChange={() => choisir([s])} />}
           <span className="flex-1 min-w-0">
-            <span className="flex justify-between gap-3 font-semibold text-sm"><span>{s.name}</span>{sansVehicule
+            <span className="flex justify-between gap-3 font-semibold text-sm"><span>{s.name}</span>{sansVehicule || !activeTypes.every(t => s.vehicle_types.includes(t))
               ? <span className="whitespace-nowrap font-normal text-zinc-500">{tr('dès {formatPrice}', { formatPrice: formatPrice(prixDepart(s)) })}</span>
               : <PrixPrestation prix={vehicles.reduce((sum, v) => sum + vehiclePrice(s, v.type), 0)} remise={remisePromotion(promotion, s.id, vehicles.reduce((sum, v) => sum + vehiclePrice(s, v.type), 0))} />}</span>
             {s.description && <span className="block text-sm text-zinc-500 dark:text-zinc-400 mt-1 leading-snug whitespace-pre-line">{s.description}</span>}
@@ -152,29 +152,53 @@ export default function StepPrestation({ services, categories, category, onCateg
           </span>
         </label>
         })()}
-        {service?.id === s.id && s.addons.length > 0 && <div className="ml-8 mt-5">
-          <p className="text-xs text-zinc-500 mb-2">{tr('En plus, si besoin')}</p>
-          {vehicles.map((v, i) => <div key={`${v.type}-${i}`}>
-            {vehicles.length > 1 && <p className="text-xs font-semibold mt-3 mb-1">{label(v.type)} {i + 1}</p>}
-            <OptionsEnRubriques
-              options={s.addons}
-              idBase={`rubrique-${s.id}-${i}`}
-              estChoisie={addon => (v.addons ?? []).some(a => a.id === addon.id)}
-              rendu={addon => <label className={`flex items-center gap-2.5 min-h-11 text-sm cursor-pointer ${addon.description ? 'py-2' : ''}`}>
-                <input type="checkbox" className="wb-booking-checkbox" checked={(v.addons ?? []).some(a => a.id === addon.id)} onChange={() => change(vehicles.map((item, index) => index !== i ? item : { ...item,
-                  addons: (item.addons ?? []).some(a => a.id === addon.id) ? item.addons?.filter(a => a.id !== addon.id) : [...(item.addons ?? []), addon],
-                }))} />
-                <span className="flex-1">
-                  {addon.label}
-                  {addon.description && <span className="block text-xs text-zinc-500 dark:text-zinc-400 leading-snug whitespace-pre-line">{addon.description}</span>}
-                </span>
-                <span className="whitespace-nowrap">+{formatPrice(addon.price)}</span>
-              </label>}
-            />
-          </div>)}
-        </div>}
       </div>)}
     </div>
-    {!visible.length && <p className="text-sm text-zinc-500 py-4">{tr('Aucune prestation pour cette sélection. Choisissez un autre type de véhicule.')}</p>}
+    {!catalogue.length && <p className="text-sm text-zinc-500 py-4">{tr('Aucune prestation dans cette catégorie.')}</p>}
+    {/* Le véhicule vient après la prestation : ses types sont ceux que la prestation choisie propose. */}
+    {ordreActuel.length > 0 && <div className="mt-6">
+      {!sansChoixDeType(types) && <h3 className="font-semibold mb-2">{tr('Votre véhicule')}</h3>}
+      {avecSilhouettes && typeAffiche && <ApparitionVehicule>
+        <SilhouetteVehicule3D key={typeAffiche} type={typeAffiche} nom={label(typeAffiche)} couleur={couleurSilhouette} />
+      </ApparitionVehicule>}
+      {/* Le laveur ne demande pas le type (lib/prestation.ts) : rien à choisir, seul le nombre reste. */}
+      {!sansChoixDeType(types) && <div className="wb-booking-chips" aria-label={tr('Type de véhicule')}>
+        {types.map(type => <button key={type} type="button" aria-pressed={activeTypes.includes(type)} onClick={() => {
+          setDernier(type)
+          if (mixed) count(type, vehicles.filter(v => v.type === type).length ? 0 : 1)
+          else if (activeTypes.length !== 1 || activeTypes[0] !== type) change([{ type, count: 1, unit_price: 0, addons: [] }])
+        }}>{label(type)}</button>)}
+      </div>}
+      {activeTypes.map(type => <div key={type} className="flex items-center justify-between gap-3 my-3">
+        <span className="text-sm font-medium">{mixed ? label(type) : tr('Nombre de véhicules')}</span>
+        <div className="wb-booking-counter">
+          <button type="button" aria-label={tr('Retirer un véhicule ({type})', { type })} disabled={vehicles.length <= 1} onClick={() => count(type, vehicles.filter(v => v.type === type).length - 1)}>−</button>
+          <span aria-live="polite">{vehicles.filter(v => v.type === type).length}</span>
+          <button type="button" aria-label={tr('Ajouter un véhicule ({type})', { type })} disabled={vehicles.length >= 99} onClick={() => count(type, vehicles.filter(v => v.type === type).length + 1)}>+</button>
+        </div>
+      </div>)}
+      {vehicles.length > 1 && !mixed && types.length > 1 && <button type="button" className="text-xs underline mb-3" onClick={() => setMixed(true)}>{tr('Mes véhicules sont de types différents')}</button>}
+      {service && service.addons.length > 0 && vehicles.length > 0 && <div className="mt-5">
+        <p className="text-xs text-zinc-500 mb-2">{tr('En plus, si besoin')}</p>
+        {vehicles.map((v, i) => <div key={`${v.type}-${i}`}>
+          {vehicles.length > 1 && <p className="text-xs font-semibold mt-3 mb-1">{label(v.type)} {i + 1}</p>}
+          <OptionsEnRubriques
+            options={service.addons}
+            idBase={`rubrique-${service.id}-${i}`}
+            estChoisie={addon => (v.addons ?? []).some(a => a.id === addon.id)}
+            rendu={addon => <label className={`flex items-center gap-2.5 min-h-11 text-sm cursor-pointer ${addon.description ? 'py-2' : ''}`}>
+              <input type="checkbox" className="wb-booking-checkbox" checked={(v.addons ?? []).some(a => a.id === addon.id)} onChange={() => change(vehicles.map((item, index) => index !== i ? item : { ...item,
+                addons: (item.addons ?? []).some(a => a.id === addon.id) ? item.addons?.filter(a => a.id !== addon.id) : [...(item.addons ?? []), addon],
+              }))} />
+              <span className="flex-1">
+                {addon.label}
+                {addon.description && <span className="block text-xs text-zinc-500 dark:text-zinc-400 leading-snug whitespace-pre-line">{addon.description}</span>}
+              </span>
+              <span className="whitespace-nowrap">+{formatPrice(addon.price)}</span>
+            </label>}
+          />
+        </div>)}
+      </div>}
+    </div>}
   </div>
 }

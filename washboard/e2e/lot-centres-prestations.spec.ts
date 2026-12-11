@@ -28,8 +28,8 @@ async function fixture(page: Page, chemin: string) {
 
 /** Véhicule, prestation (par son nom), puis « Choisir le créneau ». */
 async function choisirPrestation(page: Page, nom: RegExp) {
-  await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
   await page.getByRole('radio', { name: nom }).check()
+  await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
   await page.getByTestId('booking-continue').click()
 }
 
@@ -137,7 +137,6 @@ test.describe('prestation limitée à un lieu', () => {
 
   test('laveur « centre seulement » : une prestation « déplacement » n’est pas proposée du tout', async ({ page }) => {
     await fixture(page, '/dev/booking-preview?centre=2&prest=1')
-    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await expect(page.getByRole('radio', { name: /^Intérieur/ })).toBeVisible()
     await expect(page.getByRole('radio', { name: /^Complet/ })).toBeVisible()
     await expect(page.getByRole('radio', { name: /^Extérieur/ })).toHaveCount(0)
@@ -145,7 +144,6 @@ test.describe('prestation limitée à un lieu', () => {
 
   test('laveur sans centre : une prestation « centre » n’est pas proposée', async ({ page }) => {
     await fixture(page, '/dev/booking-preview?prest=1')
-    await page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true }).click()
     await expect(page.getByRole('radio', { name: /^Extérieur/ })).toBeVisible()
     await expect(page.getByRole('radio', { name: /^Intérieur/ })).toHaveCount(0)
   })

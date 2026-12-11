@@ -58,11 +58,11 @@ export async function reserverCommeClient(page: Page, client: { nom: string; ema
   await page.goto(`/book/${TEST_WASHER_SLUG}`)
   await expectNoAppError(page)
 
-  // Véhicule, puis prestation : aucun véhicule n'est présélectionné depuis le 2026-10-18.
-  await page.locator('[aria-label="Type de véhicule"] button').first().click()
+  // Prestation, puis véhicule : aucun véhicule n'est présélectionné depuis le 2026-10-18.
   const service = page.locator('input[name="booking-service"]').first()
   await expect(service).toBeVisible({ timeout: 15_000 })
   await service.check()
+  await page.locator('[aria-label="Type de véhicule"] button').first().click()
   await page.getByTestId('booking-continue').click()
 
   // Adresse, puis jour et horaire.

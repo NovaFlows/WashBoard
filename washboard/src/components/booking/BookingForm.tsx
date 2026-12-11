@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Service, ServiceCategory, Availability, BookingFormData } from '@/types'
-import { dureeTotale, formatPrice, prixOptions } from '@/lib/pricing'
+import { dureeTotale, formatPrice, prixOptions, minVehiclePrice } from '@/lib/pricing'
 import { resumePrestation, resumeCreneau, montantMinimal, montantEstime } from '@/lib/bookingSummary'
 import { remisePromotion, type PromotionPublique } from '@/lib/promotion'
 import { conditionsAcompte, montantAcompte, moyensPaiement, type AcomptePublic } from '@/lib/acompte'
@@ -288,7 +288,10 @@ export default function BookingForm({ washer, services, categories, availabiliti
   const estProposition = washer.is_preview === true
 
   // ── Barre de prix persistante (fidèle à la maquette) ──────────────────────
-  const barLabel = !form.service_id
+  // Prestation choisie mais pas encore le véhicule : le prix n'est pas connu, on affiche le départ
+  // de la prestation (son type le moins cher, sans option).
+  const sansVehicule = !!form.service_id && !form.vehicle_count
+  const barLabel = !form.service_id || sansVehicule
     ? 'À partir de'
     : (form.address && form.travel_fee !== undefined ? t('Total, à régler sur place') : t('Total estimé, à régler sur place'))
   // Même calcul que le serveur (api/bookings) : la remise porte sur la prestation et ses
@@ -312,7 +315,9 @@ export default function BookingForm({ washer, services, categories, availabiliti
   const avantFidelite = form.service_id ? montantEstime(form) - remise : 0
   // « À partir de » : le moins cher de la catégorie affichée, pas de tout le catalogue
   // (un laveur qui fait aussi du textile à 15 € ne doit pas afficher 15 € sur l'onglet Voiture).
-  const barAmount = form.service_id ? Math.max(0, avantFidelite - remiseFidelite) : montantMinimal(services.filter(s => s.category_id === categorie))
+  const barAmount = sansVehicule && selectedService ? minVehiclePrice(selectedService)
+    : form.service_id ? Math.max(0, avantFidelite - remiseFidelite)
+    : montantMinimal(services.filter(s => s.category_id === categorie))
 
   const complete2 = !!(form.scheduled_at && form.address)
 
@@ -366,7 +371,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
               plusieurs={washer.plusieurs_prestations === true} couleurSilhouette={washer.silhouettes_couleur === true} />
             <BookingAction target={section === 1 ? actionTarget : null} accent={accent} disabled={!form.service_id || !form.vehicle_count}
               onClick={() => { setPrestationComplete(true); reouvrir(2) }}>
-              {form.service_id ? t('Choisir le créneau') : t('Choisissez une prestation')}
+              {!form.service_id ? t('Choisissez une prestation') : sansVehicule ? t('Choisissez un véhicule') : t('Choisir le créneau')}
             </BookingAction>
           </SectionCard>
 
@@ -547,7 +552,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
               <div className="flex items-center justify-between gap-3 mb-2">
                 <div aria-live="polite"><p className="text-xs text-zinc-500 dark:text-zinc-400">{barLabel}</p>
                   <p className="text-[28px] leading-tight font-bold tracking-tight tabular-nums">{formatPrice(barAmount)}</p></div>
-                {form.service_id && <button type="button" className="text-xs underline underline-offset-2 min-h-11" onClick={() => priceDialog.current?.showModal()}>{t('Détail du prix')}</button>}
+                {form.service_id && !sansVehicule && <button type="button" className="text-xs underline underline-offset-2 min-h-11" onClick={() => priceDialog.current?.showModal()}>{t('Détail du prix')}</button>}
               </div>
               <div ref={setActionTarget} />
               {section === 2 && !dispos && <button type="button" disabled className="wb-booking-continue">{t('Chargement des disponibilités…')}</button>}
