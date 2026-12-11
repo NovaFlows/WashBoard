@@ -45,7 +45,7 @@ export function Constat({
  *  l'échec éventuel dit sur place. Déplacée ici depuis `PrestationsV2` pour que
  *  l'écran Horaires la partage sans charger tout l'écran Prestations. */
 export function ConfirmationSuppression({
-  titre: intitule, texte, remarque, enCours, erreur, libelleAction = 'Supprimer', libelleEnCours = 'Suppression…', onConfirmer, onClose,
+  titre: intitule, texte, remarque, enCours, erreur, libelleAction = 'Supprimer', libelleEnCours = 'Suppression…', libelleRetour, onConfirmer, onClose,
 }: {
   titre: string
   texte: string
@@ -55,6 +55,8 @@ export function ConfirmationSuppression({
   /** Texte du bouton rouge (« Supprimer » par défaut, « Retirer » pour une plage). */
   libelleAction?: string
   libelleEnCours?: string
+  /** Texte du bouton qui ne fait rien (« Annuler » par défaut ; à changer quand l'action EST une annulation). */
+  libelleRetour?: string
   onConfirmer: () => void
   onClose: () => void
 }) {
@@ -73,7 +75,7 @@ export function ConfirmationSuppression({
               className={`${BOUTON} flex-1 border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-encre)]`}
               style={PRESSION}
             >
-              {erreur ? t('Fermer') : t('Annuler')}
+              {erreur ? t('Fermer') : libelleRetour ?? t('Annuler')}
             </button>
             <button
               type="button"

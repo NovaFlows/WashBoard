@@ -25,6 +25,7 @@ import LigneAcompteV2 from '@/components/dashboard/LigneAcompteV2'
 import LigneRemiseV2 from '@/components/dashboard/LigneRemiseV2'
 import LigneAttributionV2, { EVENEMENT_ATTRIBUTION } from '@/components/dashboard/LigneAttributionV2'
 import AvancementRdvV2, { EVENEMENT_AVANCEMENT } from '@/components/dashboard/AvancementRdvV2'
+import { ConfirmationSuppression } from '@/components/dashboard/PrestationsUiV2'
 import { LaveursAgendaCtx, LegendeLaveursV2, type LaveursAgenda, PuceLaveur, laveurDuRdv, useMembresAgenda } from '@/components/dashboard/LaveursAgenda'
 import { COULEUR_NON_ATTRIBUE } from '@/lib/couleursLaveurs'
 import { useGlisserRendezVous } from '@/hooks/useGlisserRendezVous'
@@ -1528,6 +1529,26 @@ function RendezVousCarte({ booking: b, onOuvrir, estompe, conflit = false }: { b
 // WhatsApp flottant).
 const SELECTEUR_FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
+/** Annuler un rendez-vous est définitif (l'API refuse de revenir en arrière) : on le demande
+ *  avant, un toucher de travers sur le terrain ne doit pas le faire perdre. */
+function ConfirmerAnnulationRdv({ nom, enCours, onConfirmer, onClose }: { nom: string; enCours: boolean; onConfirmer: () => void; onClose: () => void }) {
+  const tr = useT()
+  return (
+    <ConfirmationSuppression
+      titre={tr('Annuler ce rendez-vous ?')}
+      texte={tr('Le rendez-vous de {client_name} sera annulé définitivement.', { client_name: nom })}
+      remarque={tr('Votre client n’est pas prévenu automatiquement.')}
+      enCours={enCours}
+      erreur={null}
+      libelleRetour={tr('Non, le garder')}
+      libelleAction={tr('Oui, annuler')}
+      libelleEnCours={tr('Annulation…')}
+      onConfirmer={onConfirmer}
+      onClose={onClose}
+    />
+  )
+}
+
 function DetailRendezVous({
   booking: b,
   onClose,
@@ -1579,6 +1600,7 @@ function DetailRendezVous({
   // Même choix d'application (Plans, Waze, Google Maps) que le héros d'Aujourd'hui et la fiche
   // bureau — il manquait ici, sur téléphone, où l'itinéraire sert le plus (audit du 2026-10-10).
   const [choixItineraire, setChoixItineraire] = useState(false)
+  const [annulation, setAnnulation] = useState(false)
   const adresse = b.address?.trim()
   const closeRef = useRef<HTMLButtonElement>(null)
   const feuilleRef = useRef<HTMLDivElement>(null)
@@ -1601,6 +1623,8 @@ function DetailRendezVous({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // La confirmation d'annulation, posée par-dessus, gère elle-même le clavier.
+      if (annulation) return
       if (e.key === 'Escape') { onClose(); return }
       if (e.key !== 'Tab' || !feuilleRef.current) return
       const items = feuilleRef.current.querySelectorAll<HTMLElement>(SELECTEUR_FOCUSABLE)
@@ -1612,7 +1636,7 @@ function DetailRendezVous({
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, annulation])
 
   const prix = montant(b)
   const remise = b.is_smart_slot && Number(b.smart_discount) > 0
@@ -1857,7 +1881,7 @@ function DetailRendezVous({
               </button>
               <button
                 type="button"
-                onClick={() => updateStatus(b.id, 'cancelled')}
+                onClick={() => setAnnulation(true)}
                 disabled={updating}
                 className={`flex h-11 flex-1 items-center justify-center rounded-[var(--v2-radius-bouton)] border text-[15px] ${corpsFort} disabled:opacity-50 transition-transform active:scale-[.97]`}
                 style={{ borderColor: 'var(--v2-color-rouge)', color: 'var(--v2-color-rouge)', transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
@@ -1926,6 +1950,14 @@ function DetailRendezVous({
           )}
         </div>
       </div>
+      {annulation && (
+        <ConfirmerAnnulationRdv
+          nom={b.client_name}
+          enCours={updating}
+          onConfirmer={() => { setAnnulation(false); updateStatus(b.id, 'cancelled') }}
+          onClose={() => setAnnulation(false)}
+        />
+      )}
       {choixItineraire && adresse && (
         <ChoixItineraireV2 adresse={adresse} onClose={() => setChoixItineraire(false)} />
       )}
@@ -2122,6 +2154,7 @@ function FicheRdvBureauV2({
   const prix = montant(b)
   const remise = b.is_smart_slot && Number(b.smart_discount) > 0
   const modifiable = !ro && b.status !== 'cancelled' && b.status !== 'done'
+  const [annulationDe, setAnnulationDe] = useState<string | null>(null)
   const fini = b.status === 'cancelled' || b.status === 'done'
   const adresse = b.address?.trim()
 
@@ -2216,6 +2249,8 @@ function FicheRdvBureauV2({
                   if (valeur === 'done') {
                     // Toujours par la fenêtre : c'est là que se donne le montant encaissé.
                     setClotureDemandee(true)
+                  } else if (valeur === 'cancelled') {
+                    setAnnulationDe(b.id)
                   } else {
                     updateStatus(b.id, valeur)
                   }
@@ -2313,6 +2348,15 @@ function FicheRdvBureauV2({
               </p>
             )}
           </div>
+        )}
+
+        {annulationDe === b.id && (
+          <ConfirmerAnnulationRdv
+            nom={b.client_name}
+            enCours={updating}
+            onConfirmer={() => { setAnnulationDe(null); updateStatus(b.id, 'cancelled') }}
+            onClose={() => setAnnulationDe(null)}
+          />
         )}
 
         {choixItineraire && adresse && (

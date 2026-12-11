@@ -26,4 +26,10 @@ export const rg0: Dictionnaire = {
   "Fond et message personnalisés": "Custom background and message",
   "Vous pouvez les choisir ci-dessous.": "You can choose them below.",
   "Activez pour choisir le fond de votre page et un message d’accueil.": "Turn on to choose your page background and a welcome message.",
+  "Annuler ce rendez-vous ?": "Cancel this appointment?",
+  "Le rendez-vous de {client_name} sera annulé définitivement.": "{client_name}’s appointment will be cancelled for good.",
+  "Votre client n’est pas prévenu automatiquement.": "Your client is not notified automatically.",
+  "Non, le garder": "No, keep it",
+  "Oui, annuler": "Yes, cancel",
+  "Annulation…": "Cancelling…",
 }
