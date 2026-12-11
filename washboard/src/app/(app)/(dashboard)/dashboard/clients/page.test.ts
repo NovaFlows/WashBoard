@@ -63,7 +63,7 @@ beforeEach(() => {
 
 describe('/dashboard/clients — annuaire', () => {
   it('ne reçoit aucune réservation verrouillée', async () => {
-    const page = await ClientsPage()
+    const page = await ClientsPage({ searchParams: Promise.resolve({}) })
     const vue = (page.props as { children: ReactElement }).children
     const annuaire = (vue.props as { bookings: Record<string, unknown>[] }).bookings
     expect(annuaire.map(b => b.id)).toEqual(['a'])
@@ -74,7 +74,7 @@ describe('/dashboard/clients — annuaire', () => {
   // navigateur malgré l'écran qui n'affiche que le jour — lisible au Ctrl+U. Corrigé le
   // 2026-10-04 (même règle « midi UTC » que dashboard/page.tsx).
   it('ne transmet que le jour d’une réservation verrouillée, jamais son heure', async () => {
-    const page = await ClientsPage()
+    const page = await ClientsPage({ searchParams: Promise.resolve({}) })
     const vue = (page.props as { children: ReactElement }).children
     const bloques = (vue.props as { bloques: { id: string; scheduled_at: string }[] }).bloques
     expect(bloques).toEqual([{ id: 'c', scheduled_at: '2026-10-03T12:00:00Z' }])

@@ -11,6 +11,7 @@ import { Feuille, BOUTON, CHAMP, PRESSION, corps, corpsFort, puce, titre } from 
 import { Constat, ConfirmationSuppression, nom } from '@/components/dashboard/PrestationsUiV2'
 import type { PrestationDevis } from '@/lib/prestationsDevis'
 import { garderPlanification, planificationDepuisDevis } from '@/lib/devisVersAgenda'
+import { cleClient } from '@/lib/clientProfile'
 import FeuilleDocumentV2 from '@/components/dashboard/FeuilleDocumentV2'
 import FeuilleActionsDocumentV2, { IconeWhatsapp } from '@/components/dashboard/FeuilleActionsDocumentV2'
 import {
@@ -212,7 +213,7 @@ function LigneDocumentBureauV2({ document: d, aujourdhui, selectionnee, onOuvrir
  *  une facture propose seulement « Marquer payée »/« Finalement, pas encore payée » — elle ne se
  *  supprime ni ne se modifie, sa numérotation doit rester continue. */
 function FicheDocumentBureauV2({
-  document: d, aujourdhui, nomLaveur, occupe, onEnvoyer, onRepondre, onFacturer, onPlanifier, onPayer, onSupprimer,
+  document: d, aujourdhui, nomLaveur, occupe, onEnvoyer, onRepondre, onFacturer, onPlanifier, onVoirClient, onPayer, onSupprimer,
 }: {
   document: Document
   aujourdhui: string
@@ -222,6 +223,7 @@ function FicheDocumentBureauV2({
   onRepondre: (statut: 'accepte' | 'refuse') => void
   onFacturer: () => void
   onPlanifier: () => void
+  onVoirClient?: (() => void) | null
   onPayer: (paye: boolean) => void
   onSupprimer: () => void
 }) {
@@ -343,6 +345,11 @@ function FicheDocumentBureauV2({
           <button type="button" onClick={onEnvoyer} disabled={occupe} className={secondaire} style={PRESSION}>
             {d.envoye_le ? tr('Renvoyer par email') : tr('Envoyer par email')}
           </button>
+          {onVoirClient && (
+            <button type="button" onClick={onVoirClient} disabled={occupe} className={secondaire} style={PRESSION}>
+              {tr('Voir la fiche client')}
+            </button>
+          )}
 
           {devis && d.statut !== 'transforme' && (
             <>
@@ -552,6 +559,13 @@ function DocumentsOuvertsV2({ prestations, nomLaveur }: {
     if (!r.data.deja) {
       setPaiement({ id: r.data.id, numero: r.data.numero, montant: devis.contenu.totaux.ttc })
     }
+  }
+
+  /** « Voir la fiche client » : la fiche s'ouvre sur l'écran Clients. `null` quand le document n'a ni
+   *  email ni téléphone — sans eux, il n'y a pas de fiche à ouvrir. */
+  function ficheClientDe(doc: Document): (() => void) | null {
+    const cle = cleClient(doc.contenu.client.email, doc.contenu.client.telephone)
+    return cle ? () => router.push(`/dashboard/clients?client=${encodeURIComponent(cle)}`) : null
   }
 
   /** Devis accepté → l'agenda s'ouvre sur un rendez-vous déjà rempli (jour et heure à choisir). */
@@ -914,6 +928,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur }: {
                       )}
                       onFacturer={() => void facturer(ouvert)}
                       onPlanifier={() => planifier(ouvert)}
+                      onVoirClient={ficheClientDe(ouvert)}
                       onPayer={paye => void payer(ouvert.id, paye)}
                       onSupprimer={() => { setSuppressionErreur(null); setSuppression(ouvert); setOuvertId(null) }}
                     />
@@ -1085,6 +1100,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur }: {
           )}
           onFacturer={() => void facturer(ouvert)}
           onPlanifier={() => planifier(ouvert)}
+          onVoirClient={ficheClientDe(ouvert)}
           onPayer={paye => void payer(ouvert.id, paye)}
           onSupprimer={() => { setSuppressionErreur(null); setSuppression(ouvert); setOuvertId(null) }}
           onClose={() => setOuvertId(null)}

@@ -32,5 +32,6 @@ export const da0: Dictionnaire = {
   "Voir le récapitulatif": "Zusammenfassung ansehen",
   "Pour quel véhicule ?": "Für welches Fahrzeug?",
   "Planifier dans l’agenda": "Im Kalender einplanen",
+  "Voir la fiche client": "Kundenakte ansehen",
   "Date et lieu": "Datum und Ort",
 }

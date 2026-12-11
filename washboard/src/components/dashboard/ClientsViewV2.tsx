@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, X, Trash2, Users2, ChevronLeft } from 'lucide-react'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
@@ -205,7 +205,7 @@ function versRdvMessage(b: ClientBooking): RdvMessage {
 
 export default function ClientsViewV2({
   bookings, bloques = [], offreDeblocage = 'Pro', montantBloque = 0,
-  documents = [], reglages = [], reglagesMessages, entreprises = [], nomLaveur, automatismes, nbProspects = null,
+  documents = [], reglages = [], reglagesMessages, entreprises = [], nomLaveur, automatismes, nbProspects = null, clientOuvert = null,
 }: {
   bookings: ClientBooking[]
   /** Clients masqués par le plafond de l'offre (2026-09-28) — voir `ClientsViewV1.tsx`,
@@ -232,6 +232,8 @@ export default function ClientsViewV2({
   automatismes?: AutomatismesClients
   /** Prospects encore à rappeler (page « Clients › Prospects ») ; `null` = fonction pas ouverte, pas de groupe. */
   nbProspects?: number | null
+  /** Clé du client dont la fiche s'ouvre d'elle-même (arrivée depuis un devis ou une facture). */
+  clientOuvert?: string | null
 }) {
   const t = useT()
   const router = useRouter()
@@ -257,7 +259,12 @@ export default function ClientsViewV2({
   const [visibles, setVisibles] = useState<Record<Filtre, number>>({
     tous: pas, pros: pas, relancer: pas, entreprises: pas,
   })
-  const [ouvert, setOuvert] = useState<string | null>(null)
+  const [ouvert, setOuvert] = useState<string | null>(clientOuvert)
+  // Le paramètre est retiré aussitôt : un rafraîchissement ne doit pas rouvrir la fiche.
+  useEffect(() => {
+    if (clientOuvert) router.replace('/dashboard/clients', { scroll: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'arrivée seulement
+  }, [])
   const [entrepriseOuverteId, setEntrepriseOuverteId] = useState<string | null>(null)
 
   // Réglages écrits en overlay LOCAL, en plus de `reglages` (props serveur) — voir l'en-tête du

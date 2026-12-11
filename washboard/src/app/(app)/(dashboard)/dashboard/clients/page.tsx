@@ -29,7 +29,9 @@ import { compterProspectsARappeler } from '@/lib/demandesAbandonneesCompte'
 // sans lui, la règle ne peut rien trancher et l'annuaire les afficherait toutes.
 const COLONNES = 'id, client_name, client_email, client_phone, address, scheduled_at, created_at, saisie_par_laveur, facture_numero, status, closed_late, booked_price, is_professional, company_name, followup_sent_at, review_request_sent_at, vehicles_detail, selected_addons, source_decouverte, services(name, price, duration_minutes)'
 
-export default async function ClientsPage() {
+export default async function ClientsPage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
+  // `?client=` : on arrive d'un devis ou d'une facture (« Voir la fiche client ») ; la fiche s'ouvre.
+  const { client: clientOuvert } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -178,6 +180,7 @@ export default async function ClientsPage() {
         } satisfies ReglagesRelance}
         entreprises={entreprises}
         nbProspects={nbProspects}
+        clientOuvert={clientOuvert ?? null}
         automatismes={{
           messages: {
             review_enabled: !!washer.review_enabled,

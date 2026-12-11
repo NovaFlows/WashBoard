@@ -36,7 +36,7 @@ export function IconeWhatsapp({ taille = 17 }: { taille?: number }) {
 }
 
 export default function FeuilleActionsDocumentV2({
-  document: d, nomLaveur, occupe, onEnvoyer, onRepondre, onFacturer, onPlanifier, onPayer, onSupprimer, onClose,
+  document: d, nomLaveur, occupe, onEnvoyer, onRepondre, onFacturer, onPlanifier, onVoirClient, onPayer, onSupprimer, onClose,
 }: {
   document: Document
   nomLaveur: string
@@ -46,6 +46,8 @@ export default function FeuilleActionsDocumentV2({
   onFacturer: () => void
   /** Devis accepté : ouvrir l'agenda sur un rendez-vous déjà rempli. */
   onPlanifier: () => void
+  /** Ouvrir la fiche du client ; absent quand le document n'a ni email ni téléphone. */
+  onVoirClient?: (() => void) | null
   onPayer: (paye: boolean) => void
   onSupprimer: () => void
   onClose: () => void
@@ -117,6 +119,11 @@ export default function FeuilleActionsDocumentV2({
         <button type="button" onClick={onEnvoyer} disabled={occupe} className={secondaire} style={PRESSION}>
           {d.envoye_le ? t('Renvoyer par email') : t('Envoyer par email')}
         </button>
+        {onVoirClient && (
+          <button type="button" onClick={onVoirClient} disabled={occupe} className={secondaire} style={PRESSION}>
+            {t('Voir la fiche client')}
+          </button>
+        )}
 
         {devis && d.statut !== 'transforme' && (
           <>
