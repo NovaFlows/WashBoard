@@ -11,7 +11,7 @@ import { nombreDeVehicules, sansChoixDeType } from '@/lib/prestation'
 import { appliquerPrestations, basculerPrestation, MAX_PRESTATIONS, prestationsChoisies, prestationsCompatibles, typesCommuns } from '@/lib/plusieursPrestations'
 import MentionLieuAdapte from './MentionLieuAdapte'
 import OptionsEnRubriques from './OptionsEnRubriques'
-import SilhouetteVehicule3D, { prechargerSilhouettes } from './SilhouetteVehicule3D'
+import SilhouetteVehicule3D, { ApparitionVehicule, prechargerSilhouettes } from './SilhouetteVehicule3D'
 import { useT } from '@/components/i18n/I18nProvider'
 
 /** Prix d'une prestation ; barré avec le prix remisé quand une promotion la concerne. */
@@ -118,11 +118,11 @@ export default function StepPrestation({ services, categories, category, onCateg
         {categories.find(c => c.id === id)?.name ?? 'Autres'}
       </button>)}
     </div>}
-    {/* La voiture reste en haut, au-dessus des prestations : sa place est réservée, vide au début,
-        puis elle apparaît en tournant dès que le client choisit son véhicule. */}
-    {avecSilhouettes && <div className="wb-sv-reserve">
-      {typeAffiche && <SilhouetteVehicule3D key={typeAffiche} type={typeAffiche} nom={label(typeAffiche)} couleur={couleurSilhouette} />}
-    </div>}
+    {/* La voiture reste en haut, au-dessus des prestations : rien tant que le client n'a pas choisi
+        son véhicule, puis sa place s'ouvre et elle apparaît en tournant. */}
+    {avecSilhouettes && typeAffiche && <ApparitionVehicule>
+      <SilhouetteVehicule3D key={typeAffiche} type={typeAffiche} nom={label(typeAffiche)} couleur={couleurSilhouette} />
+    </ApparitionVehicule>}
     <div className="flex items-baseline justify-between gap-3 mt-2 mb-2">
       <h3 className="font-semibold">{plusieurs ? tr('Les prestations') : tr('La prestation')}</h3>
       <span className="text-xs text-zinc-500">{sansVehicule
