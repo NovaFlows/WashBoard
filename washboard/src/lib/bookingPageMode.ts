@@ -7,8 +7,8 @@ export type BookingPageMode = z.infer<typeof BookingPageModeSchema>
  *
  *  Politique de bascule décidée par Alexandre, 2026-10-04 : les laveurs déjà
  *  inscrits gardent leur page personnalisée (ils peuvent activer la nouvelle
- *  page quand ils veulent, via la case « Page par défaut » de leurs
- *  réglages) ; les nouvelles inscriptions démarrent directement sur la
+ *  page quand ils veulent, en éteignant « Fond et message
+ *  personnalisés » dans leurs réglages) ; les nouvelles inscriptions démarrent directement sur la
  *  nouvelle page (voir api/auth/signup/route.ts, `booking_page_mode:
  *  'default'` écrit explicitement à la création) et peuvent la désactiver
  *  pour personnaliser.

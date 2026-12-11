@@ -43,15 +43,17 @@ export default function BookingPageModePicker({ mode, onChange, v2 = false }: {
     }
   }
 
-  const actif = mode === 'default'
-  const description = mode === 'default' ? t('Décochez pour utiliser votre page personnalisée et ouvrir ses réglages.') : t('Page personnalisée active. Retrouvez vos réglages ci-dessous.')
+  // L'interrupteur dit ce qu'il apporte : allumé = page personnalisée. L'ancien « Page par défaut »
+  // se lisait à l'envers (il fallait l'éteindre pour ouvrir des réglages).
+  const actif = mode === 'custom'
+  const description = actif ? t('Vous pouvez les choisir ci-dessous.') : t('Activez pour choisir le fond de votre page et un message d’accueil.')
 
   if (v2) {
     return <section aria-labelledby="booking-page-mode-title" className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-3.5">
       <h2 id="booking-page-mode-title" className={`text-[15px] ${titre} text-[color:var(--v2-color-encre)]`}>{t('Votre page de réservation')}</h2>
       <div className="mt-1 flex items-center justify-between gap-3">
-        <span className={`text-[14.5px] ${corps} text-[color:var(--v2-color-encre)]`}>{t('Page par défaut')}</span>
-        <Interrupteur actif={actif} enCours={pending !== null} libelle={t('Page par défaut')} onClick={() => choose(actif ? 'custom' : 'default')} />
+        <span className={`text-[14.5px] ${corps} text-[color:var(--v2-color-encre)]`}>{t('Fond et message personnalisés')}</span>
+        <Interrupteur actif={actif} enCours={pending !== null} libelle={t('Fond et message personnalisés')} onClick={() => choose(actif ? 'default' : 'custom')} />
       </div>
       <p id="booking-page-mode-description" className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{description}</p>
       {pending !== null && <p role="status" className={`mt-2 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Enregistrement…')}</p>}
@@ -63,15 +65,15 @@ export default function BookingPageModePicker({ mode, onChange, v2 = false }: {
   return <section aria-labelledby="booking-page-mode-title" className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5">
     <h2 id="booking-page-mode-title" className="text-base font-semibold text-slate-900 dark:text-slate-100">{t('Votre page de réservation')}</h2>
     <div className="flex items-center justify-between gap-3 mt-3 min-h-11">
-      <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('Page par défaut')}</span>
+      <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{t('Fond et message personnalisés')}</span>
       <button
         type="button"
         role="switch"
         aria-checked={actif}
-        aria-label={t('Page par défaut')}
+        aria-label={t('Fond et message personnalisés')}
         aria-describedby="booking-page-mode-description"
         disabled={pending !== null}
-        onClick={() => choose(actif ? 'custom' : 'default')}
+        onClick={() => choose(actif ? 'default' : 'custom')}
         className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-wait disabled:opacity-50 ${actif ? 'bg-blue-600' : 'bg-slate-200 dark:bg-slate-700'}`}
       >
         <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${actif ? 'translate-x-6' : 'translate-x-1'}`} />

@@ -51,8 +51,8 @@ test.describe('Identité de la page client', () => {
     }
     // Le message d'accueil et le fond n'habillent que la page personnalisée : avec la page
     // par défaut, ils sont masqués. On ne bascule pas l'interrupteur, qui enregistre aussitôt.
-    const parDefaut = await page.getByRole('switch', { name: 'Page par défaut' }).isChecked()
-    if (!parDefaut) {
+    const personnalisee = await page.getByRole('switch', { name: 'Fond et message personnalisés' }).isChecked()
+    if (personnalisee) {
       await expect(reglages.getByRole('button', { name: /^Message d’accueil/ })).toBeVisible()
       await expect(reglages.getByRole('button', { name: /^Fond de la page/ })).toBeVisible()
     }

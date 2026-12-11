@@ -19,4 +19,11 @@ export const rg0: Dictionnaire = {
   "Choisissez une date et une heure": "Choose a date and a time",
   "Remise (facultative)": "Discount (optional)",
   "Marquer non reçu": "Mark as not received",
+  "Les avis sur ma page": "Reviews on my page",
+  "Ma note Google": "My Google rating",
+  "Pas encore ajoutée": "Not added yet",
+  "Pas encore ajouté": "Not added yet",
+  "Fond et message personnalisés": "Custom background and message",
+  "Vous pouvez les choisir ci-dessous.": "You can choose them below.",
+  "Activez pour choisir le fond de votre page et un message d’accueil.": "Turn on to choose your page background and a welcome message.",
 }

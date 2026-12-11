@@ -75,7 +75,7 @@ export default function FeuilleAvisGoogleV2({ avisGoogle, onEnregistrer, onClose
 
   return (
     <Feuille
-      titre={t('Avis Google')}
+      titre={t('Ma note Google')}
       sousTitre={t('Facultatif.')}
       onClose={onClose}
       pied={<Pied enCours={enCours} libelle={t('Enregistrer')} onClose={onClose} formulaire="apparence-avis-google" />}

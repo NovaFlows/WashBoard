@@ -19,4 +19,11 @@ export const rg0: Dictionnaire = {
   "Choisissez une date et une heure": "Wähle Datum und Uhrzeit",
   "Remise (facultative)": "Rabatt (optional)",
   "Marquer non reçu": "Doch nicht erhalten",
+  "Les avis sur ma page": "Bewertungen auf meiner Seite",
+  "Ma note Google": "Meine Google-Bewertung",
+  "Pas encore ajoutée": "Noch nicht hinzugefügt",
+  "Pas encore ajouté": "Noch nicht hinzugefügt",
+  "Fond et message personnalisés": "Eigener Hintergrund und Text",
+  "Vous pouvez les choisir ci-dessous.": "Du kannst sie unten auswählen.",
+  "Activez pour choisir le fond de votre page et un message d’accueil.": "Aktiviere die Option, um Hintergrund und Begrüßungstext auszuwählen.",
 }

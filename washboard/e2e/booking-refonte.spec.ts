@@ -194,23 +194,23 @@ test('choix de page : erreur sans bascule, enregistrement et réglages conservé
   // sans rapport avec ce que ce test vérifie — réponse neutre, pas d'appel réel.
   await page.route('**/api/washer/avis-preview', route => route.fulfill({ json: { aSource: false, aggregate: null } }))
   await page.goto('/dev/booking-preview?mode=settings')
-  const standard = page.getByRole('switch', { name: 'Page par défaut' })
-  await expect(standard).toBeChecked()
+  const perso = page.getByRole('switch', { name: 'Fond et message personnalisés' })
+  await expect(perso).not.toBeChecked()
   // Logo et Couleur restent visibles quel que soit le mode depuis le
   // 2026-10-04 (demande d'Alexandre) : seul Fond, lui, reste caché en mode
   // par défaut — c'est donc lui qui marque la bascule ici désormais.
   await expect(page.getByRole('button', { name: /Fond de la page/ })).not.toBeVisible()
-  await standard.click()
+  await perso.click()
   await expect(page.getByRole('region', { name: 'Votre page de réservation' }).getByRole('alert')).toHaveText('Enregistrement impossible')
-  await expect(standard).toBeChecked()
+  await expect(perso).not.toBeChecked()
   fails = false
-  await standard.click()
-  await expect(standard).not.toBeChecked()
+  await perso.click()
+  await expect(perso).toBeChecked()
   await expect(page.getByRole('button', { name: /Fond de la page/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /Message d’accueil/ })).toContainText('Bienvenue chez Brillance Mobile')
-  await standard.click()
-  await expect(standard).toBeChecked()
-  await standard.click()
+  await perso.click()
+  await expect(perso).not.toBeChecked()
+  await perso.click()
   await expect(page.getByRole('button', { name: /Message d’accueil/ })).toContainText('Bienvenue chez Brillance Mobile')
   expect(requests).toEqual([{ booking_page_mode: 'custom' }, { booking_page_mode: 'custom' }, { booking_page_mode: 'default' }, { booking_page_mode: 'custom' }])
   await page.screenshot({ path: testInfo.outputPath('choix-page.png'), fullPage: true })
@@ -244,12 +244,12 @@ test('personnalisation web : les réglages classiques se retrouvent après chaqu
   // 2026-10-04 (demande d'Alexandre) : seul Fond, lui, reste caché en mode
   // par défaut — c'est donc lui qui marque la bascule ici désormais.
   await expect(page.getByRole('heading', { name: 'Fond de la page client', exact: true })).not.toBeVisible()
-  await page.getByRole('switch', { name: 'Page par défaut' }).click()
+  await page.getByRole('switch', { name: 'Fond et message personnalisés' }).click()
   await expect(page.getByRole('heading', { name: 'Fond de la page client', exact: true })).toBeVisible()
   await expect(page.locator('textarea')).toHaveValue('Bienvenue chez Brillance Mobile')
-  await page.getByRole('switch', { name: 'Page par défaut' }).click()
+  await page.getByRole('switch', { name: 'Fond et message personnalisés' }).click()
   await expect(page.getByRole('heading', { name: 'Fond de la page client', exact: true })).not.toBeVisible()
-  await page.getByRole('switch', { name: 'Page par défaut' }).click()
+  await page.getByRole('switch', { name: 'Fond et message personnalisés' }).click()
   await expect(page.locator('textarea')).toHaveValue('Bienvenue chez Brillance Mobile')
 })
 

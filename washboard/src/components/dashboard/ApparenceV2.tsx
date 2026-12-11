@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { useApparenceV2, type ReglagesApparence } from '@/hooks/useApparenceV2'
 import { BOUTON, PRESSION, corps, titre } from '@/components/dashboard/FeuilleV2'
-import { CarteListe } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe, TitreSection } from '@/components/dashboard/ParametresFormV2'
 import { ConfirmationSuppression, LigneDeuxNiveaux as Ligne } from '@/components/dashboard/PrestationsUiV2'
 import { EtatEnvoi } from '@/components/dashboard/ApparenceUiV2'
 import ApercuPageIframeV2 from '@/components/dashboard/ApercuPageIframeV2'
@@ -184,6 +184,7 @@ export default function ApparenceV2({ nom, slug, initial, liste }: Props) {
       </div>
 
       <section aria-label={t('Réglages de la page')} className="mt-[26px]">
+        <TitreSection>{t('Apparence')}</TitreSection>
         <CarteListe>
           <ul className="divide-y divide-[color:var(--v2-filet)]">
             {/* Logo et couleur restent modifiables quel que soit le mode de
@@ -196,18 +197,27 @@ export default function ApparenceV2({ nom, slug, initial, liste }: Props) {
               pastille={h.couleur ?? COULEUR_PAR_DEFAUT}
               onClick={() => setFeuille('couleur')}
             />
-            <Ligne
-              label={t('Avis Google')}
-              valeur={h.avisGoogle ? t('Renseigné') : t('Pas encore : note de votre site affichée')}
-              onClick={() => setFeuille('avisGoogle')}
-            />
             {pageMode === 'custom' && <>
             <Ligne label={t('Fond de la page')} valeur={libelleFond(h.fond)} onClick={() => setFeuille('fond')} />
             <Ligne label={t('Message d’accueil')} valeur={valeurMessage} tronquer onClick={() => setFeuille('message')} />
             </>}
-            <Ligne label={t('Mon site web')} valeur={h.site ? h.site.replace(/^https?:\/\//i, '') : t('Pas encore : aucun avis affiché')} tronquer onClick={() => setFeuille('site')} />
           </ul>
         </CarteListe>
+
+        {/* Ces deux réglages ne changent pas l'apparence : ils ne servent qu'à afficher des avis. */}
+        <div className="mt-[22px]">
+          <TitreSection>{t('Les avis sur ma page')}</TitreSection>
+          <CarteListe>
+            <ul className="divide-y divide-[color:var(--v2-filet)]">
+              <Ligne
+                label={t('Ma note Google')}
+                valeur={h.avisGoogle ? t('Renseigné') : t('Pas encore ajoutée')}
+                onClick={() => setFeuille('avisGoogle')}
+              />
+              <Ligne label={t('Mon site web')} valeur={h.site ? h.site.replace(/^https?:\/\//i, '') : t('Pas encore ajouté')} tronquer onClick={() => setFeuille('site')} />
+            </ul>
+          </CarteListe>
+        </div>
       </section>
     </>
   )
