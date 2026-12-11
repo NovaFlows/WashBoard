@@ -5,6 +5,7 @@ import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import DocumentsV2 from '@/components/dashboard/DocumentsV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { logger } from '@/lib/logger'
+import { prestationPourDevis } from '@/lib/prestationsDevis'
 
 // Refonte 2026 — « Devis et factures » : écrire un devis ou une facture sans rendez-vous
 // derrière. Ouverte depuis Chiffres › Argent ; réservée à la PWA installée (voir
@@ -27,11 +28,11 @@ export default async function DocumentsPage() {
 
   const washer = await washerDuUtilisateur(supabase, user.id, 'documents', COLONNES)
 
-  const { data: prestations, error } = await supabase
-    .from('services')
-    .select('id, name, price')
-    .eq('washer_id', washer.id)
-    .order('name')
+  // Le type de véhicule change le prix : on lit aussi les prix par type et le nom de chaque type.
+  const [{ data: prestations, error }, { data: categories }] = await Promise.all([
+    supabase.from('services').select('id, name, price, vehicle_types, vehicle_price_overrides, category_id').eq('washer_id', washer.id).order('name'),
+    supabase.from('service_categories').select('id, types').eq('washer_id', washer.id),
+  ])
   // Sans elles, l'écran marche : on tape la désignation à la main.
   if (error) logger.warn('documents.services.read_failed', { washerId: washer.id }, error)
 
@@ -41,7 +42,7 @@ export default async function DocumentsPage() {
           compilation de production échoue — le serveur de développement, lui, ne dit rien. */}
       <Suspense fallback={null}>
         <DocumentsV2
-          prestations={(prestations ?? []).map(p => ({ id: p.id, name: p.name, price: Number(p.price) }))}
+          prestations={(prestations ?? []).map(p => prestationPourDevis(p, (categories ?? []).find(c => c.id === p.category_id)))}
           nomLaveur={washer.name}
         />
       </Suspense>

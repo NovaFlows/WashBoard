@@ -30,5 +30,6 @@ export const da0: Dictionnaire = {
   "Vérifiez avant de confirmer.": "Compruébalo antes de confirmar.",
   "Modifier mes coordonnées": "Modificar mis datos",
   "Voir le récapitulatif": "Ver el resumen",
+  "Pour quel véhicule ?": "¿Para qué vehículo?",
   "Date et lieu": "Fecha y lugar",
 }

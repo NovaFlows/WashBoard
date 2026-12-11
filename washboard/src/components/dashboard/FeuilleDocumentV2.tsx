@@ -12,6 +12,7 @@ import {
   VALIDITE_DEVIS_JOURS, type GenreDocument, type LigneSaisie, type SaisieDocument,
 } from '@/lib/documents'
 import { useT } from '@/components/i18n/I18nProvider'
+import { designationLigne, type PrestationDevis } from '@/lib/prestationsDevis'
 
 // « Nouveau devis · Nouvelle facture » — feuille du bas de l'écran Devis et factures (PWA).
 //
@@ -24,7 +25,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
 
-type Prestation = { id: string; name: string; price: number }
+type Prestation = PrestationDevis
 
 /** Une ligne du document : désignation large, quantité et prix serrés à droite. */
 function LigneSaisieV2({
@@ -159,12 +160,21 @@ export default function FeuilleDocumentV2({
     })
   }
 
-  function ajouterPrestation(p: Prestation) {
+  // Une prestation dont le prix change selon le véhicule : on demande lequel avant d'ajouter la ligne.
+  const [aChoisir, setAChoisir] = useState<Prestation | null>(null)
+
+  function ajouterLigne(designation: string, prix: number) {
     setSaisie(s => {
       const lignes = s.lignes.filter(l => l.designation.trim())
-      return { ...s, lignes: [...lignes, { designation: p.name, quantite: 1, prixUnitaireTtc: Number(p.price) }] }
+      return { ...s, lignes: [...lignes, { designation, quantite: 1, prixUnitaireTtc: prix }] }
     })
+    setAChoisir(null)
     setErreur(null)
+  }
+
+  function ajouterPrestation(p: Prestation) {
+    if (p.types && p.types.length > 1) { setAChoisir(a => (a?.id === p.id ? null : p)); return }
+    ajouterLigne(p.name, Number(p.price))
   }
 
   const total = totalDocument({ ...saisie, remiseTtc: montantNombre(remise) || 0 })
@@ -384,6 +394,24 @@ export default function FeuilleDocumentV2({
                   + {p.name}
                 </button>
               ))}
+            </div>
+          )}
+          {aChoisir?.types && (
+            <div className="mb-3" role="group" aria-label={t('Pour quel véhicule ?')}>
+              <p className={`${ETIQUETTE} mb-2`}>{t('Pour quel véhicule ?')} · {aChoisir.name}</p>
+              <div className="flex flex-wrap gap-2">
+                {aChoisir.types.map(ty => (
+                  <button
+                    key={ty.id}
+                    type="button"
+                    onClick={() => ajouterLigne(designationLigne(aChoisir.name, ty.nom), ty.prix)}
+                    className={puce(false)}
+                    style={PRESSION}
+                  >
+                    {ty.nom} · {euros.format(ty.prix)}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           <div className="flex flex-col gap-3">

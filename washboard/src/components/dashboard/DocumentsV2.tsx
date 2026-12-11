@@ -9,6 +9,7 @@ import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { Feuille, BOUTON, CHAMP, PRESSION, corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
 import { Constat, ConfirmationSuppression, nom } from '@/components/dashboard/PrestationsUiV2'
+import type { PrestationDevis } from '@/lib/prestationsDevis'
 import FeuilleDocumentV2 from '@/components/dashboard/FeuilleDocumentV2'
 import FeuilleActionsDocumentV2, { IconeWhatsapp } from '@/components/dashboard/FeuilleActionsDocumentV2'
 import {
@@ -412,7 +413,7 @@ function FicheDocumentBureauV2({
 }
 
 type PropsDocuments = {
-  prestations: { id: string; name: string; price: number }[]
+  prestations: PrestationDevis[]
   /** Signature du message WhatsApp : le client doit savoir qui lui écrit. */
   nomLaveur: string
 }
@@ -442,7 +443,7 @@ export default function DocumentsV2(props: PropsDocuments) {
 }
 
 function DocumentsOuvertsV2({ prestations, nomLaveur }: {
-  prestations: { id: string; name: string; price: number }[]
+  prestations: PrestationDevis[]
   /** Signature du message WhatsApp : le client doit savoir qui lui écrit. */
   nomLaveur: string
 }) {
