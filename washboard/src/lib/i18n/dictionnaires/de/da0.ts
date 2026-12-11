@@ -31,5 +31,6 @@ export const da0: Dictionnaire = {
   "Modifier mes coordonnées": "Meine Angaben ändern",
   "Voir le récapitulatif": "Zusammenfassung ansehen",
   "Pour quel véhicule ?": "Für welches Fahrzeug?",
+  "Planifier dans l’agenda": "Im Kalender einplanen",
   "Date et lieu": "Datum und Ort",
 }

@@ -36,7 +36,7 @@ export function IconeWhatsapp({ taille = 17 }: { taille?: number }) {
 }
 
 export default function FeuilleActionsDocumentV2({
-  document: d, nomLaveur, occupe, onEnvoyer, onRepondre, onFacturer, onPayer, onSupprimer, onClose,
+  document: d, nomLaveur, occupe, onEnvoyer, onRepondre, onFacturer, onPlanifier, onPayer, onSupprimer, onClose,
 }: {
   document: Document
   nomLaveur: string
@@ -44,6 +44,8 @@ export default function FeuilleActionsDocumentV2({
   onEnvoyer: () => void
   onRepondre: (statut: 'accepte' | 'refuse') => void
   onFacturer: () => void
+  /** Devis accepté : ouvrir l'agenda sur un rendez-vous déjà rempli. */
+  onPlanifier: () => void
   onPayer: (paye: boolean) => void
   onSupprimer: () => void
   onClose: () => void
@@ -121,15 +123,20 @@ export default function FeuilleActionsDocumentV2({
             {d.statut === 'accepte' ? (
               /* Le geste qui donne son intérêt au devis : la facture reprend ses lignes,
                  sans rien retaper, et prend le numéro suivant de la vraie suite. */
-              <button
-                type="button"
-                onClick={onFacturer}
-                disabled={occupe}
-                className={`${BOUTON} w-full text-white`}
-                style={{ background: 'var(--v2-color-vert)', ...PRESSION }}
-              >
-                {t('Transformer en facture')}
-              </button>
+              <>
+                <button type="button" onClick={onPlanifier} disabled={occupe} className={secondaire} style={PRESSION}>
+                  {t('Planifier dans l’agenda')}
+                </button>
+                <button
+                  type="button"
+                  onClick={onFacturer}
+                  disabled={occupe}
+                  className={`${BOUTON} w-full text-white`}
+                  style={{ background: 'var(--v2-color-vert)', ...PRESSION }}
+                >
+                  {t('Transformer en facture')}
+                </button>
+              </>
             ) : (
               <div className="flex gap-2.5">
                 <button type="button" onClick={() => onRepondre('accepte')} disabled={occupe} className={`${secondaire} flex-1`} style={PRESSION}>

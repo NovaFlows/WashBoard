@@ -9,6 +9,7 @@ import { useFuseau } from '@/components/FuseauContext'
 import { capaciteCreneau, effectiveTeamSize } from '@/lib/slots'
 import { centreParAdresse, lieuParDefaut, type CentreAutoPublic, type Lieu } from '@/lib/centreAuto'
 import type { Booking, Unavailability, ServiceFull, Category } from '@/components/dashboard/calendrierTypes'
+import { prestationDuDevis, type PlanificationDevis } from '@/lib/devisVersAgenda'
 
 export const VEHICLE_TYPES = [
   { value: 'citadine',    label: 'Citadine' },
@@ -163,6 +164,32 @@ export function useRendezVousManuel({
   function openManualModal(date?: Date) {
     const m = emptyManual()
     if (date) m.date = toDateStr(date)
+    setManualModal(m)
+    setManualErr(null)
+    setFeasibilityWarn(null)
+    setOverrideFeasibility(false)
+  }
+
+  /** Un devis accepté : le formulaire s'ouvre rempli avec ce que le devis sait, jour et heure à choisir. */
+  function openManualFromDevis(p: PlanificationDevis) {
+    const m = emptyManual()
+    const choix = prestationDuDevis(p.designation, services, serviceTypes)
+    if (choix) {
+      m.service_id = choix.service_id
+      m.vehicle_type = choix.vehicle_type
+      const svc = services.find(s => s.id === choix.service_id)
+      if (svc) m.booked_price = svc.vehicle_price_overrides?.[choix.vehicle_type] ?? svc.price
+    }
+    // Le serveur ne garde un prix tapé que s'il est plus bas que le prix calculé (c'est alors une
+    // remise) : plus haut, le devis reste dans la note.
+    if (p.prix > 0 && p.prix < m.booked_price) m.booked_price = p.prix
+    m.client_name = p.client_name
+    m.client_phone = p.client_phone
+    m.client_email = p.client_email
+    m.address = p.address
+    m.is_professional = p.is_professional
+    m.company_name = p.company_name
+    m.notes = p.notes
     setManualModal(m)
     setManualErr(null)
     setFeasibilityWarn(null)
@@ -324,6 +351,7 @@ export function useRendezVousManuel({
         billing_address: manualModal.billing_address || undefined,
         is_smart_slot:   false,
         smart_discount:  0,
+        ...(manualModal.notes.trim() ? { notes: manualModal.notes.trim() } : {}),
       }),
     })
     const json = await res.json()
@@ -379,7 +407,7 @@ export function useRendezVousManuel({
     manualSaving, manualErr, setManualErr,
     feasibilityWarn, setFeasibilityWarn,
     overrideFeasibility, setOverrideFeasibility,
-    openManualModal, updateManual, submitManualBooking,
+    openManualModal, openManualFromDevis, updateManual, submitManualBooking,
     serviceTypes, typeName,
   }
 }

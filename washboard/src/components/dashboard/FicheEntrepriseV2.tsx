@@ -668,6 +668,7 @@ export default function FicheEntrepriseV2({
           onEnvoyer={() => void envoyerFacture()}
           onRepondre={() => {}}
           onFacturer={() => {}}
+          onPlanifier={() => {}}
           onPayer={paye => void marquerFacturePayee(paye)}
           onSupprimer={() => {}}
           onClose={() => { setFactureOuverteId(null); setErreurFacture(null) }}

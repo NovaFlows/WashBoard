@@ -33,6 +33,7 @@ import FiltreLaveurV2, { TOUS_LES_LAVEURS, NON_ATTRIBUE } from '@/components/das
 import LignePrestationsV2, { type PrestationProposee } from '@/components/dashboard/LignePrestationsV2'
 import { Feuille, puce } from '@/components/dashboard/FeuilleV2'
 import RendezVousManuelV2 from '@/components/dashboard/RendezVousManuelV2'
+import { reprendrePlanification } from '@/lib/devisVersAgenda'
 import ProposerCreneauV2, { type OrigineCreneau } from '@/components/dashboard/ProposerCreneauV2'
 import FeuilleGoogleAgendaV2, { issueDepuisParametre } from '@/components/dashboard/FeuilleGoogleAgendaV2'
 import { BandeauConge, CongesAVenir, FeuilleAjoutConge, FeuilleSuppressionConge } from '@/components/dashboard/CongesV2'
@@ -410,7 +411,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
     manualSaving, manualErr,
     feasibilityWarn, setFeasibilityWarn,
     setOverrideFeasibility,
-    openManualModal, updateManual, submitManualBooking,
+    openManualModal, openManualFromDevis, updateManual, submitManualBooking,
     serviceTypes,
   } = useRendezVousManuel({
     bookings, setBookings, unavailabilities: unavails, teamSize, services, categories, washerId, centreAuto,
@@ -470,6 +471,16 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
     router.replace('/dashboard/calendrier', { scroll: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'arrivée du paramètre seulement
   }, [nouveauRdv])
+  // `?nouveau=devis` : on arrive d'un devis accepté (« Planifier dans l'agenda »). Le formulaire
+  // s'ouvre rempli avec ce que le devis sait ; le jour et l'heure restent à choisir.
+  const depuisDevis = searchParams.get('nouveau') === 'devis'
+  useEffect(() => {
+    if (!depuisDevis || ro) return
+    const p = reprendrePlanification()
+    if (p) openManualFromDevis(p)
+    router.replace('/dashboard/calendrier', { scroll: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- à l'arrivée du paramètre seulement
+  }, [depuisDevis])
   const rdvApplique = useRef(false)
 
   useEffect(() => {

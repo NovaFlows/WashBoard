@@ -31,5 +31,6 @@ export const da0: Dictionnaire = {
   "Modifier mes coordonnées": "Edit my details",
   "Voir le récapitulatif": "Review my booking",
   "Pour quel véhicule ?": "Which vehicle?",
+  "Planifier dans l’agenda": "Schedule in the calendar",
   "Date et lieu": "Date and place",
 }

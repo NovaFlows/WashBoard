@@ -10,6 +10,7 @@ import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { Feuille, BOUTON, CHAMP, PRESSION, corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
 import { Constat, ConfirmationSuppression, nom } from '@/components/dashboard/PrestationsUiV2'
 import type { PrestationDevis } from '@/lib/prestationsDevis'
+import { garderPlanification, planificationDepuisDevis } from '@/lib/devisVersAgenda'
 import FeuilleDocumentV2 from '@/components/dashboard/FeuilleDocumentV2'
 import FeuilleActionsDocumentV2, { IconeWhatsapp } from '@/components/dashboard/FeuilleActionsDocumentV2'
 import {
@@ -211,7 +212,7 @@ function LigneDocumentBureauV2({ document: d, aujourdhui, selectionnee, onOuvrir
  *  une facture propose seulement « Marquer payée »/« Finalement, pas encore payée » — elle ne se
  *  supprime ni ne se modifie, sa numérotation doit rester continue. */
 function FicheDocumentBureauV2({
-  document: d, aujourdhui, nomLaveur, occupe, onEnvoyer, onRepondre, onFacturer, onPayer, onSupprimer,
+  document: d, aujourdhui, nomLaveur, occupe, onEnvoyer, onRepondre, onFacturer, onPlanifier, onPayer, onSupprimer,
 }: {
   document: Document
   aujourdhui: string
@@ -220,6 +221,7 @@ function FicheDocumentBureauV2({
   onEnvoyer: () => void
   onRepondre: (statut: 'accepte' | 'refuse') => void
   onFacturer: () => void
+  onPlanifier: () => void
   onPayer: (paye: boolean) => void
   onSupprimer: () => void
 }) {
@@ -345,15 +347,20 @@ function FicheDocumentBureauV2({
           {devis && d.statut !== 'transforme' && (
             <>
               {d.statut === 'accepte' ? (
-                <button
-                  type="button"
-                  onClick={onFacturer}
-                  disabled={occupe}
-                  className={`${BOUTON} w-full text-white`}
-                  style={{ background: 'var(--v2-color-vert)', ...PRESSION }}
-                >
-                  {tr('Transformer en facture')}
-                </button>
+                <>
+                  <button type="button" onClick={onPlanifier} disabled={occupe} className={secondaire} style={PRESSION}>
+                    {tr('Planifier dans l’agenda')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onFacturer}
+                    disabled={occupe}
+                    className={`${BOUTON} w-full text-white`}
+                    style={{ background: 'var(--v2-color-vert)', ...PRESSION }}
+                  >
+                    {tr('Transformer en facture')}
+                  </button>
+                </>
               ) : (
                 <div className="flex gap-2.5">
                   <button type="button" onClick={() => onRepondre('accepte')} disabled={occupe} className={`${secondaire} flex-1`} style={PRESSION}>
@@ -545,6 +552,12 @@ function DocumentsOuvertsV2({ prestations, nomLaveur }: {
     if (!r.data.deja) {
       setPaiement({ id: r.data.id, numero: r.data.numero, montant: devis.contenu.totaux.ttc })
     }
+  }
+
+  /** Devis accepté → l'agenda s'ouvre sur un rendez-vous déjà rempli (jour et heure à choisir). */
+  function planifier(devis: Document) {
+    garderPlanification(planificationDepuisDevis(devis))
+    router.push('/dashboard/calendrier?nouveau=devis')
   }
 
   /** Payée, ou plus payée. Le seul drapeau qui décide de l'entrée dans l'« Encaissé ». */
@@ -900,6 +913,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur }: {
                         { fermer: statut === 'refuse' },
                       )}
                       onFacturer={() => void facturer(ouvert)}
+                      onPlanifier={() => planifier(ouvert)}
                       onPayer={paye => void payer(ouvert.id, paye)}
                       onSupprimer={() => { setSuppressionErreur(null); setSuppression(ouvert); setOuvertId(null) }}
                     />
@@ -1070,6 +1084,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur }: {
             { fermer: statut === 'refuse' },
           )}
           onFacturer={() => void facturer(ouvert)}
+          onPlanifier={() => planifier(ouvert)}
           onPayer={paye => void payer(ouvert.id, paye)}
           onSupprimer={() => { setSuppressionErreur(null); setSuppression(ouvert); setOuvertId(null) }}
           onClose={() => setOuvertId(null)}
