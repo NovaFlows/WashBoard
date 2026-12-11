@@ -33,5 +33,11 @@ export const da0: Dictionnaire = {
   "Pour quel véhicule ?": "¿Para qué vehículo?",
   "Planifier dans l’agenda": "Planificar en la agenda",
   "Voir la fiche client": "Ver la ficha del cliente",
+  "Trouvez votre voiture": "Encuentre su coche",
+  "facultatif": "opcional",
+  "Marque": "Marca",
+  "Modèle": "Modelo",
+  "Type choisi : {type}. Vous pouvez le changer ci-dessous.": "Tipo elegido: {type}. Puede cambiarlo abajo.",
+  "Choisissez ci-dessous le type qui s’en rapproche le plus.": "Elija abajo el tipo que más se parezca.",
   "Date et lieu": "Fecha y lugar",
 }

@@ -53,6 +53,13 @@ const PAR_NOM = new Map<string, TypeAvecImage>([
   ['fourgon amenage', 'camping-car'], ['van amenage', 'camping-car'], ['campervan', 'camping-car'],
 ])
 
+/** Le type de véhicule que désigne un type de laveur, reconnu à son identifiant ou à son nom
+ *  (« Berlines » → `berline`), ou `undefined`. Même règle que pour l'image. */
+export function classeDeVehicule(type: string | null | undefined, nom?: string | null): string | undefined {
+  if (type && (TYPES_AVEC_SILHOUETTE as readonly string[]).includes(type)) return type
+  return nom ? PAR_NOM.get(normaliser(nom)) : undefined
+}
+
 /** L'image du véhicule d'un type, reconnu à son identifiant ou à son nom, ou `null`.
  *  `couleur` : la voiture dans ses couleurs d'origine, quand on en a la photo (sinon le gris). */
 export function silhouettePour(type: string | null | undefined, nom?: string | null, couleur = false): string | null {

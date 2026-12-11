@@ -11,6 +11,8 @@ import { nombreDeVehicules, sansChoixDeType } from '@/lib/prestation'
 import { appliquerPrestations, basculerPrestation, MAX_PRESTATIONS, prestationsChoisies, prestationsCompatibles, typesCommuns } from '@/lib/plusieursPrestations'
 import MentionLieuAdapte from './MentionLieuAdapte'
 import OptionsEnRubriques from './OptionsEnRubriques'
+import ChoixVoiture from './ChoixVoiture'
+import { listeUtile } from '@/lib/voitures'
 import SilhouetteVehicule3D, { ApparitionVehicule, prechargerSilhouettes } from './SilhouetteVehicule3D'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -163,12 +165,19 @@ export default function StepPrestation({ services, categories, category, onCateg
     {/* Le véhicule vient après la prestation : ses types sont ceux que la prestation choisie propose. */}
     {ordreActuel.length > 0 && <div className="mt-6">
       {!sansChoixDeType(types) && <h3 className="font-semibold mb-2">{tr('Votre véhicule')}</h3>}
+      {/* Raccourci : marque puis modèle choisissent le type. Un seul véhicule à la fois, et seulement
+          si les types du laveur correspondent à des voitures. */}
+      {!sansChoixDeType(types) && vehicles.length <= 1 && !mixed && listeUtile(types.map(id => ({ id, nom: label(id) }))) && <ChoixVoiture
+        types={types.map(id => ({ id, nom: label(id) }))}
+        nomDuType={label}
+        onChoisir={(type, voiture) => { setDernier(type); change([{ type, count: 1, unit_price: 0, addons: [], models: [voiture] }]) }}
+      />}
       {/* Le laveur ne demande pas le type (lib/prestation.ts) : rien à choisir, seul le nombre reste. */}
       {!sansChoixDeType(types) && <div className="wb-booking-chips" aria-label={tr('Type de véhicule')}>
         {types.map(type => <button key={type} type="button" aria-pressed={activeTypes.includes(type)} onClick={() => {
           setDernier(type)
           if (mixed) count(type, vehicles.filter(v => v.type === type).length ? 0 : 1)
-          else if (activeTypes.length !== 1 || activeTypes[0] !== type) change([{ type, count: 1, unit_price: 0, addons: [] }])
+          else if (activeTypes.length !== 1 || activeTypes[0] !== type) change([{ type, count: 1, unit_price: 0, addons: [], ...(vehicles[0]?.models?.length ? { models: vehicles[0].models } : {}) }])
         }}>{label(type)}</button>)}
       </div>}
       {activeTypes.map(type => <div key={type} className="flex items-center justify-between gap-3 my-3">
