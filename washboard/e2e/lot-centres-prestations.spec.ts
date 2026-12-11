@@ -41,6 +41,7 @@ async function validerEtRecupererReservation(page: Page) {
   await page.getByLabel('Téléphone', { exact: true }).fill('0612345678')
   await page.getByLabel(/Email pour/).fill('client@example.test')
   await page.getByLabel('Modèle du véhicule').fill('Peugeot 208 grise')
+  await page.getByTestId('booking-continue').click() // vers le récapitulatif
   const requete = page.waitForRequest(r => new URL(r.url()).pathname === '/api/bookings' && r.method() === 'POST')
   await page.getByTestId('booking-continue').click()
   const payload = (await requete).postDataJSON()
@@ -279,6 +280,7 @@ test.describe('page personnalisée avec acompte (correctif)', () => {
     await page.getByPlaceholder('Jean Dupont').fill('Client Démo')
     await page.getByPlaceholder('jean@email.com').fill('client@example.test')
     await page.getByPlaceholder('06 00 00 00 00').fill('0612345678')
+    await page.getByRole('button', { name: 'Voir le récapitulatif' }).click()
     // La case est obligatoire : sans elle, impossible de confirmer.
     const confirmer = page.getByRole('button', { name: 'Confirmer la réservation' })
     await expect(confirmer).toBeDisabled()

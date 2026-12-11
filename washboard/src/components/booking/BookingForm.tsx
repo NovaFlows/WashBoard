@@ -111,7 +111,6 @@ export type WasherPublic = {
   /** Le laveur (offre Pro) garde les coordonnées des demandes non terminées : annoncé au visiteur, envoyé au serveur. */
   suivi_demandes?: boolean
   /** Un récapitulatif à relire avant de confirmer (lib/recapReservation.ts). */
-  recap_avant_reservation?: boolean
   /** Pays du laveur (d'après son téléphone) : le numéro du client se lit sous ce pays. */
   pays_telephone?: PaysTelephone
   /** Le client peut cumuler plusieurs prestations (lib/plusieursPrestations.ts). */
@@ -510,11 +509,11 @@ export default function BookingForm({ washer, services, categories, availabiliti
                 total={barAmount ?? 0}
                 whatsappHref={whatsappHref}
                 onCoordonnees={surCoordonnees}
-                recap={washer.recap_avant_reservation ? [
+                recap={[
                   { titre: t('Prestation'), valeur: resumePrestation(form, services) },
                   { titre: t('Date et lieu'), valeur: resumeCreneau(form, washer.fuseau) },
                   { titre: t('Total estimé'), valeur: formatPrice(barAmount ?? 0) },
-                ] : null}
+                ]}
                 suiviDemande={washer.suivi_demandes === true}
                 fidelite={apercuFidelite ? <EncartFidelite apercu={apercuFidelite} total={avantFidelite} /> : null}
                 acompte={acompte && form.service_id ? { montant: montantAcompte(acompte, barAmount ?? 0), conditions: conditionsAcompte(acompte), moyens: moyensPaiement(acompte) } : null}

@@ -68,6 +68,7 @@ test('parcours mobile, prix en direct, retour et confirmation', async ({ page },
   await page.getByLabel('Nom de l’entreprise').fill('Société Démo')
   await page.getByLabel(/^SIRET/).fill('12345678901234')
   await page.screenshot({ path: testInfo.outputPath('03-contact.png'), fullPage: true })
+  await page.getByTestId('booking-continue').click() // vers le récapitulatif
   const request = page.waitForRequest(r => new URL(r.url()).pathname === '/api/bookings' && r.method() === 'POST')
   await page.getByTestId('booking-continue').click()
   const payload = (await request).postDataJSON()
@@ -102,6 +103,7 @@ test('centre auto : domicile par défaut, centre sans adresse ni frais ni remise
   await page.getByLabel('Téléphone', { exact: true }).fill('0612345678')
   await page.getByLabel(/Email pour/).fill('client@example.test')
   await page.getByLabel('Modèle du véhicule').fill('Peugeot 208 grise')
+  await page.getByTestId('booking-continue').click() // vers le récapitulatif
   const request = page.waitForRequest(r => new URL(r.url()).pathname === '/api/bookings' && r.method() === 'POST')
   await page.getByTestId('booking-continue').click()
   const payload = (await request).postDataJSON()
@@ -254,7 +256,7 @@ test('personnalisation web : les réglages classiques se retrouvent après chaqu
 test('récapitulatif : les coordonnées mènent à une relecture avant de confirmer', async ({ page }, testInfo) => {
   let envois = 0
   page.on('request', r => { if (new URL(r.url()).pathname === '/api/bookings') envois++ })
-  await fixture(page, '/dev/booking-preview?recap=1')
+  await fixture(page)
   await chooseService(page)
   await chooseSlot(page)
   await page.getByTestId('booking-continue').click()
@@ -289,7 +291,7 @@ test('récapitulatif sur la page personnalisée', async ({ page }, testInfo) => 
     if (url.pathname === '/api/bookings') { envois++; body = { data: { id: '00000000-0000-4000-8000-000000000099', booked_price: 35 } } }
     await route.fulfill({ json: body })
   })
-  await page.goto('/dev/booking-preview?mode=custom&recap=1')
+  await page.goto('/dev/booking-preview?mode=custom')
   await page.getByRole('button', { name: /^Extérieur/ }).click()
   await page.locator('[data-testid="vehicle-increment"][data-vehicle-type="citadine"]').click()
   await page.getByPlaceholder('Modèle du véhicule').fill('Peugeot 208 grise')

@@ -92,6 +92,8 @@ export async function reserverCommeClient(page: Page, client: { nom: string; ema
   await page.getByLabel('Téléphone', { exact: true }).fill(client.telephone ?? '0600000000')
   const modele = page.getByLabel('Modèle du véhicule')
   if (await modele.isVisible()) await modele.fill('Peugeot 208 E2E')
+  // Les coordonnées mènent à un récapitulatif ; c'est là qu'on confirme (2026-12-11).
+  await page.getByRole('button', { name: 'Voir le récapitulatif' }).click()
   // Laveur qui demande un acompte : la case des conditions est obligatoire (2026-10-19).
   const conditionsAcompte = page.getByLabel(/j’accepte les conditions de l’acompte/)
   if (await conditionsAcompte.isVisible()) await conditionsAcompte.check()
