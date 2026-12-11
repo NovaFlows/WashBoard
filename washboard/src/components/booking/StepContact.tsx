@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { Spinner } from '@/components/ui/Spinner'
 import { normalizePhone, PAYS_TELEPHONE, type PaysTelephone } from '@/lib/phone'
 import EncartAcompte from './EncartAcompte'
+import RecapReservation from './RecapReservation'
+import type { LigneRecap } from '@/lib/recapReservation'
 import { useT } from '@/components/i18n/I18nProvider'
 
 type Props = {
@@ -35,9 +37,11 @@ type Props = {
   fidelite?: React.ReactNode
   /** Pays du laveur (d'après son téléphone) : un client luxembourgeois ou québécois tape son numéro sans zéro de tête. */
   pays?: PaysTelephone
+  /** Prestation, date et total à relire avant de confirmer ; `null` = pas d'étape récapitulatif. */
+  recap?: LigneRecap[] | null
 }
 
-export default function StepContact({ isProfessional, loading, error, onSubmit, onBack, accent = '#2563eb', acompte = null, onCoordonnees, fidelite = null, pays, verification = null, suiviDemande = false }: Props) {
+export default function StepContact({ isProfessional, loading, error, onSubmit, onBack, accent = '#2563eb', acompte = null, onCoordonnees, fidelite = null, pays, verification = null, suiviDemande = false, recap = null }: Props) {
   const t = useT()
   const [name,           setName]           = useState('')
   const [email,          setEmail]          = useState('')
@@ -72,13 +76,18 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
   // Case « j'accepte les conditions de l'acompte » (2026-10-19) : obligatoire dès qu'un acompte
   // est demandé, le serveur la vérifie aussi.
   const [acompteAccepte, setAcompteAccepte] = useState(false)
-  const canSubmit = name.trim() && email.includes('@') && phoneValid && proFieldsValid && (!acompte || acompteAccepte)
+  const champsRemplis = !!name.trim() && email.includes('@') && phoneValid && proFieldsValid
+  const [relecture, setRelecture] = useState(false)
+  // Les coordonnées d'abord, le récapitulatif ensuite : l'acompte s'accepte au moment de confirmer.
+  const enSaisie = !!recap && !relecture
+  const canSubmit = champsRemplis && (enSaisie || !acompte || acompteAccepte)
 
   const inputClass = "w-full border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-shadow"
   const labelClass = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
 
   function handleSubmit() {
     if (!canSubmit || !phoneNormalise) return
+    if (enSaisie) { setRelecture(true); return }
     onSubmit({
       client_name:  name,
       client_email: email,
@@ -97,7 +106,11 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
   }
 
   return (
-    <div>
+    <div className="text-slate-900 dark:text-slate-100">
+      {recap && relecture && <div className="mb-4"><RecapReservation onModifier={() => setRelecture(false)} lignes={[...recap.slice(0, -1),
+        { titre: t('Vos coordonnées'), valeur: [name.trim(), phone.trim(), email.trim()].join('\n') },
+        ...recap.slice(-1)]} /></div>}
+      <div hidden={!!recap && relecture}>
       <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-1">{t('Vos coordonnées')}</h2>
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-5">{t('Pour vous confirmer le rendez-vous')}</p>
 
@@ -238,6 +251,7 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
           />
         </div>
       </div>
+      </div>
 
       {verification}
 
@@ -252,7 +266,7 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
 
       {fidelite && <div className="mb-4">{fidelite}</div>}
       {suiviDemande && <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{t('Si vous quittez cette page sans réserver, le laveur pourra vous rappeler pour vous aider à finir. Vos coordonnées sont supprimées au bout de 30 jours.')}</p>}
-      {acompte && <div className="mb-4">
+      {acompte && !enSaisie && <div className="mb-4">
         <EncartAcompte montant={acompte.montant} conditions={acompte.conditions} moyens={acompte.moyens} />
         <label className="mt-3 flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
           <input type="checkbox" checked={acompteAccepte} onChange={e => setAcompteAccepte(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300" />
@@ -262,7 +276,7 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
 
       <div className="flex gap-3">
         <button
-          onClick={onBack}
+          onClick={recap && relecture ? () => setRelecture(false) : onBack}
           disabled={loading}
           className="flex-1 py-3 px-4 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-semibold rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 text-sm"
         >
@@ -279,7 +293,7 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
               <Spinner />
               {t('Envoi en cours...')}
             </span>
-          ) : t('Confirmer la réservation')}
+          ) : enSaisie ? t('Voir le récapitulatif') : t('Confirmer la réservation')}
         </button>
       </div>
     </div>

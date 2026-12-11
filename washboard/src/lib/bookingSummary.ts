@@ -53,11 +53,11 @@ export function resumePrestation(form: FormeResumee, services: Service[]): strin
 
 /** « jeu. 8 oct. à 14 h 00, 12 rue Mercière » — ou `''` si le créneau n'est
  *  pas encore choisi. */
-export function resumeCreneau(form: FormeResumee): string {
+export function resumeCreneau(form: FormeResumee, fuseau: string = FUSEAU): string {
   if (!form.scheduled_at) return ''
   const date = new Date(form.scheduled_at)
-  const jour = date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: FUSEAU })
-  const heure = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: FUSEAU })
+  const jour = date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: fuseau })
+  const heure = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: fuseau })
   const adresse = form.lieu === 'centre' ? ', en centre auto' : form.address ? `, ${form.address}` : ''
   return `${jour} à ${heure}${adresse}`
 }

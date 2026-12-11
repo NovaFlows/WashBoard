@@ -6,6 +6,8 @@ import { formatPrice } from '@/lib/pricing'
 import EncartAcompte from './EncartAcompte'
 import { normalizePhone, PAYS_TELEPHONE, type PaysTelephone } from '@/lib/phone'
 import BookingAction from './BookingAction'
+import RecapReservation from './RecapReservation'
+import type { LigneRecap } from '@/lib/recapReservation'
 import { useT } from '@/components/i18n/I18nProvider'
 
 type Contact = Pick<BookingFormData, 'client_name' | 'client_email' | 'client_phone'> & {
@@ -13,7 +15,7 @@ type Contact = Pick<BookingFormData, 'client_name' | 'client_email' | 'client_ph
   acompte_accepte?: boolean
 }
 
-export default function ContactDetails({ isProfessional, clientsProAutorises, factureApresPrestation, vehicles, onChange, loading, error, onSubmit, accent = '#2563eb', actionTarget, total, whatsappHref, acompte = null, onCoordonnees, fidelite = null, pays, verification = null, suiviDemande = false }: {
+export default function ContactDetails({ isProfessional, clientsProAutorises, factureApresPrestation, vehicles, onChange, loading, error, onSubmit, accent = '#2563eb', actionTarget, total, whatsappHref, acompte = null, onCoordonnees, fidelite = null, pays, verification = null, suiviDemande = false, recap = null }: {
   isProfessional: boolean
   clientsProAutorises: boolean
   factureApresPrestation: boolean
@@ -39,6 +41,8 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
   fidelite?: React.ReactNode
   /** Pays du laveur (d'après son téléphone) : un client luxembourgeois ou québécois tape son numéro sans zéro de tête. */
   pays?: PaysTelephone
+  /** Prestation, date et total à relire avant de confirmer ; `null` = pas d'étape récapitulatif. */
+  recap?: LigneRecap[] | null
 }) {
   const t = useT()
   const ref = useRef<HTMLFormElement>(null)
@@ -55,6 +59,9 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
   // une preuve d'acceptation) — obligatoire dès qu'un acompte est demandé ; le serveur refuse
   // aussi une réservation avec acompte sans elle.
   const [acompteAccepte, setAcompteAccepte] = useState(false)
+  const [relecture, setRelecture] = useState(false)
+  // Les coordonnées d'abord, le récapitulatif ensuite : l'acompte s'accepte au moment de confirmer.
+  const enSaisie = !!recap && !relecture
   const isVehicle = (type: string) => !/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(type)
   const modelsValid = vehicles.every(v => !isVehicle(v.type) || v.models?.[0]?.trim())
   // Accepte aussi le « +33 » (et « 0033 ») : refusé avant, alors que c'est la
@@ -73,14 +80,24 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
   const input = 'w-full min-h-12 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-3 bg-white dark:bg-zinc-900 outline-none focus:border-zinc-500'
   const label = 'block text-sm font-medium mb-2'
 
-  return <form ref={ref} onSubmit={e => {
+  function voir(recapitulatif: boolean) {
+    setRelecture(recapitulatif)
+    requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'start' }))
+  }
+
+  return <form ref={ref} className="scroll-mt-4" onSubmit={e => {
     e.preventDefault()
+    if (enSaisie) { if (valid) voir(true); return }
     if (!pret || !phoneNormalise || loading) return
     onSubmit({ client_name: name.trim(), client_email: email.trim(), client_phone: phoneNormalise, notes: notes.trim() || undefined, hp,
       is_professional: pro, ...(pro ? { company_name: company.trim(), siret: siretEnvoye, billing_address: billing.trim() || undefined } : {}),
       ...(acompte ? { acompte_accepte: true } : {}),
     })
   }}>
+    {recap && relecture && <RecapReservation onModifier={() => voir(false)} lignes={[...recap.slice(0, -1),
+      { titre: t('Vos coordonnées'), valeur: [name.trim(), phone.trim(), email.trim()].join('\n') },
+      ...recap.slice(-1)]} />}
+    <div hidden={!!recap && relecture}>
     <h2 className="wb-booking-title mb-1!">{t('Vos coordonnées')}</h2>
     <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed mb-5">{t('Pour confirmer le rendez-vous et vous prévenir le jour J.')}</p>
     <div className="space-y-5">
@@ -102,10 +119,11 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
       </>}
       <details><summary className="text-sm underline underline-offset-2 cursor-pointer py-2">{t('Ajouter une précision pour le laveur')}</summary><label className="sr-only" htmlFor="booking-notes">{t('Note pour le laveur')}</label><textarea id="booking-notes" value={notes} maxLength={1000} onChange={e => setNotes(e.target.value)} className={input} placeholder={t('Code portail, accès…')} rows={3} /></details>
     </div>
+    </div>
     <div aria-hidden="true" className="absolute w-px h-px overflow-hidden -left-[9999px]"><label>{t('Ne pas remplir ce champ')}<input name="wb-confirm-c7f3" tabIndex={-1} autoComplete="off" data-lpignore="true" data-1p-ignore="true" value={hp} onChange={e => setHp(e.target.value)} /></label></div>
     <div className="mt-5 pt-4 border-t border-zinc-200 dark:border-zinc-700 text-sm leading-relaxed">
       {fidelite && <div className="mb-4">{fidelite}</div>}
-      {acompte
+      {!enSaisie && (acompte
         ? <>
           <EncartAcompte montant={acompte.montant} conditions={acompte.conditions} moyens={acompte.moyens} />
           <label className="mt-3 flex items-start gap-3 cursor-pointer">
@@ -113,14 +131,14 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
             <span>{t('J’ai lu et j’accepte les conditions de l’acompte.')}</span>
           </label>
         </>
-        : <><p className="font-semibold">{t('Rien à payer maintenant')}</p><p className="text-zinc-500 dark:text-zinc-400 mt-1">{t('Vous réglez {formatPrice} sur place, une fois le lavage terminé.', { formatPrice: formatPrice(total) })}</p></>}
+        : <><p className="font-semibold">{t('Rien à payer maintenant')}</p><p className="text-zinc-500 dark:text-zinc-400 mt-1">{t('Vous réglez {formatPrice} sur place, une fois le lavage terminé.', { formatPrice: formatPrice(total) })}</p></>)}
       {suiviDemande && <p className="text-zinc-500 dark:text-zinc-400 mt-3 text-xs">{t('Si vous quittez cette page sans réserver, le laveur pourra vous rappeler pour vous aider à finir. Vos coordonnées sont supprimées au bout de 30 jours.')}</p>}
       {whatsappHref && <><p className="font-semibold mt-3">{t('Un empêchement ?')}</p><p className="text-zinc-500 dark:text-zinc-400">{t('Écrivez au laveur sur WhatsApp pour décaler ou annuler.')}</p></>}
     </div>
     {verification}
     {error && <p role="alert" className="mt-4 p-3 rounded-xl bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300 text-sm">{error}</p>}
-    <BookingAction target={actionTarget} accent={accent} disabled={!pret || loading} onClick={() => ref.current?.requestSubmit()}>
-      {loading ? t('Envoi en cours…') : pret ? t('Confirmer la réservation') : valid ? t('Acceptez les conditions de l’acompte') : t('Complétez vos coordonnées')}
+    <BookingAction target={actionTarget} accent={accent} disabled={!(enSaisie ? valid : pret) || loading} onClick={() => ref.current?.requestSubmit()}>
+      {loading ? t('Envoi en cours…') : enSaisie && valid ? t('Voir le récapitulatif') : pret ? t('Confirmer la réservation') : valid ? t('Acceptez les conditions de l’acompte') : t('Complétez vos coordonnées')}
     </BookingAction>
   </form>
 }

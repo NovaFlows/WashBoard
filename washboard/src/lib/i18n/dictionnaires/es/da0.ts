@@ -26,4 +26,9 @@ export const da0: Dictionnaire = {
   "Les demandes non terminées font partie de l’offre Pro.": "Las solicitudes sin terminar forman parte del plan Pro.",
   "Demande invalide": "Solicitud no válida",
   "Demande introuvable": "Solicitud no encontrada",
+  "Récapitulatif": "Resumen",
+  "Vérifiez avant de confirmer.": "Compruébalo antes de confirmar.",
+  "Modifier mes coordonnées": "Modificar mis datos",
+  "Voir le récapitulatif": "Ver el resumen",
+  "Date et lieu": "Fecha y lugar",
 }

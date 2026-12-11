@@ -26,4 +26,9 @@ export const da0: Dictionnaire = {
   "Les demandes non terminées font partie de l’offre Pro.": "Nicht abgeschlossene Anfragen gehören zum Pro-Tarif.",
   "Demande invalide": "Ungültige Anfrage",
   "Demande introuvable": "Anfrage nicht gefunden",
+  "Récapitulatif": "Zusammenfassung",
+  "Vérifiez avant de confirmer.": "Bitte vor dem Bestätigen prüfen.",
+  "Modifier mes coordonnées": "Meine Angaben ändern",
+  "Voir le récapitulatif": "Zusammenfassung ansehen",
+  "Date et lieu": "Datum und Ort",
 }

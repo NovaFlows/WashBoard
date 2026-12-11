@@ -26,4 +26,9 @@ export const da0: Dictionnaire = {
   "Les demandes non terminées font partie de l’offre Pro.": "Unfinished requests are part of the Pro plan.",
   "Demande invalide": "Invalid request",
   "Demande introuvable": "Request not found",
+  "Récapitulatif": "Summary",
+  "Vérifiez avant de confirmer.": "Check everything before confirming.",
+  "Modifier mes coordonnées": "Edit my details",
+  "Voir le récapitulatif": "Review my booking",
+  "Date et lieu": "Date and place",
 }

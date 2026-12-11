@@ -250,3 +250,65 @@ test('personnalisation web : les réglages classiques se retrouvent après chaqu
   await page.getByRole('switch', { name: 'Page par défaut' }).click()
   await expect(page.locator('textarea')).toHaveValue('Bienvenue chez Brillance Mobile')
 })
+
+test('récapitulatif : les coordonnées mènent à une relecture avant de confirmer', async ({ page }, testInfo) => {
+  let envois = 0
+  page.on('request', r => { if (new URL(r.url()).pathname === '/api/bookings') envois++ })
+  await fixture(page, '/dev/booking-preview?recap=1')
+  await chooseService(page)
+  await chooseSlot(page)
+  await page.getByTestId('booking-continue').click()
+  await page.getByLabel('Nom et prénom').fill('Client Démo')
+  await page.getByLabel('Téléphone', { exact: true }).fill('0612345678')
+  await page.getByLabel(/Email pour/).fill('client@example.test')
+  await page.getByLabel('Modèle du véhicule').fill('Peugeot 208 grise')
+  await page.screenshot({ path: testInfo.outputPath('recap-1-coordonnees.png'), scale: 'css' })
+  await expect(page.getByTestId('booking-continue')).toHaveText('Voir le récapitulatif')
+  await page.getByTestId('booking-continue').click()
+  await expect(page.getByRole('heading', { name: 'Récapitulatif' })).toBeVisible()
+  expect(envois).toBe(0)
+  await page.screenshot({ path: testInfo.outputPath('recap-2-relecture.png'), scale: 'css' })
+  // Revenir en arrière garde la saisie.
+  await page.getByRole('button', { name: 'Modifier mes coordonnées' }).click()
+  await expect(page.getByLabel('Nom et prénom')).toHaveValue('Client Démo')
+  await page.getByTestId('booking-continue').click()
+  await page.getByTestId('booking-continue').click()
+  await expect.poll(() => envois).toBe(1)
+})
+
+test('récapitulatif sur la page personnalisée', async ({ page }, testInfo) => {
+  await page.clock.setFixedTime(new Date('2026-10-03T10:00:00+02:00'))
+  let envois = 0
+  await page.route('**/api/**', async route => {
+    const url = new URL(route.request().url())
+    let body: unknown = {}
+    if (url.pathname === '/api/zone/check') body = { allowed: true }
+    if (url.pathname === '/api/places/autocomplete') body = { suggestions: [] }
+    if (url.pathname === '/api/travel-fee') body = { fee: 0 }
+    if (url.pathname === '/api/slots/smart') body = { infaisables: [], avantageux: [], discountType: 'fixed', discountValue: 0 }
+    if (url.pathname === '/api/bookings') { envois++; body = { data: { id: '00000000-0000-4000-8000-000000000099', booked_price: 35 } } }
+    await route.fulfill({ json: body })
+  })
+  await page.goto('/dev/booking-preview?mode=custom&recap=1')
+  await page.getByRole('button', { name: /^Extérieur/ }).click()
+  await page.locator('[data-testid="vehicle-increment"][data-vehicle-type="citadine"]').click()
+  await page.getByPlaceholder('Modèle du véhicule').fill('Peugeot 208 grise')
+  await page.getByTestId('service-continue').click()
+  await page.getByPlaceholder('12 rue de la Paix, 75001 Paris').fill('12 rue Mercière, 69002 Lyon')
+  await page.getByRole('button', { name: '4 octobre', exact: true }).click()
+  await page.getByRole('button', { name: '10:00', exact: true }).click()
+  await page.getByRole('button', { name: 'Continuer', exact: true }).click()
+  await page.getByPlaceholder('Jean Dupont').fill('Client Démo')
+  await page.getByPlaceholder('jean@email.com').fill('client@example.test')
+  await page.getByPlaceholder('06 00 00 00 00').fill('0612345678')
+  await page.getByRole('button', { name: 'Voir le récapitulatif' }).click()
+  await expect(page.getByRole('heading', { name: 'Récapitulatif' })).toBeVisible()
+  expect(envois).toBe(0)
+  await page.getByRole('heading', { name: 'Récapitulatif' }).scrollIntoViewIfNeeded()
+  await page.screenshot({ path: testInfo.outputPath('recap-3-classique.png'), scale: 'css', fullPage: true })
+  await page.getByRole('button', { name: 'Retour' }).click()
+  await expect(page.getByPlaceholder('Jean Dupont')).toHaveValue('Client Démo')
+  await page.getByRole('button', { name: 'Voir le récapitulatif' }).click()
+  await page.getByRole('button', { name: 'Confirmer la réservation' }).click()
+  await expect.poll(() => envois).toBe(1)
+})

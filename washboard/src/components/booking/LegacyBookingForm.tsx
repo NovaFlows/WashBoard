@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Service, ServiceCategory, Availability, BookingFormData } from '@/types'
-import { dureeTotale, prixOptions } from '@/lib/pricing'
+import { dureeTotale, formatPrice, prixOptions } from '@/lib/pricing'
+import { resumeCreneau, resumePrestation } from '@/lib/bookingSummary'
 import type { PaysTelephone } from '@/lib/phone'
 import { limitesCombinees, prestationsChoisies } from '@/lib/plusieursPrestations'
 import { trackFunnelStep, type FunnelStep, resolveCampagne, resolveCreation } from '@/lib/funnelTracking'
@@ -118,6 +119,8 @@ export type WasherPublic = {
    *  pas — plutôt que de le montrer barré, ce qui ferait porter au CLIENT le
    *  refus d'une limite qui n'est pas la sienne. */
   clients_pro?: boolean
+  /** Un récapitulatif à relire avant de confirmer (lib/recapReservation.ts). */
+  recap_avant_reservation?: boolean
   // (les autres champs de `Washer` n'ont rien a faire dans le navigateur)
 }
 
@@ -517,6 +520,11 @@ export default function LegacyBookingForm({ washer, services, categories, availa
             verification={robot.zone}
             onBack={() => setStep(3)}
             onCoordonnees={surCoordonnees}
+            recap={washer.recap_avant_reservation ? [
+              { titre: tr('Prestation'), valeur: resumePrestation(form, services) },
+              { titre: tr('Date et lieu'), valeur: resumeCreneau(form, washer.fuseau) },
+              { titre: tr('Total estimé'), valeur: formatPrice(totalEstime) },
+            ] : null}
             suiviDemande={washer.suivi_demandes === true}
             fidelite={apercuFidelite ? <EncartFidelite apercu={apercuFidelite} total={avantFidelite} /> : null}
             acompte={acompte && form.service_id ? { montant: montantAcompte(acompte, totalEstime), conditions: conditionsAcompte(acompte), moyens: moyensPaiement(acompte) } : null}
