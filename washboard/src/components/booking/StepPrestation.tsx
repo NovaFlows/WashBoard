@@ -11,7 +11,7 @@ import { nombreDeVehicules, sansChoixDeType } from '@/lib/prestation'
 import { appliquerPrestations, basculerPrestation, MAX_PRESTATIONS, prestationsChoisies, prestationsCompatibles, typesCommuns } from '@/lib/plusieursPrestations'
 import MentionLieuAdapte from './MentionLieuAdapte'
 import OptionsEnRubriques from './OptionsEnRubriques'
-import SilhouetteVehicule3D, { ApparitionVehicule, prechargerSilhouettes } from './SilhouetteVehicule3D'
+import SilhouetteVehicule3D, { prechargerSilhouettes } from './SilhouetteVehicule3D'
 import { useT } from '@/components/i18n/I18nProvider'
 
 /** Prix d'une prestation ; barré avec le prix remisé quand une promotion la concerne. */
@@ -118,6 +118,11 @@ export default function StepPrestation({ services, categories, category, onCateg
         {categories.find(c => c.id === id)?.name ?? 'Autres'}
       </button>)}
     </div>}
+    {/* La voiture reste en haut, au-dessus des prestations : sa place est réservée, vide au début,
+        puis elle apparaît en tournant dès que le client choisit son véhicule. */}
+    {avecSilhouettes && <div className="wb-sv-reserve">
+      {typeAffiche && <SilhouetteVehicule3D key={typeAffiche} type={typeAffiche} nom={label(typeAffiche)} couleur={couleurSilhouette} />}
+    </div>}
     <div className="flex items-baseline justify-between gap-3 mt-2 mb-2">
       <h3 className="font-semibold">{plusieurs ? tr('Les prestations') : tr('La prestation')}</h3>
       <span className="text-xs text-zinc-500">{sansVehicule
@@ -158,9 +163,6 @@ export default function StepPrestation({ services, categories, category, onCateg
     {/* Le véhicule vient après la prestation : ses types sont ceux que la prestation choisie propose. */}
     {ordreActuel.length > 0 && <div className="mt-6">
       {!sansChoixDeType(types) && <h3 className="font-semibold mb-2">{tr('Votre véhicule')}</h3>}
-      {avecSilhouettes && typeAffiche && <ApparitionVehicule>
-        <SilhouetteVehicule3D key={typeAffiche} type={typeAffiche} nom={label(typeAffiche)} couleur={couleurSilhouette} />
-      </ApparitionVehicule>}
       {/* Le laveur ne demande pas le type (lib/prestation.ts) : rien à choisir, seul le nombre reste. */}
       {!sansChoixDeType(types) && <div className="wb-booking-chips" aria-label={tr('Type de véhicule')}>
         {types.map(type => <button key={type} type="button" aria-pressed={activeTypes.includes(type)} onClick={() => {

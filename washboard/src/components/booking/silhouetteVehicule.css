@@ -11,6 +11,11 @@
   perspective: 900px;
 }
 .wb-sv-scene { position: relative; aspect-ratio: 1040 / 420; }
+/* Place réservée à la voiture, au-dessus des prestations : même hauteur vide ou remplie (scène +
+   nom), pour que rien ne bouge quand elle apparaît. */
+.wb-sv-reserve { display: grid; width: min(340px, 90%); margin: 0 auto; }
+.wb-sv-reserve::before { content: ''; grid-area: 1 / 1; aspect-ratio: 1040 / 420; margin-bottom: 36px; }
+.wb-sv-reserve > .wb-sv { grid-area: 1 / 1; width: 100%; }
 .wb-sv-objet { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
 .wb-sv-objet[data-cache="oui"] { opacity: 0; }
 
