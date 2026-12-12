@@ -343,3 +343,16 @@ test('trouver sa voiture : la marque et le modèle choisissent le type, et le mo
   await page.getByTestId('booking-continue').click()
   await expect(page.getByLabel('Modèle du véhicule')).toHaveValue('Renault Clio V')
 })
+
+test('trouver sa voiture, ancienne page : absent par défaut, et choisit le type quand le laveur l’active', async ({ page }) => {
+  await fixture(page)
+  await page.goto('/dev/booking-preview?mode=custom')
+  await page.getByRole('button', { name: /^Extérieur/ }).click()
+  await expect(page.getByLabel('Marque')).toHaveCount(0)
+  await page.goto('/dev/booking-preview?mode=custom&voiture=1')
+  await page.getByRole('button', { name: /^Extérieur/ }).click()
+  await page.getByLabel('Marque').selectOption('Renault')
+  await page.getByLabel('Modèle', { exact: true }).selectOption('Clio V')
+  await expect(page.locator('[data-testid="vehicle-count"][data-vehicle-type="citadine"]')).toHaveText('1')
+  await expect(page.getByPlaceholder('Modèle du véhicule')).toHaveValue('Renault Clio V')
+})

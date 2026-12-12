@@ -30,6 +30,7 @@ type Props = {
  /** Réglages du laveur lus à part (colonnes optionnelles) : plusieurs prestations par réservation, silhouette en couleur. */
  plusieursPrestations?: boolean
  silhouettesCouleur?: boolean
+ rechercheVoiture?: boolean
  /** À prévoir sur place (prise électrique, point d'eau) : montré au client avant de réserver. */
  besoinPrise?: boolean
  besoinEau?: boolean
@@ -37,7 +38,7 @@ type Props = {
  fuseau?: string
 }
 /** Présentation classique : les lectures et contrôles restent dans la route publique. */
-export default async function LegacyBookingPage({washer, services, categories, availabilities, plafondAtteint, facturationPrete, pixelId, promotion = null, acompte = null, fideliteProposee = false, centreAuto = null, plusieursPrestations = false, silhouettesCouleur = false, besoinPrise = false, besoinEau = false, fuseau}: Props) {
+export default async function LegacyBookingPage({washer, services, categories, availabilities, plafondAtteint, facturationPrete, pixelId, promotion = null, acompte = null, fideliteProposee = false, centreAuto = null, plusieursPrestations = false, silhouettesCouleur = false, rechercheVoiture = false, besoinPrise = false, besoinEau = false, fuseau}: Props) {
   const t = await getT()
   const personnalisee = hasFeature(washer, 'page_personnalisee')
   const logoUrl       = personnalisee ? washer.logo_url : null
@@ -171,6 +172,7 @@ export default async function LegacyBookingPage({washer, services, categories, a
             suivi_demandes: demandesAbandonneesActives(washer),
             pays_telephone: paysDuTelephone(washer.phone),
             plusieurs_prestations: plusieursPrestations,
+            recherche_voiture: rechercheVoiture,
             besoin_prise: besoinPrise,
             besoin_eau: besoinEau,
             is_preview: washer.is_preview ?? false,

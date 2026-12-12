@@ -298,7 +298,7 @@ export default async function BookingPage({ params }: Props) {
     return <LegacyBookingPage washer={washer} services={prestationsReservables} categories={categories ?? []}
       availabilities={availabilities ?? []} plafondAtteint={plafondAtteint} facturationPrete={facturationPrete} pixelId={pixelId}
       promotion={promotion} acompte={acompte} fideliteProposee={fideliteProposee} centreAuto={centreAuto}
-      plusieursPrestations={plusieursPrestations} silhouettesCouleur={silhouettesCouleur} fuseau={fuseau}
+      plusieursPrestations={plusieursPrestations} silhouettesCouleur={silhouettesCouleur} rechercheVoiture={rechercheVoiture} fuseau={fuseau}
       besoinPrise={besoinPrise} besoinEau={besoinEau} />
   }
 

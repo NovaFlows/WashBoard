@@ -93,7 +93,7 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
     virement={{ titulaire: 'Éclat Mobile', iban: 'FR76 3000 6000 0112 3456 7890 189', reference: 'WB-54CF8F67' }} /></div>
   if (mode === 'custom') return <LegacyBookingPage washer={{ id: washerId, name: 'Brillance Mobile', slug: 'demo', phone: null, logo_url: null, welcome_message: 'Bienvenue chez Brillance Mobile', brand_color: '#7c3aed', background_theme: null, website_url: null, base_address: null, team_size: 1, travel_fee_mode: 'base', travel_fee_tiers: [], reservation_jour_meme: false, plan: 'business', subscription_status: 'active' }} services={services} categories={[category]} availabilities={Array.from({ length: 7 }, (_, i) => ({ id: String(i), washer_id: washerId, day_of_week: i, start_time: '09:00', end_time: '18:00' }))} plafondAtteint={false} facturationPrete={true} pixelId={null} promotion={promotion}
     // ?multi=1 : le laveur laisse cumuler plusieurs prestations ; ?teinte=1 : silhouette en couleur.
-    plusieursPrestations={multi === '1'} silhouettesCouleur={teinte === '1'}
+    plusieursPrestations={multi === '1'} silhouettesCouleur={teinte === '1'} rechercheVoiture={voiture === '1'}
     acompte={acompte === '1' ? { type: 'pourcentage', valeur: 30, liens: { sumup: 'https://sumup.me/demo' }, delai_heures: 48, remboursable: true, remboursement_heures: 48, virementPropose: true, weroPropose: false } : null} />
   return <><div className="min-h-screen bg-[#f6f5f3] dark:bg-zinc-950">
     {promotion && <BandeauPromotion promo={promotion} />}

@@ -10,6 +10,8 @@ import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
 import { sansChoixDeType } from '@/lib/prestation'
 import { appliquerPrestations, basculerPrestation, MAX_PRESTATIONS, prestationsCompatibles, typesCommuns } from '@/lib/plusieursPrestations'
 import MentionLieuAdapte from './MentionLieuAdapte'
+import ChoixVoiture from './ChoixVoiture'
+import { listeUtile } from '@/lib/voitures'
 import SilhouetteVehicule3D, { ApparitionVehicule, prechargerSilhouettes } from './SilhouetteVehicule3D'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -34,6 +36,8 @@ type Props = {
   plusieurs?: boolean
   /** Le véhicule choisi apparaît dans ses couleurs d'origine ; sinon grisé (par défaut). */
   couleurSilhouette?: boolean
+  /** Le laveur a activé « Trouvez votre voiture » (marque puis modèle). */
+  rechercheVoiture?: boolean
 }
 
 // Images pour les types « voiture » historiques (résolus par id de type).
@@ -50,7 +54,7 @@ const VEHICLE_IMAGES: Record<string, string> = {
 
 const UNCATEGORIZED = '__none__'
 
-export default function StepService({ services, categories, selected, factureApresPrestation = false, clientsProAutorises = true, onNext, accent = '#2563eb', vehicule3D = true, auCentre = false, plusieurs = false, couleurSilhouette = false }: Props) {
+export default function StepService({ services, categories, selected, factureApresPrestation = false, clientsProAutorises = true, onNext, accent = '#2563eb', vehicule3D = true, auCentre = false, plusieurs = false, couleurSilhouette = false, rechercheVoiture = false }: Props) {
   const tr = useT()
   const [isPro,     setIsPro]     = useState(false)
   // Les prestations cochées : la première est celle de la réservation (une seule hors option « plusieurs »).
@@ -369,6 +373,11 @@ export default function StepService({ services, categories, selected, factureApr
               </ApparitionVehicule>
             )
           })()}
+          {rechercheVoiture && !sansChoixDeType(typesDispo) && basketCount <= 1 && listeUtile(typesDispo.map(id => ({ id, nom: typeInfo(selectedService, id).name }))) && <ChoixVoiture
+            types={typesDispo.map(id => ({ id, nom: typeInfo(selectedService, id).name }))}
+            nomDuType={id => typeInfo(selectedService, id).name}
+            onChoisir={(type, voiture) => { setDernier(type); setBasket({ [type]: 1 }); setModels({ [type]: [voiture] }) }}
+          />}
           <div className="space-y-2">
             {typesDispo.map(type => {
               const info  = typeInfo(selectedService, type)

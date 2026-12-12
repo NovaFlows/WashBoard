@@ -102,6 +102,8 @@ export type WasherPublic = {
   pays_telephone?: PaysTelephone
   /** Le client peut cumuler plusieurs prestations (lib/plusieursPrestations.ts). */
   plusieurs_prestations?: boolean
+  /** Réglage du laveur : « Trouvez votre voiture » (marque puis modèle). Éteint par défaut. */
+  recherche_voiture?: boolean
   /** À prévoir sur place (prise électrique, point d'eau). */
   besoin_prise?: boolean
   besoin_eau?: boolean
@@ -377,6 +379,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
             vehicule3D={washer.silhouettes_vehicules !== false}
             plusieurs={washer.plusieurs_prestations === true}
             couleurSilhouette={washer.silhouettes_couleur === true}
+            rechercheVoiture={washer.recherche_voiture === true}
             auCentre={estAuCentre(centreAuto, form.lieu)}
             selected={{ service_id: form.service_id, vehicle_type: form.vehicle_type }}
             onNext={(data) => {
