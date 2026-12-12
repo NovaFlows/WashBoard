@@ -319,7 +319,7 @@ test('trouver sa voiture : absent tant que le laveur ne l’a pas activé', asyn
   await fixture(page)
   await page.getByRole('radio', { name: /^Intérieur/ }).check()
   await expect(page.getByLabel('Type de véhicule').getByRole('button', { name: 'Citadine', exact: true })).toBeVisible()
-  await expect(page.getByLabel('Marque')).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: 'Marque' })).toHaveCount(0)
 })
 
 test('trouver sa voiture : la marque et le modèle choisissent le type, et le modèle suit jusqu’aux coordonnées', async ({ page }) => {
@@ -327,16 +327,16 @@ test('trouver sa voiture : la marque et le modèle choisissent le type, et le mo
   await page.getByRole('radio', { name: /^Intérieur/ }).check()
   const types = page.getByLabel('Type de véhicule')
   await expect(types.getByRole('button', { name: 'Citadine', exact: true })).toHaveAttribute('aria-pressed', 'false')
-  await page.getByLabel('Marque').selectOption('Renault')
-  await page.getByLabel('Modèle', { exact: true }).selectOption('Clio V')
+  await choisirVoiture(page, 'Marque', 'Renault')
+  await choisirVoiture(page, 'Modèle', 'Clio V')
   await expect(types.getByRole('button', { name: 'Citadine', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText(/Type choisi : Citadine/)).toBeVisible()
   // Une autre voiture change le type.
-  await page.getByLabel('Marque').selectOption('Volkswagen')
-  await page.getByLabel('Modèle', { exact: true }).selectOption('Golf')
+  await choisirVoiture(page, 'Marque', 'Volkswagen')
+  await choisirVoiture(page, 'Modèle', 'Golf')
   await expect(types.getByRole('button', { name: 'Berline', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByLabel('Marque').selectOption('Renault')
-  await page.getByLabel('Modèle', { exact: true }).selectOption('Clio V')
+  await choisirVoiture(page, 'Marque', 'Renault')
+  await choisirVoiture(page, 'Modèle', 'Clio V')
   await page.getByRole('checkbox', { name: /Shampoing/ }).check()
   await page.getByTestId('booking-continue').click()
   await chooseSlot(page)
@@ -348,11 +348,17 @@ test('trouver sa voiture, ancienne page : absent par défaut, et choisit le type
   await fixture(page)
   await page.goto('/dev/booking-preview?mode=custom')
   await page.getByRole('button', { name: /^Extérieur/ }).click()
-  await expect(page.getByLabel('Marque')).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: 'Marque' })).toHaveCount(0)
   await page.goto('/dev/booking-preview?mode=custom&voiture=1')
   await page.getByRole('button', { name: /^Extérieur/ }).click()
-  await page.getByLabel('Marque').selectOption('Renault')
-  await page.getByLabel('Modèle', { exact: true }).selectOption('Clio V')
+  await choisirVoiture(page, 'Marque', 'Renault')
+  await choisirVoiture(page, 'Modèle', 'Clio V')
   await expect(page.locator('[data-testid="vehicle-count"][data-vehicle-type="citadine"]')).toHaveText('1')
   await expect(page.getByPlaceholder('Modèle du véhicule')).toHaveValue('Renault Clio V')
 })
+
+// Liste déroulante « Marque » / « Modèle » : on l’ouvre, puis on touche la ligne.
+async function choisirVoiture(page: Page, liste: 'Marque' | 'Modèle', valeur: string) {
+  await page.getByRole('combobox', { name: liste }).click()
+  await page.getByRole('option', { name: valeur, exact: true }).click()
+}

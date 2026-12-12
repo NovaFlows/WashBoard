@@ -698,6 +698,29 @@ export default function PrestationsV2({
             {typeErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{typeErreur}</Constat></div>}
           </section>
 
+          {/* Recherche par marque et modèle (2026-12-12) : au choix du laveur, éteinte par défaut. */}
+          {typeDemande && <section aria-label={t('Trouvez votre voiture')} className="mt-[22px]">
+            <CarteListe>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Recherche par marque et modèle')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {voiture
+                      ? t('Vos clients peuvent choisir leur voiture (Renault, Clio V…) : le type de véhicule se choisit tout seul.')
+                      : t('Vos clients choisissent directement le type de véhicule (citadine, SUV…).')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={voiture}
+                  enCours={voitureEnCours}
+                  libelle={t('Proposer le choix de la voiture par marque et modèle')}
+                  onClick={basculerVoiture}
+                />
+              </div>
+            </CarteListe>
+            {voitureErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{voitureErreur}</Constat></div>}
+          </section>}
+
           {/* Demande d'Alexandre (2026-10-19) : pouvoir éteindre le véhicule 3D de la page de
               réservation ; allumé par défaut pour tous. Sans type demandé, il n'y a rien à montrer. */}
           {typeDemande && <section aria-label={t('Silhouette du véhicule')} className="mt-[22px]">
@@ -743,29 +766,6 @@ export default function PrestationsV2({
               </div>
             </CarteListe>
             {couleurErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{couleurErreur}</Constat></div>}
-          </section>}
-
-          {/* Recherche par marque et modèle (2026-12-12) : au choix du laveur, éteinte par défaut. */}
-          {typeDemande && <section aria-label={t('Trouvez votre voiture')} className="mt-[22px]">
-            <CarteListe>
-              <div className="flex items-center gap-1">
-                <div className="min-w-0 flex-1 py-3">
-                  <p className={`text-[15.5px] ${nom}`}>{t('Recherche par marque et modèle')}</p>
-                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                    {voiture
-                      ? t('Vos clients peuvent choisir leur voiture (Renault, Clio V…) : le type de véhicule se choisit tout seul.')
-                      : t('Vos clients choisissent directement le type de véhicule (citadine, SUV…).')}
-                  </p>
-                </div>
-                <Interrupteur
-                  actif={voiture}
-                  enCours={voitureEnCours}
-                  libelle={t('Proposer le choix de la voiture par marque et modèle')}
-                  onClick={basculerVoiture}
-                />
-              </div>
-            </CarteListe>
-            {voitureErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{voitureErreur}</Constat></div>}
           </section>}
 
           {/* Plusieurs prestations par réservation (2026-11-13), demande de Paint Étrier 77 : éteint par défaut. */}
