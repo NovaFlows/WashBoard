@@ -1,19 +1,25 @@
 /** Envoi de SMS transactionnels via l'API Brevo. */
 
-import { chiffresInternationaux, normalizePhone as canonique } from './phone'
+import { chiffresInternationaux, estMobileLointain, normalizePhone as canonique, territoireLointain } from './phone'
+import { territoiresOuverts } from './paysInscription'
 
 /** Normalise un numéro français en format E.164 (+33XXXXXXXXX).
  *  Retourne null si le numéro ne peut pas être normalisé. */
-export function normalizePhone(raw: string): string | null {
+export function normalizePhone(raw: string, env: Record<string, string | undefined> = process.env): string | null {
   const digits = raw.replace(/\D/g, '')
   // Déjà en format international. Un numéro d'outre-mer écrit en +33 (+33 694…) est ramené à son
   // vrai indicatif (+594 694…) : en +33, le SMS partirait vers un numéro qui n'existe pas.
   if (digits.startsWith('33') && digits.length === 11) return `+${chiffresInternationaux('0' + digits.slice(2))}`
   // Outre-mer déjà écrit avec son indicatif : +590, +594, +596, +262 puis 9 chiffres.
   if (/^(?:00)?(?:590|594|596|262)\d{9}$/.test(digits)) return `+${digits.replace(/^00/, '')}`
-  // Polynésie, Nouvelle-Calédonie, Wallis-et-Futuna, Saint-Pierre-et-Miquelon : mêmes séries que `phone.ts`.
-  // Seulement avec « + » ou « 00 » : six chiffres seuls ne disent pas de quel territoire ils viennent.
-  if (/^\s*(?:\+|00)\s*(?:689|687|681|508)/.test(raw)) return canonique(raw)
+  // Polynésie, Nouvelle-Calédonie, Wallis-et-Futuna, Saint-Pierre-et-Miquelon : seulement avec « + » ou « 00 »,
+  // seulement un mobile, et seulement si le territoire est ouvert (`lib/paysInscription`) : ces SMS sont
+  // chers et visés par la fraude, la fermeture vaut pour TOUT envoi, pas seulement le code d'inscription.
+  if (/^\s*(?:\+|00)\s*(?:689|687|681|508)/.test(raw)) {
+    const n = canonique(raw)
+    const territoire = territoireLointain(n)
+    return n && territoire && estMobileLointain(n) && territoiresOuverts(env.NEXT_PUBLIC_PAYS_INSCRIPTION).includes(territoire) ? n : null
+  }
   // Belgique (+32…, forme canonique des numéros belges en base) : 8 ou 9 chiffres après 32.
   if (/^32[1-9]\d{7,8}$/.test(digits)) return `+${digits}`
   if (/^0032[1-9]\d{7,8}$/.test(digits)) return `+${digits.slice(2)}`

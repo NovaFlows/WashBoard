@@ -103,17 +103,37 @@ describe('envoi et affichage', () => {
     expect(whatsappDigits(WF_MOBILE)).toBe('681821234')
     expect(whatsappDigits(PM_MOBILE)).toBe('508551234')
   })
-  it('Brevo : E.164, avec + ou 00, jamais sans indicatif', () => {
-    expect(versSms(PF_MOBILE)).toBe('+68987123456')
-    expect(versSms('+689 87 12 34 56')).toBe('+68987123456')
-    expect(versSms('0068987123456')).toBe('+68987123456')
-    expect(versSms(NC_MOBILE)).toBe('+687751234')
-    expect(versSms(WF_MOBILE)).toBe('+681821234')
-    expect(versSms(PM_MOBILE)).toBe('+508551234')
-    expect(versSms('68987123456')).toBeNull()
-    expect(versSms('508551234')).toBeNull()
-    expect(versSms('+689 87 12 34')).toBeNull()
-    expect(versSms('+687 12 34 56')).toBeNull()
+  it('Brevo : E.164 avec + ou 00, jamais sans indicatif, une fois le territoire ouvert', () => {
+    const ouvert = { NEXT_PUBLIC_PAYS_INSCRIPTION: 'FR,BE,CH,PF,NC,WF,PM' }
+    expect(versSms(PF_MOBILE, ouvert)).toBe('+68987123456')
+    expect(versSms('+689 87 12 34 56', ouvert)).toBe('+68987123456')
+    expect(versSms('0068987123456', ouvert)).toBe('+68987123456')
+    expect(versSms(NC_MOBILE, ouvert)).toBe('+687751234')
+    expect(versSms(WF_MOBILE, ouvert)).toBe('+681821234')
+    expect(versSms(PM_MOBILE, ouvert)).toBe('+508551234')
+    expect(versSms('68987123456', ouvert)).toBeNull()
+    expect(versSms('508551234', ouvert)).toBeNull()
+    expect(versSms('+689 87 12 34', ouvert)).toBeNull()
+    expect(versSms('+687 12 34 56', ouvert)).toBeNull()
+  })
+  it('Brevo : fermé par défaut, pour TOUT envoi (relances, avis), territoire par territoire', () => {
+    for (const env of [{}, { NEXT_PUBLIC_PAYS_INSCRIPTION: '' }, { NEXT_PUBLIC_PAYS_INSCRIPTION: 'FR,BE,CH,LU,DE,ES' }]) {
+      for (const n of [PF_MOBILE, NC_MOBILE, WF_MOBILE, PM_MOBILE]) expect(versSms(n, env), n).toBeNull()
+    }
+    const pf = { NEXT_PUBLIC_PAYS_INSCRIPTION: 'FR,PF' }
+    expect(versSms(PF_MOBILE, pf)).toBe(PF_MOBILE)
+    for (const n of [NC_MOBILE, WF_MOBILE, PM_MOBILE]) expect(versSms(n, pf), n).toBeNull()
+  })
+  it('Brevo : jamais un fixe, même territoire ouvert', () => {
+    const ouvert = { NEXT_PUBLIC_PAYS_INSCRIPTION: 'FR,PF,NC,WF,PM' }
+    for (const n of ['+68940123456', '+687261234', '+681681234', '+508411234']) expect(versSms(n, ouvert), n).toBeNull()
+  })
+  it('Brevo : sans variable injectée, lit l’environnement du processus', () => {
+    vi.stubEnv('NEXT_PUBLIC_PAYS_INSCRIPTION', 'FR,PF')
+    expect(versSms(PF_MOBILE)).toBe(PF_MOBILE)
+    vi.stubEnv('NEXT_PUBLIC_PAYS_INSCRIPTION', 'FR')
+    expect(versSms(PF_MOBILE)).toBeNull()
+    vi.unstubAllEnvs()
   })
   it('affichage lisible', () => {
     expect(formatPhone(PF_MOBILE)).toBe('+689 87 12 34 56')
