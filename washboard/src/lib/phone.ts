@@ -59,6 +59,50 @@ const ESPAGNE = /^\+34[6-9]\d{8}$/
 /** Un mobile espagnol : +34 6xx xxx xxx, ou 71x à 74x. */
 export const MOBILE_ESPAGNE = /^\+34(?:6\d{8}|7[1-4]\d{7})$/
 
+// Polynésie française, Nouvelle-Calédonie, Wallis-et-Futuna, Saint-Pierre-et-Miquelon (2026-12) : hors du
+// plan à 10 chiffres, donc stockés en forme internationale (+68987123456), comme la Belgique, et lus
+// seulement avec « + » ou « 00 » (6 chiffres seuls ne disent pas de quel territoire ils viennent).
+// Hors de `PaysTelephone` : facturation et franc Pacifique ne sont pas traités.
+// Plages : métadonnées libphonenumber (Google), recoupées avec les avis UIT et Wikipédia.
+//   PF : 8 chiffres ; fixes 40, 49 ; mobiles 87, 88, 89.
+//   NC : 6 chiffres ; fixes 20, 23-29, 30-35, 41-47, 88 (cabines) ; mobiles 5x, 7x, 80-87, 89, 9x.
+//   WF : 6 chiffres ; 50, 68 (avis UIT 2001), 72 (fixe et mobile), 82, 83 (mobiles).
+//   PM : 6 chiffres ; l'UIT (2004) donne 41 fixe, 55 mobile ; libphonenumber ouvre tout 2x-9x, dont
+//        seules les séries fixes (41, 45-47, 51) sont exclues des mobiles.
+
+export type TerritoireLointain = 'PF' | 'NC' | 'WF' | 'PM'
+
+const TERRITOIRES_LOINTAINS: Readonly<Record<TerritoireLointain, { indicatif: string; valide: RegExp; mobile: RegExp }>> = {
+  PF: { indicatif: '689', valide: /^(?:40|49|8[7-9])\d{6}$/, mobile: /^8[7-9]\d{6}$/ },
+  NC: { indicatif: '687', valide: /^(?:2[03-9]|3[0-5]|4[1-7]|88|[579]\d|8[0-79])\d{4}$/, mobile: /^(?:[579]\d|8[0-79])\d{4}$/ },
+  WF: { indicatif: '681', valide: /^(?:50|68|72|8[23])\d{4}$/, mobile: /^(?:72|8[23])\d{4}$/ },
+  PM: { indicatif: '508', valide: /^[2-9]\d{5}$/, mobile: /^(?:[236-9]\d|4[02-489]|5[02-9])\d{4}$/ },
+}
+
+const INDICATIF_VERS_TERRITOIRE: Readonly<Record<string, TerritoireLointain>> = { '689': 'PF', '687': 'NC', '681': 'WF', '508': 'PM' }
+
+/** Le territoire d'un numéro canonique (+689…, +687…, +681…, +508…), ou `null`. Ne valide pas le reste. */
+export function territoireLointain(canonique: string | null | undefined): TerritoireLointain | null {
+  const m = /^\+(689|687|681|508)\d/.exec(canonique ?? '')
+  return m ? INDICATIF_VERS_TERRITOIRE[m[1]] : null
+}
+
+/** Un numéro canonique de ces territoires est-il un mobile (donc capable de recevoir un SMS) ? */
+export function estMobileLointain(canonique: string | null | undefined): boolean {
+  const t = territoireLointain(canonique)
+  if (!t) return false
+  const { indicatif, mobile } = TERRITOIRES_LOINTAINS[t]
+  return mobile.test((canonique as string).slice(indicatif.length + 1))
+}
+
+/** « +689 87 12 34 56 » (ou 00689…) → +68987123456 ; `undefined` si ce n'est pas l'un de ces indicatifs,
+ *  `null` s'il l'est mais que le reste ne colle pas (longueur, série inconnue). */
+function depuisTerritoireLointain(n: string): string | null | undefined {
+  const m = /^(?:\+|00)(689|687|681|508)(.*)$/.exec(n)
+  if (!m) return undefined
+  return TERRITOIRES_LOINTAINS[INDICATIF_VERS_TERRITOIRE[m[1]]].valide.test(m[2]) ? `+${m[1]}${m[2]}` : null
+}
+
 // Outre-mer (2026-11-26, demande d'Azura, laveur à Cayenne). Un numéro des DOM fait partie du plan
 // français : il s'écrit et se stocke en 10 chiffres (0694 12 34 56), comme un numéro de métropole, et
 // s'appelle tel quel depuis la France entière. Seule sa forme INTERNATIONALE diffère : +594 694 12 34 56,
@@ -151,6 +195,10 @@ export function normalizePhone(brut: string | null | undefined, pays: PaysTeleph
     if (m && QUEBEC.test('+1' + m[1])) return '+1' + m[1]
   }
 
+  // Pacifique et Saint-Pierre-et-Miquelon : +689, +687, +681, +508 → forme internationale.
+  const lointain = depuisTerritoireLointain(n)
+  if (lointain !== undefined) return lointain
+
   // Outre-mer : +594, +590, +596, +262 → 10 chiffres, comme un numéro de métropole.
   const dom = depuisOutreMer(n)
   if (dom !== undefined) return dom
@@ -187,7 +235,7 @@ export function whatsappDigits(brut: string): string {
 export function isMobilePhone(brut: string | null | undefined, pays: PaysTelephone = 'FR'): boolean {
   const n = normalizePhone(brut, pays)
   // Québec : aucun préfixe ne distingue un mobile d'un fixe, tout numéro québécois est accepté.
-  return n !== null && (/^0[67]/.test(n) || MOBILE_BELGE.test(n) || MOBILE_SUISSE.test(n) || MOBILE_LUXEMBOURG.test(n) || QUEBEC.test(n) || MOBILE_ALLEMAGNE.test(n) || MOBILE_ESPAGNE.test(n))
+  return n !== null && (/^0[67]/.test(n) || MOBILE_BELGE.test(n) || MOBILE_SUISSE.test(n) || MOBILE_LUXEMBOURG.test(n) || QUEBEC.test(n) || MOBILE_ALLEMAGNE.test(n) || MOBILE_ESPAGNE.test(n) || estMobileLointain(n))
 }
 
 /** Le pays d'un numéro canonique : « +32… » est belge, « +41… » suisse, le reste français. */
@@ -221,7 +269,7 @@ export function normaliserMobile(brut: string | null | undefined): string | null
   // Allemagne et Espagne : seulement avec leur indicatif (+49 / +34) — voir l'en-tête, un 9 chiffres espagnol
   // se confondrait avec un mobile luxembourgeois. À l'inscription, la liste de pays ajoute l'indicatif.
   const etranger = normalizePhone(brut)
-  if (etranger && (MOBILE_ALLEMAGNE.test(etranger) || MOBILE_ESPAGNE.test(etranger))) return etranger
+  if (etranger && (MOBILE_ALLEMAGNE.test(etranger) || MOBILE_ESPAGNE.test(etranger) || estMobileLointain(etranger))) return etranger
   const qc = normalizePhone(brut, 'QC')
   return qc && QUEBEC.test(qc) ? qc : null
 }
@@ -244,6 +292,12 @@ export function formatPhone(brut: string | null | undefined): string {
   if (n.startsWith('+352')) {
     const reste = n.slice(4)
     return `+352 ${reste.replace(/(\d{3})(?=\d)/g, '$1 ').trim()}`
+  }
+  // Pacifique et Saint-Pierre-et-Miquelon : +689 87 12 34 56, +687 75 12 34.
+  const lointain = territoireLointain(n)
+  if (lointain) {
+    const { indicatif } = TERRITOIRES_LOINTAINS[lointain]
+    return `+${indicatif} ${n.slice(indicatif.length + 1).replace(/(\d{2})(?=\d)/g, '$1 ')}`
   }
   // Québec : +1 514 234 5678.
   if (n.startsWith('+1')) return `+1 ${n.slice(2, 5)} ${n.slice(5, 8)} ${n.slice(8)}`

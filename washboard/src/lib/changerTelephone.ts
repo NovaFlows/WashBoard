@@ -1,5 +1,6 @@
 import { estMobileFrancais, phraseMobileRequis } from '@/lib/codeSms'
 import { normalizePhone, normaliserMobile } from '@/lib/phone'
+import { exemplesTerritoiresOuverts } from '@/lib/paysInscription'
 
 // Changer de numéro depuis les réglages (2026-11-10), comme on change d'e-mail ou de mot de
 // passe. Le numéro d'un compte est vérifié par SMS à l'inscription (`lib/codeSms`) : un nouveau
@@ -17,7 +18,7 @@ export function verifierNouveauNumero(saisie: unknown, actuel: string | null | u
     return {
       erreur: normalizePhone(brut) || normalizePhone(brut, 'BE') || normalizePhone(brut, 'CH') || normalizePhone(brut, 'LU') || normalizePhone(brut, 'QC') || normalizePhone(brut, 'DE') || normalizePhone(brut, 'ES')
         ? phraseMobileRequis()
-        : 'Numéro invalide : 06 12 34 56 78, 0470 12 34 56 ou format international (+33…, +32…, +41…, +352…, +1…, +49…, +34…).',
+        : `Numéro invalide : 06 12 34 56 78, 0470 12 34 56 ou format international (+33…, +32…, +41…, +352…, +1…, +49…, +34…${exemplesTerritoiresOuverts()}).`,
     }
   }
   if (!estMobileFrancais(telephone)) return { erreur: phraseMobileRequis() }

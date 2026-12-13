@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { normaliserMobile, PAYS_TELEPHONE, telephoneDuPays, type PaysTelephone } from '@/lib/phone'
 import SelecteurPays from '@/components/entree/SelecteurPays'
-import { paysOuverts } from '@/lib/paysInscription'
+import { AIDE_TERRITOIRES, paysOuverts, territoiresOuverts } from '@/lib/paysInscription'
 import Link from 'next/link'
 import { useT } from '@/components/i18n/I18nProvider'
 import {
@@ -29,6 +29,7 @@ export default function SignupPage() {
   // Luxembourg et le Québec quand ils sont allumés) sont proposés.
   const ouverts = paysOuverts()
   const proposes = PAYS_TELEPHONE.filter(p => ouverts.includes(p.code))
+  const territoires = territoiresOuverts()
   const choixPays = proposes.find(p => p.code === pays) ?? proposes[0]
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -134,7 +135,7 @@ export default function SignupPage() {
           <Champ id="email" label={t('Email')}>
             <input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder={t('toi@exemple.fr')} autoComplete="email" className={SAISIE} />
           </Champ>
-          <Champ id="phone" label={t('Téléphone')} aide={<>{trans(t, 'Un code de confirmation t’arrive par SMS.{e0}Il sert aussi à te joindre en cas de souci.', { e0: <br /> })}{pays === 'FR' && <><br />{t('Outre-mer (Guadeloupe, Guyane, Martinique, La Réunion, Mayotte…) : choisis France +33 et tape ton numéro tel quel (ex. 06 94 12 34 56).')}</>}</>}>
+          <Champ id="phone" label={t('Téléphone')} aide={<>{trans(t, 'Un code de confirmation t’arrive par SMS.{e0}Il sert aussi à te joindre en cas de souci.', { e0: <br /> })}{pays === 'FR' && <><br />{t('Outre-mer (Guadeloupe, Guyane, Martinique, La Réunion, Mayotte…) : choisis France +33 et tape ton numéro tel quel (ex. 06 94 12 34 56).')}{territoires.length > 0 && <><br />{t('{territoires} : choisis France +33 et tape ton numéro avec son indicatif (ex. {exemple}).', { territoires: territoires.map(c => AIDE_TERRITOIRES[c].libelle).join(', '), exemple: AIDE_TERRITOIRES[territoires[0]].exemple })}</>}</>}</>}>
             <div className="flex items-center gap-2">
               <SelecteurPays valeur={pays} onChange={setPays} pays={proposes} />
               <input id="phone" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} required placeholder={choixPays.exemple} autoComplete="tel-national" className={SAISIE} />

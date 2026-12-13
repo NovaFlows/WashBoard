@@ -1,6 +1,6 @@
 /** Envoi de SMS transactionnels via l'API Brevo. */
 
-import { chiffresInternationaux } from './phone'
+import { chiffresInternationaux, normalizePhone as canonique } from './phone'
 
 /** Normalise un numéro français en format E.164 (+33XXXXXXXXX).
  *  Retourne null si le numéro ne peut pas être normalisé. */
@@ -11,6 +11,9 @@ export function normalizePhone(raw: string): string | null {
   if (digits.startsWith('33') && digits.length === 11) return `+${chiffresInternationaux('0' + digits.slice(2))}`
   // Outre-mer déjà écrit avec son indicatif : +590, +594, +596, +262 puis 9 chiffres.
   if (/^(?:00)?(?:590|594|596|262)\d{9}$/.test(digits)) return `+${digits.replace(/^00/, '')}`
+  // Polynésie, Nouvelle-Calédonie, Wallis-et-Futuna, Saint-Pierre-et-Miquelon : mêmes séries que `phone.ts`.
+  // Seulement avec « + » ou « 00 » : six chiffres seuls ne disent pas de quel territoire ils viennent.
+  if (/^\s*(?:\+|00)\s*(?:689|687|681|508)/.test(raw)) return canonique(raw)
   // Belgique (+32…, forme canonique des numéros belges en base) : 8 ou 9 chiffres après 32.
   if (/^32[1-9]\d{7,8}$/.test(digits)) return `+${digits}`
   if (/^0032[1-9]\d{7,8}$/.test(digits)) return `+${digits.slice(2)}`

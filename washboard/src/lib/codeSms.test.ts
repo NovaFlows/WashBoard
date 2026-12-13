@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 // Code d'inscription par SMS (2026-10-21). Ce qui compte : le code n'est jamais stocké en
@@ -138,6 +138,32 @@ describe('envoyerCodeSms', () => {
   it('Brevo en panne : « panne », jamais une exception', async () => {
     sendSms.mockRejectedValue(new Error('Brevo SMS error 402'))
     expect(await envoyerCodeSms(admin(), { userId: 'u-1', telephone: '0612345678' }, T0)).toEqual({ ok: false, raison: 'panne' })
+  })
+})
+
+describe('envoyerCodeSms : Polynésie, Nouvelle-Calédonie, Wallis-et-Futuna, Saint-Pierre-et-Miquelon', () => {
+  afterEach(() => { vi.unstubAllEnvs() })
+
+  it('fermés par défaut : rien ne part', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PAYS_INSCRIPTION', 'FR,BE,CH')
+    expect(await envoyerCodeSms(admin(), { userId: 'u-1', telephone: '+68987123456' }, T0)).toEqual({ ok: false, raison: 'numero' })
+    expect(sendSms).not.toHaveBeenCalled()
+  })
+
+  it('ouvert par la variable : le SMS part vers le numéro international', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PAYS_INSCRIPTION', 'FR,BE,CH,PF')
+    expect(await envoyerCodeSms(admin(), { userId: 'u-1', telephone: '+68987123456' }, T0)).toEqual({ ok: true })
+    expect(sendSms).toHaveBeenCalledWith(expect.objectContaining({ to: '+68987123456' }))
+    expect(await envoyerCodeSms(admin(), { userId: 'u-2', telephone: '+687751234' }, T0)).toEqual({ ok: false, raison: 'numero' })
+  })
+
+  it('numéro de test : le code fixe est enregistré, aucun SMS ne part, même fermé', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PAYS_INSCRIPTION', 'FR,BE,CH')
+    vi.stubEnv('SMS_NUMEROS_TEST', '+689 87 00 00 01')
+    vi.stubEnv('SMS_CODE_TEST', '424242')
+    expect(await envoyerCodeSms(admin(), { userId: 'u-1', telephone: '+68987000001' }, T0)).toEqual({ ok: true })
+    expect(sendSms).not.toHaveBeenCalled()
+    expect(await verifierCodeSms(admin(), 'u-1', '424242', plus(1000))).toBe('ok')
   })
 })
 
