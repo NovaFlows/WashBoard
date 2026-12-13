@@ -11,7 +11,7 @@ import BookingForm from '@/components/booking/BookingForm'
 import { urlVersionnee } from '@/lib/themes'
 import { reviewsForWasher } from '@/lib/googleReviews'
 import { demandesAbandonneesActives } from '@/lib/demandesAbandonnees'
-import { graceEnded, hasFeature, quotaPrestations, quotaReservations, suitRetourGratuit } from '@/lib/plan'
+import { graceEnded, hasFeature, quotaPrestations, quotaReservations, suitRetourGratuit, promosOuvertes } from '@/lib/plan'
 import { prestationsAffichees, prestationsSelonLeType } from '@/lib/prestation'
 import { COLONNES_PROMOTION, versPublique, type Promotion } from '@/lib/promotion'
 import { acompteActif, versPublic as versPublicAcompte } from '@/lib/acompte'
@@ -297,7 +297,7 @@ export default async function BookingPage({ params }: Props) {
   // « J'ai un code promo » n'apparaît que si le laveur (offre Pro) a un code en cours : sinon le visiteur chercherait un
   // code qui n'existe pas. Erreur de lecture (table pas encore créée) : pas de champ.
   let avecCodesPromo = false
-  if (hasFeature(washer, 'promos')) {
+  if (promosOuvertes(washer)) {
     const { data: codes } = await admin.from('codes_promo').select('id').eq('washer_id', washer.id).eq('actif', true).gt('fin', maintenantIso).limit(1)
     avecCodesPromo = (codes?.length ?? 0) > 0
   }

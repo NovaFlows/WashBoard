@@ -25,7 +25,7 @@ const CORPS = { washer_id: W, code: 'kookii10', telephone: '06 12 34 56 78', ser
 
 describe('POST /api/codes-promo/verifier', () => {
   beforeEach(() => {
-    washer = { id: W, phone: '0600000000', plan: 'pro', grandfathered: false, subscription_status: 'active' }
+    washer = { id: W, slug: 'autonettoyage', phone: '0600000000', plan: 'pro', grandfathered: false, subscription_status: 'active' }
     code = { id: 'c1', code: 'KOOKII10', type_remise: 'pourcentage', valeur: 10, fin: '2099-01-01T00:00:00Z', service_ids: null, actif: true }
     dejaUtilise = 0
   })

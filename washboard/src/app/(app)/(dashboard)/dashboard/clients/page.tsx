@@ -9,7 +9,7 @@ import type { ClientBooking, ClientDocument, ClientReglages } from '@/lib/client
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import type { ReglagesRelance } from '@/lib/clientsARelancer'
 import type { ContactEntreprise, EntrepriseListItem } from '@/lib/entrepriseProfile'
-import { quotaReservations, planEffectif, offreQuiCouvre, hasFeature, requiredPlanLabel, PLAN_LABELS } from '@/lib/plan'
+import { quotaReservations, planEffectif, offreQuiCouvre, hasFeature, requiredPlanLabel, PLAN_LABELS, promosOuvertes } from '@/lib/plan'
 import { DELAI_AVIS_DEFAUT_HEURES, DELAI_RELANCE_DEFAUT_JOURS } from '@/lib/messagesAutomatiques'
 import { seuilsVerrouillage, masquerVerrouillees, compterReservationsDeLaPeriode, montantVerrouille } from '@/lib/reservationsVerrouillees'
 import { FUSEAU } from '@/lib/dateUtils'
@@ -202,7 +202,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             budget_maj_le: (c.budget_maj_le as string | null | undefined) ?? null,
           })),
           publicitesAutorisees: hasFeature(washer, 'campagnes'),
-          promosAutorisees: hasFeature(washer, 'promos'),
+          promosAutorisees: promosOuvertes(washer),
           libellePlanPromos: requiredPlanLabel('promos'),
           libellePlanPublicites: requiredPlanLabel('campagnes'),
         }}

@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { clientIp, rateLimit } from '@/lib/rateLimit'
 import { normalizePhone, paysDuTelephone } from '@/lib/phone'
 import { verifierCode } from '@/lib/codesPromoServeur'
-import { hasFeature } from '@/lib/plan'
+import { promosOuvertes } from '@/lib/plan'
 
 // Aperçu d'un code promo sur la page de réservation PUBLIQUE : dit au client si son code vaut, et de combien.
 // Ne réserve rien et ne consomme rien : le prix est recalculé à l'enregistrement (api/bookings). Limité par adresse IP,
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   const admin = createAdminClient()
   const { data: washer } = await admin.from('washers').select('id, phone, plan, grandfathered, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, slug, created_at').eq('id', washer_id).maybeSingle()
   // Un laveur qui n'a plus l'offre Pro n'applique plus de code, comme pour les promos.
-  if (!washer || !hasFeature(washer, 'promos')) return NextResponse.json({ valide: false, raison: 'Ce code n’existe pas.' })
+  if (!washer || !promosOuvertes(washer)) return NextResponse.json({ valide: false, raison: 'Ce code n’existe pas.' })
 
   const tel = normalizePhone(telephone, paysDuTelephone(washer.phone))
   if (!tel) return NextResponse.json({ valide: false, raison: 'Indiquez d’abord votre numéro de téléphone.' })

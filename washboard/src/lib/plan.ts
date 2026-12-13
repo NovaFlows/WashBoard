@@ -858,3 +858,10 @@ export function monthsOwed(
   while (ajouterMois(baseDate, dus).getTime() <= now.getTime()) dus++
   return dus
 }
+
+/** Test des promos : ouvertes pour l'instant au seul compte AutoNett (2026-12-13).
+ *  Pour ouvrir à tous le Pro : remplacer le corps par `hasFeature(w, 'promos')`. */
+const PROMOS_COMPTES_TEST = ['autonettoyage']
+export function promosOuvertes(w: AbonnementInfo | null | undefined): boolean {
+  return PROMOS_COMPTES_TEST.includes(w?.slug ?? '') && hasFeature(w, 'promos')
+}

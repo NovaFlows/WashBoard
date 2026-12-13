@@ -6,7 +6,7 @@ import PromosV2, { type CodeLigne, type PromoHistorique } from '@/components/das
 import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
-import { hasFeature } from '@/lib/plan'
+import { promosOuvertes } from '@/lib/plan'
 import { logger } from '@/lib/logger'
 
 // « Clients › Promos » (offre Pro) : envoi d'une offre par e-mail aux clients du laveur (lib/promos.ts). L'adresse est
@@ -19,7 +19,7 @@ export default async function PromosPage() {
   if (!user) redirect('/login')
   const washer = await washerDuUtilisateur(supabase, user.id, 'promos')
 
-  const autorise = hasFeature(washer, 'promos')
+  const autorise = promosOuvertes(washer)
   let historique: PromoHistorique[] = []
   let codes: CodeLigne[] = []
   let promotionEnCours: string | null = null

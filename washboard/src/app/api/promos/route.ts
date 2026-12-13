@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
-import { graceEnded, hasFeature, SITE_URL_FALLBACK } from '@/lib/plan'
+import { graceEnded, SITE_URL_FALLBACK, promosOuvertes } from '@/lib/plan'
 import { sendPromos } from '@/lib/email'
 import { controlerTexte, lienDesinscription, MOIS_INACTIFS_CHOIX, PROMO_PAR_ENVOI_MAX, PROMO_PAR_MOIS_MAX } from '@/lib/promos'
 import { preparerPromo } from '@/lib/promosServeur'
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
   const { data: washer } = await supabase.from('washers').select('*').eq('user_id', user.id).maybeSingle()
   if (!washer) return NextResponse.json({ error: 'Profil introuvable' }, { status: 404 })
-  if (!hasFeature(washer, 'promos')) {
+  if (!promosOuvertes(washer)) {
     return NextResponse.json({ error: 'Les promos font partie de l’offre Pro.' }, { status: 403 })
   }
   // Accès coupé après la grâce de 30 jours : plus d'envoi en son nom.

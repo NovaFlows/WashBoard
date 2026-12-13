@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { errorResponse } from '@/lib/apiError'
-import { hasFeature } from '@/lib/plan'
+import { promosOuvertes } from '@/lib/plan'
 import { CodePromoSaisieSchema } from '@/lib/codesPromo'
 
 // Codes promo du laveur (offre Pro) : création. La liste se lit dans la page Promos, l'arrêt d'un code dans
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
   const { data: washer } = await supabase.from('washers').select('*').eq('user_id', user.id).maybeSingle()
   if (!washer) return NextResponse.json({ error: 'Profil introuvable' }, { status: 404 })
-  if (!hasFeature(washer, 'promos')) return NextResponse.json({ error: 'Les codes promo font partie de l’offre Pro.' }, { status: 403 })
+  if (!promosOuvertes(washer)) return NextResponse.json({ error: 'Les codes promo font partie de l’offre Pro.' }, { status: 403 })
 
   const corps = CodePromoSaisieSchema.safeParse(await req.json().catch(() => null))
   if (!corps.success) return NextResponse.json({ error: corps.error.issues[0]?.message ?? 'Demande invalide' }, { status: 400 })

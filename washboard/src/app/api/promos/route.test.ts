@@ -38,7 +38,7 @@ describe('POST /api/promos', () => {
   beforeEach(() => {
     vi.stubEnv('BOOKING_LINK_SECRET', 'secret-de-test')
     utilisateur = { id: 'u1', email: 'laveur@x.fr' }
-    washer = { id: 'w1', name: 'Kooki', slug: 'kooki', phone: '0600000000', plan: 'pro', subscription_status: 'active' }
+    washer = { id: 'w1', name: 'Kooki', slug: 'autonettoyage', phone: '0600000000', plan: 'pro', subscription_status: 'active' }
     recents = []
     codeLu = null
     inserer.mockReset(); envoyer.mockReset(); preparer.mockReset()

@@ -12,6 +12,7 @@ import { quotaSmsEnClair,
   planEffectif, doitChoisirFormule, offreQuiCouvre,
   lienRendezVousBusiness, rendezVousExterne, LIBELLE_RDV_BUSINESS, RDV_BUSINESS_MINUTES,
   type Plan, type Feature,
+  promosOuvertes,
 } from './plan'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1062,5 +1063,15 @@ describe('finEssaiInscription', () => {
     const { finEssaiInscription, JOURS_ESSAI } = await import('./plan')
     expect(JOURS_ESSAI).toBe(14)
     expect(finEssaiInscription(new Date('2026-11-16T10:00:00.000Z'))).toBe('2026-11-30T10:00:00.000Z')
+  })
+})
+
+describe('promosOuvertes — test limité au compte AutoNett', () => {
+  it('ouvre pour AutoNett en Pro', () => {
+    expect(promosOuvertes({ plan: 'pro', slug: 'autonettoyage', subscription_status: 'active' } as never)).toBe(true)
+  })
+  it('reste fermé pour un autre laveur, même Business ou historique', () => {
+    expect(promosOuvertes({ plan: 'business', slug: 'autre', subscription_status: 'active' } as never)).toBe(false)
+    expect(promosOuvertes({ plan: 'decouverte', slug: 'autre', grandfathered: true } as never)).toBe(false)
   })
 })
