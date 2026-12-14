@@ -13,7 +13,7 @@ import { trackFunnelStep, type FunnelStep, resolveCampagne, resolveCreation } fr
 import { evenementPixel } from '@/lib/metaPixel'
 import StepPrestation from './StepPrestation'
 import { estAuCentre } from '@/lib/lieuAdapte'
-import type { PaysTelephone } from '@/lib/phone'
+import type { CodePaysChamp } from '@/lib/phoneChamp'
 import { limitesCombinees, prestationsChoisies } from '@/lib/plusieursPrestations'
 import BookingAction from './BookingAction'
 import './booking.css'
@@ -115,8 +115,8 @@ export type WasherPublic = {
   /** Un récapitulatif à relire avant de confirmer (lib/recapReservation.ts). */
   /** Le laveur a au moins un code promo en cours : on montre « J'ai un code promo » (lib/codesPromo.ts). */
   codes_promo?: boolean
-  /** Pays du laveur (d'après son téléphone) : le numéro du client se lit sous ce pays. */
-  pays_telephone?: PaysTelephone
+  /** Indicatif proposé au client : le pays du laveur, calculé côté serveur (son numéro ne part pas au navigateur). */
+  indicatif_defaut?: CodePaysChamp
   /** Le client peut cumuler plusieurs prestations (lib/plusieursPrestations.ts). */
   plusieurs_prestations?: boolean
   /** Réglage du laveur : « Trouvez votre voiture » (marque puis modèle). Éteint par défaut. */
@@ -519,7 +519,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
               </div>
             ) : (
               <ContactDetails
-                pays={washer.pays_telephone}
+                indicatifDefaut={washer.indicatif_defaut}
                 actionTarget={section === 3 ? actionTarget : null}
                 clientsProAutorises={washer.clients_pro !== false}
                 factureApresPrestation={washer.facturation_prete === true}

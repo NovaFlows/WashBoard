@@ -12,6 +12,8 @@ import {
   VALIDITE_DEVIS_JOURS, type GenreDocument, type LigneSaisie, type SaisieDocument,
 } from '@/lib/documents'
 import { useT } from '@/components/i18n/I18nProvider'
+import ChampTelephone from '@/components/ui/ChampTelephone'
+import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
 import { designationLigne, type PrestationDevis } from '@/lib/prestationsDevis'
 
 // « Nouveau devis · Nouvelle facture » — feuille du bas de l'écran Devis et factures (PWA).
@@ -126,6 +128,7 @@ export default function FeuilleDocumentV2({
   onClose: () => void
 }) {
   const t = useT()
+  const indicatifLaveur = useIndicatifLaveur()
   const [saisie, setSaisie] = useState<SaisieDocument>(() => ({ ...saisieNeuve(genreInitial, aujourdhui), ...prefill }))
   const [remise, setRemise] = useState('')
   const [enCours, setEnCours] = useState(false)
@@ -301,15 +304,16 @@ export default function FeuilleDocumentV2({
             aria-label={t('Email du client')}
             className={`${CHAMP} mt-2`}
           />
-          <input
-            type="tel"
-            inputMode="tel"
-            value={saisie.clientTelephone}
-            onChange={e => modifier({ clientTelephone: e.target.value })}
-            placeholder="06 12 34 56 78"
-            aria-label={t('Téléphone du client')}
-            className={`${CHAMP} mt-2`}
-          />
+          <div className="mt-2">
+            <ChampTelephone
+              id="document-client-telephone"
+              variante="v2"
+              libelleAccessible={t('Téléphone du client')}
+              valeurInitiale={saisie.clientTelephone}
+              codeParDefaut={indicatifLaveur}
+              onChange={r => modifier({ clientTelephone: r.valeur })}
+            />
+          </div>
           <p className={`mt-1.5 text-[12px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
             {t('Le téléphone sert à envoyer le document sur WhatsApp, l’email à l’envoyer d’ici. Sans l’un ni l’autre, il reste téléchargeable.')}
           </p>

@@ -9,6 +9,8 @@ import { telephoneAVerifier } from '@/lib/telephoneAVerifier'
 import { ChoixVeilleModal } from '@/components/dashboard/ChoixVeilleModal'
 import { FuseauProvider } from '@/components/FuseauContext'
 import { fuseauDuLaveur, type SourceFuseau } from '@/lib/fuseaux'
+import { IndicatifLaveurProvider } from '@/components/TelephoneLaveurContext'
+import { codeParDefautDuTelephone, type CodePaysChamp } from '@/lib/phoneChamp'
 import { ProOffertFourni } from '@/components/dashboard/ProOffertContext'
 
 /** Enveloppe commune à tout le tableau de bord.
@@ -40,23 +42,26 @@ import { ProOffertFourni } from '@/components/dashboard/ProOffertContext'
  *  contexte : une requête indexée de plus coûte moins cher que cette plomberie.
  */
 /** Fuseau du laveur connecté, déduit de son adresse et de son téléphone
- *  (lib/fuseaux.ts), pour tous les écrans du tableau de bord. Sans session ou
- *  en cas d'échec, Paris — l'affichage d'avant, à l'identique. */
-async function fuseauConnecte(): Promise<string> {
+ *  (lib/fuseaux.ts), pour tous les écrans du tableau de bord, et indicatif de
+ *  son pays pour les champs téléphone. Sans session ou en cas d'échec, Paris
+ *  et la France — l'affichage d'avant, à l'identique. */
+async function reglagesDuLaveur(): Promise<{ fuseau: string; indicatif: CodePaysChamp }> {
+  const parDefaut = { fuseau: fuseauDuLaveur(null), indicatif: 'FR' as CodePaysChamp }
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return fuseauDuLaveur(null)
+    if (!user) return parDefaut
     const { data, error } = await supabase.from('washers').select('base_address, phone').eq('user_id', user.id).maybeSingle()
-    return error ? fuseauDuLaveur(null) : fuseauDuLaveur(data as SourceFuseau | null)
+    if (error || !data) return parDefaut
+    return { fuseau: fuseauDuLaveur(data as SourceFuseau), indicatif: codeParDefautDuTelephone((data as { phone?: string | null }).phone) }
   } catch {
-    return fuseauDuLaveur(null)
+    return parDefaut
   }
 }
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [fuseau, contenu] = await Promise.all([fuseauConnecte(), contenuDuTableauDeBord(children)])
-  return <FuseauProvider fuseau={fuseau}>{contenu}</FuseauProvider>
+  const [{ fuseau, indicatif }, contenu] = await Promise.all([reglagesDuLaveur(), contenuDuTableauDeBord(children)])
+  return <FuseauProvider fuseau={fuseau}><IndicatifLaveurProvider code={indicatif}>{contenu}</IndicatifLaveurProvider></FuseauProvider>
 }
 
 async function contenuDuTableauDeBord(children: React.ReactNode): Promise<React.ReactNode> {

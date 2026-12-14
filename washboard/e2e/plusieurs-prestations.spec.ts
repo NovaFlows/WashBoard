@@ -80,7 +80,7 @@ test.describe('plusieurs prestations — page par défaut', () => {
     await page.getByRole('button', { name: /^10 h$/ }).click()
     await page.getByTestId('booking-continue').click()
     await page.getByLabel('Nom et prénom').fill('Client Démo')
-    await page.getByLabel('Téléphone', { exact: true }).fill('0612345678')
+    await page.getByRole('textbox', { name: 'Téléphone', exact: true }).fill('0612345678')
     await page.getByLabel(/Email pour/).fill('client@example.test')
     await page.getByLabel('Modèle du véhicule').fill('Peugeot 208 grise')
     await page.getByTestId('booking-continue').click() // vers le récapitulatif
@@ -177,7 +177,7 @@ test.describe('plusieurs prestations — page personnalisée', () => {
     await page.getByRole('button', { name: 'Continuer', exact: true }).click()
     await page.getByPlaceholder('Jean Dupont').fill('Client Démo')
     await page.getByPlaceholder('jean@email.com').fill('client@example.test')
-    await page.getByPlaceholder('06 00 00 00 00').fill('0612345678')
+    await page.getByRole('textbox', { name: 'Téléphone', exact: true }).fill('0612345678')
     const requete = page.waitForRequest(r => new URL(r.url()).pathname === '/api/bookings' && r.method() === 'POST')
     await page.getByRole('button', { name: 'Voir le récapitulatif' }).click()
     await page.getByRole('button', { name: 'Confirmer la réservation' }).click()

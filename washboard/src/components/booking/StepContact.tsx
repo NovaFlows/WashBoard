@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { Spinner } from '@/components/ui/Spinner'
-import { normalizePhone, PAYS_TELEPHONE, type PaysTelephone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
+import type { CodePaysChamp, Resultat } from '@/lib/phoneChamp'
+import ChampTelephone from '@/components/ui/ChampTelephone'
 import EncartAcompte from './EncartAcompte'
 import RecapReservation from './RecapReservation'
 import type { LigneRecap } from '@/lib/recapReservation'
@@ -37,18 +39,18 @@ type Props = {
   fidelite?: React.ReactNode
   /** Champ « J'ai un code promo » (ChampCodePromo), monté par le formulaire qui connaît le prix. */
   codePromo?: React.ReactNode
-  /** Pays du laveur (d'après son téléphone) : un client luxembourgeois ou québécois tape son numéro sans zéro de tête. */
-  pays?: PaysTelephone
+  /** Indicatif proposé d'abord : le pays du laveur, calculé côté serveur. */
+  indicatifDefaut?: CodePaysChamp
   /** Prestation, date et total à relire avant de confirmer ; `null` = pas d'étape récapitulatif. */
   recap?: LigneRecap[] | null
 }
 
-export default function StepContact({ isProfessional, loading, error, onSubmit, onBack, accent = '#2563eb', acompte = null, onCoordonnees, fidelite = null, codePromo = null, pays, verification = null, suiviDemande = false, recap = null }: Props) {
+export default function StepContact({ isProfessional, loading, error, onSubmit, onBack, accent = '#2563eb', acompte = null, onCoordonnees, fidelite = null, codePromo = null, indicatifDefaut = 'FR', verification = null, suiviDemande = false, recap = null }: Props) {
   const t = useT()
   const [name,           setName]           = useState('')
   const [email,          setEmail]          = useState('')
-  const [phone,          setPhone]          = useState('')
-  const [phoneTouched,   setPhoneTouched]   = useState(false)
+  // `valeur` : le canonique s'il est valide, sinon ce qui est tapé reconstruit (la carte de fidélité s'en sert à chaque frappe).
+  const [tel,            setTel]            = useState<Resultat>({ valeur: '', canonique: null, valide: false })
   const [notes,          setNotes]          = useState('')
   const [companyName,    setCompanyName]    = useState('')
   const [siret,          setSiret]          = useState('')
@@ -56,16 +58,9 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
   const [billingAddress, setBillingAddress] = useState('')
   const [hp, setHp] = useState('') // honeypot anti-spam (caché aux humains)
 
-  // Accepte aussi « +33 »/« 0033 » : refusé avant, alors que c'est la forme
-  // que l'iPhone propose lui-même en autocomplétion — signalé par Alexandre
-  // le 2026-10-04 en testant sur son téléphone. Même normalisation que
-  // api/washer/route.ts et lib/phone.ts partout ailleurs dans le produit.
-  const phoneDigits   = phone.replace(/\D/g, '')
-  const phoneNormalise = normalizePhone(phone, pays)
-  const exemplePhone = (pays && pays !== 'FR' ? PAYS_TELEPHONE.find(p => p.code === pays)?.exemple : null) ?? '06 00 00 00 00'
+  const phoneNormalise = tel.valide ? tel.canonique : null
   const phoneValid  = phoneNormalise !== null
-  useEffect(() => { onCoordonnees?.(email, phone, name) }, [email, phone, name, onCoordonnees])
-  const phoneError  = phoneTouched && !phoneValid
+  useEffect(() => { onCoordonnees?.(email, tel.valeur, name) }, [email, tel.valeur, name, onCoordonnees])
 
   // Numéro IDE suisse (CHE-123.456.789) : on garde « CHE » devant les 9 chiffres.
   const estIde      = /^\s*CHE/i.test(siret)
@@ -110,7 +105,7 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
   return (
     <div className="text-slate-900 dark:text-slate-100">
       {recap && relecture && <div className="mb-4"><RecapReservation onModifier={() => setRelecture(false)} lignes={[...recap.slice(0, -1),
-        { titre: t('Vos coordonnées'), valeur: [name.trim(), phone.trim(), email.trim()].join('\n') },
+        { titre: t('Vos coordonnées'), valeur: [name.trim(), formatPhone(phoneNormalise), email.trim()].join('\n') },
         ...recap.slice(-1)]} /></div>}
       <div hidden={!!recap && relecture}>
       <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-1">{t('Vos coordonnées')}</h2>
@@ -220,24 +215,8 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
           />
         </div>
         <div>
-          <label className={labelClass}>{t('Téléphone')}</label>
-          <input
-            type="tel"
-            value={phone}
-            onChange={e => setPhone(e.target.value)}
-            onBlur={() => setPhoneTouched(true)}
-            placeholder={exemplePhone}
-            className={`${inputClass} ${phoneError ? 'border-red-400 dark:border-red-500 focus:ring-red-400' : ''}`}
-            style={!phoneError ? { '--tw-ring-color': accent } as React.CSSProperties : undefined}
-          />
-          {phoneError && (
-            <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
-              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
-              </svg>
-              {phoneDigits.length < 10 ? t('Numéro trop court ({length}/10 chiffres)', { length: phoneDigits.length }) : t('Numéro trop long — 10 chiffres attendus')}
-            </p>
-          )}
+          <label className={labelClass} id="step-phone-label" htmlFor="step-phone">{t('Téléphone')}</label>
+          <ChampTelephone id="step-phone" variante="ancien" codeParDefaut={indicatifDefaut} accent={accent} onChange={setTel} />
         </div>
         <div>
           <label className={labelClass}>

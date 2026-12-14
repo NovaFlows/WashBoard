@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { lieuDuRendezVous } from './useRendezVousManuel'
+import { lieuDuRendezVous, refusClientRendezVous } from './useRendezVousManuel'
 
 const centre = { adresse: '8 avenue Foch, 69006 Lyon', domicile: true }
 const saisie = { address: '12 rue de la Paix, 75001 Paris', lat: 48.87, lng: 2.33 }
@@ -38,5 +38,21 @@ describe('lieuDuRendezVous — plusieurs centres', () => {
   })
   it('à domicile : le centre choisi avant ne remplace pas l’adresse saisie', () => {
     expect(lieuDuRendezVous({ ...saisie, lieu: 'domicile', centre: sud.adresse }, deux).address).toBe(saisie.address)
+  })
+})
+
+describe('refusClientRendezVous : le téléphone', () => {
+  const client = { client_name: 'Jean', ...saisie, lieu: 'domicile' as const }
+  it('exige un téléphone', () => {
+    expect(refusClientRendezVous({ ...client, client_phone: '  ' }, null)).toBe('Téléphone du client requis')
+  })
+  it('refuse un numéro que le champ ne sait pas lire', () => {
+    expect(refusClientRendezVous({ ...client, client_phone: '+33612' }, null)).toBe('Numéro de téléphone du client invalide')
+    expect(refusClientRendezVous({ ...client, client_phone: 'appeler Marie' }, null)).toBe('Numéro de téléphone du client invalide')
+  })
+  it('accepte les canoniques de la liste : France, outre-mer, étranger, Pacifique', () => {
+    for (const tel of ['0612345678', '0694123456', '+32470123456', '+41791234567', '+68987123456']) {
+      expect(refusClientRendezVous({ ...client, client_phone: tel }, null), tel).toBeNull()
+    }
   })
 })

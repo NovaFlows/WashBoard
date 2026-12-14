@@ -19,7 +19,8 @@ import { fideliteActive } from '@/lib/fidelite'
 import { centreAutoPublic, lieuxPossibles } from '@/lib/centreAuto'
 import BandeauPromotion from '@/components/booking/BandeauPromotion'
 import { infosFacturationManquantes } from '@/lib/facture'
-import { paysDuTelephone, whatsappDigits } from '@/lib/phone'
+import { whatsappDigits } from '@/lib/phone'
+import { codeParDefautDuTelephone } from '@/lib/phoneChamp'
 import { compterReservationsDeLaPeriode } from '@/lib/reservationsVerrouillees'
 import { pixelIdValide, pixelIdDev } from '@/lib/consentement'
 import { lireFuseauLaveur } from '@/lib/fuseauLaveur'
@@ -363,7 +364,8 @@ export default async function BookingPage({ params }: Props) {
             silhouettes_couleur: silhouettesCouleur,
             suivi_demandes: demandesAbandonneesActives(washer),
             codes_promo: avecCodesPromo,
-            pays_telephone: paysDuTelephone(washer.phone),
+            // Seul le code du pays part au navigateur, jamais le numéro du laveur.
+            indicatif_defaut: codeParDefautDuTelephone(washer.phone),
             plusieurs_prestations: plusieursPrestations,
             recherche_voiture: rechercheVoiture,
             besoin_prise: besoinPrise,

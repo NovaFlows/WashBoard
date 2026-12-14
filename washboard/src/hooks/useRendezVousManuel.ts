@@ -10,6 +10,7 @@ import { capaciteCreneau, effectiveTeamSize } from '@/lib/slots'
 import { centreParAdresse, lieuParDefaut, type CentreAutoPublic, type Lieu } from '@/lib/centreAuto'
 import type { Booking, Unavailability, ServiceFull, Category } from '@/components/dashboard/calendrierTypes'
 import { prestationDuDevis, type PlanificationDevis } from '@/lib/devisVersAgenda'
+import { isValidPhone } from '@/lib/phone'
 
 export const VEHICLE_TYPES = [
   { value: 'citadine',    label: 'Citadine' },
@@ -68,6 +69,8 @@ export function refusClientRendezVous(
 ): string | null {
   if (!m.client_name.trim()) return 'Nom du client requis'
   if (!m.client_phone.trim()) return 'Téléphone du client requis'
+  // Le champ téléphone livre un numéro canonique ; un texte libre (ancien devis) qu'il ne sait pas lire est refusé ici, pas en base.
+  if (!isValidPhone(m.client_phone)) return 'Numéro de téléphone du client invalide'
   const { lieu, address } = lieuDuRendezVous(m, centreAuto)
   if (lieu !== 'centre' && !address.trim()) return 'Adresse requise'
   return null

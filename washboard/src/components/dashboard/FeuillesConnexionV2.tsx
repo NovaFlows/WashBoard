@@ -5,7 +5,10 @@ import { createClient } from '@/lib/supabase/client'
 import { Feuille, CHAMP, corps } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
 import { Bloc, Pied } from '@/components/dashboard/ReglageAutomatismeV2'
-import { MOT_DE_PASSE_MIN, validerEmail, validerMotDePasse, validerTelephone } from '@/lib/profil'
+import { MOT_DE_PASSE_MIN, validerEmail, validerMotDePasse } from '@/lib/profil'
+import ChampTelephone from '@/components/ui/ChampTelephone'
+import { codeParDefautDuTelephone, codesVerrouilles, type Resultat } from '@/lib/phoneChamp'
+import { paysOuverts, territoiresOuverts } from '@/lib/paysInscription'
 import { confirmerCodeTelephone, demanderCodeTelephone } from '@/lib/changerTelephoneClient'
 import { formatPhone } from '@/lib/phone'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -181,7 +184,8 @@ export function FeuilleMotDePasseV2({ email, onClose }: { email: string; onClose
  *  l'adresse e-mail. `onChange` reçoit le numéro enregistré. */
 export function FeuilleTelephoneV2({ telephone, onChange, onClose }: { telephone: string | null; onChange: (telephone: string) => void; onClose: () => void }) {
   const t = useT()
-  const [nouveau, setNouveau] = useState('')
+  // Le champ livre la forme canonique ; le code de confirmation part par SMS, donc un mobile.
+  const [nouveau, setNouveau] = useState<Resultat>({ valeur: '', canonique: null, valide: false })
   const [motDePasse, setMotDePasse] = useState('')
   const [code, setCode] = useState('')
   /** Le numéro, masqué, où le code vient de partir ; `null` tant qu'on est au premier temps. */
@@ -192,12 +196,11 @@ export function FeuilleTelephoneV2({ telephone, onChange, onClose }: { telephone
   async function demander(e: React.FormEvent) {
     e.preventDefault()
     if (enCours) return
-    const refus = validerTelephone(nouveau, t) ?? (nouveau.trim() ? null : t('Indiquez votre nouveau numéro.'))
-    if (refus) { setErreur(refus); return }
+    if (!nouveau.valide || !nouveau.canonique) { setErreur(nouveau.valeur ? t('Indiquez un numéro de mobile valide : un code de confirmation y sera envoyé par SMS.') : t('Indiquez votre nouveau numéro.')); return }
     if (!motDePasse) { setErreur(t('Indiquez votre mot de passe actuel.')); return }
     setErreur(null)
     setEnCours(true)
-    const r = await demanderCodeTelephone(nouveau.trim(), motDePasse)
+    const r = await demanderCodeTelephone(nouveau.canonique, motDePasse)
     setEnCours(false)
     if (!r.ok) { setErreur(r.message); return }
     setMotDePasse('')
@@ -255,18 +258,18 @@ export function FeuilleTelephoneV2({ telephone, onChange, onClose }: { telephone
       ) : (
         <form id="profil-tel" onSubmit={demander} noValidate>
           <Bloc titre={t('Nouveau numéro')}>
-            <input
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={nouveau}
-              onChange={e => { setNouveau(e.target.value); setErreur(null) }}
-              placeholder="06 00 00 00 00"
-              aria-label={t('Nouveau numéro de téléphone')}
-              className={CHAMP}
+            <ChampTelephone
+              id="profil-tel-nouveau"
+              variante="v2"
+              valeurInitiale={nouveau.valeur}
+              libelleAccessible={t('Nouveau numéro de téléphone')}
+              codeParDefaut={codeParDefautDuTelephone(telephone)}
+              codesAutorises={codesVerrouilles(paysOuverts(), territoiresOuverts())}
+              exigerMobile
+              onChange={r => { setNouveau(r); setErreur(null) }}
             />
             <p className={`mt-2 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
-              {t('Un mobile (06 ou 07) : un code de confirmation y sera envoyé par SMS.')}
+              {t('Un mobile : un code de confirmation y sera envoyé par SMS.')}
             </p>
           </Bloc>
           <Bloc titre={t('Votre mot de passe actuel')}>

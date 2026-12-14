@@ -77,13 +77,13 @@ test.describe('Agenda — actions', () => {
     // Un formulaire vide ou cassé se verrait ici. On referme sans rien créer.
     // Trois étapes : le client, la prestation, le jour.
     for (const champ of ['Nom complet *', 'Téléphone *']) {
-      await expect(formulaire.getByLabel(champ, { exact: true })).toBeVisible()
+      await expect(formulaire.getByRole('textbox', { name: champ, exact: true })).toBeVisible()
     }
     // Rien de rempli : on reste sur la première étape, et on dit pourquoi.
     await formulaire.getByRole('button', { name: 'Suivant' }).click()
     await expect(formulaire.getByRole('alert')).toHaveText('Nom du client requis')
     await formulaire.getByLabel('Nom complet *', { exact: true }).fill('Client Test')
-    await formulaire.getByLabel('Téléphone *', { exact: true }).fill('06 00 00 00 00')
+    await formulaire.getByRole('textbox', { name: 'Téléphone *', exact: true }).fill('06 00 00 00 00')
     await formulaire.getByPlaceholder('12 rue de la Paix, 75001 Paris').fill('12 rue de la Paix, 75001 Paris')
     await formulaire.getByRole('button', { name: 'Suivant' }).click()
     await expect(formulaire.getByLabel('Service', { exact: true })).toBeVisible()

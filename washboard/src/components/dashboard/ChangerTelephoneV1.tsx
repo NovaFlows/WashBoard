@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { confirmerCodeTelephone, demanderCodeTelephone } from '@/lib/changerTelephoneClient'
 import { formatPhone } from '@/lib/phone'
-import { validerTelephone } from '@/lib/profil'
+import ChampTelephone from '@/components/ui/ChampTelephone'
+import { codeParDefautDuTelephone, codesVerrouilles, type Resultat } from '@/lib/phoneChamp'
+import { paysOuverts, territoiresOuverts } from '@/lib/paysInscription'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // Changer de numéro dans l'ancien formulaire des réglages (site, 2026-11-10) — la même chose que
@@ -22,7 +24,8 @@ export default function ChangerTelephoneV1({ telephone }: { telephone: string | 
   const router = useRouter()
   const [actuel, setActuel] = useState(telephone)
   const [ouvert, setOuvert] = useState(false)
-  const [nouveau, setNouveau] = useState('')
+  // Le champ livre la forme canonique ; le code de confirmation part par SMS, donc un mobile.
+  const [nouveau, setNouveau] = useState<Resultat>({ valeur: '', canonique: null, valide: false })
   const [motDePasse, setMotDePasse] = useState('')
   const [code, setCode] = useState('')
   const [envoyeA, setEnvoyeA] = useState<string | null>(null)
@@ -30,18 +33,17 @@ export default function ChangerTelephoneV1({ telephone }: { telephone: string | 
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
 
   function fermer() {
-    setOuvert(false); setEnvoyeA(null); setNouveau(''); setMotDePasse(''); setCode(''); setMessage(null)
+    setOuvert(false); setEnvoyeA(null); setNouveau({ valeur: '', canonique: null, valide: false }); setMotDePasse(''); setCode(''); setMessage(null)
   }
 
   async function demander(e: React.FormEvent) {
     e.preventDefault()
     if (enCours) return
-    const refus = validerTelephone(nouveau, t) ?? (nouveau.trim() ? null : t('Indiquez votre nouveau numéro.'))
-    if (refus) { setMessage({ ok: false, texte: refus }); return }
+    if (!nouveau.valide || !nouveau.canonique) { setMessage({ ok: false, texte: nouveau.valeur ? t('Indiquez un numéro de mobile valide : un code de confirmation y sera envoyé par SMS.') : t('Indiquez votre nouveau numéro.') }); return }
     if (!motDePasse) { setMessage({ ok: false, texte: t('Indiquez votre mot de passe actuel.') }); return }
     setMessage(null)
     setEnCours(true)
-    const r = await demanderCodeTelephone(nouveau.trim(), motDePasse)
+    const r = await demanderCodeTelephone(nouveau.canonique, motDePasse)
     setEnCours(false)
     if (!r.ok) { setMessage({ ok: false, texte: r.message }); return }
     setMotDePasse('')
@@ -96,13 +98,15 @@ export default function ChangerTelephoneV1({ telephone }: { telephone: string | 
           ) : (
             <form onSubmit={demander} noValidate className="space-y-3">
               <div>
-                <label htmlFor="tel-nouveau" className={labelClass}>{t('Nouveau numéro')}</label>
-                <input
-                  id="tel-nouveau" type="tel" inputMode="tel" autoComplete="tel"
-                  value={nouveau} onChange={e => { setNouveau(e.target.value); setMessage(null) }}
-                  placeholder="06 00 00 00 00" className={inputClass}
+                <label id="tel-nouveau-label" htmlFor="tel-nouveau" className={labelClass}>{t('Nouveau numéro')}</label>
+                <ChampTelephone
+                  id="tel-nouveau" variante="ancien" valeurInitiale={nouveau.valeur}
+                  codeParDefaut={codeParDefautDuTelephone(actuel)}
+                  codesAutorises={codesVerrouilles(paysOuverts(), territoiresOuverts())}
+                  exigerMobile
+                  onChange={r => { setNouveau(r); setMessage(null) }}
                 />
-                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{t('Un mobile (06 ou 07) : un code de confirmation y sera envoyé par SMS.')}</p>
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{t('Un mobile : un code de confirmation y sera envoyé par SMS.')}</p>
               </div>
               <div>
                 <label htmlFor="tel-mdp" className={labelClass}>{t('Votre mot de passe actuel')}</label>
