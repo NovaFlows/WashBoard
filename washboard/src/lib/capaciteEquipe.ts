@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { aComptesEmployes, type AbonnementInfo } from './plan'
+import { aComptesEmployes, hasFeature, type AbonnementInfo } from './plan'
 import { logger } from './logger'
 
 // Capacité des créneaux d'une entreprise Business : le réglage manuel « Nombre de laveurs » (`team_size`) reste la
@@ -37,7 +37,10 @@ export async function capaciteEquipe(
   admin: SupabaseClient,
   washer: (AbonnementInfo & { id: string; team_size?: number | null }) | null | undefined,
 ): Promise<number> {
-  const manuel = Math.max(1, washer?.team_size ?? 1)
-  if (!washer || !aComptesEmployes(washer)) return manuel
+  // Sans la gestion d'équipe (Business, ou client historique), un seul laveur : le chiffre resté en base d'une ancienne
+  // offre Business ne compte plus. Sans cela, un laveur redescendu en Starter continuerait d'accepter 3 rendez-vous à la fois.
+  if (!washer || !hasFeature(washer, 'multi_laveurs')) return 1
+  const manuel = Math.max(1, washer.team_size ?? 1)
+  if (!aComptesEmployes(washer)) return manuel
   return capaciteAvecEmployes(manuel, await employesActifs(admin, washer.id))
 }

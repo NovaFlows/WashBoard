@@ -628,13 +628,13 @@ describe('POST /api/bookings — zone desservie (H3)', () => {
 
 describe('POST /api/bookings — capacité et concurrence (H4)', () => {
   it('transmet la capacité du jour à la fonction atomique', async () => {
-    avecWasher({ team_size: 3 })
+    avecWasher({ team_size: 3, plan: 'business' })
     await poster()
     expect(rpcAppels[0].args.p_capacity).toBe(3)
   })
 
   it('déduit les absences de la capacité du jour', async () => {
-    avecWasher({ team_size: 3 })
+    avecWasher({ team_size: 3, plan: 'business' })
     plan.tables.unavailabilities = { data: [
       { start_date: '2026-09-11', end_date: '2026-09-11', team_members_off: 2 },
     ], error: null }
@@ -672,7 +672,7 @@ describe('POST /api/bookings — capacité et concurrence (H4)', () => {
   })
 
   it('équipe : une plage bloquée pour un laveur réduit la capacité du créneau', async () => {
-    avecWasher({ team_size: 2 })
+    avecWasher({ team_size: 2, plan: 'business' })
     plan.tables.unavailabilities = { data: [
       { start_date: '2026-09-11', end_date: '2026-09-11', team_members_off: 1, start_time: '09:00:00', end_time: '12:00:00' },
     ], error: null }
