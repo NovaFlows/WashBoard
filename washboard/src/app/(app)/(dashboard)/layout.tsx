@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 import { quotaPrestations, planEffectif } from '@/lib/plan'
 import { aMettreEnVeille, estVisibleParLesClients } from '@/lib/prestation'
 import { COOKIE_REPORT } from '@/lib/veilleReport'
@@ -52,9 +53,14 @@ async function reglagesDuLaveur(): Promise<{ fuseau: string; indicatif: CodePays
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return parDefaut
     const { data, error } = await supabase.from('washers').select('base_address, phone').eq('user_id', user.id).maybeSingle()
-    if (error || !data) return parDefaut
+    if (error) {
+      logger.warn('dashboard.layout.reglages_laveur_read_failed', { userId: user.id }, error)
+      return parDefaut
+    }
+    if (!data) return parDefaut
     return { fuseau: fuseauDuLaveur(data as SourceFuseau), indicatif: codeParDefautDuTelephone((data as { phone?: string | null }).phone) }
-  } catch {
+  } catch (e) {
+    logger.warn('dashboard.layout.reglages_laveur_failed', {}, e)
     return parDefaut
   }
 }

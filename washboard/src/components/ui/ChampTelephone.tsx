@@ -44,7 +44,8 @@ type Props = {
 const STYLES = {
   public: {
     bouton: 'min-h-12 rounded-xl border border-zinc-300 bg-white font-medium text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100',
-    saisie: 'min-h-12 rounded-xl border border-zinc-300 bg-white px-3 py-3 text-zinc-900 outline-none placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100',
+    saisie: 'min-h-12 rounded-xl border bg-white px-3 py-3 text-zinc-900 outline-none placeholder:text-zinc-400 dark:bg-zinc-900 dark:text-zinc-100',
+    bordure: 'border-zinc-300 dark:border-zinc-700',
     erreur: 'border-red-600 dark:border-red-500',
     message: 'font-medium text-red-700 dark:text-red-400',
     lien: 'text-zinc-900 dark:text-zinc-100',
@@ -53,21 +54,24 @@ const STYLES = {
   // de bord dans le paquet de la page de réservation.
   v2: {
     bouton: 'h-11 rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] font-semibold text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--v2-color-accent)]/40',
-    saisie: 'h-11 rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] px-3 text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)] [font-weight:var(--v2-type-corps-poids)] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40',
+    saisie: 'h-11 rounded-[var(--v2-radius-bouton)] border bg-[color:var(--v2-color-surface)] px-3 text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)] [font-weight:var(--v2-type-corps-poids)] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40',
+    bordure: 'border-[color:var(--v2-filet-fort)]',
     erreur: 'border-[color:var(--v2-color-rouge)] ring-1 ring-[color:var(--v2-color-rouge)]',
     message: 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]',
     lien: 'text-[color:var(--v2-color-encre)]',
   },
   entree: {
-    bouton: 'min-h-9 rounded-[10px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] font-semibold text-[color:var(--v2-color-encre)] hover:border-[color:var(--v2-color-gris)]',
+    bouton: 'min-h-11 rounded-[10px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] font-semibold text-[color:var(--v2-color-encre)] hover:border-[color:var(--v2-color-gris)]',
     saisie: 'min-h-9 border-0 bg-transparent py-0.5 font-medium text-[color:var(--v2-color-encre)] outline-none placeholder:font-normal placeholder:text-[color:var(--v2-color-gris)] placeholder:opacity-60',
+    bordure: '',
     erreur: '',
     message: 'text-[color:var(--v2-color-encre)]',
     lien: 'text-[color:var(--v2-color-encre)]',
   },
   ancien: {
     bouton: 'min-h-11 rounded-xl border border-slate-300 bg-white font-medium text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100',
-    saisie: 'min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500',
+    saisie: 'min-h-11 rounded-xl border bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500',
+    bordure: 'border-slate-300 dark:border-slate-600',
     erreur: 'border-red-600 dark:border-red-500',
     message: 'font-medium text-red-700 dark:text-red-400',
     lien: 'text-slate-900 dark:text-slate-100',
@@ -162,7 +166,7 @@ export default function ChampTelephone({
           aria-describedby={enErreur ? idErreur : undefined}
           onChange={e => surSaisie(e.target.value)}
           onBlur={() => setEtat(quitter)}
-          className={`w-full min-w-0 flex-1 text-[16px] disabled:opacity-60 ${st.saisie} ${enErreur ? st.erreur : ''}`}
+          className={`w-full min-w-0 flex-1 text-[16px] disabled:opacity-60 ${st.saisie} ${enErreur ? st.erreur : st.bordure}`}
           style={accentStyle}
         />
       </div>
