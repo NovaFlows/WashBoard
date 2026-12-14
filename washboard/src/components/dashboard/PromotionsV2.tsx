@@ -182,6 +182,12 @@ export default function PromotionsV2({ slug, services, liste }: { slug: string; 
     <>
       {enTete('Promotions', t('Une remise pendant une période, annoncée sur votre page'), () => {}, '/dashboard/parametres/remises')}
 
+      {/* Deux écrans voisins qu'un laveur confond : celui-ci s'adresse à TOUT LE MONDE ; « Offres à mes clients » à ses clients. */}
+      <p className={`mb-4 rounded-[var(--v2-radius-carte)] bg-[color:var(--v2-color-surface)] px-3.5 py-2.5 text-[13px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
+        {t('Une promotion s’adresse à tout le monde. Pour une remise réservée à vos clients, avec un code envoyé par e-mail :')}{' '}
+        <Link href="/dashboard/clients/promos" className={`underline ${corpsFort} text-[color:var(--v2-color-encre)]`}>{t('Offres à mes clients')}</Link>
+      </p>
+
       {chargementErreur && <Constat>{chargementErreur}</Constat>}
       {enAttente && <Constat>{t('Les promotions arrivent très bientôt sur votre compte. Réessayez dans quelques minutes.')}</Constat>}
 

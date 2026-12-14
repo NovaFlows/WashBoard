@@ -13,6 +13,8 @@ import { estAuCentre } from '@/lib/lieuAdapte'
 import StepOptions from './StepOptions'
 import StepSlot from './LegacyStepSlot'
 import StepContact from './StepContact'
+import ChampCodePromo from './ChampCodePromo'
+import { promotionEffective, type CodeApplique } from '@/lib/codesPromo'
 import { useDemandeEnCours } from '@/hooks/useDemandeEnCours'
 import { useVerificationRobot } from './useVerificationRobot'
 import StepConfirmation from './LegacyStepConfirmation'
@@ -98,6 +100,8 @@ export type WasherPublic = {
   silhouettes_couleur?: boolean
   /** Le laveur (offre Pro) garde les coordonnées des demandes non terminées : annoncé au visiteur, envoyé au serveur. */
   suivi_demandes?: boolean
+  /** Le laveur a au moins un code promo en cours : on montre « J'ai un code promo » (lib/codesPromo.ts). */
+  codes_promo?: boolean
   /** Pays du laveur (d'après son téléphone) : le numéro du client se lit sous ce pays. */
   pays_telephone?: PaysTelephone
   /** Le client peut cumuler plusieurs prestations (lib/plusieursPrestations.ts). */
@@ -132,13 +136,18 @@ export default function LegacyBookingForm({ washer, services, categories, availa
   const tr = useT()
   const [step, setStep] = useState(1)
   const [form, setForm] = useState<FormState>({})
+  // Code promo accepté par le serveur et téléphone tapé (le code ne sert qu'une fois par numéro).
+  const [codeApplique, setCodeApplique] = useState<CodeApplique | null>(null)
+  const [telephoneSaisi, setTelephoneSaisi] = useState('')
   const [bookingId, setBookingId] = useState<string | null>(null)
   const [jeton, setJeton] = useState<string | null>(null)
   const [acompteDu, setAcompteDu] = useState<AcompteDu | null>(null)
   const [fideliteDue, setFideliteDue] = useState<FideliteDue | null>(null)
   // Total estimé, pour annoncer l'acompte avant la réservation : même calcul que le
   // récapitulatif final (promotion et créneau avantageux déduits, déplacement compris).
-  const remisePromo = remisePromotion(promotion, form.service_id, form.booked_price ?? 0)
+  // La promotion en cours ou le code tapé, selon la plus avantageuse (lib/codesPromo.ts) : jamais les deux.
+  const promotionAppliquee = promotionEffective(promotion, codeApplique, form.service_id, form.booked_price ?? 0)
+  const remisePromo = remisePromotion(promotionAppliquee, form.service_id, form.booked_price ?? 0)
   const optionsEstimees = (form.selected_addons ?? []).reduce((t, a) => t + Number(a.price ?? 0), 0)
   const prixOptionsApresPromo = Math.max(0, optionsEstimees - Math.max(0, remisePromo - Math.max(0, (form.booked_price ?? 0) - optionsEstimees)))
   const prixPrestation = Math.max(0, (form.booked_price ?? 0) - optionsEstimees - remisePromo)
@@ -148,6 +157,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
   const garderDemande = useDemandeEnCours(washer.id, washer.suivi_demandes === true, { service_id: form.service_id, scheduled_at: form.scheduled_at, adresse: form.address })
   const surCoordonnees = useCallback((email: string, telephone: string, nom: string) => {
     garderDemande(email, telephone, nom)
+    setTelephoneSaisi(telephone)
     return verifierFidelite(email, telephone, { prestation: prixPrestation, options: prixOptionsApresPromo, deplacement })
   }, [garderDemande, verifierFidelite, prixPrestation, prixOptionsApresPromo, deplacement])
   const remiseFidelite = form.service_id && apercuFidelite && apercuFidelite.disponibles > 0 ? apercuFidelite.remise : 0
@@ -250,6 +260,8 @@ export default function LegacyBookingForm({ washer, services, categories, availa
       washer_id:      washer.id,
       is_smart_slot:  form.is_smart_slot ?? false,
       smart_discount: form.smart_discount ?? 0,
+      // Le serveur contrôle le code et recalcule le prix ; il refuse un code qui ne vaut pas.
+      ...(codeApplique ? { code_promo: codeApplique.code } : {}),
       // L'origine est figée ICI, au moment de la réservation, et jamais
       // recalculée ensuite. C'est ce qui permet de dire plus tard combien
       // d'argent une campagne a rapporté — les événements de visite, eux, ne
@@ -529,6 +541,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
             ]}
             suiviDemande={washer.suivi_demandes === true}
             fidelite={apercuFidelite ? <EncartFidelite apercu={apercuFidelite} total={avantFidelite} /> : null}
+            codePromo={washer.codes_promo === true && form.service_id ? <ChampCodePromo washerId={washer.id} serviceId={form.service_id} prix={form.booked_price ?? 0} telephone={telephoneSaisi} applique={codeApplique} onChange={setCodeApplique} /> : null}
             acompte={acompte && form.service_id ? { montant: montantAcompte(acompte, totalEstime), conditions: conditionsAcompte(acompte), moyens: moyensPaiement(acompte) } : null}
             accent={accent}
           />
@@ -540,7 +553,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
             jeton={jeton}
             form={form}
             services={services}
-            promotion={promotion}
+            promotion={promotionAppliquee}
             acompte={acompteDu}
             accent={accent}
             fidelite={fideliteDue}

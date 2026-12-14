@@ -41,6 +41,7 @@ export type Feature =
   | 'campagnes'
   | 'multi_laveurs'
   | 'demandes_abandonnees'
+  | 'promos'
 export type BillingCycle = 'monthly' | 'yearly'
 
 const PLANS: Plan[] = ['decouverte', 'starter', 'pro', 'business']
@@ -78,6 +79,8 @@ const MIN_PLAN: Record<Feature, Plan> = {
   multi_laveurs:         'business',
   // Liste des visiteurs partis avant d'avoir réservé (lib/demandesAbandonnees.ts) : réservée au Pro.
   demandes_abandonnees:  'pro',
+  // Promos par e-mail aux clients du laveur (lib/promos.ts) : réservées au Pro (Alexandre, 2026-12-09).
+  promos:                'pro',
 }
 
 export const PLAN_LABELS: Record<Plan, string> = {
@@ -854,4 +857,11 @@ export function monthsOwed(
   let dus = 1
   while (ajouterMois(baseDate, dus).getTime() <= now.getTime()) dus++
   return dus
+}
+
+/** Test des promos : ouvertes pour l'instant au seul compte AutoNett (2026-12-13).
+ *  Pour ouvrir à tous le Pro : remplacer le corps par `hasFeature(w, 'promos')`. */
+const PROMOS_COMPTES_TEST = ['autonettoyage']
+export function promosOuvertes(w: AbonnementInfo | null | undefined): boolean {
+  return PROMOS_COMPTES_TEST.includes(w?.slug ?? '') && hasFeature(w, 'promos')
 }

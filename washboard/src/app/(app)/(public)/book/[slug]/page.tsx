@@ -11,7 +11,7 @@ import BookingForm from '@/components/booking/BookingForm'
 import { urlVersionnee } from '@/lib/themes'
 import { reviewsForWasher } from '@/lib/googleReviews'
 import { demandesAbandonneesActives } from '@/lib/demandesAbandonnees'
-import { graceEnded, hasFeature, quotaPrestations, quotaReservations, suitRetourGratuit } from '@/lib/plan'
+import { graceEnded, hasFeature, quotaPrestations, quotaReservations, suitRetourGratuit, promosOuvertes } from '@/lib/plan'
 import { prestationsAffichees, prestationsSelonLeType } from '@/lib/prestation'
 import { COLONNES_PROMOTION, versPublique, type Promotion } from '@/lib/promotion'
 import { acompteActif, versPublic as versPublicAcompte } from '@/lib/acompte'
@@ -294,8 +294,16 @@ export default async function BookingPage({ params }: Props) {
   const pixelId = pixelIdDev()
     ?? (pixelIdValide(washer.meta_pixel_id) ? String(washer.meta_pixel_id).trim() : null)
 
+  // « J'ai un code promo » n'apparaît que si le laveur (offre Pro) a un code en cours : sinon le visiteur chercherait un
+  // code qui n'existe pas. Erreur de lecture (table pas encore créée) : pas de champ.
+  let avecCodesPromo = false
+  if (promosOuvertes(washer)) {
+    const { data: codes } = await admin.from('codes_promo').select('id').eq('washer_id', washer.id).eq('actif', true).gt('fin', maintenantIso).limit(1)
+    avecCodesPromo = (codes?.length ?? 0) > 0
+  }
+
   if (bookingPageMode(washer.booking_page_mode) === 'custom') {
-    return <LegacyBookingPage washer={washer} services={prestationsReservables} categories={categories ?? []}
+    return <LegacyBookingPage washer={{ ...washer, codes_promo: avecCodesPromo }} services={prestationsReservables} categories={categories ?? []}
       availabilities={availabilities ?? []} plafondAtteint={plafondAtteint} facturationPrete={facturationPrete} pixelId={pixelId}
       promotion={promotion} acompte={acompte} fideliteProposee={fideliteProposee} centreAuto={centreAuto}
       plusieursPrestations={plusieursPrestations} silhouettesCouleur={silhouettesCouleur} rechercheVoiture={rechercheVoiture} fuseau={fuseau}
@@ -349,6 +357,7 @@ export default async function BookingPage({ params }: Props) {
             silhouettes_vehicules: washer.silhouettes_vehicules !== false,
             silhouettes_couleur: silhouettesCouleur,
             suivi_demandes: demandesAbandonneesActives(washer),
+            codes_promo: avecCodesPromo,
             pays_telephone: paysDuTelephone(washer.phone),
             plusieurs_prestations: plusieursPrestations,
             recherche_voiture: rechercheVoiture,

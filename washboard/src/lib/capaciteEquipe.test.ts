@@ -39,9 +39,9 @@ describe('capaciteEquipe', () => {
     expect(await capaciteEquipe(admin({ count: 2 }).client, { ...business, team_size: 4 })).toBe(4)
   })
 
-  it.each(['decouverte', 'starter', 'pro'])('offre %s : aucun appel, réglage manuel inchangé', async plan => {
+  it.each(['decouverte', 'starter', 'pro'])('offre %s : un seul laveur, même si la base garde un ancien réglage à 2', async plan => {
     const a = admin({ count: 9 })
-    expect(await capaciteEquipe(a.client, { id: 'w1', plan, grandfathered: false, team_size: 2 })).toBe(2)
+    expect(await capaciteEquipe(a.client, { id: 'w1', plan, grandfathered: false, team_size: 2 })).toBe(1)
     expect(a.from).not.toHaveBeenCalled()
   })
 

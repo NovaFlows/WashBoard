@@ -35,6 +35,9 @@ export type AutomatismesClients = {
   relanceAutorisee: boolean
   libellePlanAvis: string
   libellePlanRelance: string
+  /** Offres par e-mail aux clients (offre Pro, lib/promos.ts) : ouvertes pour ce laveur ? Sinon la ligne mène à l'abonnement. */
+  promosAutorisees?: boolean
+  libellePlanPromos?: string
 }
 
 export default function AutomatismesClientsV2({ automatismes }: { automatismes: AutomatismesClients }) {
@@ -42,7 +45,7 @@ export default function AutomatismesClientsV2({ automatismes }: { automatismes: 
   const router = useRouter()
   const {
     messages, smsAutorise, avisAutorise, relanceAutorisee, libellePlanAvis, libellePlanRelance,
-    campagnes, publicitesAutorisees, libellePlanPublicites,
+    campagnes, publicitesAutorisees, libellePlanPublicites, promosAutorisees = false, libellePlanPromos = 'Pro',
   } = automatismes
 
   const ctx = { smsAutorise }
@@ -91,6 +94,11 @@ export default function AutomatismesClientsV2({ automatismes }: { automatismes: 
             valeur={relance.texte}
             ton={'ton' in relance ? relance.ton : undefined}
             onClick={() => router.push(relanceDisponible ? '/dashboard/clients/messages' : '/dashboard/abonnement')}
+          />
+          <LigneDeuxNiveaux
+            label={t('Offres à mes clients')}
+            valeur={promosAutorisees ? t('Un e-mail avec un code promo, pour vos clients') : t('Inclus dans l’offre {libellePlanPromos}', { libellePlanPromos })}
+            onClick={() => router.push(promosAutorisees ? '/dashboard/clients/promos' : '/dashboard/abonnement')}
           />
           <LigneDeuxNiveaux
             label={t('Publicités')}

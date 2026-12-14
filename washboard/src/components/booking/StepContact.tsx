@@ -35,13 +35,15 @@ type Props = {
   suiviDemande?: boolean
   /** Carte de fidélité du client, montrée une fois ses coordonnées tapées. */
   fidelite?: React.ReactNode
+  /** Champ « J'ai un code promo » (ChampCodePromo), monté par le formulaire qui connaît le prix. */
+  codePromo?: React.ReactNode
   /** Pays du laveur (d'après son téléphone) : un client luxembourgeois ou québécois tape son numéro sans zéro de tête. */
   pays?: PaysTelephone
   /** Prestation, date et total à relire avant de confirmer ; `null` = pas d'étape récapitulatif. */
   recap?: LigneRecap[] | null
 }
 
-export default function StepContact({ isProfessional, loading, error, onSubmit, onBack, accent = '#2563eb', acompte = null, onCoordonnees, fidelite = null, pays, verification = null, suiviDemande = false, recap = null }: Props) {
+export default function StepContact({ isProfessional, loading, error, onSubmit, onBack, accent = '#2563eb', acompte = null, onCoordonnees, fidelite = null, codePromo = null, pays, verification = null, suiviDemande = false, recap = null }: Props) {
   const t = useT()
   const [name,           setName]           = useState('')
   const [email,          setEmail]          = useState('')
@@ -265,7 +267,9 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
       )}
 
       {fidelite && <div className="mb-4">{fidelite}</div>}
+      {codePromo && <div className="mb-4">{codePromo}</div>}
       {suiviDemande && <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{t('Si vous quittez cette page sans réserver, le laveur pourra vous rappeler pour vous aider à finir. Vos coordonnées sont supprimées au bout de 30 jours.')}</p>}
+      <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">{t('Le laveur pourra vous envoyer ses offres par e-mail. Vous pouvez vous désinscrire à tout moment depuis chaque message.')}</p>
       {acompte && !enSaisie && <div className="mb-4">
         <EncartAcompte montant={acompte.montant} conditions={acompte.conditions} moyens={acompte.moyens} />
         <label className="mt-3 flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">

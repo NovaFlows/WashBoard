@@ -12,6 +12,7 @@ import { quotaSmsEnClair,
   planEffectif, doitChoisirFormule, offreQuiCouvre,
   lienRendezVousBusiness, rendezVousExterne, LIBELLE_RDV_BUSINESS, RDV_BUSINESS_MINUTES,
   type Plan, type Feature,
+  promosOuvertes,
 } from './plan'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -34,26 +35,26 @@ const ACCES: Record<Plan, Record<Feature, boolean>> = {
     // Les frais de déplacement sont ouverts DÈS LE GRATUIT : un laveur mobile
     // qui roule quinze kilomètres sans pouvoir les facturer travaille à perte.
     creneaux_intelligents: false, frais_deplacement: true, followup: false,
-    campagnes: false, multi_laveurs: false, demandes_abandonnees: false,
+    campagnes: false, multi_laveurs: false, demandes_abandonnees: false, promos: false,
   },
   // Comptabilité, facturation, avis et relances descendus du Pro le 2026-10-18.
   starter: {
     page_personnalisee: true, crm: true, ca_simple: true,
     avis_email: true, avis_sms: true, compta: true, facturation: true,
     creneaux_intelligents: false, frais_deplacement: true, followup: true,
-    campagnes: false, multi_laveurs: false, demandes_abandonnees: false,
+    campagnes: false, multi_laveurs: false, demandes_abandonnees: false, promos: false,
   },
   pro: {
     page_personnalisee: true, crm: true, ca_simple: true,
     avis_email: true, avis_sms: true, compta: true, facturation: true,
     creneaux_intelligents: true, frais_deplacement: true, followup: true,
-    campagnes: true, multi_laveurs: false, demandes_abandonnees: true,
+    campagnes: true, multi_laveurs: false, demandes_abandonnees: true, promos: true,
   },
   business: {
     page_personnalisee: true, crm: true, ca_simple: true,
     avis_email: true, avis_sms: true, compta: true, facturation: true,
     creneaux_intelligents: true, frais_deplacement: true, followup: true,
-    campagnes: true, multi_laveurs: true, demandes_abandonnees: true,
+    campagnes: true, multi_laveurs: true, demandes_abandonnees: true, promos: true,
   },
 }
 
@@ -1062,5 +1063,15 @@ describe('finEssaiInscription', () => {
     const { finEssaiInscription, JOURS_ESSAI } = await import('./plan')
     expect(JOURS_ESSAI).toBe(14)
     expect(finEssaiInscription(new Date('2026-11-16T10:00:00.000Z'))).toBe('2026-11-30T10:00:00.000Z')
+  })
+})
+
+describe('promosOuvertes — test limité au compte AutoNett', () => {
+  it('ouvre pour AutoNett en Pro', () => {
+    expect(promosOuvertes({ plan: 'pro', slug: 'autonettoyage', subscription_status: 'active' } as never)).toBe(true)
+  })
+  it('reste fermé pour un autre laveur, même Business ou historique', () => {
+    expect(promosOuvertes({ plan: 'business', slug: 'autre', subscription_status: 'active' } as never)).toBe(false)
+    expect(promosOuvertes({ plan: 'decouverte', slug: 'autre', grandfathered: true } as never)).toBe(false)
   })
 })

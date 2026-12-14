@@ -16,6 +16,9 @@ const SESSION_WINDOW_MS = 30 * 60 * 1000
 const IP_LIMIT = 600
 const IP_WINDOW_MS = 10 * 60 * 1000
 
+/** Une réservation de moins de 7 jours (non annulée) dispense le contact de la liste des prospects. */
+const JOURS_DEJA_RESERVE = 7
+
 const nul = () => new Response(null, { status: 204 })
 
 export async function POST(req: Request) {
@@ -48,6 +51,13 @@ export async function POST(req: Request) {
     return nul()
   }
   if (ignore && ignore.length > 0) return nul()
+
+  // A déjà réservé (même téléphone ou même e-mail, réservation non annulée des 7 derniers jours) : ce n'est pas un
+  // contact perdu, on ne l'ajoute pas à la liste à rappeler. En cas d'erreur de lecture, on garde la demande.
+  const depuis = new Date(Date.now() - JOURS_DEJA_RESERVE * 24 * 60 * 60_000).toISOString()
+  const { data: reservations, error: errResa } = await admin
+    .from('bookings').select('id').eq('washer_id', b.washer_id).neq('status', 'cancelled').gte('created_at', depuis).or(filtres).limit(1)
+  if (!errResa && reservations && reservations.length > 0) return nul()
 
   // La prestation doit appartenir à ce laveur : l'identifiant vient du navigateur.
   let serviceId: string | null = null

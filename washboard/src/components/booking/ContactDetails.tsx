@@ -15,7 +15,7 @@ type Contact = Pick<BookingFormData, 'client_name' | 'client_email' | 'client_ph
   acompte_accepte?: boolean
 }
 
-export default function ContactDetails({ isProfessional, clientsProAutorises, factureApresPrestation, vehicles, onChange, loading, error, onSubmit, accent = '#2563eb', actionTarget, total, whatsappHref, acompte = null, onCoordonnees, fidelite = null, pays, verification = null, suiviDemande = false, recap = null }: {
+export default function ContactDetails({ isProfessional, clientsProAutorises, factureApresPrestation, vehicles, onChange, loading, error, onSubmit, accent = '#2563eb', actionTarget, total, whatsappHref, acompte = null, onCoordonnees, fidelite = null, codePromo = null, pays, verification = null, suiviDemande = false, recap = null }: {
   isProfessional: boolean
   clientsProAutorises: boolean
   factureApresPrestation: boolean
@@ -39,6 +39,8 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
   suiviDemande?: boolean
   /** Carte de fidélité du client, montrée une fois ses coordonnées tapées. */
   fidelite?: React.ReactNode
+  /** Champ « J'ai un code promo » (ChampCodePromo), monté par le formulaire qui connaît le prix. */
+  codePromo?: React.ReactNode
   /** Pays du laveur (d'après son téléphone) : un client luxembourgeois ou québécois tape son numéro sans zéro de tête. */
   pays?: PaysTelephone
   /** Prestation, date et total à relire avant de confirmer ; `null` = pas d'étape récapitulatif. */
@@ -123,6 +125,7 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
     <div aria-hidden="true" className="absolute w-px h-px overflow-hidden -left-[9999px]"><label>{t('Ne pas remplir ce champ')}<input name="wb-confirm-c7f3" tabIndex={-1} autoComplete="off" data-lpignore="true" data-1p-ignore="true" value={hp} onChange={e => setHp(e.target.value)} /></label></div>
     <div className="mt-5 pt-4 border-t border-zinc-200 dark:border-zinc-700 text-sm leading-relaxed">
       {fidelite && <div className="mb-4">{fidelite}</div>}
+      {codePromo && <div className="mb-4">{codePromo}</div>}
       {!enSaisie && (acompte
         ? <>
           <EncartAcompte montant={acompte.montant} conditions={acompte.conditions} moyens={acompte.moyens} />
@@ -133,6 +136,7 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
         </>
         : <><p className="font-semibold">{t('Rien à payer maintenant')}</p><p className="text-zinc-500 dark:text-zinc-400 mt-1">{t('Vous réglez {formatPrice} sur place, une fois le lavage terminé.', { formatPrice: formatPrice(total) })}</p></>)}
       {suiviDemande && <p className="text-zinc-500 dark:text-zinc-400 mt-3 text-xs">{t('Si vous quittez cette page sans réserver, le laveur pourra vous rappeler pour vous aider à finir. Vos coordonnées sont supprimées au bout de 30 jours.')}</p>}
+      <p className="text-zinc-500 dark:text-zinc-400 mt-3 text-xs">{t('Le laveur pourra vous envoyer ses offres par e-mail. Vous pouvez vous désinscrire à tout moment depuis chaque message.')}</p>
       {whatsappHref && <><p className="font-semibold mt-3">{t('Un empêchement ?')}</p><p className="text-zinc-500 dark:text-zinc-400">{t('Écrivez au laveur sur WhatsApp pour décaler ou annuler.')}</p></>}
     </div>
     {verification}

@@ -19,6 +19,8 @@ import BookingAction from './BookingAction'
 import './booking.css'
 import StepSlot from './StepSlot'
 import ContactDetails from './ContactDetails'
+import ChampCodePromo from './ChampCodePromo'
+import { promotionEffective, type CodeApplique } from '@/lib/codesPromo'
 import { useVerificationRobot } from './useVerificationRobot'
 import { useDemandeEnCours } from '@/hooks/useDemandeEnCours'
 import StepConfirmation from './StepConfirmation'
@@ -111,6 +113,8 @@ export type WasherPublic = {
   /** Le laveur (offre Pro) garde les coordonnées des demandes non terminées : annoncé au visiteur, envoyé au serveur. */
   suivi_demandes?: boolean
   /** Un récapitulatif à relire avant de confirmer (lib/recapReservation.ts). */
+  /** Le laveur a au moins un code promo en cours : on montre « J'ai un code promo » (lib/codesPromo.ts). */
+  codes_promo?: boolean
   /** Pays du laveur (d'après son téléphone) : le numéro du client se lit sous ce pays. */
   pays_telephone?: PaysTelephone
   /** Le client peut cumuler plusieurs prestations (lib/plusieursPrestations.ts). */
@@ -153,6 +157,9 @@ export default function BookingForm({ washer, services, categories, availabiliti
   const [prestationComplete, setPrestationComplete] = useState(false)
   const [screen, setScreen] = useState<'form' | 'done'>('form')
   const [form, setForm] = useState<FormState>({})
+  // Code promo accepté par le serveur et téléphone tapé (le code ne sert qu'une fois par numéro).
+  const [codeApplique, setCodeApplique] = useState<CodeApplique | null>(null)
+  const [telephoneSaisi, setTelephoneSaisi] = useState('')
   const [categorie, setCategorie] = useState<string | null>(services[0]?.category_id ?? null)
   const [bookingId, setBookingId] = useState<string | null>(null)
   const [acompteDu, setAcompteDu] = useState<AcompteDu | null>(null)
@@ -240,6 +247,8 @@ export default function BookingForm({ washer, services, categories, availabiliti
       washer_id:      washer.id,
       is_smart_slot:  form.is_smart_slot ?? false,
       smart_discount: form.smart_discount ?? 0,
+      // Le serveur contrôle le code et recalcule le prix ; il refuse un code qui ne vaut pas.
+      ...(codeApplique ? { code_promo: codeApplique.code } : {}),
       // L'origine est figée ICI, au moment de la réservation, et jamais
       // recalculée ensuite. C'est ce qui permet de dire plus tard combien
       // d'argent une campagne a rapporté — les événements de visite, eux, ne
@@ -299,7 +308,9 @@ export default function BookingForm({ washer, services, categories, availabiliti
   // Même calcul que le serveur (api/bookings) : la remise porte sur la prestation et ses
   // options, jamais sur le déplacement. Sans prestation choisie, « À partir de » reste le
   // prix plein : la remise peut ne pas concerner la moins chère.
-  const remise = remisePromotion(promotion, form.service_id, form.booked_price ?? 0)
+  // La promotion en cours ou le code tapé, selon la plus avantageuse (lib/codesPromo.ts) : jamais les deux.
+  const promotionAppliquee = promotionEffective(promotion, codeApplique, form.service_id, form.booked_price ?? 0)
+  const remise = remisePromotion(promotionAppliquee, form.service_id, form.booked_price ?? 0)
   // Carte de fidélité : cherchée à partir des coordonnées du client ; une récompense
   // disponible baisse le prix de la prestation (à 0 si elle est offerte). Le serveur la
   // recalcule à l'enregistrement.
@@ -311,6 +322,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
   const garderDemande = useDemandeEnCours(washer.id, washer.suivi_demandes === true, { service_id: form.service_id, scheduled_at: form.scheduled_at, adresse: form.address })
   const surCoordonnees = useCallback((email: string, telephone: string, nom: string) => {
     garderDemande(email, telephone, nom)
+    setTelephoneSaisi(telephone)
     return verifierFidelite(email, telephone, { prestation: prixPrestation, options: prixOptionsApresPromo, deplacement })
   }, [garderDemande, verifierFidelite, prixPrestation, prixOptionsApresPromo, deplacement])
   const remiseFidelite = form.service_id && apercuFidelite && apercuFidelite.disponibles > 0 ? apercuFidelite.remise : 0
@@ -523,6 +535,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
                 ]}
                 suiviDemande={washer.suivi_demandes === true}
                 fidelite={apercuFidelite ? <EncartFidelite apercu={apercuFidelite} total={avantFidelite} /> : null}
+                codePromo={washer.codes_promo === true && form.service_id ? <ChampCodePromo washerId={washer.id} serviceId={form.service_id} prix={form.booked_price ?? 0} telephone={telephoneSaisi} applique={codeApplique} onChange={setCodeApplique} /> : null}
                 acompte={acompte && form.service_id ? { montant: montantAcompte(acompte, barAmount ?? 0), conditions: conditionsAcompte(acompte), moyens: moyensPaiement(acompte) } : null}
                 isProfessional={form.is_professional ?? false}
                 loading={loading}
@@ -572,7 +585,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
                 ? <div className="flex justify-between gap-3"><span>{t('En centre auto')}</span><span>{t('Pas de déplacement')}</span></div>
                 : <div className="flex justify-between gap-3"><span>{t('Déplacement')}</span><span>{form.travel_fee !== undefined ? formatPrice(form.travel_fee) : t('À confirmer avec l’adresse')}</span></div>}
               {!!form.smart_discount && <div className="flex justify-between text-emerald-700"><span>{t('Créneau avantageux')}</span><span>−{formatPrice(form.smart_discount)}</span></div>}
-              {remise > 0 && promotion && <div className="flex justify-between text-emerald-700"><span>{t('Promotion {nom}', { nom: promotion.nom })}</span><span>−{formatPrice(remise)}</span></div>}
+              {remise > 0 && promotionAppliquee && <div className="flex justify-between text-emerald-700"><span>{t('Promotion {nom}', { nom: promotionAppliquee.nom })}</span><span>−{formatPrice(remise)}</span></div>}
               {remiseFidelite > 0 && <div className="flex justify-between text-emerald-700"><span>{t('Récompense fidélité')}</span><span>−{formatPrice(remiseFidelite)}</span></div>}
               <div className="flex justify-between border-t border-zinc-200 pt-4 text-base font-bold"><span>{t('Total estimé')}</span><span>{formatPrice(barAmount ?? 0)}</span></div>
               <p className="text-xs text-zinc-500">{t('À régler sur place, après la prestation.')}</p>
@@ -590,7 +603,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
           services={services}
           whatsappHref={whatsappHref}
           remise={remise}
-          nomPromotion={promotion?.nom ?? null}
+          nomPromotion={promotionAppliquee?.nom ?? null}
           acompte={acompteDu}
           accent={accent}
           fidelite={fideliteDue}
