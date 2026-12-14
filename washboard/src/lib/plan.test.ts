@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { minuitParisUTC } from './dateUtils'
-import { quotaSmsEnClair,
+import { quotaSmsMensuel, quotaSmsEnClair,
   hasFeature, aComptesEmployes, washerPlan, requiredPlanLabel, yearlyPrice, yearlyMonthlyEquivalent,
   formatEuros, graceEnded, monthsOwed, ajouterMois, YEARLY_FREE_MONTHS, freeMonthsLabel,
   quotaReservations, quotaPrestations, quotaDepasse, debutDuMoisParis,
@@ -1073,5 +1073,16 @@ describe('promosOuvertes — test limité au compte AutoNett', () => {
   it('reste fermé pour un autre laveur, même Business ou historique', () => {
     expect(promosOuvertes({ plan: 'business', slug: 'autre', subscription_status: 'active' } as never)).toBe(false)
     expect(promosOuvertes({ plan: 'decouverte', slug: 'autre', grandfathered: true } as never)).toBe(false)
+  })
+})
+
+describe('quotaSmsMensuel', () => {
+  it("suit l'offre, et les comptes historiques n'ont pas de plafond", () => {
+    expect(quotaSmsMensuel({ plan: 'starter' })).toBe(SMS_QUOTA.starter)
+    expect(quotaSmsMensuel({ plan: 'pro' })).toBe(SMS_QUOTA.pro)
+    expect(quotaSmsMensuel({ plan: 'business' })).toBe(SMS_ILLIMITES)
+    expect(quotaSmsMensuel({ plan: 'inconnue' })).toBe(0)
+    expect(quotaSmsMensuel(null)).toBe(0)
+    expect(quotaSmsMensuel({ plan: 'decouverte', grandfathered: true })).toBeGreaterThanOrEqual(SMS_ILLIMITES)
   })
 })

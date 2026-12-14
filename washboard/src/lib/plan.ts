@@ -645,6 +645,12 @@ export function washerPlan(w: PlanInfo | null | undefined): Plan {
   return PLAN_ALIASES[brut] ?? 'decouverte'
 }
 
+/** SMS clients autorisés par mois pour ce laveur : même valeur pour les avis et les relances,
+ *  chacun avec son propre compteur. Les comptes historiques n'ont pas de plafond. */
+export function quotaSmsMensuel(w: PlanInfo | null | undefined): number {
+  return w?.grandfathered ? GRANDFATHERED_SMS_QUOTA : SMS_QUOTA[washerPlan(w)]
+}
+
 export function hasFeature(w: AbonnementInfo | null | undefined, feature: Feature): boolean {
   if (w?.grandfathered && !simulationActive()) return true
   return RANK[planEffectif(w)] >= RANK[MIN_PLAN[feature]]

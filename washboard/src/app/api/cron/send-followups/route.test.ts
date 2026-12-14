@@ -1,0 +1,149 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { NextRequest } from 'next/server'
+
+// Relances par SMS : plafond mensuel, même valeur que les avis, compteur à part.
+
+type Fiche = Record<string, unknown>
+
+let plan: { washer: Fiche; candidats: Fiche[]; dejaEnvoyes: number; comptageEnErreur: boolean }
+let ecritures: Record<string, unknown>[] = []
+let sms: { to: string }[] = []
+let emails: { to: string }[] = []
+let debutMoisLu: string | null = null
+
+function builder(table: string) {
+  const etat: { valeurs?: Record<string, unknown>; comptage?: boolean; recents?: boolean } = {}
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const b: any = {}
+  const suite = () => b
+  function reponse() {
+    if (etat.valeurs) { ecritures.push(etat.valeurs); return { data: null, error: null } }
+    if (etat.comptage) {
+      return plan.comptageEnErreur ? { count: null, error: new Error('colonne absente') } : { count: plan.dejaEnvoyes, error: null }
+    }
+    if (table === 'washers') return { data: [plan.washer], error: null }
+    if (table === 'clients') return { data: [], error: null }
+    if (etat.recents) return { data: [], error: null }
+    return { data: plan.candidats, error: null }
+  }
+  b.select = (colonnes?: string, options?: { head?: boolean }) => {
+    if (options?.head) etat.comptage = true
+    if (colonnes === 'status, scheduled_at') etat.recents = true
+    return b
+  }
+  b.update = (valeurs: Record<string, unknown>) => { etat.valeurs = valeurs; return b }
+  b.gte = (colonne: string, valeur: string) => { if (colonne === 'followup_sms_sent_at') debutMoisLu = valeur; return b }
+  b.eq = suite; b.in = suite; b.is = suite; b.not = suite; b.lte = suite; b.gt = suite; b.limit = suite; b.order = suite
+  b.then = (ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) => Promise.resolve(reponse()).then(ok, ko)
+  return b
+}
+
+vi.mock('@/lib/cronRequest', () => ({
+  isAuthorizedCron: () => true,
+  parseTestMode: () => ({ enabled: false }),
+  createAdminClient: () => ({ from: (table: string) => builder(table) }),
+}))
+vi.mock('@/lib/email', () => ({
+  sendFollowupEmail: async (p: { to: string }) => { emails.push(p) },
+}))
+vi.mock('@/lib/sms', () => ({
+  expediteurPour: () => 'WashBoard',
+  sendSms: async (p: { to: string }) => { sms.push(p) },
+}))
+vi.mock('@/lib/push', () => ({ notifierEquipe: async () => {} }))
+
+import { GET } from './route'
+
+const laveur = (extra: Fiche = {}): Fiche => ({
+  id: 'w1', name: 'Kooki Clean', followup_delay_days: 90, followup_message: 'Bonjour {{nom}}',
+  review_channel: 'sms', sms_sender: null, sms_sender_statut: null,
+  plan: 'starter', grandfathered: false, slug: 'k', created_at: '2026-01-01T00:00:00Z',
+  subscription_status: 'active', trial_ends_at: null, subscription_ends_at: null, pro_offert_jusqu_au: null,
+  ...extra,
+})
+
+const rdv = (n: number, extra: Fiche = {}): Fiche => ({
+  id: `b${n}`, client_name: `Client ${n}`, client_email: null, client_phone: `06000000${String(n).padStart(2, '0')}`,
+  scheduled_at: `2026-01-${String(n).padStart(2, '0')}T10:00:00Z`, relance_reportee_au: null, ...extra,
+})
+
+const lancer = () => GET(new NextRequest('http://localhost/api/cron/send-followups'))
+
+beforeEach(() => {
+  plan = { washer: laveur(), candidats: [rdv(1), rdv(2), rdv(3)], dejaEnvoyes: 0, comptageEnErreur: false }
+  ecritures = []; sms = []; emails = []; debutMoisLu = null
+})
+
+describe('relances par SMS : plafond mensuel', () => {
+  it('sous le plafond : tout part et le compteur de relances est posé', async () => {
+    plan.dejaEnvoyes = 10
+    const res = await (await lancer()).json()
+    expect(sms).toHaveLength(3)
+    expect(res.smsSent).toBe(3)
+    expect(res.sautesPlafond).toBe(0)
+    expect(ecritures.filter(e => 'followup_sms_sent_at' in e && 'followup_sent_at' in e)).toHaveLength(3)
+  })
+
+  it('plafond atteint : aucun SMS, aucun marquage, la relance reste en attente', async () => {
+    plan.dejaEnvoyes = 30
+    const res = await (await lancer()).json()
+    expect(sms).toHaveLength(0)
+    expect(emails).toHaveLength(0)
+    expect(res.sautesPlafond).toBe(3)
+    expect(ecritures).toHaveLength(0)
+  })
+
+  it("s'arrête pile au plafond au milieu du lot", async () => {
+    plan.dejaEnvoyes = 28
+    const res = await (await lancer()).json()
+    expect(sms).toHaveLength(2)
+    expect(res.sautesPlafond).toBe(1)
+  })
+
+  it('Découverte (quota 0) : pas de SMS', async () => {
+    plan.washer = laveur({ plan: 'decouverte', subscription_status: 'active', pro_offert_jusqu_au: '2999-01-01T00:00:00Z' })
+    await lancer()
+    expect(sms).toHaveLength(0)
+  })
+
+  it('Business : pas de plafond, pas de comptage', async () => {
+    plan.washer = laveur({ plan: 'business' })
+    plan.dejaEnvoyes = 99999
+    const res = await (await lancer()).json()
+    expect(sms).toHaveLength(3)
+    expect(res.sautesPlafond).toBe(0)
+    expect(debutMoisLu).toBeNull()
+  })
+
+  it('compte historique : pas de plafond', async () => {
+    plan.washer = laveur({ plan: 'decouverte', grandfathered: true })
+    plan.dejaEnvoyes = 99999
+    await lancer()
+    expect(sms).toHaveLength(3)
+  })
+
+  it("compte illisible : aucun SMS (le plafond ne saute pas en silence)", async () => {
+    plan.comptageEnErreur = true
+    const res = await (await lancer()).json()
+    expect(sms).toHaveLength(0)
+    expect(res.sautesPlafond).toBe(3)
+  })
+
+  it('le mois compté commence à minuit, heure de Paris', async () => {
+    await lancer()
+    expect(debutMoisLu).toMatch(/^\d{4}-\d{2}-(?:01|\d{2})T(?:22|23):00:00\.000Z$/)
+  })
+})
+
+describe('relances : pas de régression hors SMS', () => {
+  it('canal email : envoi par email, sans plafond ni comptage', async () => {
+    plan.washer = laveur({ review_channel: 'email' })
+    plan.candidats = [rdv(1, { client_email: 'a@b.fr' }), rdv(2, { client_email: 'c@d.fr' })]
+    plan.dejaEnvoyes = 99999
+    const res = await (await lancer()).json()
+    expect(emails).toHaveLength(2)
+    expect(res.emailSent).toBe(2)
+    expect(debutMoisLu).toBeNull()
+    expect(ecritures.every(e => !('followup_sms_sent_at' in e))).toBe(true)
+  })
+})
