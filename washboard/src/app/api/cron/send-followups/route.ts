@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { sendFollowupEmail } from '@/lib/email'
 import { sendSms, expediteurPour } from '@/lib/sms'
-import { graceEnded, hasFeature } from '@/lib/plan'
+import { graceEnded, hasFeature, quotaSmsMensuel, SMS_ILLIMITES } from '@/lib/plan'
 import { isAuthorizedCron, createAdminClient, parseTestMode } from '@/lib/cronRequest'
 import { logger } from '@/lib/logger'
 import { notifierEquipe } from '@/lib/push'
 import { repartirParClient, decisionPlusRecents } from '@/lib/relances'
 import { cleClient } from '@/lib/clientProfile'
+import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
 
 // `followup_sent_at` = relance TRAITÉE : envoyée, devenue inutile (voir
 // lib/relances.ts), OU le client a demandé qu'on le laisse tranquille (table `clients`,
@@ -52,6 +53,7 @@ export async function GET(request: NextRequest) {
   // totalement inaperçue.
   let failed = 0
   let clos = 0
+  let sautesPlafond = 0
   let premiereCause: string | null = null
 
   for (const washer of washers ?? []) {
@@ -103,6 +105,29 @@ export async function GET(request: NextRequest) {
 
     const channel = washer.review_channel ?? 'email'
 
+    // Plafond mensuel de SMS, même valeur que les avis mais compteur à part
+    // (`followup_sms_sent_at`) : les relances n'entament pas le quota d'avis. Mois de Paris.
+    // Si le compte est illisible on n'envoie aucun SMS : un plafond qui saute en silence
+    // laisserait une réservation publique frauduleuse faire partir des SMS sans limite.
+    let smsRestants = Infinity
+    if (channel === 'sms') {
+      const quota = quotaSmsMensuel(washer)
+      if (quota < SMS_ILLIMITES) {
+        smsRestants = 0
+        if (quota > 0) {
+          const debutMois = minuitParisUTC(`${dateStrParis().slice(0, 8)}01`)
+          const { count, error: errCount } = await admin
+            .from('bookings')
+            .select('id', { count: 'exact', head: true })
+            .eq('washer_id', washer.id)
+            .gte('followup_sms_sent_at', debutMois.toISOString())
+          if (errCount) logger.error('cron.send-followups.count.read_failed', { washerId: washer.id }, errCount)
+          else smsRestants = Math.max(0, quota - (count ?? 0))
+        }
+      }
+    }
+    let sautesLaveur = 0
+
     for (const booking of porteurs) {
       const clientEmail = booking.client_email
 
@@ -149,12 +174,17 @@ export async function GET(request: NextRequest) {
       const firstName = booking.client_name.split(' ')[0] ?? booking.client_name
       const message = washer.followup_message!.replace(/\{\{nom\}\}/gi, firstName)
 
+      const parSms = channel === 'sms' && !!booking.client_phone
+      // Plafond atteint : pas de SMS, la relance reste en attente (mois suivant).
+      if (parSms && smsRestants <= 0) { sautesLaveur++; continue }
+
       try {
-        if (channel === 'sms' && booking.client_phone) {
+        if (parSms) {
           // Le nom du laveur seulement s'il a été approuvé chez Brevo ; sinon
           // l'identifiant commun, qui l'est. Voir EXPEDITEUR_SMS_DEFAUT.
           const sender = expediteurPour(washer)
           await sendSms({ to: booking.client_phone, sender, content: message })
+          smsRestants--
           smsSent++
         } else {
           await sendFollowupEmail({
@@ -166,10 +196,16 @@ export async function GET(request: NextRequest) {
           emailSent++
         }
 
-        await admin
+        const { error: errMarqueur } = await admin
           .from('bookings')
-          .update({ followup_sent_at: nowIso })
+          .update(parSms ? { followup_sent_at: nowIso, followup_sms_sent_at: nowIso } : { followup_sent_at: nowIso })
           .eq('id', booking.id)
+        if (errMarqueur) {
+          // Sans marqueur, la relance repartirait à chaque exécution et ne serait
+          // pas comptée dans le plafond : on arrête les envois de ce laveur.
+          logger.error('cron.send-followups.marqueur_echec', { washerId: washer.id, bookingId: booking.id }, errMarqueur)
+          break
+        }
       } catch (e) {
         failed++
         // La cause telle quelle, pour la notification : « not enough credit »
@@ -177,6 +213,11 @@ export async function GET(request: NextRequest) {
         premiereCause ??= e instanceof Error ? e.message : String(e)
         logger.error('cron.followups.send_failed', { bookingId: booking.id }, e)
       }
+    }
+
+    if (sautesLaveur > 0) {
+      sautesPlafond += sautesLaveur
+      logger.warn('cron.send-followups.plafond_sms', { washerId: washer.id, sautes: sautesLaveur, quota: quotaSmsMensuel(washer) })
     }
 
     // Les rendez-vous devenus inutiles sortent du lot pour de bon. Par paquets :
@@ -211,5 +252,5 @@ export async function GET(request: NextRequest) {
     })
   }
 
-  return NextResponse.json({ ok: failed === 0, emailSent, smsSent, failed, clos, test: test.enabled })
+  return NextResponse.json({ ok: failed === 0, emailSent, smsSent, failed, clos, sautesPlafond, test: test.enabled })
 }

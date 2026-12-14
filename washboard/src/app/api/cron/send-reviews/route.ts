@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { sendReviewRequest } from '@/lib/email'
 import { sendSms, expediteurPour } from '@/lib/sms'
-import { hasFeature, SMS_QUOTA, GRANDFATHERED_SMS_QUOTA, graceEnded, washerPlan } from '@/lib/plan'
+import { hasFeature, quotaSmsMensuel, graceEnded } from '@/lib/plan'
 import { isAuthorizedCron, createAdminClient, parseTestMode } from '@/lib/cronRequest'
 import { logger } from '@/lib/logger'
 import { cleClient } from '@/lib/clientProfile'
@@ -139,9 +139,7 @@ export async function GET(request: NextRequest) {
         logger.error('cron.reviews.email_failed', { bookingId: b.id }, e)
       }
     } else if (channel === 'sms' && b.client_phone && hasFeature(washer, 'avis_sms')) {
-      const quota = washer.grandfathered
-        ? GRANDFATHERED_SMS_QUOTA
-        : SMS_QUOTA[washerPlan(washer)]
+      const quota = quotaSmsMensuel(washer)
       if (quota > 0) {
         const monthStart = new Date()
         monthStart.setDate(1)

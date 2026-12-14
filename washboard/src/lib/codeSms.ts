@@ -2,8 +2,8 @@ import { createHmac, randomInt, timingSafeEqual } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
 import { sendSms, EXPEDITEUR_SMS_DEFAUT } from '@/lib/sms'
-import { MOBILE_ALLEMAGNE, MOBILE_ESPAGNE, normaliserMobile, paysDuTelephone } from '@/lib/phone'
-import { paysOuverts } from '@/lib/paysInscription'
+import { MOBILE_ALLEMAGNE, MOBILE_ESPAGNE, estMobileLointain, normaliserMobile, paysDuTelephone, territoireLointain } from '@/lib/phone'
+import { AIDE_TERRITOIRES, paysOuverts, territoiresOuverts } from '@/lib/paysInscription'
 
 // Confirmation de l'inscription par un code reçu par SMS (décision d'Alexandre, 2026-10-21) :
 // remplace le code par email. Un compte n'est utilisable qu'une fois son numéro vérifié — fini
@@ -37,6 +37,11 @@ export function estMobileFrancais(telephone: string | null | undefined, env: Rec
   // Luxembourg (+352 6…) et Québec (+1, indicatif québécois) : reconnus, mais acceptés seulement
   // quand le pays est ouvert à l'inscription (`lib/paysInscription`) — ou pour un numéro de test,
   // qui n'envoie aucun SMS. Tant que Brevo n'a pas prouvé qu'il y livre, le code ne partirait pas.
+  // Pacifique et Saint-Pierre-et-Miquelon : mêmes règles, avec leur propre liste (`territoiresOuverts`).
+  const territoire = territoireLointain(t)
+  if (territoire) {
+    return estMobileLointain(t) && (territoiresOuverts(env.NEXT_PUBLIC_PAYS_INSCRIPTION).includes(territoire) || codeDuNumeroTest(t, env) !== null)
+  }
   const pays = paysDuTelephone(t)
   const formatOk = pays === 'LU' ? /^\+3526\d{8}$/.test(t) : pays === 'QC' ? /^\+1\d{10}$/.test(t)
     : pays === 'DE' ? MOBILE_ALLEMAGNE.test(t) : pays === 'ES' ? MOBILE_ESPAGNE.test(t) : false
@@ -55,6 +60,7 @@ export function phraseMobileRequis(env: Record<string, string | undefined> = pro
   if (ouverts.includes('QC')) en.push('un numéro québécois')
   if (ouverts.includes('DE')) en.push('+49 15x, 16x ou 17x en Allemagne')
   if (ouverts.includes('ES')) en.push('6xx ou 7xx en Espagne')
+  for (const t of territoiresOuverts(env.NEXT_PUBLIC_PAYS_INSCRIPTION)) en.push(AIDE_TERRITOIRES[t].mobile)
   return `Il faut un numéro de mobile (${en.join(', ')}) : le code arrive par SMS.`
 }
 
@@ -77,6 +83,7 @@ export function telephoneMasque(telephone: string): string {
   if (telephone.startsWith('+32')) return `+32 ${telephone.slice(3, 4)}•• •• •• ${telephone.slice(-2)}`
   if (telephone.startsWith('+41')) return `+41 ${telephone.slice(3, 5)} ••• •• ${telephone.slice(-2)}`
   if (telephone.startsWith('+352')) return `+352 ${telephone.slice(4, 5)}•• ••• ${telephone.slice(-2)}`
+  if (territoireLointain(telephone)) return `${telephone.slice(0, 4)} •• •• ${telephone.length > 10 ? '•• ' : ''}${telephone.slice(-2)}`
   if (telephone.startsWith('+1')) return `+1 ${telephone.slice(2, 5)} ••• ••${telephone.slice(-2)}`
   return `${telephone.slice(0, 2)} •• •• •• ${telephone.slice(-2)}`
 }

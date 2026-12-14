@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger'
 import { normalizePhone, normaliserMobile, isPhoneExemptFromUniqueness } from '@/lib/phone'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
 import { envoyerCodeSms, estMobileFrancais, phraseMobileRequis } from '@/lib/codeSms'
+import { exemplesTerritoiresOuverts } from '@/lib/paysInscription'
 import { PLAN_ESSAI, finEssaiInscription } from '@/lib/plan'
 import { generateSlug } from '@/lib/slug'
 import { normaliserCode, finEssaiFilleul } from '@/lib/parrainage'
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
   const telephone = normaliserMobile(phone) ?? normalizePhone(phone)
   if (!telephone) {
     return NextResponse.json(
-      { error: 'Numéro de téléphone invalide (ex. 06 12 34 56 78, 0470 12 34 56 en Belgique, +41 79 123 45 67 en Suisse)' },
+      { error: `Numéro de téléphone invalide (ex. 06 12 34 56 78, 0470 12 34 56 en Belgique, +41 79 123 45 67 en Suisse${exemplesTerritoiresOuverts()})` },
       { status: 400 },
     )
   }
