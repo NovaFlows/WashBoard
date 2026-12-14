@@ -853,6 +853,35 @@ ${paragraphe('Vous pourrez revoir la visite à tout moment : Plus › Réglages 
   })
 }
 
+/** Annonce unique (2026-12-16) : « Offres à mes clients » et « Demandes non terminées », deux outils de l'offre Pro. */
+export async function sendAnnoncePromos({ to, washerName, appUrl }: {
+  to: string; washerName: string; appUrl?: string
+}) {
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+
+  return resend.emails.send({
+    from: 'WashBoard <noreply@washboard.fr>',
+    to,
+    subject: 'Deux nouveaux outils pour relancer vos clients',
+    html: page({
+      titre: 'Deux nouveaux outils pour relancer vos clients',
+      entete: enteteWashBoard(url),
+      contenu: `
+${titre({ icone: iconeTitre(url, 'enveloppe'), texte: 'Deux nouveaux outils pour vos clients', sousTitre: 'Inclus dans l&apos;offre Pro' })}
+${paragraphe(`Bonjour <strong>${escapeHtml(washerName)}</strong>,`, { marge: '0 0 8px' })}
+${paragraphe('Deux nouveautés dans l&apos;onglet Clients :', { marge: '0 0 10px' })}
+<ul style="margin:0 0 22px;padding-left:20px;font-family:${POLICE};font-size:15px;color:${COULEUR.encre};line-height:1.7;">
+  <li style="margin-bottom:6px;"><strong>Offres à mes clients</strong> : envoyez une offre par e-mail à vos clients (une remise, une période creuse, une nouvelle prestation), avec un code promo si vous le souhaitez. Vous choisissez qui la reçoit.</li>
+  <li><strong>Demandes non terminées</strong> : la liste des visiteurs partis de votre page de réservation sans avoir réservé, que vous pouvez rappeler ou relancer par SMS ou e-mail.</li>
+</ul>
+${encadre('Ces deux outils font partie de l&apos;offre Pro. Si vous êtes sur une autre offre, vous les retrouverez en passant au Pro.', 'neutre')}
+${bouton('Les découvrir →', `${url}/dashboard/clients`, 'accent', '0')}`,
+      pied: QUESTIONS,
+    }),
+  })
+}
+
 /** Réservation annulée faute d'acompte réglé dans le délai choisi par le laveur
  *  (`api/cron/acomptes`, voir lib/acompte.ts). */
 export async function sendAnnulationAcompte({ to, clientName, washerName, scheduledAt, lienReservation, fuseau }: {

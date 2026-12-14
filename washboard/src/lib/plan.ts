@@ -865,9 +865,7 @@ export function monthsOwed(
   return dus
 }
 
-/** Test des promos : ouvertes pour l'instant au seul compte AutoNett (2026-12-13).
- *  Pour ouvrir à tous le Pro : remplacer le corps par `hasFeature(w, 'promos')`. */
-const PROMOS_COMPTES_TEST = ['autonettoyage']
+/** Promos par e-mail : ouvertes à tous les laveurs Pro (et Business) depuis le 2026-12-15, après le test sur AutoNett. */
 export function promosOuvertes(w: AbonnementInfo | null | undefined): boolean {
-  return PROMOS_COMPTES_TEST.includes(w?.slug ?? '') && hasFeature(w, 'promos')
+  return hasFeature(w, 'promos')
 }

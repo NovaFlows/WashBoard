@@ -1066,13 +1066,15 @@ describe('finEssaiInscription', () => {
   })
 })
 
-describe('promosOuvertes — test limité au compte AutoNett', () => {
-  it('ouvre pour AutoNett en Pro', () => {
+describe('promosOuvertes — réservées au Pro et au-dessus', () => {
+  it('ouvre pour tout laveur Pro ou Business', () => {
     expect(promosOuvertes({ plan: 'pro', slug: 'autonettoyage', subscription_status: 'active' } as never)).toBe(true)
+    expect(promosOuvertes({ plan: 'pro', slug: 'autre', subscription_status: 'active' } as never)).toBe(true)
+    expect(promosOuvertes({ plan: 'business', slug: 'autre', subscription_status: 'active' } as never)).toBe(true)
   })
-  it('reste fermé pour un autre laveur, même Business ou historique', () => {
-    expect(promosOuvertes({ plan: 'business', slug: 'autre', subscription_status: 'active' } as never)).toBe(false)
-    expect(promosOuvertes({ plan: 'decouverte', slug: 'autre', grandfathered: true } as never)).toBe(false)
+  it('reste fermé en Starter et en Découverte', () => {
+    expect(promosOuvertes({ plan: 'starter', slug: 'autre', subscription_status: 'active' } as never)).toBe(false)
+    expect(promosOuvertes({ plan: 'decouverte', slug: 'autonettoyage', subscription_status: 'active' } as never)).toBe(false)
   })
 })
 
