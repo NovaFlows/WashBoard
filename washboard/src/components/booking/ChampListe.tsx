@@ -20,6 +20,7 @@ export default function ChampListe({ libelle, vide, options, valeur, onChoisir, 
   const [ouvert, setOuvert] = useState(false)
   const [saisie, setSaisie] = useState('')
   const [actif, setActif] = useState(0)
+  const [hauteurMax, setHauteurMax] = useState(256)
   const racine = useRef<HTMLDivElement>(null)
   const actifRef = useRef<HTMLLIElement>(null)
 
@@ -33,8 +34,31 @@ export default function ChampListe({ libelle, vide, options, valeur, onChoisir, 
     return () => document.removeEventListener('pointerdown', dehors)
   }, [ouvert])
 
-  // À l'ouverture, on remonte le champ au milieu de l'écran : la liste ne passe pas sous la barre du bas.
-  useEffect(() => { if (ouvert) racine.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }) }, [ouvert])
+  // Sur téléphone, le clavier cache le bas de l'écran : la liste, posée sous le champ, passait derrière lui. On mesure donc la
+  // place réellement visible entre le champ et le clavier (`visualViewport`), on limite la hauteur de la liste à cette place, et
+  // si elle est trop étroite on remonte le champ en haut de l'écran une fois par ouverture.
+  useEffect(() => {
+    if (!ouvert) return
+    const vv = window.visualViewport
+    let remonte = false
+    const calculer = () => {
+      const r = racine.current?.getBoundingClientRect()
+      if (!r) return
+      const bas = vv ? vv.offsetTop + vv.height : window.innerHeight
+      const place = bas - r.bottom - 16
+      if (place < 180 && !remonte) { remonte = true; racine.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }) }
+      setHauteurMax(Math.max(120, Math.min(256, place)))
+    }
+    calculer()
+    vv?.addEventListener('resize', calculer)
+    vv?.addEventListener('scroll', calculer)
+    window.addEventListener('scroll', calculer, true)
+    return () => {
+      vv?.removeEventListener('resize', calculer)
+      vv?.removeEventListener('scroll', calculer)
+      window.removeEventListener('scroll', calculer, true)
+    }
+  }, [ouvert])
 
   useEffect(() => { actifRef.current?.scrollIntoView?.({ block: 'nearest' }) }, [actif, ouvert])
 
@@ -66,10 +90,14 @@ export default function ChampListe({ libelle, vide, options, valeur, onChoisir, 
     />
     <svg aria-hidden="true" viewBox="0 0 20 20" className={`pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 transition-transform ${ouvert ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 8 5 5 5-5" /></svg>
     {ouvert && <ul id={`${id}-liste`} role="listbox" aria-label={libelle}
-      className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto overscroll-contain rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.25)] dark:border-zinc-700 dark:bg-zinc-900">
+      style={{ maxHeight: hauteurMax }}
+      className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.25)] dark:border-zinc-700 dark:bg-zinc-900">
       {liste.length === 0 && <li className="px-3 py-2.5 text-sm text-zinc-500">—</li>}
       {liste.map((o, i) => <li key={o} ref={i === actif ? actifRef : undefined} role="option" aria-selected={o === valeur}
-        onPointerDown={e => { e.preventDefault(); choisir(o) }}
+        // Un tap (`click`), pas `pointerdown` : sur téléphone, poser le doigt pour faire défiler la liste choisissait la ligne touchée.
+        // `mousedown` bloqué pour garder le champ actif (et le clavier) quand on clique à la souris.
+        onMouseDown={e => e.preventDefault()}
+        onClick={() => choisir(o)}
         onMouseEnter={() => setActif(i)}
         className={`flex min-h-11 cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-[15px] ${i === actif ? 'bg-zinc-100 dark:bg-zinc-800' : ''} ${o === valeur ? 'font-semibold' : ''}`}>
         <span>{o}</span>
