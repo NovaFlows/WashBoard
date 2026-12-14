@@ -140,3 +140,34 @@ export async function deleteCalendarEvent(refreshToken: string, eventId: string)
     logger.error('gcal.event.delete_failed', {}, e)
   }
 }
+
+/** Les événements du calendrier principal entre deux instants, pour savoir quand le laveur est pris.
+ *  Rend `null` au moindre échec (jeton révoqué, réseau, délai) : l'appelant garde alors les créneaux tels quels
+ *  plutôt que de fermer la page. Ne lit que ce qu'il faut (identifiant, état, heures), jamais titre ni participants. */
+export async function lireEvenementsGoogle(
+  refreshToken: string,
+  depuisIso: string,
+  jusquaIso: string,
+): Promise<Array<{ id?: string | null; status?: string | null; transparency?: string | null; eventType?: string | null; start?: { dateTime?: string | null; date?: string | null } | null; end?: { dateTime?: string | null; date?: string | null } | null }> | null> {
+  try {
+    const client = oauthClient()
+    client.setCredentials({ refresh_token: refreshToken })
+    const cal = google.calendar({ version: 'v3', auth: client })
+    const tous: Awaited<ReturnType<typeof lireEvenementsGoogle>> = []
+    let pageToken: string | undefined
+    for (let i = 0; i < 4; i++) {
+      const res = await cal.events.list({
+        calendarId: 'primary', timeMin: depuisIso, timeMax: jusquaIso, singleEvents: true, orderBy: 'startTime',
+        maxResults: 250, pageToken,
+        fields: 'nextPageToken,items(id,status,transparency,eventType,start,end)',
+      })
+      tous!.push(...(res.data.items ?? []))
+      pageToken = res.data.nextPageToken ?? undefined
+      if (!pageToken) break
+    }
+    return tous
+  } catch (e) {
+    logger.warn('gcal.events.list_failed', {}, e)
+    return null
+  }
+}

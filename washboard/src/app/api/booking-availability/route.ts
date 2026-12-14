@@ -7,6 +7,8 @@ import { estVerrouillee, seuilsVerrouillage } from '@/lib/reservationsVerrouille
 import { minuitParisUTC } from '@/lib/dateUtils'
 import { lireFuseauLaveur } from '@/lib/fuseauLaveur'
 import { lireBlocages } from '@/lib/blocagesServeur'
+import { blocagesDepuisEvenements, lectureGoogleOuverte } from '@/lib/googleAgendaOccupe'
+import { lireEvenementsGoogle } from '@/lib/google-calendar'
 
 // Ce que la page de réservation lisait autrefois côté serveur, à chaque visite.
 //
@@ -110,10 +112,37 @@ export async function GET(request: NextRequest) {
     }
   })
 
+  // Les rendez-vous du Google Agenda du laveur (essai : AutoNett seul). Tout échec — jeton absent ou révoqué, Google
+  // lent ou en panne — laisse les créneaux comme avant : on ne ferme jamais la page à cause de Google.
+  const absencesGoogle = lectureGoogleOuverte(laveur.slug) ? await lireAbsencesGoogle(admin, washerId, fuseau) : []
+
   return NextResponse.json(
-    { bookings, unavailabilities: conges.data ?? [] },
+    { bookings, unavailabilities: [...(conges.data ?? []), ...absencesGoogle] },
     // Jamais de cache, même une seconde : deux clients sur la même page au
     // même instant doivent voir le créneau disparaître dès qu'il est pris.
     { headers: { 'Cache-Control': 'no-store' } },
   )
+}
+
+const DELAI_GOOGLE_MS = 4000
+const HORIZON_JOURS = 120
+
+async function lireAbsencesGoogle(admin: ReturnType<typeof createAdminClient>, washerId: string, fuseau: string) {
+  try {
+    const { data: w } = await admin.from('washers').select('google_refresh_token').eq('id', washerId).maybeSingle()
+    const jeton = (w as { google_refresh_token?: string | null } | null)?.google_refresh_token
+    if (!jeton) return []
+    const maintenant = Date.now()
+    const evenements = await Promise.race([
+      lireEvenementsGoogle(jeton, new Date(maintenant - 12 * 60 * 60_000).toISOString(), new Date(maintenant + HORIZON_JOURS * 24 * 60 * 60_000).toISOString()),
+      new Promise<null>(resolve => setTimeout(() => resolve(null), DELAI_GOOGLE_MS)),
+    ])
+    if (!evenements) return []
+    // Les rendez-vous que WashBoard a lui-même poussés dans Google comptent déjà comme réservations.
+    const { data: crees } = await admin.from('bookings').select('google_calendar_event_id').eq('washer_id', washerId).not('google_calendar_event_id', 'is', null)
+    const ids = new Set(((crees ?? []) as Array<{ google_calendar_event_id: string | null }>).flatMap(r => r.google_calendar_event_id ? [r.google_calendar_event_id] : []))
+    return blocagesDepuisEvenements(evenements, fuseau, ids)
+  } catch {
+    return []
+  }
 }
