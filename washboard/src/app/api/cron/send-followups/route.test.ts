@@ -173,3 +173,58 @@ describe('relances : pas de régression hors SMS', () => {
     expect(ecritures.every(e => !('followup_sms_sent_at' in e))).toBe(true)
   })
 })
+
+describe('relances : verrou SMS par pays', () => {
+  const PF = '+68987123456'
+  const warns = () => vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+  it('client PF chez un laveur FR : pas de SMS, repli email, hors plafond', async () => {
+    warns()
+    plan.washer = laveur({ plan: 'business', phone: '0612345678' })
+    plan.candidats = [rdv(1, { client_phone: PF, client_email: 'a@b.fr' })]
+    const res = await (await lancer()).json()
+    expect(sms).toHaveLength(0)
+    expect(emails).toHaveLength(1)
+    expect(res.smsSent).toBe(0)
+    expect(ecritures.every(e => !('followup_sms_sent_at' in e))).toBe(true)
+  })
+
+  it('client PF sans email chez un laveur FR : relance close, jamais retentée', async () => {
+    warns()
+    plan.washer = laveur({ plan: 'business', phone: '0612345678' })
+    plan.candidats = [rdv(1, { client_phone: PF })]
+    const res = await (await lancer()).json()
+    expect(sms).toHaveLength(0)
+    expect(emails).toHaveLength(0)
+    expect(res.clos).toBe(1)
+  })
+
+  it('le plafond SMS ne compte pas un client verrouillé', async () => {
+    warns()
+    plan.washer = laveur({ plan: 'pro', phone: '0612345678' })
+    plan.dejaEnvoyes = 0
+    plan.candidats = [rdv(1, { client_phone: PF, client_email: 'a@b.fr' }), rdv(2)]
+    const res = await (await lancer()).json()
+    expect(sms).toHaveLength(1)
+    expect(res.smsSent).toBe(1)
+    expect(emails).toHaveLength(1)
+  })
+
+  it('client PF chez un laveur PF : SMS envoyé', async () => {
+    plan.washer = laveur({ plan: 'business', phone: '+68987654321' })
+    plan.candidats = [rdv(1, { client_phone: PF })]
+    const res = await (await lancer()).json()
+    expect(sms).toEqual([{ to: PF, sender: 'WashBoard', content: 'Bonjour Client' }])
+    expect(res.smsSent).toBe(1)
+  })
+
+  it('non-régression : client FR chez laveur FR ou BE, SMS envoyé', async () => {
+    for (const phone of ['0612345678', '+32470123456']) {
+      sms = []
+      plan.washer = laveur({ plan: 'business', phone })
+      plan.candidats = [rdv(1)]
+      await lancer()
+      expect(sms).toHaveLength(1)
+    }
+  })
+})

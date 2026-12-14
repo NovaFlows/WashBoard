@@ -183,4 +183,45 @@ describe('GET /api/cron/send-reviews', () => {
     await GET(requete())
     expect(notifications).toHaveLength(0)
   })
+
+  describe('verrou SMS par pays', () => {
+    const PF = '+68987123456'
+
+    it('client PF chez un laveur FR : pas de SMS, repli email', async () => {
+      plan.washer.phone = '0612345678'
+      plan.due = [{ ...RESERVATION, client_phone: PF }]
+      const body = await (await GET(requete())).json()
+      expect(dernierSms).toBeNull()
+      expect(body.smsSent).toBe(0)
+      expect(body.emailSent).toBe(1)
+      expect(marquages()).toHaveLength(1)
+    })
+
+    it('client PF sans email chez un laveur FR : demande close, sans SMS', async () => {
+      plan.washer.phone = '0612345678'
+      plan.due = [{ ...RESERVATION, client_phone: PF, client_email: null }]
+      const body = await (await GET(requete())).json()
+      expect(dernierSms).toBeNull()
+      expect(body.emailSent).toBe(0)
+      expect(body.failed).toBe(0)
+      expect(marquages()).toHaveLength(1)
+    })
+
+    it('client PF chez un laveur PF : SMS envoyé', async () => {
+      plan.washer.phone = '+68987654321'
+      plan.due = [{ ...RESERVATION, client_phone: PF }]
+      const body = await (await GET(requete())).json()
+      expect(dernierSms!.to).toBe(PF)
+      expect(body.smsSent).toBe(1)
+    })
+
+    it('non-régression : client FR chez laveur FR ou BE, SMS envoyé', async () => {
+      for (const phone of ['0612345678', '+32470123456']) {
+        dernierSms = null
+        plan.washer.phone = phone
+        await GET(requete())
+        expect(dernierSms!.to).toBe('0612345678')
+      }
+    })
+  })
 })

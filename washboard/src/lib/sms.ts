@@ -66,6 +66,8 @@ export function expediteurPour(laveur: ExpediteurLaveur): string {
   return laveur.sms_sender_statut === 'approuve' ? nom : EXPEDITEUR_SMS_DEFAUT
 }
 
+/** Tout envoi à un CLIENT doit d'abord passer par `smsClientAutorise` (lib/smsDestination) :
+ *  `smsAppelants.test.ts` échoue si un nouvel appelant apparaît sans cela. */
 export async function sendSms({ to, content, sender = EXPEDITEUR_SMS_DEFAUT }: { to: string; content: string; sender?: string }): Promise<void> {
   const apiKey = process.env.BREVO_API_KEY
   if (!apiKey) throw new Error('BREVO_API_KEY manquant')

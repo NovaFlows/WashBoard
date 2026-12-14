@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { sendReviewRequest } from '@/lib/email'
 import { sendSms, expediteurPour } from '@/lib/sms'
+import { smsClientAutorise } from '@/lib/smsDestination'
 import { hasFeature, quotaSmsMensuel, graceEnded } from '@/lib/plan'
 import { isAuthorizedCron, createAdminClient, parseTestMode } from '@/lib/cronRequest'
 import { logger } from '@/lib/logger'
@@ -82,7 +83,7 @@ export async function GET(request: NextRequest) {
 
     const { data: washer, error: errWasher } = await admin
       .from('washers')
-      .select('name, review_enabled, google_review_url, review_channel, plan, grandfathered, slug, created_at, sms_sender, sms_sender_statut, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au')
+      .select('name, phone, review_enabled, google_review_url, review_channel, plan, grandfathered, slug, created_at, sms_sender, sms_sender_statut, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au')
       .eq('id', b.washer_id)
       .single()
 
@@ -114,7 +115,14 @@ export async function GET(request: NextRequest) {
       continue
     }
 
-    const channel = washer.review_channel ?? 'email'
+    let channel = washer.review_channel ?? 'email'
+
+    // Destination lointaine (PF, NC, WF, PM) hors du territoire du laveur : pas de SMS. La demande
+    // passe par email s'il y en a un ; sinon elle est close par le contrôle qui suit, sans nouvel essai.
+    if (channel === 'sms' && b.client_phone && hasFeature(washer, 'avis_sms') && !smsClientAutorise(washer.phone, b.client_phone)) {
+      logger.warn('cron.send-reviews.sms_destination_verrouillee', { washerId: b.washer_id, bookingId: b.id, repliEmail: !!b.client_email?.trim() })
+      channel = 'email'
+    }
 
     // Rendez-vous pris par téléphone, sans email : la demande part quand même par SMS si
     // c'est le canal du laveur, sinon il n'y a personne à qui l'envoyer.
