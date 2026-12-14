@@ -5,26 +5,35 @@ import { NextRequest } from 'next/server'
 
 type Fiche = Record<string, unknown>
 
-let plan: { washer: Fiche; candidats: Fiche[]; dejaEnvoyes: number; comptageEnErreur: boolean }
+let plan: {
+  washer: Fiche; candidats: Fiche[]; dejaEnvoyes: number; comptageEnErreur: boolean
+  // Laveurs et candidats supplémentaires, par identifiant de laveur ; rendez-vous dont le marquage échoue.
+  autres: { washer: Fiche; candidats: Fiche[] }[]; marquageEnErreur: string[]
+}
 let ecritures: Record<string, unknown>[] = []
 let sms: { to: string }[] = []
 let emails: { to: string }[] = []
 let debutMoisLu: string | null = null
 
 function builder(table: string) {
-  const etat: { valeurs?: Record<string, unknown>; comptage?: boolean; recents?: boolean } = {}
+  const etat: { valeurs?: Record<string, unknown>; comptage?: boolean; recents?: boolean; washerId?: string; id?: string } = {}
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const b: any = {}
   const suite = () => b
   function reponse() {
-    if (etat.valeurs) { ecritures.push(etat.valeurs); return { data: null, error: null } }
+    if (etat.valeurs) {
+      if (etat.id && plan.marquageEnErreur.includes(etat.id)) return { data: null, error: new Error('écriture refusée') }
+      ecritures.push(etat.valeurs)
+      return { data: null, error: null }
+    }
     if (etat.comptage) {
       return plan.comptageEnErreur ? { count: null, error: new Error('colonne absente') } : { count: plan.dejaEnvoyes, error: null }
     }
-    if (table === 'washers') return { data: [plan.washer], error: null }
+    if (table === 'washers') return { data: [plan.washer, ...plan.autres.map(a => a.washer)], error: null }
     if (table === 'clients') return { data: [], error: null }
     if (etat.recents) return { data: [], error: null }
-    return { data: plan.candidats, error: null }
+    const autre = plan.autres.find(a => a.washer.id === etat.washerId)
+    return { data: autre ? autre.candidats : plan.candidats, error: null }
   }
   b.select = (colonnes?: string, options?: { head?: boolean }) => {
     if (options?.head) etat.comptage = true
@@ -33,7 +42,12 @@ function builder(table: string) {
   }
   b.update = (valeurs: Record<string, unknown>) => { etat.valeurs = valeurs; return b }
   b.gte = (colonne: string, valeur: string) => { if (colonne === 'followup_sms_sent_at') debutMoisLu = valeur; return b }
-  b.eq = suite; b.in = suite; b.is = suite; b.not = suite; b.lte = suite; b.gt = suite; b.limit = suite; b.order = suite
+  b.eq = (colonne: string, valeur: string) => {
+    if (colonne === 'washer_id') etat.washerId = valeur
+    if (colonne === 'id') etat.id = valeur
+    return b
+  }
+  b.in = suite; b.is = suite; b.not = suite; b.lte = suite; b.gt = suite; b.limit = suite; b.order = suite
   b.then = (ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) => Promise.resolve(reponse()).then(ok, ko)
   return b
 }
@@ -70,7 +84,7 @@ const rdv = (n: number, extra: Fiche = {}): Fiche => ({
 const lancer = () => GET(new NextRequest('http://localhost/api/cron/send-followups'))
 
 beforeEach(() => {
-  plan = { washer: laveur(), candidats: [rdv(1), rdv(2), rdv(3)], dejaEnvoyes: 0, comptageEnErreur: false }
+  plan = { washer: laveur(), candidats: [rdv(1), rdv(2), rdv(3)], dejaEnvoyes: 0, comptageEnErreur: false, autres: [], marquageEnErreur: [] }
   ecritures = []; sms = []; emails = []; debutMoisLu = null
 })
 
@@ -132,6 +146,18 @@ describe('relances par SMS : plafond mensuel', () => {
   it('le mois compté commence à minuit, heure de Paris', async () => {
     await lancer()
     expect(debutMoisLu).toMatch(/^\d{4}-\d{2}-(?:01|\d{2})T(?:22|23):00:00\.000Z$/)
+  })
+})
+
+describe('relances : marquage en échec', () => {
+  it("écriture du marqueur refusée : ce laveur s'arrête, les autres continuent", async () => {
+    plan.washer = laveur({ plan: 'business' })
+    plan.autres = [{ washer: laveur({ id: 'w2', plan: 'business' }), candidats: [rdv(4), rdv(5)] }]
+    plan.marquageEnErreur = ['b1']
+    await lancer()
+    // b1 est envoyé puis son marquage échoue : b2 et b3 ne partent pas ; w2 envoie ses 2.
+    expect(sms).toHaveLength(3)
+    expect(ecritures).toHaveLength(2)
   })
 })
 

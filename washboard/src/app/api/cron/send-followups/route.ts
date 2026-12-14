@@ -196,10 +196,16 @@ export async function GET(request: NextRequest) {
           emailSent++
         }
 
-        await admin
+        const { error: errMarqueur } = await admin
           .from('bookings')
           .update(parSms ? { followup_sent_at: nowIso, followup_sms_sent_at: nowIso } : { followup_sent_at: nowIso })
           .eq('id', booking.id)
+        if (errMarqueur) {
+          // Sans marqueur, la relance repartirait à chaque exécution et ne serait
+          // pas comptée dans le plafond : on arrête les envois de ce laveur.
+          logger.error('cron.send-followups.marqueur_echec', { washerId: washer.id, bookingId: booking.id }, errMarqueur)
+          break
+        }
       } catch (e) {
         failed++
         // La cause telle quelle, pour la notification : « not enough credit »
