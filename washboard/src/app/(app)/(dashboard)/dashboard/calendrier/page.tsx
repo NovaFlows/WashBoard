@@ -78,18 +78,11 @@ export default async function CalendrierPage() {
   // Les journées concernées, pour le bandeau au-dessus de l'agenda. Le jour
   // seul, jamais l'heure : la grille horaire, elle, ne les reçoit pas.
   //
-  // Restreint à ce qui n'a pas encore eu lieu : un agenda sert à organiser ce
-  // qui vient. Lister les journées passées ferait un bandeau de quarante
-  // lignes sur des rendez-vous perdus — un reproche, pas une occasion.
-  //
-  // MÊME définition que le bandeau de l'accueil : les rendez-vous ni clôturés
-  // ni annulés, sans filtre de date. Un critère « à partir d'aujourd'hui »
-  // paraissait plus logique pour un agenda, mais il donnait un client ici et
-  // trois sur l'accueil — deux chiffres pour la même chose sur deux écrans
-  // voisins, et c'est le produit entier qu'on cesse de croire. Un rendez-vous
-  // passé mais jamais clôturé reste d'ailleurs un client à récupérer.
+  // Restreint à ce qui n'a pas encore eu lieu (Alexandre, 2026-12-14) : un agenda sert à organiser ce qui vient, et un
+  // rendez-vous passé ne peut plus être fait, même s'il n'a jamais été clôturé. Avant, un vieux rendez-vous verrouillé
+  // restait annoncé en permanence (« 1 client absent de cet agenda — 10 octobre »).
   const masquees = marquees
-    .filter(b => b.verrouillee && b.scheduled_at && !['done', 'cancelled'].includes(b.status as string))
+    .filter(b => b.verrouillee && b.scheduled_at && !['done', 'cancelled'].includes(b.status as string) && new Date(b.scheduled_at as string).getTime() >= Date.now())
     // Midi UTC du jour de Paris : le jour seul quitte le serveur, jamais l'heure.
     .map(b => ({
       id: b.id as string,
