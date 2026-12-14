@@ -81,8 +81,9 @@ export default async function CalendrierPage() {
   // Restreint à ce qui n'a pas encore eu lieu (Alexandre, 2026-12-14) : un agenda sert à organiser ce qui vient, et un
   // rendez-vous passé ne peut plus être fait, même s'il n'a jamais été clôturé. Avant, un vieux rendez-vous verrouillé
   // restait annoncé en permanence (« 1 client absent de cet agenda — 10 octobre »).
+  const maintenant = new Date()
   const masquees = marquees
-    .filter(b => b.verrouillee && b.scheduled_at && !['done', 'cancelled'].includes(b.status as string) && new Date(b.scheduled_at as string).getTime() >= Date.now())
+    .filter(b => b.verrouillee && b.scheduled_at && !['done', 'cancelled'].includes(b.status as string) && new Date(b.scheduled_at as string).getTime() >= maintenant.getTime())
     // Midi UTC du jour de Paris : le jour seul quitte le serveur, jamais l'heure.
     .map(b => ({
       id: b.id as string,
