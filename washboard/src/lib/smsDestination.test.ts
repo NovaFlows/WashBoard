@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { smsClientAutorise } from './smsDestination'
 import { normalizePhone } from './sms'
+import { normalizePhone as canonique } from './phone'
 
 const LAVEURS = { FR: '0612345678', BE: '+32470123456', PF: '+68987654321', NC: '+687751234' }
 const CLIENTS = {
@@ -55,5 +56,51 @@ describe('smsClientAutorise : cas limites', () => {
     expect(smsClientAutorise(LAVEURS.BE, CLIENTS.NC)).toBe(false)
     expect(smsClientAutorise(LAVEURS.PF, CLIENTS.PF)).toBe(true)
     expect(normalizePhone(CLIENTS.PF, ouvert)).not.toBeNull()
+  })
+})
+
+describe('smsClientAutorise : écritures piégées', () => {
+  it('0689 est un numéro français (outre-mer) : autorisé partout', () => {
+    expect(smsClientAutorise(LAVEURS.FR, '0689123456')).toBe(true)
+    expect(smsClientAutorise(LAVEURS.BE, '0689 12 34 56')).toBe(true)
+  })
+
+  it('+33 689 : numéro français, pas un territoire', () => {
+    expect(smsClientAutorise(LAVEURS.FR, '+33 689 12 34 56')).toBe(true)
+  })
+
+  it('chiffres et plus pleine chasse : jamais vus comme un territoire', () => {
+    expect(smsClientAutorise(LAVEURS.FR, '＋６８９８７１２３４５６')).toBe(true)
+    expect(smsClientAutorise(LAVEURS.FR, '+６８９87123456')).toBe(true)
+    expect(normalizePhone('＋６８９８７１２３４５６', { NEXT_PUBLIC_PAYS_INSCRIPTION: 'PF' })).toBeNull()
+  })
+
+  it('+(689) et +689 0 87… : refusés ou jamais envoyables', () => {
+    const ouvert = { NEXT_PUBLIC_PAYS_INSCRIPTION: 'FR,PF,NC,WF,PM' }
+    for (const brut of ['+(689) 87 12 34 56', '+689 0 87 12 34 56']) {
+      expect(smsClientAutorise(LAVEURS.FR, brut) || normalizePhone(brut, ouvert) === null).toBe(true)
+    }
+  })
+
+  it('tout numéro que normalizePhone rend en +689, +687, +681, +508 est refusé chez un laveur FR', () => {
+    const ouvert = { NEXT_PUBLIC_PAYS_INSCRIPTION: 'FR,BE,CH,PF,NC,WF,PM' }
+    const echantillon = [
+      '+689 87 12 34 56', '00689 88 12 34 56', '+68989123456', '+689 40 12 34 56',
+      '+687 75 12 34', '00687 90 12 34', '+687 82 12 34', '+687 20 12 34',
+      '+681 72 12 34', '00681 82 12 34', '+681 83 12 34', '+681 50 12 34',
+      '+508 55 12 34', '00508 55 12 34', '+508 41 12 34', '+508 2 12345',
+      ' + 689 87 12 34 56', '+689-87-12-34-56', '+689.87.12.34.56',
+    ]
+    let rendus = 0
+    for (const brut of echantillon) {
+      const n = normalizePhone(brut, ouvert)
+      if (n && /^\+(689|687|681|508)/.test(n)) {
+        rendus++
+        expect(smsClientAutorise(LAVEURS.FR, brut), brut).toBe(false)
+      }
+      const c = canonique(brut)
+      if (c && /^\+(689|687|681|508)/.test(c)) expect(smsClientAutorise(LAVEURS.FR, brut), brut).toBe(false)
+    }
+    expect(rendus).toBeGreaterThan(8)
   })
 })
