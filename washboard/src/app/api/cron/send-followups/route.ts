@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { sendFollowupEmail } from '@/lib/email'
 import { sendSms, expediteurPour } from '@/lib/sms'
+import { smsClientAutorise } from '@/lib/smsDestination'
 import { graceEnded, hasFeature, quotaSmsMensuel, SMS_ILLIMITES } from '@/lib/plan'
 import { isAuthorizedCron, createAdminClient, parseTestMode } from '@/lib/cronRequest'
 import { logger } from '@/lib/logger'
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
 
   let washerQuery = admin
     .from('washers')
-    .select('id, name, followup_delay_days, followup_message, review_channel, sms_sender, sms_sender_statut, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au')
+    .select('id, name, phone, followup_delay_days, followup_message, review_channel, sms_sender, sms_sender_statut, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au')
     .eq('followup_enabled', true)
     .not('followup_message', 'is', null)
 
@@ -142,8 +143,16 @@ export async function GET(request: NextRequest) {
         continue
       }
 
+      // Destination lointaine (PF, NC, WF, PM) hors du territoire du laveur : pas de SMS, repli sur
+      // l'email s'il y en a un, sinon la relance est close ci-dessous. Hors plafond SMS.
+      const smsVerrouille = channel === 'sms' && !!booking.client_phone && !smsClientAutorise(washer.phone, booking.client_phone)
+      if (smsVerrouille) {
+        logger.warn('cron.send-followups.sms_destination_verrouillee', { washerId: washer.id, bookingId: booking.id, repliEmail: !!clientEmail?.trim() })
+      }
+      const smsPossible = channel === 'sms' && !!booking.client_phone && !smsVerrouille
+
       // Sans email (rendez-vous pris par téléphone) : pas de relance par email possible.
-      if (!clientEmail?.trim() && !(channel === 'sms' && booking.client_phone)) {
+      if (!clientEmail?.trim() && !smsPossible) {
         aClore.push(booking.id)
         continue
       }
@@ -174,7 +183,7 @@ export async function GET(request: NextRequest) {
       const firstName = booking.client_name.split(' ')[0] ?? booking.client_name
       const message = washer.followup_message!.replace(/\{\{nom\}\}/gi, firstName)
 
-      const parSms = channel === 'sms' && !!booking.client_phone
+      const parSms = smsPossible
       // Plafond atteint : pas de SMS, la relance reste en attente (mois suivant).
       if (parSms && smsRestants <= 0) { sautesLaveur++; continue }
 
