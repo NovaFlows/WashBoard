@@ -49,4 +49,8 @@ export const rg0: Dictionnaire = {
   "Couleur secondaire": "Color secundario",
   "Texte": "Texto",
   "Mettez ce lien partout : il reconnaît tout seul Instagram, TikTok et Facebook.": "Usa este enlace en todas partes: reconoce solo Instagram, TikTok y Facebook.",
+  "Votre lien de réservation est plus court": "Tu enlace de reserva ahora es más corto",
+  "Accéder à mon lien": "Ir a mi enlace",
+  "Mettez ce lien partout, sur Instagram, TikTok et Facebook : plus court, il est plus joli, et il reconnaît tout seul d’où viennent vos clients.": "Usa este enlace en todas partes, en Instagram, TikTok y Facebook: es más corto, queda mejor y reconoce solo de dónde vienen tus clientes.",
+  "Vos anciens liens continuent de fonctionner, sans rien changer.": "Tus enlaces antiguos siguen funcionando, sin cambiar nada.",
 }

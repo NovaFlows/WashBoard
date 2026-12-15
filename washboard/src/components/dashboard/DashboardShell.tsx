@@ -7,6 +7,7 @@ import { RailBureauV2 } from './RailBureauV2'
 import ConfirmationEnvoiV2 from './ConfirmationEnvoiV2'
 import RetourGesteV2 from './RetourGesteV2'
 import VisiteGuidee from './VisiteGuidee'
+import NouveauLienCourtV2 from './NouveauLienCourtV2'
 import type { VisitesAFaire } from '@/lib/visiteGuidee'
 import { SupportBadgesContext } from './SupportBadgesContext'
 import { OffreContext } from './OffreContext'
@@ -841,6 +842,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
       {(isPwa || showRailBureau) && (
         <VisiteGuidee aFaire={visiteGuidee} avancement={avancementVisite} bureau={showRailBureau} />
       )}
+      {(isPwa || showRailBureau) && slug && <NouveauLienCourtV2 slug={slug} masquer={!!visiteGuidee?.[showRailBureau ? 'ordinateur' : 'mobile']} />}
 
     </div>
   )

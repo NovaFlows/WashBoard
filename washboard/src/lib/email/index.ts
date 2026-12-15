@@ -913,6 +913,36 @@ ${bouton('Régler mes couleurs →', `${url}/dashboard/parametres/apparence`, 'a
   })
 }
 
+/** Annonce unique (2026-12-15, 15 h) : le lien de réservation court du laveur, `washboard.fr/<slug>`. */
+export async function sendAnnonceLienCourt({ to, washerName, slug, appUrl }: {
+  to: string; washerName: string; slug: string; appUrl?: string
+}) {
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  const court = `${url.replace(/^https?:\/\/(www\.)?/, '')}/${escapeHtml(slug)}`
+
+  return resend.emails.send({
+    from: 'WashBoard <noreply@washboard.fr>',
+    to,
+    subject: 'Votre lien de réservation est plus court',
+    html: page({
+      titre: 'Votre lien de réservation est plus court',
+      entete: enteteWashBoard(url),
+      contenu: `
+${titre({ icone: iconeTitre(url, 'etiquette'), texte: 'Un lien plus court pour vos réseaux', sousTitre: 'Plus joli sur Instagram, TikTok et Facebook' })}
+${paragraphe(`Bonjour <strong>${escapeHtml(washerName)}</strong>,`, { marge: '0 0 8px' })}
+${paragraphe(`Votre lien de réservation a une version courte, à mettre dans votre bio :`, { marge: '0 0 10px' })}
+${encadre(`<strong style="font-size:18px;">${court}</strong>`, 'neutre')}
+<ul style="margin:0 0 22px;padding-left:20px;font-family:${POLICE};font-size:15px;color:${COULEUR.encre};line-height:1.7;">
+  <li style="margin-bottom:4px;">le même lien partout : il reconnaît tout seul si le client vient d&apos;Instagram, de TikTok ou de Facebook ;</li>
+  <li>vos anciens liens continuent de fonctionner, sans rien changer.</li>
+</ul>
+${bouton('Voir mon lien →', `${url}/dashboard/parametres/liens`, 'accent', '0')}`,
+      pied: QUESTIONS,
+    }),
+  })
+}
+
 /** Réservation annulée faute d'acompte réglé dans le délai choisi par le laveur
  *  (`api/cron/acomptes`, voir lib/acompte.ts). */
 export async function sendAnnulationAcompte({ to, clientName, washerName, scheduledAt, lienReservation, fuseau }: {

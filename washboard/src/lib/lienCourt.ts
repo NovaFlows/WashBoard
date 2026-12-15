@@ -8,11 +8,12 @@ import { TRAFFIC_SOURCES, type TrafficSourceKey } from '@/lib/trafficSources'
 // Le réseau est reconnu au navigateur intégré de l'appli qui ouvre le lien (Instagram, TikTok et Facebook s'y annoncent), puis à la page
 // d'origine si le navigateur la donne. Sinon : aucune source ajoutée, comme un accès direct. On ne devine jamais.
 
-/** Comptes pour lesquels le lien court est ouvert, en test (2026-12-15). `null` = tous les laveurs. */
-const LIEN_COURT_COMPTES_TEST: string[] | null = ['autonettoyage']
+/** Ouvert à tous les laveurs à 15 h (heure de Paris) le 2026-12-15, heure de l'annonce (Alexandre). Avant : AutoNett seulement, pour l'essayer. */
+export const LIEN_COURT_OUVERT_A_TOUS_A = Date.parse('2026-12-15T14:00:00Z')
+const LIEN_COURT_COMPTES_TEST = ['autonettoyage']
 
-export function lienCourtOuvert(slug: string): boolean {
-  return slugValide(slug) && (LIEN_COURT_COMPTES_TEST === null || LIEN_COURT_COMPTES_TEST.includes(slug))
+export function lienCourtOuvert(slug: string, maintenant: number = Date.now()): boolean {
+  return slugValide(slug) && (maintenant >= LIEN_COURT_OUVERT_A_TOUS_A || LIEN_COURT_COMPTES_TEST.includes(slug))
 }
 
 const NAVIGATEURS_INTEGRES: [RegExp, TrafficSourceKey][] = [
