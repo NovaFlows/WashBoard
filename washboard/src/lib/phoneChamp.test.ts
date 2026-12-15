@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { normalizePhone, normaliserMobile, telephoneDuPays, type PaysTelephone } from './phone'
 import { sansTraduction } from './i18n/traduire'
 import {
-  PAYS_CHAMP, choisirPays, codeParDefautDuTelephone, codesVerrouilles, composer, decomposer, detecterIndicatif, erreurChamp, estCodePaysChamp,
+  PAYS_CHAMP, choisirPays, codeDepuisConnexion, codeParDefautDuTelephone, codesVerrouilles, composer, decomposer, detecterIndicatif, erreurChamp, estCodePaysChamp,
   etatInitial, evaluer, filtrerPays, grouper, paysChamp, quitter, saisir, type CodePaysChamp, type EtatChamp,
 } from './phoneChamp'
 import attendu from './phoneNonRegression.attendu.json'
@@ -439,5 +439,20 @@ describe('erreurChamp', () => {
 describe('paysChamp', () => {
   it('retombe sur la France pour un code inconnu', () => {
     expect(paysChamp('XX' as CodePaysChamp).code).toBe('FR')
+  })
+})
+
+describe('codeDepuisConnexion', () => {
+  const ouverts = codesVerrouilles(['FR', 'BE', 'CH', 'LU', 'DE', 'ES'], [])
+  it('reprend le pays de la connexion quand il est proposé', () => {
+    for (const code of ['BE', 'CH', 'LU', 'DE', 'ES', 'GP', 'MQ', 'GF', 'RE', 'YT'] as const) expect(codeDepuisConnexion(code, ouverts)).toBe(code)
+    expect(codeDepuisConnexion(' re ', ouverts)).toBe('RE')
+  })
+  it('reste sur la France pour un territoire fermé, un pays inconnu ou une connexion sans pays', () => {
+    for (const pays of ['PF', 'NC', 'WF', 'PM', 'US', 'GB', 'XX', '', null, undefined]) expect(codeDepuisConnexion(pays, ouverts)).toBe('FR')
+  })
+  it('prend un territoire du Pacifique une fois ouvert', () => {
+    expect(codeDepuisConnexion('PF', codesVerrouilles(['FR'], ['PF']))).toBe('PF')
+    expect(codeDepuisConnexion('NC', codesVerrouilles(['FR'], ['PF']))).toBe('FR')
   })
 })

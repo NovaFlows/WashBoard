@@ -148,6 +148,12 @@ export function codesVerrouilles(ouverts: readonly PaysTelephone[], territoires:
   return PAYS_CHAMP.map(p => p.code).filter(c => ok.has(c))
 }
 
+/** Indicatif de départ d'après le pays de la connexion (code ISO, en-tête Vercel) ; France s'il est inconnu ou fermé. */
+export function codeDepuisConnexion(pays: string | null | undefined, autorises: readonly CodePaysChamp[]): CodePaysChamp {
+  const code = String(pays ?? '').trim().toUpperCase()
+  return estCodePaysChamp(code) && autorises.includes(code) ? code : 'FR'
+}
+
 /** Recherche : libellé, indicatif (avec ou sans « + », début compris) et alias, sans accent. */
 export function filtrerPays(requete: string, liste: readonly PaysChamp[] = PAYS_CHAMP): PaysChamp[] {
   const f = sansAccent(requete.trim().replace(/^\+/, ''))

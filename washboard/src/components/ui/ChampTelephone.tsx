@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
 import { Drapeau } from '@/components/ui/Drapeau'
@@ -39,6 +39,8 @@ type Props = {
   disabled?: boolean
   /** Nom accessible quand il n'y a pas d'étiquette `<label id={`${id}-label`}>`. */
   libelleAccessible?: string
+  /** Indicatif affiché, au montage puis à chaque changement. */
+  onIndicatif?: (code: CodePaysChamp) => void
 }
 
 const STYLES = {
@@ -81,7 +83,7 @@ const STYLES = {
 const chiffresEpeles = (code: CodePaysChamp) => paysChamp(code).indicatif.slice(1).split('').join(' ')
 
 export default function ChampTelephone({
-  id, variante, valeurInitiale, codeParDefaut, codesAutorises, onChange, exigerMobile = false, erreurExterne = null, accent, autoFocus, disabled, libelleAccessible,
+  id, variante, valeurInitiale, codeParDefaut, codesAutorises, onChange, exigerMobile = false, erreurExterne = null, accent, autoFocus, disabled, libelleAccessible, onIndicatif,
 }: Props) {
   const t = useT()
   const liste = codesAutorises ? PAYS_CHAMP.filter(p => codesAutorises.includes(p.code)) : PAYS_CHAMP
@@ -97,6 +99,8 @@ export default function ChampTelephone({
   const st = STYLES[variante]
   const pays = paysChamp(etat.code)
   const codes = codesAutorises ?? PAYS_CHAMP.map(p => p.code)
+
+  useEffect(() => { onIndicatif?.(etat.code) }, [etat.code, onIndicatif])
 
   const erreurLocale = erreurExterne ? null : erreurChamp(etat, { exigerMobile, tutoyer: variante === 'entree' }, t)
   const message = erreurExterne ?? erreurLocale?.texte ?? null
