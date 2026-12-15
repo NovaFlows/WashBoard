@@ -14,7 +14,7 @@ export function I18nProvider({ langue, dictionnaire, children }: { langue: Langu
   return (
     <I18nContext.Provider value={valeur}>
       {children}
-      {dictionnaire ? <TraductionDom dictionnaire={dictionnaire} /> : null}
+      {dictionnaire ? <TraductionDom langue={langue} dictionnaire={dictionnaire} /> : null}
     </I18nContext.Provider>
   )
 }
