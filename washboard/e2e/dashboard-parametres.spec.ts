@@ -44,18 +44,23 @@ test.describe('Plus — accès aux réglages', () => {
 })
 
 test.describe('Mes liens — lien de réservation', () => {
+  // Lien court (lib/lienCourt.ts, ouvert à tous le 2026-12-15) : l'écran affiche washboard.fr/<slug>, sans /book/.
   test('le lien personnalisé est affiché et copiable', async ({ page }) => {
     await ouvrir(page, '/dashboard/parametres/liens', 'Mes liens')
     const lien = page.getByRole('region', { name: 'Lien de réservation' })
-    await expect(lien.getByText(/\/book\//)).toBeVisible()
+    await expect(lien.getByText(/^[\w.:-]+\/[a-z0-9-]+$/)).toBeVisible()
+    await expect(lien.getByText(/\/book\//)).toHaveCount(0)
     await expect(lien.getByRole('button', { name: 'Copier le lien' })).toBeVisible()
   })
 
-  test('un lien dédié est proposé pour chaque réseau', async ({ page }) => {
+  test('le lien court remplace les liens par réseau', async ({ page }) => {
     await ouvrir(page, '/dashboard/parametres/liens', 'Mes liens')
+    const lien = page.getByRole('region', { name: 'Lien de réservation' })
+    await expect(lien.getByText(/reconnaît tout seul Instagram, TikTok et Facebook/)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Un lien par réseau' })).toHaveCount(0)
     for (const source of TRAFFIC_SOURCES) {
       const etiquette = source.label.split(' (')[0]
-      await expect(page.getByRole('button', { name: `Copier le lien ${etiquette}` })).toBeVisible()
+      await expect(page.getByRole('button', { name: `Copier le lien ${etiquette}` })).toHaveCount(0)
     }
   })
 
@@ -74,7 +79,7 @@ test.describe('Mes liens — lien de réservation', () => {
     await dialogue.getByRole('button', { name: 'Annuler' }).click()
     await expect(dialogue).toBeHidden()
     // Le lien affiché n'a pas bougé.
-    await expect(page.getByRole('region', { name: 'Lien de réservation' }).getByText(`/book/${avant}`)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Lien de réservation' }).getByText(new RegExp(`/${avant}$`))).toBeVisible()
   })
 })
 
