@@ -6,7 +6,7 @@ import { logger } from '@/lib/logger'
 import { COMPTES_INTERNES_EXCLUS_DIFFUSION } from '@/lib/plan'
 
 // Diffusion UNIQUE de l'annonce « Offres à mes clients » + « Demandes non terminées » (email + notification
-// push) à tous les laveurs réels (Alexandre, 2026-12-15). Déclenchée par un cron Vercel le 16/12/2026 à 11 h
+// push) à tous les laveurs réels (Alexandre, 2026-12-15). Déclenchée par un cron Vercel le 15/12/2026 à 11 h
 // (Paris), puis plus jamais : hors de ce jour-là, l'envoi réel est refusé (personne ne doit la recevoir deux fois).
 //
 // Protégée par CRON_SECRET.
@@ -15,7 +15,7 @@ import { COMPTES_INTERNES_EXCLUS_DIFFUSION } from '@/lib/plan'
 // `?test=<email>` : le vrai email ET la vraie notification à CE laveur seulement.
 // `?confirmer=1` : l'envoi réel à tous. `&inclureInternes=1` : comptes internes de l'équipe compris.
 
-const JOUR_ENVOI = '2026-12-16'
+const JOUR_ENVOI = '2026-12-15'
 
 const NOTIFICATION = {
   title: '✉️ Offres à vos clients',

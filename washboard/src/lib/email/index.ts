@@ -853,7 +853,7 @@ ${paragraphe('Vous pourrez revoir la visite à tout moment : Plus › Réglages 
   })
 }
 
-/** Annonce unique (2026-12-16) : « Offres à mes clients » et « Demandes non terminées », deux outils de l'offre Pro. */
+/** Annonce unique (2026-12-15) : « Offres à mes clients » et « Demandes non terminées », deux outils de l'offre Pro. */
 export async function sendAnnoncePromos({ to, washerName, appUrl }: {
   to: string; washerName: string; appUrl?: string
 }) {
@@ -882,7 +882,7 @@ ${bouton('Les découvrir →', `${url}/dashboard/clients`, 'accent', '0')}`,
   })
 }
 
-/** Annonce unique (2026-12-17) : la page de réservation aux couleurs du site du laveur (offre Pro). */
+/** Annonce unique (2026-12-16) : la page de réservation aux couleurs du site du laveur (offre Pro). */
 export async function sendAnnonceCouleursSite({ to, washerName, appUrl }: {
   to: string; washerName: string; appUrl?: string
 }) {
