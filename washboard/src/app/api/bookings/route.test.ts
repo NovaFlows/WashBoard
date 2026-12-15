@@ -1487,3 +1487,39 @@ describe('POST /api/bookings — compteurs anti-robots (lib/antiRobotCompteurs.t
     expect(creerTraducteur(antiRobot)(phrase, variables)).toBe('You already have 10 pending requests with this provider. Wait for their reply or call them on 0600000000.')
   })
 })
+
+describe('POST /api/bookings — numéro du client lu sans indice de pays', () => {
+  // Le champ téléphone envoie un numéro sans ambiguïté (06… en France et outre-mer, +32… à l'étranger,
+  // +689… dans le Pacifique). Avant, le serveur relisait un 06… sous le pays du laveur : chez un laveur
+  // belge, suisse ou allemand, 0612345678 devenait +32612345678 et le SMS partait chez un inconnu.
+  const laveurs: [string, string][] = [['France', '0600000000'], ['Belgique', '+32470123456'], ['Suisse', '+41791234567'], ['Allemagne', '+4917612345678'], ['Polynésie', '+68987123456']]
+  const clients: [string, string, string][] = [
+    ['français', '0612345678', '0612345678'],
+    ['guyanais', '0694123456', '0694123456'],
+    ['belge', '+32470123456', '+32470123456'],
+    ['suisse', '+41791234567', '+41791234567'],
+    ['allemand', '+4917612345678', '+4917612345678'],
+    ['polynésien', '+68987123456', '+68987123456'],
+    ['français tapé en +33', '+33 6 12 34 56 78', '0612345678'],
+  ]
+  for (const [pays, telLaveur] of laveurs) {
+    for (const [client, saisie, attendu] of clients) {
+      it(`laveur ${pays}, client ${client} : ${attendu}`, async () => {
+        avecWasher({ phone: telLaveur })
+        // 10 h à Tahiti pour la Polynésie (fuseau du laveur), 10 h à Paris sinon.
+        const { res } = await poster({ client_phone: saisie, scheduled_at: pays === 'Polynésie' ? '2026-09-11T20:00:00Z' : CRENEAU })
+        expect(res.status).toBe(201)
+        expect((rpcAppels[0].args.p_booking as Record<string, unknown>).client_phone).toBe(attendu)
+      })
+    }
+  }
+
+  it('un numéro local sans indicatif est lu comme un numéro français, plus comme celui du pays du laveur', () => {
+    // Contrat du champ : le client envoie +32… ; un 0470… brut n'est plus deviné belge.
+    return (async () => {
+      avecWasher({ phone: '+32470123456' })
+      await poster({ client_phone: '0470123456' })
+      expect((rpcAppels[0].args.p_booking as Record<string, unknown>).client_phone).toBe('0470123456')
+    })()
+  })
+})

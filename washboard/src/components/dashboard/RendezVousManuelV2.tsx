@@ -9,6 +9,8 @@ import { formatPrice } from '@/lib/pricing'
 import { montantNombre } from '@/lib/depenses'
 import { Feuille, BOUTON, CHAMP, ETIQUETTE, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { useT } from '@/components/i18n/I18nProvider'
+import ChampTelephone from '@/components/ui/ChampTelephone'
+import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
 
 // Ajout d'un rendez-vous à la main, présentation v2 — réservée à la PWA
 // installée (voir CalendrierDashboardV2.tsx). Passe 7, sous-lot 3. Toute la
@@ -37,7 +39,7 @@ function Titre({ children }: { children: string }) {
 function Champ({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className={ETIQUETTE}>{label}</label>
+      <label id={`${id}-label`} htmlFor={id} className={ETIQUETTE}>{label}</label>
       {children}
     </div>
   )
@@ -95,6 +97,7 @@ export default function RendezVousManuelV2({
   onClose: () => void
 }) {
   const tr = useT()
+  const indicatifLaveur = useIndicatifLaveur()
   const [etape, setEtape] = useState(0)
   const [erreur, setErreur] = useState<string | null>(null)
   const haut = useRef<HTMLDivElement>(null)
@@ -229,14 +232,12 @@ export default function RendezVousManuelV2({
               />
             </Champ>
             <Champ id="rdvm-tel" label={tr('Téléphone *')}>
-              <input
+              <ChampTelephone
                 id="rdvm-tel"
-                type="tel"
-                autoComplete="off"
-                placeholder="06 00 00 00 00"
-                value={form.client_phone}
-                onChange={e => maj('client_phone', e.target.value)}
-                className={CHAMP}
+                variante="v2"
+                valeurInitiale={form.client_phone}
+                codeParDefaut={indicatifLaveur}
+                onChange={r => maj('client_phone', r.valeur)}
               />
             </Champ>
             {centreAuto && (

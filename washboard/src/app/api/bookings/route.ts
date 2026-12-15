@@ -1,7 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { emailSurPourFiltre } from '@/lib/demandesAbandonnees'
 import { capaciteEquipe } from '@/lib/capaciteEquipe'
-import { normalizePhone, paysDuTelephone } from '@/lib/phone'
+import { normalizePhone } from '@/lib/phone'
 import { createClient as createSessionClient } from '@/lib/supabase/server'
 import { sendBookingRequest, sendWasherNotification, sendWasherBookingLocked } from '@/lib/email'
 import { notifierLaveur } from '@/lib/push'
@@ -226,9 +226,10 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     supabase.from('services').select('name, price, vehicle_price_overrides, duration_minutes, addons, washer_id').eq('id', bookingData.service_id).single(),
   ])
 
-  // Client d'un laveur belge : son 0470 12 34 56 est un numéro belge (+32…), pas un fixe français —
-  // sans ça, le SMS partirait en +33 470… Le pays est celui du laveur (son numéro est en +32…).
-  bookingData.client_phone = normalizePhone(bookingData.client_phone, paysDuTelephone(washer?.phone)) ?? bookingData.client_phone
+  // Le client envoie déjà un numéro sans ambiguïté (champ indicatif + numéro) : on le lit sans indice de
+  // pays. Lire un 06… sous le pays d'un laveur belge, suisse ou allemand en faisait un numéro local
+  // (+32612…), et le SMS partait chez quelqu'un d'autre.
+  bookingData.client_phone = normalizePhone(bookingData.client_phone) ?? bookingData.client_phone
 
   // La prestation doit appartenir au laveur de la réservation.
   //

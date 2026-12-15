@@ -4,7 +4,9 @@ import { useRef, useState, useEffect, type ReactNode } from 'react'
 import type { BookingFormData, VehicleItem } from '@/types'
 import { formatPrice } from '@/lib/pricing'
 import EncartAcompte from './EncartAcompte'
-import { normalizePhone, PAYS_TELEPHONE, type PaysTelephone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
+import type { CodePaysChamp, Resultat } from '@/lib/phoneChamp'
+import ChampTelephone from '@/components/ui/ChampTelephone'
 import BookingAction from './BookingAction'
 import RecapReservation from './RecapReservation'
 import type { LigneRecap } from '@/lib/recapReservation'
@@ -15,7 +17,7 @@ type Contact = Pick<BookingFormData, 'client_name' | 'client_email' | 'client_ph
   acompte_accepte?: boolean
 }
 
-export default function ContactDetails({ isProfessional, clientsProAutorises, factureApresPrestation, vehicles, onChange, loading, error, onSubmit, accent = '#2563eb', actionTarget, total, whatsappHref, acompte = null, onCoordonnees, fidelite = null, codePromo = null, pays, verification = null, suiviDemande = false, recap = null }: {
+export default function ContactDetails({ isProfessional, clientsProAutorises, factureApresPrestation, vehicles, onChange, loading, error, onSubmit, accent = '#2563eb', actionTarget, total, whatsappHref, acompte = null, onCoordonnees, fidelite = null, codePromo = null, indicatifDefaut = 'FR', verification = null, suiviDemande = false, recap = null }: {
   isProfessional: boolean
   clientsProAutorises: boolean
   factureApresPrestation: boolean
@@ -41,8 +43,8 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
   fidelite?: React.ReactNode
   /** Champ « J'ai un code promo » (ChampCodePromo), monté par le formulaire qui connaît le prix. */
   codePromo?: React.ReactNode
-  /** Pays du laveur (d'après son téléphone) : un client luxembourgeois ou québécois tape son numéro sans zéro de tête. */
-  pays?: PaysTelephone
+  /** Indicatif proposé d'abord : le pays du laveur, calculé côté serveur. */
+  indicatifDefaut?: CodePaysChamp
   /** Prestation, date et total à relire avant de confirmer ; `null` = pas d'étape récapitulatif. */
   recap?: LigneRecap[] | null
 }) {
@@ -50,7 +52,8 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
   const ref = useRef<HTMLFormElement>(null)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [phone, setPhone] = useState('')
+  // `valeur` : le canonique s'il est valide, sinon ce qui est tapé reconstruit (la carte de fidélité s'en sert à chaque frappe).
+  const [tel, setTel] = useState<Resultat>({ valeur: '', canonique: null, valide: false })
   const [pro, setPro] = useState(isProfessional)
   const [company, setCompany] = useState('')
   const [siret, setSiret] = useState('')
@@ -66,13 +69,8 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
   const enSaisie = !!recap && !relecture
   const isVehicle = (type: string) => !/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(type)
   const modelsValid = vehicles.every(v => !isVehicle(v.type) || v.models?.[0]?.trim())
-  // Accepte aussi le « +33 » (et « 0033 ») : refusé avant, alors que c'est la
-  // forme que l'iPhone propose lui-même en autocomplétion — signalé par
-  // Alexandre le 2026-10-04 après l'avoir vécu en testant sur son téléphone.
-  // Même normalisation que washer/route.ts et lib/phone.ts partout ailleurs.
-  const phoneNormalise = normalizePhone(phone, pays)
-  const exemplePhone = PAYS_TELEPHONE.find(p => p.code === pays)?.exemple ?? '06 12 34 56 78'
-  useEffect(() => { onCoordonnees?.(email, phone, name) }, [email, phone, name, onCoordonnees])
+  const phoneNormalise = tel.valide ? tel.canonique : null
+  useEffect(() => { onCoordonnees?.(email, tel.valeur, name) }, [email, tel.valeur, name, onCoordonnees])
   // Numéro IDE suisse (CHE-123.456.789) : on garde « CHE » devant les 9 chiffres.
   const siretEnvoye = /^\s*CHE/i.test(siret) ? `CHE${siret.replace(/\D/g, '')}` : siret.replace(/\D/g, '')
   const siretOk = /^CHE\d{9}$/.test(siretEnvoye) || [10, 14].includes(siretEnvoye.length)
@@ -97,15 +95,15 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
     })
   }}>
     {recap && relecture && <RecapReservation onModifier={() => voir(false)} lignes={[...recap.slice(0, -1),
-      { titre: t('Vos coordonnées'), valeur: [name.trim(), phone.trim(), email.trim()].join('\n') },
+      { titre: t('Vos coordonnées'), valeur: [name.trim(), formatPhone(phoneNormalise), email.trim()].join('\n') },
       ...recap.slice(-1)]} />}
     <div hidden={!!recap && relecture}>
     <h2 className="wb-booking-title mb-1!">{t('Vos coordonnées')}</h2>
     <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed mb-5">{t('Pour confirmer le rendez-vous et vous prévenir le jour J.')}</p>
     <div className="space-y-5">
       <div><label className={label} htmlFor="booking-name">{t('Nom et prénom')}</label><input id="booking-name" autoComplete="name" required minLength={2} value={name} onChange={e => setName(e.target.value)} className={input} /></div>
-      <div><label className={label} htmlFor="booking-phone">{t('Téléphone')}</label><input id="booking-phone" autoComplete="tel" type="tel" required value={phone} onChange={e => setPhone(e.target.value)} placeholder={exemplePhone} className={input} />
-        {!!phone && !phoneNormalise && <p className="text-xs text-zinc-500 mt-1">{t('Indiquez un numéro valide (ex. {exemplePhone}) ou au format international (+33…).', { exemplePhone })}</p>}</div>
+      <div><label className={label} id="booking-phone-label" htmlFor="booking-phone">{t('Téléphone')}</label>
+        <ChampTelephone id="booking-phone" variante="public" codeParDefaut={indicatifDefaut} accent={accent} onChange={setTel} /></div>
       <div><label className={label} htmlFor="booking-email">{t('Email')} <span className="font-normal text-zinc-500">{t('pour recevoir le récapitulatif')}</span></label><input id="booking-email" autoComplete="email" type="email" required value={email} onChange={e => setEmail(e.target.value)} className={input} /></div>
       {vehicles.map((v, i) => isVehicle(v.type) && <div key={`${v.type}-${i}`}>
         <label className={label} htmlFor={`booking-model-${i}`}>{t('Modèle {v0}', { v0: vehicles.length > 1 ? `· ${v.label ?? v.type} ${i + 1}` : t('du véhicule') })}</label>

@@ -17,6 +17,12 @@ describe('contactRetenu', () => {
   it('un nom seul ne suffit pas, mais accompagne un contact', () => {
     expect(contactRetenu({ client_name: '  Marie  ', client_phone: '0612345678' })?.nom).toBe('Marie')
   })
+  it('lit le numéro sans indice de pays : un 06 français et un +32 belge restent eux-mêmes', () => {
+    // Le champ téléphone envoie un canonique ; relire un 06… sous le pays du laveur en ferait un numéro belge.
+    for (const [saisie, attendu] of [['0612345678', '0612345678'], ['0694123456', '0694123456'], ['+32470123456', '+32470123456'], ['+41791234567', '+41791234567'], ['+4917612345678', '+4917612345678'], ['+68987123456', '+68987123456']]) {
+      expect(contactRetenu({ client_phone: saisie })?.telephone, saisie).toBe(attendu)
+    }
+  })
   it('refuse une adresse qui casserait un filtre PostgREST', () => {
     expect(contactRetenu({ client_email: 'a,b@exemple.fr' })).toBeNull()
     expect(contactRetenu({ client_email: 'a(b)@exemple.fr' })).toBeNull()

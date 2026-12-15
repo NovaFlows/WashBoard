@@ -89,7 +89,7 @@ export async function reserverCommeClient(page: Page, client: { nom: string; ema
   await expect(page.getByRole('heading', { name: 'Vos coordonnées' })).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Nom et prénom').fill(client.nom)
   await page.getByLabel(/Email pour/).fill(client.email)
-  await page.getByLabel('Téléphone', { exact: true }).fill(client.telephone ?? '0600000000')
+  await page.getByRole('textbox', { name: 'Téléphone', exact: true }).fill(client.telephone ?? '0600000000')
   const modele = page.getByLabel('Modèle du véhicule')
   if (await modele.isVisible()) await modele.fill('Peugeot 208 E2E')
   // Les coordonnées mènent à un récapitulatif ; c'est là qu'on confirme (2026-12-11).

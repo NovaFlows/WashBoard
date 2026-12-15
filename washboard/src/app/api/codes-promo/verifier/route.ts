@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { clientIp, rateLimit } from '@/lib/rateLimit'
-import { normalizePhone, paysDuTelephone } from '@/lib/phone'
+import { normalizePhone } from '@/lib/phone'
 import { verifierCode } from '@/lib/codesPromoServeur'
 import { promosOuvertes } from '@/lib/plan'
 
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   // Un laveur qui n'a plus l'offre Pro n'applique plus de code, comme pour les promos.
   if (!washer || !promosOuvertes(washer)) return NextResponse.json({ valide: false, raison: 'Ce code n’existe pas.' })
 
-  const tel = normalizePhone(telephone, paysDuTelephone(washer.phone))
+  const tel = normalizePhone(telephone)
   if (!tel) return NextResponse.json({ valide: false, raison: 'Indiquez d’abord votre numéro de téléphone.' })
 
   const r = await verifierCode(admin, { washerId: washer_id, code, telephone: tel, serviceId: service_id ?? null, prix })

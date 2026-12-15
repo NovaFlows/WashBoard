@@ -20,7 +20,7 @@ test.describe('Inscription — validations', () => {
   const champs = (page: Page) => ({
     nom: page.getByLabel('Nom de ton entreprise'),
     email: page.getByLabel('Email'),
-    tel: page.getByLabel('Téléphone', { exact: true }),
+    tel: page.getByRole('textbox', { name: 'Téléphone', exact: true }),
     mdp: page.getByLabel('Mot de passe', { exact: true }),
     confirmation: page.getByLabel('Confirmer le mot de passe'),
     cgv: page.getByLabel(/conditions générales de vente/),
@@ -52,7 +52,7 @@ test.describe('Inscription — validations', () => {
     await c.mdp.fill('motdepasse123')
     await c.confirmation.fill('motdepasse123')
     await c.envoyer.click()
-    await expect(page.getByText('Numéro de téléphone invalide')).toBeVisible()
+    await expect(page.getByText('Indique ton numéro de mobile')).toBeVisible()
   })
 
   test('refuse une adresse email malformée', async ({ page }) => {

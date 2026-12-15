@@ -25,6 +25,8 @@ import type { Doublon } from '@/lib/doublons'
 import { annoncerApresRetour } from '@/lib/confirmationEnvoi'
 import { texteExportClient, nomFichierExportClient } from '@/lib/exportClient'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
+import ChampTelephone from '@/components/ui/ChampTelephone'
+import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
 
 // La fiche client, présentation v2 — une feuille qui monte du bas (mobile) ou
 // une carte centrée (ordinateur), réservée à la PWA installée en mode
@@ -209,6 +211,7 @@ function FeuilleModifierFicheV2({
 }) {
   const tr = useT()
   const router = useRouter()
+  const indicatifLaveur = useIndicatifLaveur()
   const [nomSaisi, setNomSaisi] = useState(nomActuel ?? '')
   const [telephoneSaisi, setTelephoneSaisi] = useState(telephoneActuel ?? '')
   const [notesSaisies, setNotesSaisies] = useState(notes ?? '')
@@ -250,8 +253,8 @@ function FeuilleModifierFicheV2({
           <input id="fiche-nom" className={CHAMP} value={nomSaisi} onChange={e => setNomSaisi(e.target.value)} maxLength={200} />
         </div>
         <div>
-          <label htmlFor="fiche-telephone" className={ETIQUETTE}>{tr('Téléphone (facultatif)')}</label>
-          <input id="fiche-telephone" type="tel" inputMode="tel" className={CHAMP} value={telephoneSaisi} onChange={e => setTelephoneSaisi(e.target.value)} maxLength={30} />
+          <label id="fiche-telephone-label" htmlFor="fiche-telephone" className={ETIQUETTE}>{tr('Téléphone (facultatif)')}</label>
+          <ChampTelephone id="fiche-telephone" variante="v2" valeurInitiale={telephoneActuel} codeParDefaut={indicatifLaveur} onChange={r => setTelephoneSaisi(r.valeur)} />
         </div>
         <div>
           <label htmlFor="fiche-vehicules" className={ETIQUETTE}>{tr('Véhicules')}</label>

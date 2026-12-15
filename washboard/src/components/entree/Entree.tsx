@@ -130,7 +130,7 @@ export function Champ({ id, label, aide, children }: { id: string; label: string
   const t = useT()
   return (
     <div className="group flex flex-col gap-0.5 py-[11px]">
-      <label htmlFor={id} className="text-xs font-medium text-[color:var(--v2-color-gris)] transition-colors group-focus-within:text-[color:var(--v2-color-accent)]">{t(label)}</label>
+      <label id={`${id}-label`} htmlFor={id} className="text-xs font-medium text-[color:var(--v2-color-gris)] transition-colors group-focus-within:text-[color:var(--v2-color-accent)]">{t(label)}</label>
       {children}
       {aide && <span className="text-xs text-[color:var(--v2-color-gris)]">{typeof aide === 'string' ? t(aide) : aide}</span>}
     </div>

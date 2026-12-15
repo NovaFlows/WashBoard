@@ -1,23 +1,23 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
-// Inscription : la liste déroulante du pays du téléphone (2026-11-14). Aucun appel à une base : la
-// route d'inscription est interceptée, on lit seulement ce que la page envoie.
+// Inscription : le champ téléphone « indicatif + numéro ». Aucun appel à une base : la route d'inscription
+// est interceptée, on lit seulement ce que la page envoie.
 
-async function ouvrir(page: import('@playwright/test').Page) {
+async function ouvrir(page: Page) {
   await page.route('**/api/auth/signup', async route => {
     await route.fulfill({ status: 400, json: { error: 'arrêt du test' } })
   })
   await page.goto('/signup')
-  await expect(page.getByRole('button', { name: 'Pays du téléphone' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Indicatif :/ })).toBeVisible()
 }
 
 /** Ouvre la liste puis choisit le pays par son nom. */
-async function choisirPays(page: import('@playwright/test').Page, nom: string) {
-  await page.getByRole('button', { name: 'Pays du téléphone' }).click()
+async function choisirPays(page: Page, nom: string) {
+  await page.getByRole('button', { name: /^Indicatif :/ }).click()
   await page.getByRole('option', { name: new RegExp(nom) }).click()
 }
 
-async function remplir(page: import('@playwright/test').Page, numero: string) {
+async function remplir(page: Page, numero: string) {
   await page.getByLabel('Nom de ton entreprise').fill('CleanCar')
   await page.getByLabel('Email').fill('toi@exemple.fr')
   await page.locator('#phone').fill(numero)
@@ -26,24 +26,26 @@ async function remplir(page: import('@playwright/test').Page, numero: string) {
   await page.getByLabel(/J’ai lu et j’accepte/).check()
 }
 
-async function envoyer(page: import('@playwright/test').Page) {
+async function envoyer(page: Page) {
   const requete = page.waitForRequest(r => new URL(r.url()).pathname === '/api/auth/signup')
   await page.getByRole('button', { name: /Lancer mes \d+ jours gratuits/ }).last().click()
   return (await requete).postDataJSON()
 }
 
-test('la liste propose France, Belgique et Suisse, et l’exemple suit le pays', async ({ page }, testInfo) => {
+test('la liste propose les pays ouverts et l’outre-mer, et l’exemple suit le pays', async ({ page }, testInfo) => {
   await ouvrir(page)
-  await expect(page.getByRole('button', { name: 'Pays du téléphone' })).toContainText('+33')
-  await page.getByRole('button', { name: 'Pays du téléphone' }).click()
+  await expect(page.getByRole('button', { name: /^Indicatif :/ })).toContainText('+33')
+  await page.getByRole('button', { name: /^Indicatif :/ }).click()
   const options = page.getByRole('option')
-  // Le banc d'essai ouvre aussi le Luxembourg et le Québec (NEXT_PUBLIC_PAYS_INSCRIPTION, voir la config).
-  await expect(options).toHaveCount(5)
+  // Banc d'essai : France, Belgique, Suisse, Luxembourg ouverts, plus l'outre-mer (même plan que la France).
+  // Ni le Québec, ni les territoires du Pacifique (fermés tant que NEXT_PUBLIC_PAYS_INSCRIPTION ne les nomme pas).
+  await expect(options).toHaveCount(9)
   await expect(options.nth(0)).toContainText('France')
   await expect(options.nth(1)).toContainText('Belgique')
   await expect(options.nth(2)).toContainText('Suisse')
   await expect(options.nth(3)).toContainText('Luxembourg')
-  await expect(options.nth(4)).toContainText('Québec')
+  await expect(page.getByRole('option', { name: /Guyane/ })).toBeVisible()
+  await expect(page.getByRole('option', { name: /Québec|Polynésie/ })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('signup-pays-ouvert.png'), scale: 'css' })
   await options.nth(0).click()
   await expect(page.locator('#phone')).toHaveAttribute('placeholder', '06 12 34 56 78')
@@ -74,12 +76,11 @@ test('France : le numéro reste en 10 chiffres', async ({ page }) => {
   expect((await envoyer(page)).phone).toBe('0612345678')
 })
 
-test('un numéro invalide pour le pays choisi est refusé avant l’envoi, avec l’exemple du pays', async ({ page }) => {
+test('Guyane : un numéro d’outre-mer reste en 10 chiffres', async ({ page }) => {
   await ouvrir(page)
-  await choisirPays(page, 'Suisse')
-  await remplir(page, '12')
-  await page.getByRole('button', { name: /Lancer mes \d+ jours gratuits/ }).last().click()
-  await expect(page.getByText(/invalide pour Suisse.*079 123 45 67/)).toBeVisible()
+  await choisirPays(page, 'Guyane')
+  await remplir(page, '0694 12 34 56')
+  expect((await envoyer(page)).phone).toBe('0694123456')
 })
 
 test('Luxembourg : un 621… part en +352, sans zéro de tête', async ({ page }) => {
@@ -90,18 +91,34 @@ test('Luxembourg : un 621… part en +352, sans zéro de tête', async ({ page }
   expect((await envoyer(page)).phone).toBe('+352621123456')
 })
 
-test('Québec : un 514… part en +1', async ({ page }) => {
+test('un numéro complet collé avec son indicatif bascule le pays', async ({ page }) => {
   await ouvrir(page)
-  await choisirPays(page, 'Québec')
-  await expect(page.locator('#phone')).toHaveAttribute('placeholder', '514 234 5678')
-  await remplir(page, '(514) 234-5678')
-  expect((await envoyer(page)).phone).toBe('+15142345678')
+  await remplir(page, '+32 470 12 34 56')
+  await expect(page.getByRole('button', { name: /^Indicatif : Belgique/ })).toBeVisible()
+  await expect(page.locator('#phone')).toHaveValue('0470 12 34 56')
+  expect((await envoyer(page)).phone).toBe('+32470123456')
 })
 
-test('Québec : un indicatif d’un autre endroit (Toronto, 416) est refusé', async ({ page }) => {
+test('un numéro invalide est refusé avant l’envoi, sans jamais parler de +33', async ({ page }) => {
   await ouvrir(page)
-  await choisirPays(page, 'Québec')
-  await remplir(page, '416 234 5678')
+  await choisirPays(page, 'Suisse')
+  await remplir(page, '12')
   await page.getByRole('button', { name: /Lancer mes \d+ jours gratuits/ }).last().click()
-  await expect(page.getByText(/invalide pour Québec/)).toBeVisible()
+  await expect(page.getByText('Indique ton numéro de mobile')).toBeVisible()
+  await expect(page.getByText('+33…')).toHaveCount(0)
+})
+
+test('une erreur de saisie apparaît à la sortie de la case, avec l’exemple du pays', async ({ page }) => {
+  await ouvrir(page)
+  await choisirPays(page, 'Suisse')
+  await page.locator('#phone').fill('079 12')
+  await expect(page.locator('[role="alert"][id$="-erreur"]')).toHaveCount(0)
+  await page.locator('#phone').blur()
+  await expect(page.locator('[role="alert"][id$="-erreur"]')).toContainText('Indique un numéro valide (ex. 079 123 45 67).')
+})
+
+test('un indicatif non pris en charge est signalé tout de suite', async ({ page }) => {
+  await ouvrir(page)
+  await page.locator('#phone').fill('+44 7911 123456')
+  await expect(page.locator('[role="alert"][id$="-erreur"]')).toContainText('Cet indicatif n’est pas pris en charge.')
 })

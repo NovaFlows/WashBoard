@@ -6,7 +6,7 @@
 import { DEPARTMENTS } from '@/lib/france-departments'
 import { z } from 'zod'
 import { hasFeature, type AbonnementInfo } from './plan'
-import { normalizePhone, paysDuTelephone, type PaysTelephone } from './phone'
+import { normalizePhone } from './phone'
 
 /** Une demande reste « en cours » (le visiteur est peut-être encore en train de remplir) pendant ce délai. */
 export const DELAI_ABANDON_MIN = 30
@@ -39,20 +39,16 @@ const EMAIL = /^[^\s@,()"'<>]+@[^\s@,()"'<>]+\.[^\s@,()"'<>]{2,}$/
  *  à rappeler : une demande sans moyen de contact n'a aucun intérêt pour le laveur, et on ne stocke rien pour rien. */
 export function contactRetenu(
   b: Pick<Brouillon, 'client_name' | 'client_email' | 'client_phone'>,
-  pays: PaysTelephone = 'FR',
 ): { nom: string | null; email: string | null; telephone: string | null } | null {
-  const telephone = b.client_phone ? normalizePhone(b.client_phone, pays) : null
+  const telephone = b.client_phone ? normalizePhone(b.client_phone) : null
   const email = b.client_email && EMAIL.test(b.client_email) ? b.client_email.toLowerCase() : null
   if (!telephone && !email) return null
   const nom = b.client_name?.trim() ? b.client_name.trim() : null
   return { nom, email, telephone }
 }
 
-/** Le pays dans lequel lire un numéro tapé sans indicatif : celui du laveur (`washers.phone`). */
 /** Vrai si l'adresse peut servir telle quelle dans un filtre `or(...)`. */
 export const emailSurPourFiltre = (e: string) => EMAIL.test(e)
-
-export const paysDuLaveur = (phoneLaveur: string | null | undefined): PaysTelephone => paysDuTelephone(phoneLaveur)
 
 /** Abandonnée = plus aucune activité depuis `DELAI_ABANDON_MIN` minutes. */
 export function estAbandonnee(majIso: string, maintenant: number = Date.now()): boolean {

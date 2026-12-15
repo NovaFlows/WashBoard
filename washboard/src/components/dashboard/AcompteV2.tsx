@@ -15,6 +15,8 @@ import {
   APPLIS_PAIEMENT, DELAIS_PAIEMENT, estLienWero, formaterIban, ibanValide, normaliserIban, DELAIS_REMBOURSEMENT, conditionsAcompte, montantAcompte, moyensPaiement, type LiensPaiement, type ReglagesAcompte, type TypeAcompte,
 } from '@/lib/acompte'
 import { useT } from '@/components/i18n/I18nProvider'
+import ChampTelephone from '@/components/ui/ChampTelephone'
+import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
 import { trans } from '@/lib/i18n/trans'
 
 // « Acompte » — décisions d'Alexandre, 2026-10-17 : option 1 (lien de paiement du laveur),
@@ -46,6 +48,7 @@ function libelleHeures(h: number) {
 
 export default function AcompteV2({ slug, liste }: { slug: string; liste: ReglagesListeProps }) {
   const t = useT()
+  const indicatifLaveur = useIndicatifLaveur()
   const grandEcran = useGrandEcran()
   const [b, setB] = useState<Brouillon | null>(null)
   const [enAttente, setEnAttente] = useState(false)
@@ -212,8 +215,8 @@ export default function AcompteV2({ slug, liste }: { slug: string; liste: Reglag
                 {b.weroActif && (
                   <div className="mt-3 flex flex-col gap-3">
                     <div>
-                      <label htmlFor="acompte-wero-tel" className={ETIQUETTE}>{t('Numéro de votre compte Wero')}</label>
-                      <input id="acompte-wero-tel" type="tel" inputMode="tel" className={CHAMP} value={b.weroTel} onChange={e => maj({ weroTel: e.target.value })} placeholder="06 12 34 56 78" />
+                      <label id="acompte-wero-tel-label" htmlFor="acompte-wero-tel" className={ETIQUETTE}>{t('Numéro de votre compte Wero')}</label>
+                      <ChampTelephone id="acompte-wero-tel" variante="v2" valeurInitiale={b.weroTel} codeParDefaut={indicatifLaveur} onChange={r => maj({ weroTel: r.valeur })} />
                     </div>
                     <div>
                       <p className={ETIQUETTE}>{t('Votre QR code Wero (facultatif)')}</p>

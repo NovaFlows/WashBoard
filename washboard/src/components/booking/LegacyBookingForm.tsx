@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import type { Service, ServiceCategory, Availability, BookingFormData } from '@/types'
 import { dureeTotale, formatPrice, prixOptions } from '@/lib/pricing'
 import { resumeCreneau, resumePrestation } from '@/lib/bookingSummary'
-import type { PaysTelephone } from '@/lib/phone'
+import type { CodePaysChamp } from '@/lib/phoneChamp'
 import { limitesCombinees, prestationsChoisies } from '@/lib/plusieursPrestations'
 import { trackFunnelStep, type FunnelStep, resolveCampagne, resolveCreation } from '@/lib/funnelTracking'
 import { evenementPixel } from '@/lib/metaPixel'
@@ -102,8 +102,8 @@ export type WasherPublic = {
   suivi_demandes?: boolean
   /** Le laveur a au moins un code promo en cours : on montre « J'ai un code promo » (lib/codesPromo.ts). */
   codes_promo?: boolean
-  /** Pays du laveur (d'après son téléphone) : le numéro du client se lit sous ce pays. */
-  pays_telephone?: PaysTelephone
+  /** Indicatif proposé au client : le pays du laveur, calculé côté serveur (son numéro ne part pas au navigateur). */
+  indicatif_defaut?: CodePaysChamp
   /** Le client peut cumuler plusieurs prestations (lib/plusieursPrestations.ts). */
   plusieurs_prestations?: boolean
   /** Réglage du laveur : « Trouvez votre voiture » (marque puis modèle). Éteint par défaut. */
@@ -526,7 +526,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
         )}
         {step === 4 && !estProposition && (
           <StepContact
-            pays={washer.pays_telephone}
+            indicatifDefaut={washer.indicatif_defaut}
             isProfessional={form.is_professional ?? false}
             loading={loading}
             error={error}

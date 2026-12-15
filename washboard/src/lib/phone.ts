@@ -111,7 +111,7 @@ function depuisTerritoireLointain(n: string): string | null | undefined {
 // Le préfixe (les 4 premiers chiffres) dit de quel territoire vient le numéro (plan de l'Arcep).
 
 /** Indicatif international d'un numéro d'outre-mer, d'après ses 4 premiers chiffres (forme 0XXX). */
-const INDICATIF_OUTRE_MER: Readonly<Record<string, string>> = {
+export const INDICATIF_OUTRE_MER: Readonly<Record<string, string>> = {
   // Guadeloupe, Saint-Martin, Saint-Barthélemy
   '0590': '590', '0690': '590', '0691': '590',
   // Guyane

@@ -17,7 +17,8 @@ import type { AcomptePublic } from '@/lib/acompte'
 import type { Washer, Service, ServiceCategory, Availability } from '@/types'
 import type { AbonnementInfo } from '@/lib/plan'
 import type { CentreAutoPublic } from '@/lib/centreAuto'
-import { paysDuTelephone, whatsappDigits } from '@/lib/phone'
+import { whatsappDigits } from '@/lib/phone'
+import { codeParDefautDuTelephone } from '@/lib/phoneChamp'
 import { getT } from '@/lib/i18n/serveur'
 type Props = {
  washer: Pick<Washer, 'id' | 'name' | 'slug' | 'phone' | 'logo_url' | 'welcome_message' | 'brand_color' | 'background_theme' | 'website_url' | 'google_place_id' | 'base_address' | 'team_size' | 'travel_fee_mode' | 'travel_fee_tiers' | 'reservation_jour_meme' | 'silhouettes_vehicules' | 'demander_type_vehicule'> & AbonnementInfo & { profile_updated_at?: string | null; is_preview?: boolean; codes_promo?: boolean }
@@ -171,7 +172,8 @@ export default async function LegacyBookingPage({washer, services, categories, a
             silhouettes_couleur: silhouettesCouleur,
             suivi_demandes: demandesAbandonneesActives(washer),
             codes_promo: washer.codes_promo === true,
-            pays_telephone: paysDuTelephone(washer.phone),
+            // Seul le code du pays part au navigateur, jamais le numéro du laveur.
+            indicatif_defaut: codeParDefautDuTelephone(washer.phone),
             plusieurs_prestations: plusieursPrestations,
             recherche_voiture: rechercheVoiture,
             besoin_prise: besoinPrise,

@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { PasswordInput } from '@/components/ui/PasswordInput'
-import { normaliserMobile, PAYS_TELEPHONE, telephoneDuPays, type PaysTelephone } from '@/lib/phone'
-import SelecteurPays from '@/components/entree/SelecteurPays'
-import { AIDE_TERRITOIRES, paysOuverts, territoiresOuverts } from '@/lib/paysInscription'
+import ChampTelephone from '@/components/ui/ChampTelephone'
+import { codesVerrouilles, type Resultat } from '@/lib/phoneChamp'
+import { paysOuverts, territoiresOuverts } from '@/lib/paysInscription'
 import Link from 'next/link'
 import { useT } from '@/components/i18n/I18nProvider'
 import {
@@ -21,16 +21,11 @@ export default function SignupPage() {
   const t = useT()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [phone, setPhone] = useState('')
-  // Le pays du téléphone (2026-11-14) : il lève l'ambiguïté d'un 079… suisse / 07… français, et fixe,
-  // une fois le numéro confirmé par SMS, le format de l'identifiant d'entreprise du profil.
-  const [pays, setPays] = useState<PaysTelephone>('FR')
-  // Seuls les pays ouverts à l'inscription (lib/paysInscription : France, Belgique et Suisse, plus le
-  // Luxembourg et le Québec quand ils sont allumés) sont proposés.
-  const ouverts = paysOuverts()
-  const proposes = PAYS_TELEPHONE.filter(p => ouverts.includes(p.code))
-  const territoires = territoiresOuverts()
-  const choixPays = proposes.find(p => p.code === pays) ?? proposes[0]
+  // Le pays du téléphone se choisit dans le champ : il lève l'ambiguïté d'un 079… suisse / 07… français, et fixe,
+  // une fois le numéro confirmé par SMS, le format de l'identifiant d'entreprise du profil. Seuls les pays
+  // ouverts à l'inscription (lib/paysInscription), l'outre-mer et les territoires ouverts sont proposés.
+  const [tel, setTel] = useState<Resultat>({ valeur: '', canonique: null, valide: false })
+  const codesAutorises = codesVerrouilles(paysOuverts(), territoiresOuverts())
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [cgvAcceptees, setCgvAcceptees] = useState(false)
@@ -81,11 +76,9 @@ export default function SignupPage() {
     setError(null)
     if (!name.trim()) { setError(t('Le nom de ton entreprise est requis')); return }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Adresse email invalide'); return }
-    // Le numéro est lu sous le pays choisi dans la liste, puis envoyé sous sa forme canonique.
-    const telephone = telephoneDuPays(phone, pays)
-    if (!telephone) { setError(t('Numéro de téléphone invalide pour {libelle} (ex. {exemple})', { libelle: choixPays.libelle, exemple: choixPays.exemple })); return }
-    // Le code de confirmation arrive par SMS (2026-10-21) : un mobile, forcément.
-    if (!normaliserMobile(telephone)) { setError(t('Il faut un numéro de mobile (ex. {exemple}) : le code de confirmation arrive par SMS.', { exemple: choixPays.exemple })); return }
+    // Le champ livre déjà la forme canonique ; le code de confirmation arrive par SMS (2026-10-21) : un mobile, forcément.
+    const telephone = tel.valide ? tel.canonique : null
+    if (!telephone) { setError(t('Indique ton numéro de mobile : le code de confirmation arrive par SMS.')); return }
     if (password !== confirm) { setError('Les mots de passe ne correspondent pas'); return }
     if (password.length < 6) { setError(t('Le mot de passe doit contenir au moins 6 caractères')); return }
     if (codeParrain.trim() && verif.etat === 'faux') { setError(t('Ce code n’existe pas. Corrige-le ou laisse le champ vide.')); return }
@@ -135,11 +128,8 @@ export default function SignupPage() {
           <Champ id="email" label={t('Email')}>
             <input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder={t('toi@exemple.fr')} autoComplete="email" className={SAISIE} />
           </Champ>
-          <Champ id="phone" label={t('Téléphone')} aide={<>{trans(t, 'Un code de confirmation t’arrive par SMS.{e0}Il sert aussi à te joindre en cas de souci.', { e0: <br /> })}{pays === 'FR' && <><br />{t('Outre-mer (Guadeloupe, Guyane, Martinique, La Réunion, Mayotte…) : choisis France +33 et tape ton numéro tel quel (ex. 06 94 12 34 56).')}{territoires.length > 0 && <><br />{t('{territoires} : choisis France +33 et tape ton numéro avec son indicatif (ex. {exemple}).', { territoires: territoires.map(c => AIDE_TERRITOIRES[c].libelle).join(', '), exemple: AIDE_TERRITOIRES[territoires[0]].exemple })}</>}</>}</>}>
-            <div className="flex items-center gap-2">
-              <SelecteurPays valeur={pays} onChange={setPays} pays={proposes} />
-              <input id="phone" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} required placeholder={choixPays.exemple} autoComplete="tel-national" className={SAISIE} />
-            </div>
+          <Champ id="phone" label={t('Téléphone')} aide={trans(t, 'Un code de confirmation t’arrive par SMS.{e0}Il sert aussi à te joindre en cas de souci.', { e0: <br /> })}>
+            <ChampTelephone id="phone" variante="entree" codeParDefaut="FR" codesAutorises={codesAutorises} exigerMobile onChange={setTel} />
           </Champ>
           <Champ id="password" label={t('Mot de passe')}>
             <PasswordInput id="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder={t('6 caractères minimum')} autoComplete="new-password" className={SAISIE} />
