@@ -39,6 +39,8 @@ type Props = {
   disabled?: boolean
   /** Nom accessible quand il n'y a pas d'étiquette `<label id={`${id}-label`}>`. */
   libelleAccessible?: string
+  /** Ligne d'aide sous la case tant que l'indicatif est `si` ; `action` ouvre la liste des indicatifs. */
+  aideIndicatif?: { si: CodePaysChamp; question: string; action: string }
 }
 
 const STYLES = {
@@ -49,6 +51,7 @@ const STYLES = {
     erreur: 'border-red-600 dark:border-red-500',
     message: 'font-medium text-red-700 dark:text-red-400',
     lien: 'text-zinc-900 dark:text-zinc-100',
+    aide: 'text-zinc-500 dark:text-zinc-400',
   },
   // Même rendu que `CHAMP` de FeuilleV2.tsx, recopié : l'importer ferait entrer la feuille du tableau
   // de bord dans le paquet de la page de réservation.
@@ -59,6 +62,7 @@ const STYLES = {
     erreur: 'border-[color:var(--v2-color-rouge)] ring-1 ring-[color:var(--v2-color-rouge)]',
     message: 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]',
     lien: 'text-[color:var(--v2-color-encre)]',
+    aide: 'text-[color:var(--v2-color-gris)]',
   },
   entree: {
     bouton: 'min-h-11 rounded-[10px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] font-semibold text-[color:var(--v2-color-encre)] hover:border-[color:var(--v2-color-gris)]',
@@ -67,6 +71,7 @@ const STYLES = {
     erreur: '',
     message: 'text-[color:var(--v2-color-encre)]',
     lien: 'text-[color:var(--v2-color-encre)]',
+    aide: 'text-[color:var(--v2-color-gris)]',
   },
   ancien: {
     bouton: 'min-h-11 rounded-xl border border-slate-300 bg-white font-medium text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100',
@@ -75,13 +80,14 @@ const STYLES = {
     erreur: 'border-red-600 dark:border-red-500',
     message: 'font-medium text-red-700 dark:text-red-400',
     lien: 'text-slate-900 dark:text-slate-100',
+    aide: 'text-slate-500 dark:text-slate-400',
   },
 } as const
 
 const chiffresEpeles = (code: CodePaysChamp) => paysChamp(code).indicatif.slice(1).split('').join(' ')
 
 export default function ChampTelephone({
-  id, variante, valeurInitiale, codeParDefaut, codesAutorises, onChange, exigerMobile = false, erreurExterne = null, accent, autoFocus, disabled, libelleAccessible,
+  id, variante, valeurInitiale, codeParDefaut, codesAutorises, onChange, exigerMobile = false, erreurExterne = null, accent, autoFocus, disabled, libelleAccessible, aideIndicatif,
 }: Props) {
   const t = useT()
   const liste = codesAutorises ? PAYS_CHAMP.filter(p => codesAutorises.includes(p.code)) : PAYS_CHAMP
@@ -122,6 +128,11 @@ export default function ChampTelephone({
     bouton.current?.focus()
   }
 
+  function ouvrirListe(cible: HTMLElement) {
+    setMobile(window.matchMedia('(max-width: 639px)').matches)
+    setAncre(a => (a ? null : cible))
+  }
+
   const fermer = useCallback(() => {
     setAncre(null)
     bouton.current?.focus()
@@ -144,7 +155,7 @@ export default function ChampTelephone({
           aria-haspopup="dialog"
           aria-expanded={ouvert}
           aria-label={t('Indicatif : {pays}, plus {chiffres}. Changer', { pays: t(pays.libelle), chiffres: chiffresEpeles(etat.code) })}
-          onClick={e => { const cible = e.currentTarget; setMobile(window.matchMedia('(max-width: 639px)').matches); setAncre(a => (a ? null : cible)) }}
+          onClick={e => ouvrirListe(e.currentTarget)}
           className={`flex min-w-[112px] shrink-0 items-center gap-[7px] pl-[11px] pr-2.5 text-[16px] tabular-nums disabled:opacity-60 ${st.bouton}`}
         >
           <Drapeau pays={etat.code} />
@@ -171,6 +182,20 @@ export default function ChampTelephone({
           style={accentStyle}
         />
       </div>
+      {aideIndicatif && etat.code === aideIndicatif.si && (
+        <p className={`mt-1 text-xs ${st.aide}`}>
+          {aideIndicatif.question}{' '}
+          <button
+            type="button"
+            disabled={disabled}
+            aria-haspopup="dialog"
+            onClick={() => { if (bouton.current) ouvrirListe(bouton.current) }}
+            className={`font-semibold underline underline-offset-2 ${st.lien}`}
+          >
+            {aideIndicatif.action}
+          </button>
+        </p>
+      )}
       {enErreur && (
         <div id={idErreur} role="alert" className={`mt-2 flex items-start gap-1.5 text-[13px] leading-snug ${st.message}`}>
           {variante === 'public' || variante === 'ancien'

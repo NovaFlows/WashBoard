@@ -112,3 +112,16 @@ describe('ChampTelephone, rendu initial', () => {
     expect(rendre()).toMatch(/<svg[^>]*aria-hidden="true"/)
   })
 })
+
+describe('ChampTelephone, aide à l’indicatif', () => {
+  const aide = { si: 'FR' as const, question: 'Ton numéro ne commence pas par +33 ?', action: 'Choisis ton indicatif.' }
+  it('affiche la question et un bouton qui ouvre la liste tant que l’indicatif est celui demandé', () => {
+    const html = rendre({ variante: 'entree', aideIndicatif: aide })
+    expect(html).toContain('Ton numéro ne commence pas par +33 ?')
+    expect(html).toMatch(/<button type="button" aria-haspopup="dialog"[^>]*>Choisis ton indicatif\.<\/button>/)
+  })
+  it('n’affiche rien sur un autre indicatif, ni sans aide demandée', () => {
+    expect(rendre({ variante: 'entree', aideIndicatif: aide, codeParDefaut: 'RE' })).not.toContain('Choisis ton indicatif')
+    expect(rendre({ variante: 'entree' })).not.toContain('Choisis ton indicatif')
+  })
+})
