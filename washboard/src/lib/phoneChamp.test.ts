@@ -65,6 +65,16 @@ describe('composer : la valeur envoyée ne change pas', () => {
     expect(composer('BE', '0 0470 12 34 56').canonique).toBe('+32470123456')
   })
 
+  it('refuse un 0 en tête sous un pays sans 0 (LU, ES, Pacifique) : un 06 français n’y devient pas un mobile local', () => {
+    for (const code of ['LU', 'ES', 'PF', 'NC', 'WF', 'PM'] as CodePaysChamp[]) {
+      expect(composer(code, '06 12 34 56 78').canonique, code).toBeNull()
+      expect(composer(code, '0612345678').canonique, code).toBeNull()
+    }
+    expect(composer('ES', '612 34 56 78').canonique).toBe('+34612345678')
+    expect(composer('LU', '621 123 456').canonique).toBe('+352621123456')
+    expect(composer('PF', '87 12 34 56').canonique).toBe('+68987123456')
+  })
+
   it('refuse lettres et « + » restés dans la case plutôt que de les jeter', () => {
     expect(composer('FR', '06 12 34 56 7a').canonique).toBeNull()
     expect(composer('FR', '+3 06 12 34 56 78').canonique).toBeNull()
@@ -77,8 +87,8 @@ describe('composer : la valeur envoyée ne change pas', () => {
       for (const saisie of locaux) {
         const nouveau = composer(code, saisie).canonique
         const avant = telephoneDuPays(saisie, ancien)
-        // Écart voulu : un zéro tapé en trop devant un numéro sans zéro (LU, ES) est ignoré, jamais refusé.
-        if ((code === 'LU' || code === 'ES') && /^0/.test(saisie.trim())) continue
+        // Écart voulu : sous LU ou ES, un 0 en tête est refusé (un 06 français y deviendrait un mobile valide).
+        if ((code === 'LU' || code === 'ES') && /^0/.test(saisie.trim())) { expect(nouveau, `${code} « ${saisie} »`).toBeNull(); continue }
         expect(nouveau, `${code} « ${saisie} »`).toBe(avant)
       }
     }
@@ -379,6 +389,14 @@ describe('erreurChamp', () => {
     expect(r.lien).toEqual({ code: 'FR', texte: 'Numéro français ? Choisir l’indicatif France' })
     expect(r.texte).toBe('Indiquez un numéro valide (ex. 87 12 34 56).')
     expect(e.code).toBe('PF')
+  })
+
+  it('un 06 français chez un laveur espagnol ou luxembourgeois est refusé, avec le lien vers la France', () => {
+    for (const code of ['ES', 'LU'] as CodePaysChamp[]) {
+      const r = erreurChamp(frappe(code, '06 12 34 56 78'), {}, t)!
+      expect(r.lien, code).toEqual({ code: 'FR', texte: 'Numéro français ? Choisir l’indicatif France' })
+      expect(evaluer(frappe(code, '06 12 34 56 78')).valide, code).toBe(false)
+    }
   })
 
   it('un numéro français tapé sous un territoire du plan français propose le bon pays', () => {

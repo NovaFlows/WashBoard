@@ -81,11 +81,15 @@ export function grouper(code: CodePaysChamp, saisie: string): string {
 
 /** La valeur du champ : le canonique s'il est valide, sinon la chaîne reconstruite brute (« +33612 »). */
 export function composer(code: CodePaysChamp, saisie: string): { valeur: string; canonique: string | null } {
-  const d = chiffres(saisie).replace(/^0+/, '')
+  const tous = chiffres(saisie)
+  const d = tous.replace(/^0+/, '')
   if (!d) return { valeur: '', canonique: null }
   const brut = `+${paysChamp(code).indicatif.slice(1)}${d}`
   // Lettres ou « + » restés dans la case : normalizePhone() les refuserait, on ne les jette pas en silence.
-  const canonique = /[^\d\s.\-()]/.test(saisie) ? null : normalizePhone(brut)
+  // Pays sans 0 en tête (LU, ES, Pacifique) : un 0 initial n'appartient à aucun de leurs numéros ; l'ôter
+  // ferait d'un 06 français un mobile espagnol ou luxembourgeois valide.
+  const zeroEnTrop = !paysChamp(code).zero && tous.startsWith('0')
+  const canonique = /[^\d\s.\-()]/.test(saisie) || zeroEnTrop ? null : normalizePhone(brut)
   return { valeur: canonique ?? brut, canonique }
 }
 
