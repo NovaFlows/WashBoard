@@ -28,7 +28,6 @@ export default function Inscription({ paysConnexion }: { paysConnexion: string |
   const [tel, setTel] = useState<Resultat>({ valeur: '', canonique: null, valide: false })
   const codesAutorises = codesVerrouilles(paysOuverts(), territoiresOuverts())
   const codeDepart = codeDepuisConnexion(paysConnexion, codesAutorises)
-  const [indicatif, setIndicatif] = useState(codeDepart)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [cgvAcceptees, setCgvAcceptees] = useState(false)
@@ -131,12 +130,12 @@ export default function Inscription({ paysConnexion }: { paysConnexion: string |
           <Champ id="email" label={t('Email')}>
             <input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder={t('toi@exemple.fr')} autoComplete="email" className={SAISIE} />
           </Champ>
-          <Champ id="phone" label={t('Téléphone')} aide={<>
-            {/* Outre-mer : seulement en français, quand l'indicatif est resté sur la France. */}
-            {langue === 'fr' && indicatif === 'FR' && <>Tu es en outre-mer ? Choisis ton indicatif.<br /></>}
-            {trans(t, 'Un code de confirmation t’arrive par SMS.{e0}Il sert aussi à te joindre en cas de souci.', { e0: <br /> })}
-          </>}>
-            <ChampTelephone id="phone" variante="entree" codeParDefaut={codeDepart} codesAutorises={codesAutorises} exigerMobile onChange={setTel} onIndicatif={setIndicatif} />
+          <Champ id="phone" label={t('Téléphone')} aide={trans(t, 'Un code de confirmation t’arrive par SMS.{e0}Il sert aussi à te joindre en cas de souci.', { e0: <br /> })}>
+            <ChampTelephone
+              id="phone" variante="entree" codeParDefaut={codeDepart} codesAutorises={codesAutorises} exigerMobile onChange={setTel}
+              // En français seulement : outre-mer et Pacifique, quand la connexion n'a pas donné le bon indicatif.
+              aideIndicatif={langue === 'fr' ? { si: 'FR', question: 'Ton numéro ne commence pas par +33 ?', action: 'Choisis ton indicatif.' } : undefined}
+            />
           </Champ>
           <Champ id="password" label={t('Mot de passe')}>
             <PasswordInput id="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder={t('6 caractères minimum')} autoComplete="new-password" className={SAISIE} />
