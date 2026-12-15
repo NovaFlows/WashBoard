@@ -48,4 +48,5 @@ export const rg0: Dictionnaire = {
   "Couleur principale": "Color principal",
   "Couleur secondaire": "Color secundario",
   "Texte": "Texto",
+  "Mettez ce lien partout : il reconnaît tout seul Instagram, TikTok et Facebook.": "Usa este enlace en todas partes: reconoce solo Instagram, TikTok y Facebook.",
 }

@@ -9,6 +9,7 @@ import { CarteListe } from '@/components/dashboard/ParametresFormV2'
 import { ConfirmationSuppression, nom } from '@/components/dashboard/PrestationsUiV2'
 import FeuilleLienV2 from '@/components/dashboard/FeuilleLienV2'
 import { enregistrerSlug } from '@/lib/lienReservation'
+import { lienCourtOuvert } from '@/lib/lienCourt'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
 import { TRAFFIC_SOURCES, buildTrackedBookingLink } from '@/lib/trafficSources'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
@@ -49,6 +50,9 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
   const [changementEnCours, setChangementEnCours] = useState(false)
   const [changementErreur, setChangementErreur] = useState<string | null>(null)
   const base = `${SITE_URL_FALLBACK}/book/${slug}`
+  // Lien court (lib/lienCourt.ts), en test : le même lien partout, la source est reconnue toute seule.
+  const court = lienCourtOuvert(slug) ? `${SITE_URL_FALLBACK}/${slug}` : null
+  const lienPrincipal = court ?? base
   const [copie, setCopie] = useState<Copie>(null)
   const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (minuterie.current) clearTimeout(minuterie.current) }, [])
@@ -83,7 +87,7 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
 
   async function partager() {
     try {
-      await navigator.share({ url: base, title: t('Réserver un lavage') })
+      await navigator.share({ url: lienPrincipal, title: t('Réserver un lavage') })
     } catch {
       // Feuille de partage fermée sans choisir : rien à dire.
     }
@@ -121,11 +125,12 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
         className="mt-1 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4"
       >
         <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Votre lien de réservation')}</p>
-        <p className={`mt-1.5 break-all text-[17px] leading-snug ${corpsFort}`}>{affiche(base)}</p>
+        <p className={`mt-1.5 break-all text-[17px] leading-snug ${corpsFort}`}>{affiche(lienPrincipal)}</p>
+        {court && <p className={`mt-1.5 text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('Mettez ce lien partout : il reconnaît tout seul Instagram, TikTok et Facebook.')}</p>}
         <div className="mt-4 flex gap-2.5">
           <button
             type="button"
-            onClick={() => copier('principal', base)}
+            onClick={() => copier('principal', lienPrincipal)}
             className={`${BOUTON} flex-1 gap-2 text-white`}
             style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
           >
@@ -152,7 +157,7 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
         </button>
       </section>
 
-      <section aria-label={t('Un lien par réseau')} className="mt-[26px]">
+      {!court && <section aria-label={t('Un lien par réseau')} className="mt-[26px]">
         <h2 className={`px-0.5 text-[19px] leading-tight ${titre}`}>{t('Un lien par réseau')}</h2>
         <p className={`mt-1.5 px-0.5 pb-3 text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
           {t('Partagez le lien du réseau où vous publiez : vous saurez d’où viennent vos clients, même quand Instagram ou TikTok ne le disent pas.')}
@@ -195,7 +200,7 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
             })}
           </ul>
         </CarteListe>
-      </section>
+      </section>}
 
       {feuille && (
         <FeuilleLienV2
