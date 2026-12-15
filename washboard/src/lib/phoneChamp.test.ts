@@ -70,6 +70,11 @@ describe('composer : la valeur envoyée ne change pas', () => {
       expect(composer(code, '06 12 34 56 78').canonique, code).toBeNull()
       expect(composer(code, '0612345678').canonique, code).toBeNull()
     }
+    // La valeur transmise garde le 0 : isValidPhone / normalizePhone des écrans la refusent aussi.
+    for (const [code, saisie] of [['ES', '06 12 34 56 78'], ['LU', '0612345678'], ['BE', '06 12 34 56 78'], ['PF', '0612345678']] as [CodePaysChamp, string][]) {
+      const v = composer(code, saisie).valeur
+      expect(normalizePhone(v), `${code} ${v}`).toBeNull()
+    }
     expect(composer('ES', '612 34 56 78').canonique).toBe('+34612345678')
     expect(composer('LU', '621 123 456').canonique).toBe('+352621123456')
     expect(composer('PF', '87 12 34 56').canonique).toBe('+68987123456')

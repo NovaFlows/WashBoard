@@ -92,6 +92,8 @@ export function composer(code: CodePaysChamp, saisie: string): { valeur: string;
   // Belgique : dix chiffres, c'est forcément un mobile en 04 ; un 06 ou 07 de dix chiffres est français.
   const pasBelge = code === 'BE' && /^0[1-35-9]\d{8}$/.test(tous)
   const canonique = /[^\d\s.\-()]/.test(saisie) || zeroEnTrop || pasBelge ? null : normalizePhone(brut)
+  // Refusé par ces deux règles : la valeur garde son 0, pour que les contrôles des écrans la refusent aussi.
+  if (zeroEnTrop || pasBelge) return { valeur: `+${paysChamp(code).indicatif.slice(1)}${tous}`, canonique: null }
   return { valeur: canonique ?? brut, canonique }
 }
 
