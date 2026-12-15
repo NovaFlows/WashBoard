@@ -9,6 +9,9 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // Les tests partent des pays ouverts par défaut, quelle que soit la valeur posée sur Vercel au moment du build
+    // (sinon ouvrir un territoire fait échouer `npm run test`, donc le déploiement).
+    env: { NEXT_PUBLIC_PAYS_INSCRIPTION: '' },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
