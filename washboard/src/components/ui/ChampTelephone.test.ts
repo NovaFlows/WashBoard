@@ -25,6 +25,12 @@ describe('ChampTelephone, rendu initial', () => {
     expect(html).toContain('id="tel"')
   })
 
+  it('sans étiquette visible, la case numéro porte le libellé accessible, pas l’exemple', () => {
+    const html = rendre({ libelleAccessible: 'Téléphone du client' })
+    expect(html).toMatch(/<input[^>]*aria-label="Téléphone du client"/)
+    expect(rendre()).not.toMatch(/<input[^>]*aria-label=/)
+  })
+
   it('le bouton indicatif annonce le pays et épelle les chiffres', () => {
     const html = rendre()
     expect(html).toContain('aria-label="Indicatif : France, plus 3 3. Changer"')

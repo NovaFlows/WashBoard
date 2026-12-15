@@ -160,6 +160,9 @@ test.describe('sur ordinateur', () => {
 test.describe('tableau de bord (démo, écritures bloquées)', () => {
   test('Échap ferme la liste des indicatifs sans fermer la feuille « Nouveau rendez-vous »', async ({ page }) => {
     await page.goto('/demo')
+    // L'annonce du lien court (2026-12-15) s'ouvre par-dessus le tableau de bord : on la referme.
+    const annonce = page.getByRole('dialog', { name: /lien de réservation est plus court/ })
+    if (await annonce.waitFor({ timeout: 8_000 }).then(() => true, () => false)) await annonce.getByRole('button', { name: 'Fermer' }).click()
     await page.getByRole('button', { name: 'Agenda', exact: true }).first().click()
     await page.locator('button[aria-label^="Ajouter un rendez-vous"]').click()
     await page.getByRole('button', { name: /^Nouveau rendez-vous/ }).click()

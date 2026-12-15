@@ -89,7 +89,9 @@ export function composer(code: CodePaysChamp, saisie: string): { valeur: string;
   // Pays sans 0 en tête (LU, ES, Pacifique) : un 0 initial n'appartient à aucun de leurs numéros ; l'ôter
   // ferait d'un 06 français un mobile espagnol ou luxembourgeois valide.
   const zeroEnTrop = !paysChamp(code).zero && tous.startsWith('0')
-  const canonique = /[^\d\s.\-()]/.test(saisie) || zeroEnTrop ? null : normalizePhone(brut)
+  // Belgique : dix chiffres, c'est forcément un mobile en 04 ; un 06 ou 07 de dix chiffres est français.
+  const pasBelge = code === 'BE' && /^0[1-35-9]\d{8}$/.test(tous)
+  const canonique = /[^\d\s.\-()]/.test(saisie) || zeroEnTrop || pasBelge ? null : normalizePhone(brut)
   return { valeur: canonique ?? brut, canonique }
 }
 

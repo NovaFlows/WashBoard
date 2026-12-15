@@ -89,6 +89,8 @@ describe('composer : la valeur envoyée ne change pas', () => {
         const avant = telephoneDuPays(saisie, ancien)
         // Écart voulu : sous LU ou ES, un 0 en tête est refusé (un 06 français y deviendrait un mobile valide).
         if ((code === 'LU' || code === 'ES') && /^0/.test(saisie.trim())) { expect(nouveau, `${code} « ${saisie} »`).toBeNull(); continue }
+        // Écart voulu : sous BE, un 06/07 de dix chiffres est refusé (aucun numéro belge n'a cette forme).
+        if (code === 'BE' && /^0[1-35-9]\d{8}$/.test(saisie.replace(/\D/g, ''))) { expect(nouveau, `${code} « ${saisie} »`).toBeNull(); continue }
         expect(nouveau, `${code} « ${saisie} »`).toBe(avant)
       }
     }
@@ -389,6 +391,15 @@ describe('erreurChamp', () => {
     expect(r.lien).toEqual({ code: 'FR', texte: 'Numéro français ? Choisir l’indicatif France' })
     expect(r.texte).toBe('Indiquez un numéro valide (ex. 87 12 34 56).')
     expect(e.code).toBe('PF')
+  })
+
+  it('un 06 français chez un laveur belge est refusé, avec le lien vers la France ; les numéros belges passent', () => {
+    const r = erreurChamp(frappe('BE', '06 12 34 56 78', true), {}, t)!
+    expect(r.lien).toEqual({ code: 'FR', texte: 'Numéro français ? Choisir l’indicatif France' })
+    expect(composer('BE', '07 12 34 56 78').canonique).toBeNull()
+    expect(composer('BE', '0470 12 34 56').canonique).toBe('+32470123456')
+    expect(composer('BE', '02 123 45 67').canonique).toBe('+3221234567')
+    expect(composer('BE', '071 12 34 56').canonique).toBe('+3271123456')
   })
 
   it('un 06 français chez un laveur espagnol ou luxembourgeois est refusé, avec le lien vers la France', () => {

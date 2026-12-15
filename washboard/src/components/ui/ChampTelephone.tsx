@@ -162,6 +162,7 @@ export default function ChampTelephone({
           disabled={disabled}
           value={etat.texte}
           placeholder={pays.exemple}
+          aria-label={libelleAccessible}
           aria-invalid={enErreur ? true : undefined}
           aria-describedby={enErreur ? idErreur : undefined}
           onChange={e => surSaisie(e.target.value)}
