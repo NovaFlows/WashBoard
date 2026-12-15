@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import type { Dictionnaire } from '@/lib/i18n/traduire'
+import type { Langue } from '@/lib/i18n/langues'
 
 // Filet de sécurité de la traduction : après l'affichage, tout texte qui est EXACTEMENT une phrase du dictionnaire
 // (ou qui épouse une phrase à `{variables}`) est remplacé par sa traduction.
@@ -41,8 +42,11 @@ function compiler(dictionnaire: Dictionnaire): { exacts: Map<string, string>; mo
   return { exacts, motifs }
 }
 
-export default function TraductionDom({ dictionnaire }: { dictionnaire: Dictionnaire }) {
+export default function TraductionDom({ langue, dictionnaire }: { langue: Langue; dictionnaire: Dictionnaire }) {
   useEffect(() => {
+    // Retour au français : React réécrit le texte avant que ce filet soit démonté, et l'observateur encore branché
+    // le retraduirait dans l'ancienne langue. Il ne touche donc à rien dès que la page n'est plus dans la sienne.
+    const actif = () => document.documentElement.lang === langue
     const { exacts, motifs } = compiler(dictionnaire)
 
     const traduireTexte = (brut: string): string | null => {
@@ -112,6 +116,7 @@ export default function TraductionDom({ dictionnaire }: { dictionnaire: Dictionn
       planifie = 0
       const lot = [...file]
       file.clear()
+      if (!actif()) return
       for (const n of lot) if (n.isConnected) parcourir(n)
     }
     const planifier = (n: Node) => {
@@ -119,7 +124,7 @@ export default function TraductionDom({ dictionnaire }: { dictionnaire: Dictionn
       if (!planifie) planifie = requestAnimationFrame(vider)
     }
 
-    parcourir(document.body)
+    if (actif()) parcourir(document.body)
     const obs = new MutationObserver(mutations => {
       for (const m of mutations) {
         if (m.type === 'childList') m.addedNodes.forEach(planifier)
@@ -129,7 +134,7 @@ export default function TraductionDom({ dictionnaire }: { dictionnaire: Dictionn
     })
     obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [...ATTRIBUTS] })
     return () => { obs.disconnect(); if (planifie) cancelAnimationFrame(planifie) }
-  }, [dictionnaire])
+  }, [langue, dictionnaire])
 
   return null
 }
