@@ -1093,12 +1093,14 @@ describe('quotaSmsMensuel', () => {
   })
 })
 
-describe('couleursSiteOuvertes — test limité au compte AutoNett', () => {
-  it('ouvre pour AutoNett en Pro', () => {
+describe('couleursSiteOuvertes — réservées au Pro et au-dessus', () => {
+  it('ouvre pour tout laveur Pro ou Business', () => {
     expect(couleursSiteOuvertes({ plan: 'pro', slug: 'autonettoyage', subscription_status: 'active' } as never)).toBe(true)
+    expect(couleursSiteOuvertes({ plan: 'pro', slug: 'autre', subscription_status: 'active' } as never)).toBe(true)
+    expect(couleursSiteOuvertes({ plan: 'business', slug: 'autre', subscription_status: 'active' } as never)).toBe(true)
   })
-  it('reste fermé pour un autre laveur Pro, et pour AutoNett hors Pro', () => {
-    expect(couleursSiteOuvertes({ plan: 'pro', slug: 'autre', subscription_status: 'active' } as never)).toBe(false)
-    expect(couleursSiteOuvertes({ plan: 'starter', slug: 'autonettoyage', subscription_status: 'active' } as never)).toBe(false)
+  it('reste fermé en Starter et en Découverte', () => {
+    expect(couleursSiteOuvertes({ plan: 'starter', slug: 'autre', subscription_status: 'active' } as never)).toBe(false)
+    expect(couleursSiteOuvertes({ plan: 'decouverte', slug: 'autonettoyage', subscription_status: 'active' } as never)).toBe(false)
   })
 })

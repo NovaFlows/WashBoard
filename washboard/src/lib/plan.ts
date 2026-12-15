@@ -873,9 +873,7 @@ export function promosOuvertes(w: AbonnementInfo | null | undefined): boolean {
   return hasFeature(w, 'promos')
 }
 
-/** Couleurs du site sur la page de réservation par défaut : ouvertes pour l'instant au seul compte AutoNett (2026-12-15), en test.
- *  Pour ouvrir à tout le Pro : remplacer le corps par `hasFeature(w, 'couleurs_site')`. */
-const COULEURS_SITE_COMPTES_TEST = ['autonettoyage']
+/** Couleurs du site sur la page de réservation par défaut : ouvertes à tous les laveurs Pro (et Business) depuis le 2026-12-15, après le test sur AutoNett. */
 export function couleursSiteOuvertes(w: AbonnementInfo | null | undefined): boolean {
-  return COULEURS_SITE_COMPTES_TEST.includes(w?.slug ?? '') && hasFeature(w, 'couleurs_site')
+  return hasFeature(w, 'couleurs_site')
 }

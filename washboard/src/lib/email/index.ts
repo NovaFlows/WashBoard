@@ -882,6 +882,37 @@ ${bouton('Les découvrir →', `${url}/dashboard/clients`, 'accent', '0')}`,
   })
 }
 
+/** Annonce unique (2026-12-17) : la page de réservation aux couleurs du site du laveur (offre Pro). */
+export async function sendAnnonceCouleursSite({ to, washerName, appUrl }: {
+  to: string; washerName: string; appUrl?: string
+}) {
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+
+  return resend.emails.send({
+    from: 'WashBoard <noreply@washboard.fr>',
+    to,
+    subject: 'Votre page de réservation aux couleurs de votre site',
+    html: page({
+      titre: 'Votre page de réservation aux couleurs de votre site',
+      entete: enteteWashBoard(url),
+      contenu: `
+${titre({ icone: iconeTitre(url, 'etoiles'), texte: 'Une page de réservation dans votre style', sousTitre: 'Inclus dans l&apos;offre Pro' })}
+${paragraphe(`Bonjour <strong>${escapeHtml(washerName)}</strong>,`, { marge: '0 0 8px' })}
+${paragraphe(`Vous avez déjà un site, avec votre style : fond sombre, couleurs de marque, bouton en dégradé ? Votre page de
+réservation WashBoard peut maintenant le reprendre.`, { marge: '0 0 10px' })}
+<ul style="margin:0 0 22px;padding-left:20px;font-family:${POLICE};font-size:15px;color:${COULEUR.encre};line-height:1.7;">
+  <li style="margin-bottom:4px;">collez l&apos;adresse de votre site : WashBoard en lit les couleurs ;</li>
+  <li style="margin-bottom:4px;">vérifiez l&apos;aperçu et corrigez chaque couleur si besoin ;</li>
+  <li>votre page de réservation reprend votre fond, vos couleurs et le dégradé de votre bouton.</li>
+</ul>
+${encadre('Cette option fait partie de l&apos;offre Pro. Si vous êtes sur une autre offre, vous la retrouverez en passant au Pro.', 'neutre')}
+${bouton('Régler mes couleurs →', `${url}/dashboard/parametres/apparence`, 'accent', '0')}`,
+      pied: QUESTIONS,
+    }),
+  })
+}
+
 /** Réservation annulée faute d'acompte réglé dans le délai choisi par le laveur
  *  (`api/cron/acomptes`, voir lib/acompte.ts). */
 export async function sendAnnulationAcompte({ to, clientName, washerName, scheduledAt, lienReservation, fuseau }: {
