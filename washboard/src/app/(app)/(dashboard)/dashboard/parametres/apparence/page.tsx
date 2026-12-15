@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import ApparenceV2 from '@/components/dashboard/ApparenceV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
+import { lireCouleursSite } from '@/lib/couleursSite'
+import { couleursSiteOuvertes } from '@/lib/plan'
 
 // Refonte 2026 — « Apparence de ma page » : le logo, la couleur, le fond, le message
 // d'accueil, le site web et l'ID de fiche Google de la page de réservation. Réservé
@@ -27,7 +29,7 @@ import { washerDuUtilisateur } from '@/lib/washerCourant'
 // tableau de bord propose « Réessayer ». Un compte vide et une panne ne se
 // confondent donc pas.
 const COLONNES =
-  'id, name, slug, logo_url, brand_color, background_theme, welcome_message, website_url, google_place_id, booking_page_mode, ' +
+  'id, name, slug, logo_url, brand_color, background_theme, couleurs_site, couleurs_site_actives, welcome_message, website_url, google_place_id, booking_page_mode, ' +
   'trial_ends_at, subscription_status, plan, grandfathered, pro_offert_jusqu_au, stripe_subscription_id, cancels_at'
 
 export default async function ApparencePage() {
@@ -55,6 +57,8 @@ export default async function ApparencePage() {
         // tout est déjà dans COLONNES ci-dessus, aucune lecture de plus. `servicesCount` et
         // `resumeHoraires` restent absents : cet écran n'a jamais lu les prestations ni les
         // horaires, et les deviner ici inventerait un chiffre (voir ListeReglagesV2.tsx).
+        couleursSite={{ couleurs: lireCouleursSite(washer.couleurs_site), actives: washer.couleurs_site_actives === true }}
+        couleursSiteAutorisees={couleursSiteOuvertes(washer)}
         liste={{
           nom: washer.name,
           slug: washer.slug,

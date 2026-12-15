@@ -10,11 +10,12 @@ import { notifierEquipe } from '@/lib/push'
 import type { ZoneConfig } from '@/types'
 import { normalizePhone } from '@/lib/phone'
 import { pixelIdValide, nettoyerPixelId } from '@/lib/consentement'
-import { hasFeature, requiredPlanLabel, type Feature } from '@/lib/plan'
+import { hasFeature, couleursSiteOuvertes, requiredPlanLabel, type Feature } from '@/lib/plan'
 import { TAUX_TVA, normaliserSiret, siretValide, normaliserNumeroTva, numeroTvaValide, paysDuTelephoneLaveur, identifiantValidePour, reglesPays } from '@/lib/facture'
 import { widgetsValides } from '@/lib/dashboardWidgets'
 import { slugValide, slugLibre } from '@/lib/slug'
 import { BookingPageModeSchema } from '@/lib/bookingPageMode'
+import { lireCouleursSite } from '@/lib/couleursSite'
 import { RAPPEL_HEURES_MAX, normaliserHeures } from '@/lib/rappelsRdv'
 
 export async function PATCH(request: NextRequest) {
@@ -23,7 +24,7 @@ export async function PATCH(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
 
   const {
-    name, phone, slug, logo_url, welcome_message, brand_color, team_size, booking_page_mode,
+    name, phone, slug, logo_url, welcome_message, brand_color, team_size, booking_page_mode, couleurs_site, couleurs_site_actives,
     smart_slot_enabled, smart_slot_radius_minutes, smart_slot_discount_type, smart_slot_discount_value,
     reservation_jour_meme, silhouettes_vehicules, silhouettes_couleur, plusieurs_prestations, recherche_voiture, demander_type_vehicule, besoin_prise, besoin_eau,
     travel_fee_tiers, base_address, travel_fee_mode, background_theme, website_url, google_place_id,
@@ -40,6 +41,12 @@ export async function PATCH(request: NextRequest) {
   // ── Validations ──────────────────────────────────────────────────────────
   if (booking_page_mode !== undefined && !BookingPageModeSchema.safeParse(booking_page_mode).success) {
     return NextResponse.json({ error: 'Choix de page invalide' }, { status: 400 })
+  }
+  if (couleurs_site !== undefined && couleurs_site !== null && !lireCouleursSite(couleurs_site)) {
+    return NextResponse.json({ error: 'Couleurs invalides' }, { status: 400 })
+  }
+  if (couleurs_site_actives !== undefined && typeof couleurs_site_actives !== 'boolean') {
+    return NextResponse.json({ error: 'Choix invalide' }, { status: 400 })
   }
   if (name !== undefined && !String(name).trim()) {
     return NextResponse.json({ error: "Le nom de l'entreprise est requis" }, { status: 400 })
@@ -181,6 +188,11 @@ export async function PATCH(request: NextRequest) {
   if (veutPersonnaliser && !hasFeature(profil, 'page_personnalisee')) {
     return refuserOffre('page_personnalisee')
   }
+  // Couleurs du site sur la page par défaut (Pro) : seule la mise en place ou l'ACTIVATION est bloquée, un laveur qui rétrograde
+  // doit pouvoir éteindre l'option ou vider ses couleurs.
+  if (((couleurs_site !== undefined && couleurs_site !== null) || couleurs_site_actives === true) && !couleursSiteOuvertes(profil)) {
+    return refuserOffre('couleurs_site')
+  }
   // Mentions légales portées sur les factures : renseigner son SIRET, sa TVA
   // ou sa forme juridique n'a de sens que si l'on peut émettre des factures.
   const veutFacturer = [
@@ -196,6 +208,8 @@ export async function PATCH(request: NextRequest) {
   // Le choix du parcours est ouvert à tous ; les réglages payants conservent
   // leurs contrôles d'offre ci-dessus. Aucun autre réglage n'est effacé.
   if (booking_page_mode !== undefined) updates.booking_page_mode = booking_page_mode
+  if (couleurs_site !== undefined) updates.couleurs_site = couleurs_site === null ? null : lireCouleursSite(couleurs_site)
+  if (couleurs_site_actives !== undefined) updates.couleurs_site_actives = couleurs_site_actives
 
   // Widgets affichés sur l'accueil. Les clés inconnues sont silencieusement
   // écartées (voir widgetsValides) plutôt que de faire échouer tout

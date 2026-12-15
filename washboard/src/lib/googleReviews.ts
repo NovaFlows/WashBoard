@@ -38,7 +38,7 @@ export async function urlPubliqueResolue(
 }
 
 /** Corps de la réponse, coupé à `max` octets : une page géante ne doit pas saturer le serveur. */
-async function texteBorne(res: Response, max: number): Promise<string> {
+export async function texteBorne(res: Response, max: number): Promise<string> {
   if (!res.body) return (await res.text()).slice(0, max)
   const lecteur = res.body.getReader()
   const morceaux: Uint8Array[] = []

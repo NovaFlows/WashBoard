@@ -1,0 +1,109 @@
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import {
+  extraireCouleursSite, themeSite, couleursSiteAppliquees, lireCouleursSite, versHexSur6, contraste, COULEURS_SITE_PAR_DEFAUT, type CouleursSite,
+} from './couleursSite'
+import { couleursDuSite, normaliserAdresseSite } from './lireSiteLaveur'
+
+// Variables CSS de vista-clean.fr (le site d'exemple d'Alexandre, 2026-12-15).
+const CSS_VISTA = `:root{--primary:#a855f7;--second:#ec4899;--accent3:#ef4444;--background:#08060c;--background-violet:#130d1a;--card:#100c18;
+--border:rgba(168,85,247,.12);--muted:#8f9bb8;--gradient:linear-gradient(135deg,#a855f7,#ec4899 55%,#ef4444)}`
+
+describe('versHexSur6', () => {
+  it('lit #rgb, #rrggbb, #rrggbbaa et rgb()', () => {
+    expect(versHexSur6('#abc')).toBe('#aabbcc')
+    expect(versHexSur6('#A855F7')).toBe('#a855f7')
+    expect(versHexSur6('#a855f780')).toBe('#a855f7')
+    expect(versHexSur6('rgb(168, 85, 247)')).toBe('#a855f7')
+    expect(versHexSur6('rgba(168 85 247 / .5)')).toBe('#a855f7')
+    expect(versHexSur6('red')).toBeNull()
+  })
+})
+
+describe('extraireCouleursSite', () => {
+  it('lit les variables nommées du site de Vista Clean', () => {
+    const c = extraireCouleursSite('<html></html>', [CSS_VISTA])
+    expect(c.principale).toBe('#a855f7')
+    expect(c.secondaire).toBe('#ec4899')
+    expect(c.fond).toBe('#08060c')
+    expect(c.carte).toBe('#100c18')
+  })
+  it('à défaut de variables, prend la couleur la plus fréquente et saturée, et le dégradé', () => {
+    const css = '.a{color:#ff3d8b}.b{background:#ff3d8b}.c{background:linear-gradient(100deg,#8b3dff,#ff3d8b)}body{background:#000}'
+    const c = extraireCouleursSite('<meta name="theme-color" content="#08060c">', [css])
+    expect(c.fond).toBe('#08060c')
+    expect(c.principale).toBe('#8b3dff')
+    expect(c.secondaire).toBe('#ff3d8b')
+  })
+  it('un site sans rien d’exploitable donne des couleurs par défaut lisibles', () => {
+    const c = extraireCouleursSite('<html></html>', [])
+    expect(c.fond).toBe(COULEURS_SITE_PAR_DEFAUT.fond)
+    expect(contraste(c.texte, c.fond)).toBeGreaterThanOrEqual(4.5)
+  })
+  it('écarte un texte illisible sur le fond', () => {
+    const c = extraireCouleursSite('', [':root{--background:#08060c;--text:#0a0a0a}'])
+    expect(contraste(c.texte, c.fond)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('themeSite', () => {
+  const vista: CouleursSite = { fond: '#08060c', carte: '#100c18', principale: '#a855f7', secondaire: '#ec4899', texte: '#f4f4f5' }
+  it('page sombre : redéfinit les gris, pose le dégradé et force un texte lisible', () => {
+    const t = themeSite(vista)
+    expect(t.sombre).toBe(true)
+    expect(t.style).toMatchObject({ '--color-zinc-950': '#08060c', '--color-zinc-900': '#100c18', '--color-slate-900': '#100c18' })
+    expect(t.degrade).toContain('linear-gradient')
+  })
+  it('assombrit une couleur de bouton trop claire pour du texte blanc', () => {
+    const t = themeSite({ ...vista, principale: '#ffee00', secondaire: '#ffffff' })
+    expect(contraste(t.principale, '#ffffff')).toBeGreaterThanOrEqual(3)
+    expect(t.degrade).not.toContain('#ffffff')
+  })
+  it('fond clair : seules les couleurs de bouton changent, les gris restent', () => {
+    const t = themeSite({ ...vista, fond: '#ffffff', texte: '#111111' })
+    expect(t.sombre).toBe(false)
+    expect(t.style).not.toHaveProperty('--color-zinc-950')
+    expect(t.style).toHaveProperty('--booking-accent')
+  })
+})
+
+describe('couleursSiteAppliquees', () => {
+  const couleurs: CouleursSite = { fond: '#08060c', carte: '#100c18', principale: '#a855f7', secondaire: '#ec4899', texte: '#f4f4f5' }
+  const fiche = { booking_page_mode: 'default', couleurs_site: couleurs, couleurs_site_actives: true }
+  it('s’applique au Pro qui l’a activée', () => expect(couleursSiteAppliquees(fiche, true)).toEqual(couleurs))
+  it('plus appliquée hors Pro, mais les couleurs restent en base', () => expect(couleursSiteAppliquees(fiche, false)).toBeNull())
+  it('jamais sur la page personnalisée', () => expect(couleursSiteAppliquees({ ...fiche, booking_page_mode: 'custom' }, true)).toBeNull())
+  it('rien si éteinte ou si les couleurs sont abîmées', () => {
+    expect(couleursSiteAppliquees({ ...fiche, couleurs_site_actives: false }, true)).toBeNull()
+    expect(couleursSiteAppliquees({ ...fiche, couleurs_site: { fond: 'rouge' } }, true)).toBeNull()
+    expect(lireCouleursSite(null)).toBeNull()
+  })
+})
+
+describe('lecture d’un site', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('normalise l’adresse saisie', () => {
+    expect(normaliserAdresseSite('vista-clean.fr/reservation')).toBe('https://vista-clean.fr/reservation')
+    expect(normaliserAdresseSite('ftp://x.fr')).toBeNull()
+    expect(normaliserAdresseSite('')).toBeNull()
+  })
+
+  it('lit la page et sa feuille de style', async () => {
+    const reponses: Record<string, string> = {
+      'https://vista-clean.fr/': '<link rel="stylesheet" href="/_nuxt/entry.css">',
+      'https://vista-clean.fr/_nuxt/entry.css': CSS_VISTA,
+    }
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => new Response(reponses[u] ?? '', { status: reponses[u] ? 200 : 404 })))
+    const c = await couleursDuSite('https://vista-clean.fr/', async () => [{ address: '203.0.113.5' }])
+    expect(c.principale).toBe('#a855f7')
+  })
+
+  it('refuse un site qui pointe vers une adresse interne, y compris après une redirection', async () => {
+    const f = vi.fn(async () => new Response('', { status: 302, headers: { location: 'http://intranet.local/' } }))
+    vi.stubGlobal('fetch', f)
+    const resoudre = async (h: string) => [{ address: h === 'intranet.local' ? '10.0.0.5' : '203.0.113.5' }]
+    await expect(couleursDuSite('https://exemple.fr/', resoudre)).rejects.toThrow()
+    expect(f).toHaveBeenCalledTimes(1)
+    await expect(couleursDuSite('https://exemple.fr/', async () => [{ address: '127.0.0.1' }])).rejects.toThrow()
+  })
+})

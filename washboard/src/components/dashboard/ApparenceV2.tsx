@@ -2,6 +2,7 @@
 
 import BookingPageModePicker from '@/components/dashboard/BookingPageModePicker'
 import { bookingPageMode } from '@/lib/bookingPageMode'
+import CouleursSiteV2, { type EtatCouleursSite } from '@/components/dashboard/CouleursSiteV2'
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
@@ -97,12 +98,16 @@ type Props = {
   initial: ReglagesApparence
   /** Liste « Plus », affichée à gauche sur grand écran — voir le commentaire plus haut. */
   liste: ReglagesListeProps
+  /** Couleurs du site (page par défaut, offre Pro) : valeur enregistrée, et l'offre du laveur le permet-elle ? */
+  couleursSite?: EtatCouleursSite
+  couleursSiteAutorisees?: boolean
 }
 
-export default function ApparenceV2({ nom, slug, initial, liste }: Props) {
+export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, couleursSiteAutorisees = false }: Props) {
   const t = useT()
   const [pageMode, setPageMode] = useState(() => bookingPageMode(initial.pageMode))
   const h = useApparenceV2(initial)
+  const [couleursEtat, setCouleursEtat] = useState<EtatCouleursSite>(couleursSite ?? { couleurs: null, actives: false })
   const grandEcran = useGrandEcran()
   const coteACote = useApparenceCoteACote()
   const [feuille, setFeuille] = useState<FeuilleOuverte>(null)
@@ -159,6 +164,7 @@ export default function ApparenceV2({ nom, slug, initial, liste }: Props) {
   const blocReglages = (
     <>
       <BookingPageModePicker mode={pageMode} onChange={setPageMode} v2 />
+      {pageMode === 'default' && couleursSite && <CouleursSiteV2 initial={couleursEtat} siteInitial={h.site} autorise={couleursSiteAutorisees} onChange={setCouleursEtat} />}
       <div className={etatLogoVisible ? 'mt-4' : ''} aria-live="polite">
         {etatLogoVisible && <EtatEnvoi etat={h.logo} />}
       </div>
@@ -224,7 +230,7 @@ export default function ApparenceV2({ nom, slug, initial, liste }: Props) {
 
   // L empreinte des reglages : des que l un d eux change (apres enregistrement), le cadre
   // se remonte tout seul. Sans ca, le laveur regle a gauche et ne voit rien bouger a droite.
-  const versionApercu = [pageMode, h.logoUrl, h.couleur, h.fond, h.message, h.site, h.avisGoogle].join("|")
+  const versionApercu = [pageMode, h.logoUrl, h.couleur, h.fond, h.message, h.site, h.avisGoogle, couleursEtat.actives, JSON.stringify(couleursEtat.couleurs)].join("|")
   const blocApercu = <ApercuPageIframeV2 slug={slug} version={versionApercu} />
 
   // Retouche du 2026-10-07 (Alexandre : « je voudrais qu'il reste [...] pas qu'il s'affiche

@@ -11,7 +11,7 @@ import BookingForm from '@/components/booking/BookingForm'
 import { urlVersionnee } from '@/lib/themes'
 import { reviewsForWasher } from '@/lib/googleReviews'
 import { demandesAbandonneesActives } from '@/lib/demandesAbandonnees'
-import { graceEnded, hasFeature, quotaPrestations, quotaReservations, suitRetourGratuit, promosOuvertes } from '@/lib/plan'
+import { graceEnded, hasFeature, quotaPrestations, quotaReservations, suitRetourGratuit, promosOuvertes, couleursSiteOuvertes } from '@/lib/plan'
 import { prestationsAffichees, prestationsSelonLeType } from '@/lib/prestation'
 import { COLONNES_PROMOTION, versPublique, type Promotion } from '@/lib/promotion'
 import { acompteActif, versPublic as versPublicAcompte } from '@/lib/acompte'
@@ -28,6 +28,7 @@ import { getLangue } from '@/lib/i18n/serveur'
 import { LOCALES_INTL } from '@/lib/i18n/langues'
 import { getT } from '@/lib/i18n/serveur'
 import { trans } from '@/lib/i18n/trans'
+import { couleursSiteAppliquees, themeSite } from '@/lib/couleursSite'
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -46,7 +47,7 @@ type Props = {
 // Une seule chaîne littérale, et non un tableau assemblé : supabase-js déduit
 // le type du résultat de ce littéral. Un `join()` lui rend un `string` et fait
 // perdre le typage de toutes les colonnes.
-const COLONNES_LAVEUR = 'id, booking_page_mode, name, slug, phone, logo_url, welcome_message, brand_color, background_theme, profile_updated_at, website_url, google_place_id, base_address, team_size, created_at, travel_fee_mode, travel_fee_tiers, zone_config, smart_slot_enabled, smart_slot_radius_minutes, smart_slot_discount_type, smart_slot_discount_value, reservation_jour_meme, silhouettes_vehicules, demander_type_vehicule, account_status, subscription_status, trial_ends_at, subscription_ends_at, grandfathered, plan, pro_offert_jusqu_au, is_preview, meta_pixel_id, facture_nom_legal, facture_siret, facture_adresse, facture_regime_tva, facture_numero_tva'
+const COLONNES_LAVEUR = 'id, booking_page_mode, name, slug, phone, logo_url, welcome_message, brand_color, background_theme, couleurs_site, couleurs_site_actives, profile_updated_at, website_url, google_place_id, base_address, team_size, created_at, travel_fee_mode, travel_fee_tiers, zone_config, smart_slot_enabled, smart_slot_radius_minutes, smart_slot_discount_type, smart_slot_discount_value, reservation_jour_meme, silhouettes_vehicules, demander_type_vehicule, account_status, subscription_status, trial_ends_at, subscription_ends_at, grandfathered, plan, pro_offert_jusqu_au, is_preview, meta_pixel_id, facture_nom_legal, facture_siret, facture_adresse, facture_regime_tva, facture_numero_tva'
 
 /** Une seule lecture de la fiche par requête HTTP.
  *
@@ -314,7 +315,11 @@ export default async function BookingPage({ params }: Props) {
   const logoUrl       = personnalisee ? washer.logo_url : null
   // Même règle que LegacyBookingPage.tsx : la couleur de marque sur les
   // offres payantes, le bleu WashBoard sinon (ou si rien n'est enregistré).
-  const accent        = (personnalisee ? washer.brand_color : null) ?? '#2563eb'
+  // « Aux couleurs de mon site » (Pro) : fond, cartes, couleurs et dégradé du bouton repris du site du laveur (lib/couleursSite.ts).
+  // Hors Pro, ou page personnalisée : `null`, la page reste telle quelle (les couleurs restent enregistrées).
+  const couleursSite = couleursSiteAppliquees(washer, couleursSiteOuvertes(washer))
+  const theme        = couleursSite ? themeSite(couleursSite) : null
+  const accent        = theme?.principale ?? (personnalisee ? washer.brand_color : null) ?? '#2563eb'
 
   // Lien WhatsApp, calculé UNE fois pour les deux endroits qui s'en servent :
   // le bloc de contact en bas de page (inchangé) et le lien « Une question
@@ -331,10 +336,10 @@ export default async function BookingPage({ params }: Props) {
     {logoUrl && <link rel="icon" href={logoUrl} type="image/png" />}
     <RetourApercu />
     {promotion && <BandeauPromotion promo={promotion} />}
-    <div className="min-h-screen bg-[#f6f5f3] dark:bg-zinc-950">
+    <div className={`min-h-screen bg-[#f6f5f3] dark:bg-zinc-950${theme ? ` wb-site${theme.sombre ? ' dark' : ''}` : ''}`} style={theme?.style}>
       <BookingHero name={washer.name} message={null} accent={accent}
         logoUrl={logoUrl ? urlVersionnee(logoUrl, washer.profile_updated_at) : null}
-        personalized={personnalisee} whatsappHref={waHref}
+        personalized={personnalisee} whatsappHref={waHref} background={theme ? { backgroundImage: theme.degrade } : undefined}
         reviews={(washer.website_url || washer.google_place_id)
           ? <Suspense fallback={null}><ReviewSummary websiteUrl={washer.website_url} googlePlaceId={washer.google_place_id ?? null} /></Suspense>
           : null} />
