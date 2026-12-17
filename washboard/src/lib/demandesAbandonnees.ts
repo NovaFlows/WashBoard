@@ -4,7 +4,7 @@
 // de relance. Les écritures sont dans `api/demandes-abandonnees`.
 
 import { DEPARTMENTS } from '@/lib/france-departments'
-import { z } from 'zod'
+import type { Brouillon } from './demandesAbandonneesSchema'
 import { hasFeature, type AbonnementInfo } from './plan'
 import { normalizePhone } from './phone'
 
@@ -13,22 +13,9 @@ export const CONSERVATION_JOURS = 30
 
 export type StatutDemande = 'en_cours' | 'contactee' | 'ignoree'
 
-export const BrouillonSchema = z.object({
-  washer_id:    z.string().uuid(),
-  session_id:   z.string().uuid(),
-  client_name:  z.string().trim().max(120).optional(),
-  client_email: z.string().trim().max(200).optional(),
-  client_phone: z.string().trim().max(40).optional(),
-  service_id:   z.string().uuid().nullish(),
-  scheduled_at: z.string().max(40).nullish(),
-  /** La ville de l'adresse du visiteur, jamais l'adresse entière : elle ne sert qu'à filtrer par zone. */
-  /** L'adresse saisie : sert seulement à en déduire la ville et le département côté serveur, jamais stockée. */
-  adresse:      z.string().trim().max(300).nullish(),
-  ville:        z.string().trim().max(80).nullish(),
-  /** Le département de cette adresse (« 75 », « 2A », « 971 »), déduit du code postal : c'est lui qui sert de zone. */
-  departement:  z.string().trim().max(3).nullish(),
-})
-export type Brouillon = z.infer<typeof BrouillonSchema>
+// Le schéma zod du brouillon (`BrouillonSchema`) vit dans `demandesAbandonneesSchema.ts` : zod pèse environ
+// 30 Ko et ne doit pas partir vers les écrans qui se contentent de ce fichier.
+export type { Brouillon } from './demandesAbandonneesSchema'
 
 // Sans virgule, parenthèse ni guillemet : l'adresse sert ensuite de valeur dans un filtre `or(...)` de PostgREST.
 const EMAIL = /^[^\s@,()"'<>]+@[^\s@,()"'<>]+\.[^\s@,()"'<>]{2,}$/

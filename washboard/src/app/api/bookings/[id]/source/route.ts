@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { SourceDecouverteSchema } from '@/lib/sourceDecouverte'
+import { SourceDecouverteSchema } from '@/lib/sourceDecouverteSchema'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
 import { logger } from '@/lib/logger'
 import { uuidValide } from '@/lib/uuid'

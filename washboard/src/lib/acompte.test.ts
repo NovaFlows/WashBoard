@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { ReglagesAcompteSchema, acompteActif, rappelAcompteDu, conditionsAcompte, echeanceAcompte, echeanceProlongee, ibanValide, liensDePaiement, montantAcompte, moyensPaiement, versPublic, virementPour, weroPour } from './acompte'
+import { rappelAcompteDu, conditionsAcompte, echeanceAcompte, echeanceProlongee, ibanValide, liensDePaiement, montantAcompte, moyensPaiement, versPublic, virementPour, weroPour } from './acompte'
+import { ReglagesAcompteSchema, acompteActif } from './acompteSchema'
 
 const base = { actif: true, type: 'pourcentage' as const, valeur: 30, liens: { sumup: 'https://sumup.me/eclat' }, delai_heures: 24, remboursable: true, remboursement_heures: 48 }
 

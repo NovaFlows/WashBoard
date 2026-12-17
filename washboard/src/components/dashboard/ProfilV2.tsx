@@ -15,7 +15,7 @@ import {
 import { useOffre } from '@/components/dashboard/OffreContext'
 import { requiredPlanLabel } from '@/lib/plan'
 import FeuilleCentreAutoV2 from '@/components/dashboard/FeuilleCentreAutoV2'
-import { ReglagesCentreAutoSchema, resumeCentreAuto, type ReglagesCentreAuto } from '@/lib/centreAuto'
+import { ReglagesCentreAutoSchema, resumeCentreAuto, type ReglagesCentreAuto } from '@/lib/centreAutoSchema'
 import FeuilleFacturationV2 from '@/components/dashboard/FeuilleFacturationV2'
 import { FeuilleEmailV2, FeuilleMotDePasseV2, FeuilleTelephoneV2 } from '@/components/dashboard/FeuillesConnexionV2'
 import { actionCompte, enregistrerCentreAuto, enregistrerProfil, type ChampsProfil } from '@/lib/profilApi'

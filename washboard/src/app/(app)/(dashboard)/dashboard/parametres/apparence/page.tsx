@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import ApparenceV2 from '@/components/dashboard/ApparenceV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
-import { lireCouleursSite } from '@/lib/couleursSite'
+import { lireCouleursSite } from '@/lib/couleursSiteSchema'
 import { couleursSiteOuvertes } from '@/lib/plan'
 
 // Refonte 2026 — « Apparence de ma page » : le logo, la couleur, le fond, le message

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
+import { BrouillonSchema } from './demandesAbandonneesSchema'
 import {
-  BrouillonSchema, contactRetenu, emailSurPourFiltre, lienAppel, lienSms, limiteConservation, messageRelance, prenomDe, MENTION_STOP, lienEmail,
+  contactRetenu, emailSurPourFiltre, lienAppel, lienSms, limiteConservation, messageRelance, prenomDe, MENTION_STOP, lienEmail,
 } from './demandesAbandonnees'
 
 describe('contactRetenu', () => {

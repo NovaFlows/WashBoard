@@ -3,7 +3,8 @@ import { errorResponse } from '@/lib/apiError'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 import { migrationEnAttente, MESSAGE_EN_ATTENTE } from '@/lib/migrationEnAttente'
-import { ReglagesCentreAutoSchema, normaliserReglages } from '@/lib/centreAuto'
+import { normaliserReglages } from '@/lib/centreAuto'
+import { ReglagesCentreAutoSchema } from '@/lib/centreAutoSchema'
 
 // Réglages « centre auto » du laveur connecté (lib/centreAuto.ts), rangés dans
 // `washers.centre_auto`. Lus et écrits à part de la fiche, comme l'acompte : tant que la

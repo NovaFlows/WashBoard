@@ -5,7 +5,8 @@ import { Feuille, BOUTON, CHAMP, PRESSION, corps, corpsFort } from '@/components
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
 import { Bloc, Pied } from '@/components/dashboard/ReglageAutomatismeV2'
 import AdresseV2 from '@/components/dashboard/AdresseV2'
-import { CHOIX_LIEUX, MAX_CENTRES, ReglagesCentreAutoSchema, centresDeReglages, normaliserReglages, type LieuxProposes, type ReglagesCentreAuto } from '@/lib/centreAuto'
+import { CHOIX_LIEUX, MAX_CENTRES, centresDeReglages, normaliserReglages, type LieuxProposes } from '@/lib/centreAuto'
+import { ReglagesCentreAutoSchema, type ReglagesCentreAuto } from '@/lib/centreAutoSchema'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // « Centre auto » de « Mon profil » : le laveur qui a un local choisit ce que sa page de

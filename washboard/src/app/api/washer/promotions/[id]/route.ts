@@ -3,7 +3,8 @@ import { errorResponse } from '@/lib/apiError'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 import { uuidValide } from '@/lib/uuid'
-import { COLONNES_PROMOTION, PromotionSaisieSchema, chevauche } from '@/lib/promotion'
+import { COLONNES_PROMOTION, chevauche } from '@/lib/promotion'
+import { PromotionSaisieSchema } from '@/lib/promotionSchema'
 
 // Modifier ou supprimer une promotion du laveur connecté. Toujours filtré sur SON
 // `washer_id` en plus de l'`id` : une erreur d'identifiant ne peut pas atteindre un autre

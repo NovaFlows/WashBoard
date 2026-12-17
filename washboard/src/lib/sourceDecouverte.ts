@@ -1,5 +1,3 @@
-import { z } from 'zod'
-
 // Comment le CLIENT a connu le laveur — demandé une fois sur l'écran de
 // confirmation, juste après la réservation (voir StepConfirmation).
 //
@@ -21,15 +19,15 @@ export const SOURCES_DECOUVERTE = [
 
 export type SourceDecouverte = (typeof SOURCES_DECOUVERTE)[number]['valeur']
 
-const VALEURS = SOURCES_DECOUVERTE.map(s => s.valeur) as [SourceDecouverte, ...SourceDecouverte[]]
+export const VALEURS = SOURCES_DECOUVERTE.map(s => s.valeur) as [SourceDecouverte, ...SourceDecouverte[]]
 
-/** Schéma de validation serveur : une liste fermée, jamais une chaîne libre —
- *  c'est ce qui permet d'agréger la réponse plus tard sans avoir à nettoyer du
- *  texte saisi à la main. */
-export const SourceDecouverteSchema = z.enum(VALEURS)
+// Le schéma zod de validation serveur (`SourceDecouverteSchema`) vit dans `sourceDecouverteSchema.ts` :
+// zod pèse environ 30 Ko et ne doit pas partir vers les écrans qui se contentent de ce fichier.
 
+/** Une valeur de la liste fermée, et rien d'autre. Équivaut à `SourceDecouverteSchema.safeParse(v).success`
+ *  (un `z.enum` de chaînes teste l'appartenance à la liste, avec la même égalité que `includes`). */
 export function estSourceDecouverte(valeur: unknown): valeur is SourceDecouverte {
-  return SourceDecouverteSchema.safeParse(valeur).success
+  return (VALEURS as readonly unknown[]).includes(valeur)
 }
 
 export function libelleSourceDecouverte(valeur: SourceDecouverte): string {

@@ -13,7 +13,8 @@ import { User, Star, Mail, Lock, Link2, Palette, Hourglass, PauseCircle, AlertTr
 import { NotificationsToggle } from '@/components/dashboard/NotificationsToggle'
 import { SupportAccessPanel } from '@/components/dashboard/SupportAccessPanel'
 import { FacturationCard } from '@/components/dashboard/FacturationCard'
-import { CHOIX_LIEUX, MAX_CENTRES, ReglagesCentreAutoSchema, centresDeReglages, normaliserReglages, type LieuxProposes } from '@/lib/centreAuto'
+import { CHOIX_LIEUX, MAX_CENTRES, centresDeReglages, normaliserReglages, type LieuxProposes } from '@/lib/centreAuto'
+import { ReglagesCentreAutoSchema } from '@/lib/centreAutoSchema'
 import { enregistrerCentreAuto } from '@/lib/profilApi'
 import ChangerTelephoneV1 from '@/components/dashboard/ChangerTelephoneV1'
 import {

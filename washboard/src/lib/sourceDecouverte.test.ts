@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { SOURCES_DECOUVERTE, SourceDecouverteSchema, estSourceDecouverte, libelleSourceDecouverte, repartitionSources } from './sourceDecouverte'
+import { SOURCES_DECOUVERTE, estSourceDecouverte, libelleSourceDecouverte, repartitionSources } from './sourceDecouverte'
+import { SourceDecouverteSchema } from './sourceDecouverteSchema'
 
 describe('sourceDecouverte', () => {
   it('expose une liste fermée de valeurs', () => {

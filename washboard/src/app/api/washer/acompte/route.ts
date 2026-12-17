@@ -3,7 +3,7 @@ import { errorResponse } from '@/lib/apiError'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 import { migrationEnAttente, MESSAGE_EN_ATTENTE } from '@/lib/migrationEnAttente'
-import { ReglagesAcompteSchema } from '@/lib/acompte'
+import { ReglagesAcompteSchema } from '@/lib/acompteSchema'
 
 // Réglages d'acompte du laveur connecté (lib/acompte.ts), rangés dans `washers.acompte`.
 // Lus et écrits à part de la fiche : tant que la colonne n'existe pas, les autres réglages
