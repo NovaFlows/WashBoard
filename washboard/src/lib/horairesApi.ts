@@ -27,14 +27,12 @@ export async function retirerPlage(id: string): Promise<ResultatApi<null>> {
   return r.ok ? { ok: true, data: null } : r
 }
 
-/** Une plage sur chaque jour, lundi d'abord, l'un après l'autre. Un échec n'arrête
- *  pas les suivants : chaque jour est indépendant, et l'écran retente seulement
- *  ceux qui ont échoué. */
+/** Une plage sur chaque jour, tous les appels partis en même temps, résultats rendus
+ *  lundi d'abord. Un échec n'arrête pas les autres : chaque jour est indépendant (la
+ *  route ne croise jamais deux jours), et l'écran retente seulement ceux qui ont échoué. */
 export async function ajouterPlages(jours: number[], debut: string, fin: string): Promise<ResultatJour[]> {
-  const resultats: ResultatJour[] = []
-  for (const jour of trierJours(jours)) {
+  return Promise.all(trierJours(jours).map(async (jour): Promise<ResultatJour> => {
     const r = await creerPlage(jour, debut, fin)
-    resultats.push(r.ok ? { jour, ok: true, plage: r.data } : { jour, ok: false, message: r.message })
-  }
-  return resultats
+    return r.ok ? { jour, ok: true, plage: r.data } : { jour, ok: false, message: r.message }
+  }))
 }
