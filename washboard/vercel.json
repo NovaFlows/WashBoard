@@ -8,14 +8,6 @@
       "schedule": "0 3 * * *"
     },
     {
-      "path": "/api/admin/annoncer-promos-2026?confirmer=1",
-      "schedule": "0 10 15 12 *"
-    },
-    {
-      "path": "/api/admin/annoncer-couleurs-2026?confirmer=1",
-      "schedule": "0 10 16 12 *"
-    },
-    {
       "path": "/api/admin/annoncer-liens-2026?confirmer=1",
       "schedule": "0 14 15 12 *"
     }
