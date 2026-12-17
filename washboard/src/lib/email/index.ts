@@ -7,16 +7,21 @@ import { FUSEAU } from '@/lib/dateUtils'
 import { adresseAvecLieu, libelleAdresse } from '@/lib/centreAuto'
 import { trustedOrigin } from '@/lib/appOrigin'
 import { assistanceThreadUrl } from '@/lib/supportMapping'
-import { PLAN_PRICES, BOOKING_QUOTA, formatEuros } from '@/lib/plan'
+import { PLAN_PRICES, BOOKING_QUOTA, SITE_URL_FALLBACK, formatEuros } from '@/lib/plan'
 import { teintesCarte } from '@/lib/carteFidelite'
 import {
   COULEUR, POLICE, MONO, page, enteteWashBoard, enteteLaveur, iconeTitre, titre, paragraphe,
   bouton, boutonEnLigne, details, encadre, bloc, etiquette, type LigneDetail,
 } from './gabarit'
 
+/** Client d'envoi, créé à chaque appel : la clé est lue au moment de l'envoi, pas au chargement du module. */
+function clientResend(): Resend {
+  return new Resend(process.env.RESEND_API_KEY)
+}
+
 /** Origine des images (logo, icônes) pour les emails qui ne reçoivent pas `appUrl`. */
 function origineImages(): string {
-  return process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  return process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
 }
 
 const QUESTIONS = 'Des questions ? Écrivez-nous à novaflows.pro@gmail.com'
@@ -100,7 +105,7 @@ type SendRequestParams = {
 }
 
 export async function sendBookingRequest(params: SendRequestParams) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const base = origineImages()
 
   const date         = new Date(params.scheduledAt)
@@ -182,7 +187,7 @@ type SendConfirmationParams = {
 }
 
 export async function sendBookingConfirmation(params: SendConfirmationParams) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
 
   const date = new Date(params.scheduledAt)
   const formattedDate = date.toLocaleDateString('fr-FR', { timeZone: params.fuseau ?? FUSEAU,
@@ -281,7 +286,7 @@ type SendFollowupEmailParams = {
 }
 
 export async function sendFollowupEmail(params: SendFollowupEmailParams) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
 
   return resend.emails.send({
     from: `${escapeHtml(params.washerName)} via WashBoard <noreply@washboard.fr>`,
@@ -307,7 +312,7 @@ type SendReviewRequestParams = {
 }
 
 export async function sendReviewRequest(params: SendReviewRequestParams) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const base = origineImages()
 
   return resend.emails.send({
@@ -343,7 +348,7 @@ type SendFactureParams = {
 }
 
 export async function sendFacture(params: SendFactureParams) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const appUrl = params.appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
   const url = `${appUrl}/api/bookings/${params.bookingId}/pdf${params.jeton ? `?jeton=${params.jeton}` : ''}`
 
@@ -390,7 +395,7 @@ type SendDocumentParams = {
 }
 
 export async function sendDocument(params: SendDocumentParams) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const appUrl = params.appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
   const url = `${appUrl}/api/documents/${params.documentId}/pdf`
   const devis = params.genre === 'devis'
@@ -462,8 +467,8 @@ export async function sendWasherBookingLocked({ to, washerName, scheduledAt, app
   scheduledAt: string
   appUrl?: string
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
-  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  const resend = clientResend()
+  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
   // Le jour, jamais l'heure : l'heure suffirait a honorer le rendez-vous sans
   // rien payer.
   const jour = new Date(scheduledAt).toLocaleDateString('fr-FR', {
@@ -493,14 +498,14 @@ ${bouton('Débloquer cette réservation →', `${url}/dashboard/abonnement`, 'ac
 }
 
 export async function sendWasherNotification(params: SendWasherNotificationParams) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
 
   const date          = new Date(params.scheduledAt)
   const formattedDate = date.toLocaleDateString('fr-FR', { timeZone: params.fuseau ?? FUSEAU, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const time          = date.toLocaleTimeString('fr-FR', { timeZone: params.fuseau ?? FUSEAU, hour: '2-digit', minute: '2-digit' })
   const ref           = params.bookingId.slice(0, 8).toUpperCase()
   const priceStr      = Number.isInteger(params.bookedPrice) ? String(params.bookedPrice) : params.bookedPrice.toFixed(2)
-  const base          = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  const base          = process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
   const dashboardUrl  = `${base}/dashboard`
   const vehicleContent3 = params.vehiclesDetail?.length
     ? vehiclesHtml(params.vehiclesDetail)
@@ -541,8 +546,8 @@ ${bouton('Voir dans WashBoard', dashboardUrl, 'accent', '0')}`,
 export async function sendTrialReminder({ to, washerName, trialEndsAt, appUrl }: {
   to: string; washerName: string; trialEndsAt: string; appUrl?: string
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
-  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  const resend = clientResend()
+  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
   const date = new Date(trialEndsAt).toLocaleDateString('fr-FR', { timeZone: FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })
 
   return resend.emails.send({
@@ -573,8 +578,8 @@ export async function sendTrialExpired({ to, washerName, appUrl, retourGratuit =
    *  tous les emails suivants. */
   retourGratuit?: boolean
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
-  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  const resend = clientResend()
+  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
 
   if (retourGratuit) {
     return resend.emails.send({
@@ -625,8 +630,8 @@ ${paragraphe('PayPal ou virement · Activation sous 24h · Sans engagement', { t
 export async function sendSubReminder({ to, washerName, endsAt, appUrl }: {
   to: string; washerName: string; endsAt: string; appUrl?: string
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
-  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  const resend = clientResend()
+  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
   const date = new Date(endsAt).toLocaleDateString('fr-FR', { timeZone: FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })
 
   return resend.emails.send({
@@ -652,8 +657,8 @@ ${bouton('Renouveler mon abonnement →', `${url}/dashboard/abonnement`, 'accent
 export async function sendSubExpired({ to, washerName, appUrl }: {
   to: string; washerName: string; appUrl?: string
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
-  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  const resend = clientResend()
+  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
 
   return resend.emails.send({
     from: 'WashBoard <noreply@washboard.fr>',
@@ -690,7 +695,7 @@ ${paragraphe('PayPal ou virement · Activation sous 24h · Sans engagement', { t
 export async function sendSupportReply({ to, titreQuestion, questionId, appUrl }: {
   to: string; titreQuestion: string; questionId: string; appUrl?: string
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const base = appUrl ?? trustedOrigin(null)
   const url = `${base}${assistanceThreadUrl(questionId)}`
 
@@ -714,8 +719,8 @@ ${paragraphe('Connectez-vous à votre tableau de bord pour la lire.', { ton: 'pe
 export async function sendGraceEndingWarning({ to, washerName, cutoffDate, appUrl }: {
   to: string; washerName: string; cutoffDate: string; appUrl?: string
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
-  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  const resend = clientResend()
+  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
   const date = new Date(cutoffDate).toLocaleDateString('fr-FR', { timeZone: FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })
 
   return resend.emails.send({
@@ -785,7 +790,7 @@ export async function sendAnnulationAcompte({ to, clientName, washerName, schedu
   /** Page de réservation du laveur (`/book/<slug>`) ; sans elle, pas de bouton. */
   lienReservation?: string | null
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const date = new Date(scheduledAt)
   const jour = date.toLocaleDateString('fr-FR', { timeZone: fuseau ?? FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })
   const heure = date.toLocaleTimeString('fr-FR', { timeZone: fuseau ?? FUSEAU, hour: '2-digit', minute: '2-digit' })
@@ -819,7 +824,7 @@ export async function sendRemiseLaveur({ to, clientName, washerName, serviceName
   ancienPrix: number
   nouveauPrix: number
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const date = new Date(scheduledAt)
   const jour = date.toLocaleDateString('fr-FR', { timeZone: fuseau ?? FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })
   const heure = date.toLocaleTimeString('fr-FR', { timeZone: fuseau ?? FUSEAU, hour: '2-digit', minute: '2-digit' })
@@ -874,7 +879,7 @@ export async function sendPrestationModifiee({
   jeton?: string | null
   appUrl?: string
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const date = new Date(scheduledAt)
   const jour = date.toLocaleDateString('fr-FR', { timeZone: fuseau ?? FUSEAU, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const heure = date.toLocaleTimeString('fr-FR', { timeZone: fuseau ?? FUSEAU, hour: '2-digit', minute: '2-digit' })
@@ -922,7 +927,7 @@ export async function sendPrestationModifiee({
   </tr>
 </table>`
 
-  const base = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  const base = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
   const recu = jeton !== undefined && jeton !== null
     ? bouton('Télécharger le reçu à jour', `${base}/api/bookings/${bookingId}/pdf?jeton=${jeton}`, 'sombre', '24px 0 0')
     : ''
@@ -975,7 +980,7 @@ export async function sendRappelAcompte({ to, clientName, washerName, washerPhon
   bookingId: string
   acompte: AcompteDu
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const rdv = new Date(scheduledAt)
   const jourRdv = rdv.toLocaleDateString('fr-FR', { timeZone: fuseau ?? FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })
   const heureRdv = rdv.toLocaleTimeString('fr-FR', { timeZone: fuseau ?? FUSEAU, hour: '2-digit', minute: '2-digit' })
@@ -1024,7 +1029,7 @@ export async function sendRappelRdv({ to, clientName, washerName, washerPhone, s
   /** Rappel que ce message représente (24 = « 24 h avant ») : sépare les envois d'un même rendez-vous. */
   heures: number
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const rdv = new Date(scheduledAt)
   const jour = rdv.toLocaleDateString('fr-FR', { timeZone: fuseau ?? FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })
   const heure = rdv.toLocaleTimeString('fr-FR', { timeZone: fuseau ?? FUSEAU, hour: '2-digit', minute: '2-digit' })
@@ -1074,7 +1079,7 @@ export async function sendTamponFidelite({ to, clientName, washerName, url, nouv
   phrase: string
   couleur: string
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const t = teintesCarte(couleur)
   const titreCarte = complete ? 'Votre carte est complète' : nouveaux > 1 ? `Vos ${nouveaux} tampons sont arrivés` : 'Votre tampon est arrivé'
   const ronds = Array.from({ length: requis }, (_, i) => {
@@ -1121,8 +1126,8 @@ export async function sendParrainageRecompense({ to, washerName, filleulName, ph
   phrase: string
   appUrl?: string
 }) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
-  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  const resend = clientResend()
+  const url = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
   return resend.emails.send({
     from: 'WashBoard <noreply@washboard.fr>',
     to,
@@ -1160,7 +1165,7 @@ export async function sendPromos(params: {
   message: string
   destinataires: PromoAEnvoyer[]
 }): Promise<{ envoyes: string[]; echecs: { to: string; cause: string }[] }> {
-  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resend = clientResend()
   const nom = escapeHtml(params.washerName)
   const envoyes: string[] = []
   const echecs: { to: string; cause: string }[] = []
