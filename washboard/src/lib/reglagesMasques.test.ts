@@ -8,7 +8,7 @@ import type { SetupItem } from '@/lib/setupProgress'
 
 const item = (p: Partial<SetupItem>): SetupItem => ({
   key: 'reviews', label: 'La demande d’avis Google', done: false,
-  blocking: false, essential: false, href: '/x', hrefV2: '/y', ...p,
+  blocking: false, essential: false, hrefV2: '/y', ...p,
 })
 
 const VIDE = {

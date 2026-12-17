@@ -67,36 +67,3 @@ export function RangeeEtiquettes({ etiquettes, max = 3 }: { etiquettes: Etiquett
     </span>
   )
 }
-
-/** Les filtres par étiquette, avec le nombre de clients de chacune. Un filtre vide n'est pas proposé
- *  (un bouton qui ne montre rien ne sert à personne) ; le filtre actif l'est toujours, pour pouvoir le retirer. */
-export function FiltresEtiquettes({ filtres, comptes, actif, onChoisir }: {
-  filtres: readonly FiltreEtiquette[]
-  comptes: Record<FiltreEtiquette, number>
-  actif: FiltreEtiquette | null
-  onChoisir: (f: FiltreEtiquette | null) => void
-}) {
-  const t = useT()
-  const visibles = filtres.filter(f => comptes[f] > 0 || f === actif)
-  if (visibles.length === 0) return null
-  return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filtrer par étiquette')}>
-      {visibles.map(f => (
-        <button
-          key={f}
-          type="button"
-          onClick={() => onChoisir(actif === f ? null : f)}
-          aria-pressed={actif === f}
-          className={`flex h-9 shrink-0 items-center gap-1.5 rounded-[var(--v2-radius-pilule)] px-3.5 text-[13px] ${corpsFort} transition-colors ${
-            actif === f
-              ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]'
-              : 'border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] text-[color:var(--v2-color-encre)]'
-          }`}
-        >
-          {libelleFiltre(f, t)}
-          <span className="tabular-nums opacity-60">{comptes[f]}</span>
-        </button>
-      ))}
-    </div>
-  )
-}
