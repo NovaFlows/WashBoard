@@ -675,6 +675,62 @@ ${paragraphe('PayPal ou virement · Activation sous 24h · Sans engagement', { t
   })
 }
 
+// ── Email : confirmation d'un changement d'adresse e-mail ────────────────
+//
+// Envoyé à la NOUVELLE adresse seulement (voir `app/api/washer/email/route.ts`). Le lien est celui de
+// WashBoard, jamais celui de Supabase : on ne met dans l'email que ce qu'il faut pour confirmer.
+export async function sendChangementEmail({ to, lien, appUrl }: {
+  to: string; lien: string; appUrl?: string
+}) {
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const base = appUrl ?? trustedOrigin(null)
+
+  return resend.emails.send({
+    from: 'WashBoard <noreply@washboard.fr>',
+    to,
+    subject: 'Confirmez votre nouvelle adresse e-mail WashBoard',
+    html: page({
+      titre: 'Confirmez votre nouvelle adresse',
+      entete: enteteWashBoard(base),
+      contenu: `
+${titre({ icone: iconeTitre(base, 'enveloppe'), texte: 'Confirmez votre nouvelle adresse', sousTitre: 'Votre identifiant de connexion WashBoard va changer' })}
+${paragraphe('Bonjour,', { marge: '0 0 8px' })}
+${paragraphe('Vous avez demandé à vous connecter à WashBoard avec cette adresse e-mail. Ouvrez le lien ci-dessous pour confirmer : à partir de là, c&apos;est cette adresse que vous utiliserez pour vous connecter.', { marge: '0 0 24px' })}
+${bouton('Confirmer cette adresse', escapeHtml(lien), 'accent', '0')}
+${paragraphe('Ce lien expire dans 1 heure et ne sert qu&apos;une fois.', { ton: 'petit', marge: '20px 0 20px' })}
+${encadre('Vous n&apos;êtes pas à l&apos;origine de cette demande ? Ignorez ce message : votre adresse actuelle reste inchangée.', 'neutre', '0')}`,
+      pied: QUESTIONS,
+    }),
+  })
+}
+
+// Envoyé à l'ANCIENNE adresse, sans lien : la confirmation de l'ancienne boîte n'est plus exigée
+// (voir `app/api/washer/email/route.ts`), cet avertissement rend un détournement visible au
+// propriétaire du compte. `adresseMasquee` : la nouvelle adresse, masquée (`lib/changerEmail`).
+export async function sendAlerteChangementEmail({ to, adresseMasquee, appUrl }: {
+  to: string; adresseMasquee: string; appUrl?: string
+}) {
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const base = appUrl ?? trustedOrigin(null)
+
+  return resend.emails.send({
+    from: 'WashBoard <noreply@washboard.fr>',
+    to,
+    subject: 'Demande de changement d\'adresse e-mail sur votre compte WashBoard',
+    html: page({
+      titre: 'Demande de changement d\'adresse',
+      entete: enteteWashBoard(base),
+      contenu: `
+${titre({ icone: iconeTitre(base, 'cadenas'), texte: 'Changement d&apos;adresse demandé', sousTitre: 'Une demande vient d&apos;être faite sur votre compte WashBoard' })}
+${paragraphe('Bonjour,', { marge: '0 0 8px' })}
+${paragraphe(`Quelqu&apos;un a demandé à remplacer l&apos;adresse e-mail de connexion de votre compte par <strong>${escapeHtml(adresseMasquee)}</strong>. Un lien de confirmation a été envoyé à cette nouvelle adresse.`, { marge: '0 0 20px' })}
+${paragraphe('Si c&apos;est vous, il n&apos;y a rien à faire ici : ouvrez le lien reçu à la nouvelle adresse.', { marge: '0 0 20px' })}
+${encadre('Si ce n&apos;est pas vous, quelqu&apos;un connaît peut-être votre mot de passe. Changez-le dès maintenant et écrivez-nous tout de suite.', 'ambre', '0')}`,
+      pied: QUESTIONS,
+    }),
+  })
+}
+
 // ── Email : réponse de l'équipe à une question support ───────────────────
 //
 // Ne contient JAMAIS le texte de la réponse : un email circule en clair, peut
