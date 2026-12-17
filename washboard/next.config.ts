@@ -105,6 +105,9 @@ const nextConfig: NextConfig = {
     return [
       { source: '/:path*', headers: ENTETES_COMMUNS },
       { source: '/dashboard/:path*', headers: ENTETES_DASHBOARD },
+      // Page d'arrivée du lien de changement d'adresse : ses jetons ne doivent partir dans aucun Referer,
+      // et son bouton ne doit pas pouvoir être caché sous une page piège.
+      { source: '/changer-email', headers: [...ENTETES_DASHBOARD, { key: 'Referrer-Policy', value: 'no-referrer' }] },
     ]
   },
 };

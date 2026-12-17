@@ -10,6 +10,10 @@ describe('verifierNouvelleAdresse', () => {
     expect(verifierNouvelleAdresse(saisie, 'ancienne@exemple.fr')).toEqual({ erreur: 'Adresse e-mail invalide.' })
   })
 
+  it.each(['a<b>@c.fr', 'a,b@c.fr', 'a;b@c.fr', 'a"b@c.fr', 'a(b)@c.fr', 'a@c.fr,d@e.fr', 'a@c.fr;d@e.fr', 'Nom <a@c.fr>', 'a b@c.fr', 'a\tb@c.fr', 'a\n@c.fr'])('refuse les caractères interdits : %j', saisie => {
+    expect(verifierNouvelleAdresse(saisie, 'ancienne@exemple.fr')).toEqual({ erreur: 'Adresse e-mail invalide.' })
+  })
+
   it('refuse une adresse trop longue', () => {
     expect(verifierNouvelleAdresse(`${'a'.repeat(250)}@b.fr`, 'x@y.fr')).toEqual({ erreur: 'Adresse e-mail invalide.' })
   })
@@ -53,9 +57,9 @@ describe('jetonDuLien', () => {
 })
 
 describe('lienChangementEmail', () => {
-  it('porte les deux jetons vers la route de confirmation', () => {
+  it('porte les deux jetons vers la page de confirmation (qui ne change rien à elle seule)', () => {
     const lien = new URL(lienChangementEmail('https://www.washboard.fr', 'a'.repeat(30), 'b'.repeat(30)))
-    expect(lien.origin + lien.pathname).toBe('https://www.washboard.fr/auth/changer-email')
+    expect(lien.origin + lien.pathname).toBe('https://www.washboard.fr/changer-email')
     expect(lien.searchParams.get('a')).toBe('a'.repeat(30))
     expect(lien.searchParams.get('n')).toBe('b'.repeat(30))
   })

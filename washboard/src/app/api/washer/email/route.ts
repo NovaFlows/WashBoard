@@ -6,7 +6,7 @@ import { logger } from '@/lib/logger'
 import { isTrustedOrigin, trustedOrigin } from '@/lib/appOrigin'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
 import { estIdentifiantEmploye } from '@/lib/membres'
-import { jetonDuLien, lienChangementEmail, masquerAdresse, verifierNouvelleAdresse } from '@/lib/changerEmail'
+import { CLE_ANCIENNE_ADRESSE, jetonDuLien, lienChangementEmail, masquerAdresse, verifierNouvelleAdresse } from '@/lib/changerEmail'
 import { sendAlerteChangementEmail, sendChangementEmail } from '@/lib/email'
 
 // Changement d'adresse e-mail d'un laveur connecté : { email, motDePasse }.
@@ -131,6 +131,16 @@ export async function POST(req: NextRequest) {
   }
 
   logger.info('washer.email.lien_envoye', { userId: user.id })
+
+  // Note l'adresse d'avant pour le second avis, envoyé quand le changement sera appliqué (Supabase ne
+  // la rend plus à ce moment-là). Écriture réservée au serveur ; un échec prive seulement de ce
+  // second avis, il est journalisé.
+  try {
+    const { error } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { [CLE_ANCIENNE_ADRESSE]: user.email } })
+    if (error) logger.warn('washer.email.adresse_avant_non_notee', { userId: user.id, code: error.code ?? null })
+  } catch (e) {
+    logger.warn('washer.email.adresse_avant_non_notee', { userId: user.id, erreur: e instanceof Error ? e.name : 'inconnue' })
+  }
 
   // L'ancienne boîte n'a plus à confirmer : on la prévient, sans lien. Un échec ici ne bloque pas le
   // changement (l'ancienne boîte peut ne plus exister) mais reste visible dans les journaux.

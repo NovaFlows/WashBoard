@@ -6,10 +6,16 @@ import { estIdentifiantEmploye } from '@/lib/membres'
 // la route (`POST /api/washer/email`) fabrique le lien côté serveur et l'envoie avec Resend.
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+/** Caractères qui n'ont rien à faire dans une adresse saisie par un laveur (injection dans l'e-mail,
+ *  plusieurs destinataires, noms d'affichage) : refusés avant d'aller plus loin. */
+const CARACTERES_REFUSES = /[<>,;"()\s]/
 /** Longueur maximale d'une adresse e-mail (RFC 5321). */
 const ADRESSE_MAX = 254
 /** Un jeton Supabase est une empreinte hexadécimale ; large pour ne pas casser si le format change. */
 const JETON_RE = /^[A-Za-z0-9_-]{20,200}$/
+
+/** Clé d'`app_metadata` où la demande note l'adresse d'avant, pour le second avis (voir `app/auth/changer-email/route.ts`). */
+export const CLE_ANCIENNE_ADRESSE = 'adresse_avant_changement'
 
 export type NouvelleAdresse = { erreur: string } | { adresse: string }
 
@@ -17,7 +23,7 @@ export type NouvelleAdresse = { erreur: string } | { adresse: string }
  *  et pas sur le domaine technique des comptes employés (il ne reçoit aucun courrier). */
 export function verifierNouvelleAdresse(saisie: unknown, actuelle: string | null | undefined): NouvelleAdresse {
   const brute = typeof saisie === 'string' ? saisie.trim() : ''
-  if (!brute || brute.length > ADRESSE_MAX || !EMAIL_RE.test(brute) || estIdentifiantEmploye(brute)) {
+  if (!brute || brute.length > ADRESSE_MAX || CARACTERES_REFUSES.test(brute) || !EMAIL_RE.test(brute) || estIdentifiantEmploye(brute)) {
     return { erreur: 'Adresse e-mail invalide.' }
   }
   const adresse = brute.toLowerCase()
@@ -46,11 +52,12 @@ export function jetonDuLien(actionLink: string | null | undefined): string | nul
   }
 }
 
-/** Le lien envoyé à la NOUVELLE boîte : il porte les deux jetons de Supabase (celui de la nouvelle
- *  adresse et celui de l'ancienne), voir `app/auth/changer-email/route.ts`. */
+/** Le lien envoyé à la NOUVELLE boîte : il ouvre une page à bouton (`/changer-email`) et ne change
+ *  rien par lui-même. Il porte les deux jetons de Supabase (celui de la nouvelle adresse et celui de
+ *  l'ancienne), présentés au clic du bouton par `app/auth/changer-email/route.ts`. */
 export function lienChangementEmail(origine: string, jetonAncienne: string, jetonNouvelle: string): string {
   const parametres = new URLSearchParams({ a: jetonAncienne, n: jetonNouvelle })
-  return `${origine}/auth/changer-email?${parametres.toString()}`
+  return `${origine}/changer-email?${parametres.toString()}`
 }
 
 /** « jean.dupont@exemple.fr » → « j***@exemple.fr » : de quoi reconnaître l'adresse sans la divulguer

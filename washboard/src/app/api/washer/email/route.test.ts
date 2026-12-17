@@ -18,7 +18,9 @@ let plan: {
   nouvelle: Lien
   ancienne: Lien
   envoi: { error: { name: string } | null } | Error
+  note: { error: { code?: string } | null }
 }
+const notes: { id: string; attributs: unknown }[] = []
 const demandesLien: { type: string; email: string; newEmail: string }[] = []
 const motsDePasseEssayes: string[] = []
 
@@ -43,6 +45,10 @@ vi.mock('@/lib/supabase/admin', () => ({
         generateLink: async (p: { type: string; email: string; newEmail: string }) => {
           demandesLien.push(p)
           return p.type === 'email_change_new' ? plan.nouvelle : plan.ancienne
+        },
+        updateUserById: async (id: string, attributs: unknown) => {
+          notes.push({ id, attributs })
+          return plan.note
         },
       },
     },
@@ -82,7 +88,9 @@ beforeEach(() => {
     nouvelle: lienDe(JETON_NOUVELLE),
     ancienne: lienDe(JETON_ANCIENNE),
     envoi: { error: null },
+    note: { error: null },
   }
+  notes.length = 0
   demandesLien.length = 0
   motsDePasseEssayes.length = 0
   sendChangementEmail.mockReset().mockImplementation(async () => {
@@ -226,7 +234,7 @@ describe('POST /api/washer/email', () => {
     expect(envoi.to).toBe(serie.cible)
     expect(envoi.appUrl).toBe(ORIGINE)
     const lien = new URL(envoi.lien)
-    expect(lien.origin + lien.pathname).toBe(`${ORIGINE}/auth/changer-email`)
+    expect(lien.origin + lien.pathname).toBe(`${ORIGINE}/changer-email`)
     expect(lien.searchParams.get('n')).toBe(JETON_NOUVELLE)
     expect(lien.searchParams.get('a')).toBe(JETON_ANCIENNE)
   })
@@ -250,6 +258,24 @@ describe('POST /api/washer/email', () => {
     expect(alerte.adresseMasquee).toBe(`n***@exemple.fr`)
     expect(JSON.stringify(alerte)).not.toContain(serie.cible)
     expect(JSON.stringify(alerte)).not.toContain(JETON_NOUVELLE)
+  })
+
+  it('succès : l’adresse d’avant est notée côté serveur pour le second avis', async () => {
+    await POST(requete(corpsValide()))
+    expect(notes).toEqual([{ id: serie.id, attributs: { app_metadata: { adresse_avant_changement: ACTUELLE } } }])
+  })
+
+  it('rien n’est noté quand rien n’est parti vers la nouvelle adresse', async () => {
+    plan.envoi = { error: { name: 'validation_error' } }
+    await POST(requete(corpsValide()))
+    expect(notes).toEqual([])
+  })
+
+  it('note impossible : la demande réussit quand même, l’échec est journalisé sans adresse', async () => {
+    plan.note = { error: { code: 'unexpected_failure' } }
+    expect((await POST(requete(corpsValide()))).status).toBe(200)
+    expect(journal.warn).toHaveBeenCalledWith('washer.email.adresse_avant_non_notee', { userId: serie.id, code: 'unexpected_failure' })
+    expect(JSON.stringify(journal.warn.mock.calls)).not.toContain(ACTUELLE)
   })
 
   it('l’ancienne adresse n’est pas prévenue quand rien n’est parti vers la nouvelle', async () => {

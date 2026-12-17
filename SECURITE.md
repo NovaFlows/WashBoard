@@ -1,6 +1,6 @@
 # Sécurité — à lire avant de tester en production ou de toucher à la réservation
 
-Dernière mise à jour : 2026-12-04. Résumé pour toute session Claude ou Codex qui reprend le projet. Le détail est dans `washboard/TODO.md` et l'historique Git.
+Dernière mise à jour : 2026-12-17. Résumé pour toute session Claude ou Codex qui reprend le projet. Le détail est dans `washboard/TODO.md` et l'historique Git.
 
 ## Règles qui changent la façon de travailler
 
@@ -20,9 +20,9 @@ Dernière mise à jour : 2026-12-04. Résumé pour toute session Claude ou Codex
 | 2026-12-01 | Audit Claude Security : 20 failles F1 à F20 corrigées (réservation, comptes, support, laveurs), SQL F12, F15 et F16 lancés | #40 à #43 |
 | 2026-12-04 | Anti-robots, étape 1 : vérification Cloudflare Turnstile au clic final et durée minimale de 3 s signée par le serveur | #45 |
 | 2026-12-04 | Anti-robots, étape 2 : compteurs partagés par client et par connexion | #46 |
-| 2026-12-17 | Changement d'adresse e-mail par une route serveur (`POST /api/washer/email`) : mot de passe vérifié côté serveur, lien Resend à la nouvelle adresse, avertissement sans lien à l'ancienne | branche `fix/changement-email` |
+| 2026-12-17 | Changement d'adresse e-mail par une route serveur : mot de passe vérifié côté serveur, double jeton, page de confirmation à bouton, sessions fermées après le changement | #54 |
 
-Restes ouverts, assumés : rebinding DNS (F17) ; message « email déjà utilisé » à l'inscription (F7, F8) ; coupure F13 de l'accès support, à retirer (règle 6). ; `supabase.auth.updateUser({ email })` reste appelable depuis le navigateur avec un jeton de session (l'exigence du mot de passe n'est alors qu'une règle d'écran) : sans effet tant que l'envoi d'e-mails de Supabase est en panne et que le « changement d'e-mail sécurisé » est actif — à revoir si l'un des deux change.
+Restes ouverts, assumés : rebinding DNS (F17) ; message « email déjà utilisé » à l'inscription (F7, F8) ; coupure F13 de l'accès support, à retirer (règle 6).
 
 ## Protections de la réservation publique (`POST /api/bookings`)
 
