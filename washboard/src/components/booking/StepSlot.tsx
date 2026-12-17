@@ -12,17 +12,7 @@ import BookingAction from './BookingAction'
 import { toDateStr, aujourdhuiParis, FUSEAU } from '@/lib/dateUtils'
 import { centreParAdresse, centresDe, lieuParDefaut, lieuxPossibles, centreRestreint, type CentreAutoPublic, type Lieu, type LieuRestreint } from '@/lib/centreAuto'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
-
-// Supabase peut renvoyer l'embed `services` en objet OU en tableau → on gère les deux
-type EmbedService = { duration_minutes: number } | { duration_minutes: number }[] | null
-type ExistingBooking  = { scheduled_at: string; vehicle_count: number | null; selected_addons?: { duration_minutes?: number }[] | null; services: EmbedService }
-
-function embedDuration(services: EmbedService): number {
-  const dm = Array.isArray(services) ? services[0]?.duration_minutes : services?.duration_minutes
-  return dm ?? 60
-}
-
-type UnavailabilityItem = { id: string; start_date: string; end_date: string; team_members_off?: number | null; start_time?: string | null; end_time?: string | null }
+import { ENTETES_SEMAINE, MONTH_NAMES, MOIS_LONGS, embedDuration, grilleDuMois, memeJour, type ExistingBooking, type UnavailabilityItem } from './creneauxCommuns'
 
 type Props = {
   /** À prévoir sur place : le laveur demande l'accès à une prise électrique / à un point d'eau. */
@@ -61,31 +51,6 @@ type Props = {
   onDraft: (data: { address: string; lieu: Lieu; scheduled_at?: string; travel_fee?: number; is_smart_slot: boolean; smart_discount: number }) => void
   accent?: string
 }
-
-const MONTH_NAMES = ['jan', 'fév', 'mar', 'avr', 'mai', 'juin', 'juil', 'aoû', 'sep', 'oct', 'nov', 'déc']
-
-/** En-têtes de la grille, semaine commençant le lundi (usage français). */
-const ENTETES_SEMAINE = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
-const MOIS_LONGS = [
-  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
-]
-
-/** Les cases d'un mois : d'abord les vides qui décalent le 1er sur son jour de
- *  semaine, puis chaque jour. Une grille de calendrier, pas une liste. */
-function grilleDuMois(mois: Date): (Date | null)[] {
-  const premier = new Date(mois.getFullYear(), mois.getMonth(), 1)
-  // getDay() rend 0 pour dimanche ; on décale pour que lundi vaille 0.
-  const decalage = (premier.getDay() + 6) % 7
-  const nbJours = new Date(mois.getFullYear(), mois.getMonth() + 1, 0).getDate()
-  const cases: (Date | null)[] = Array.from({ length: decalage }, () => null)
-  for (let j = 1; j <= nbJours; j++) {
-    cases.push(new Date(mois.getFullYear(), mois.getMonth(), j))
-  }
-  return cases
-}
-
-const memeJour = (a: Date, b: Date) => a.toDateString() === b.toDateString()
 
 export default function StepSlot({
   besoinPrise = false, besoinEau = false,
