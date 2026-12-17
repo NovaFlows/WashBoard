@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { washerConnecte } from '@/lib/washerConnecte'
 import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
+import { cleValide } from '@/lib/clientProfile'
 
 // Tâches d'un client — « Rappeler », « proposer l'intérieur » (menu « … » de la fiche,
 // 2026-09-28). Table `client_taches`, SQL donné dans la conversation du 2026-09-28. Un
@@ -9,11 +10,6 @@ import { logger } from '@/lib/logger'
 // un seul laveur, une seule liste.
 
 const TEXTE_MAX = 300
-
-/** `cle` vient de `cleClient` : un email en minuscules, ou `tel:` + des chiffres. */
-function cleValide(cle: string): boolean {
-  return /^[^\s]+@[^\s]+\.[^\s]+$/.test(cle) || /^tel:\d{6,}$/.test(cle)
-}
 
 /** Ouvertes seulement (`faite_le` nul), les plus récentes en premier — une tâche cochée ne
  *  revient pas encombrer la fiche, elle n'a pas besoin d'un historique. */

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { washerConnecte } from '@/lib/washerConnecte'
 import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
+import { cleValide } from '@/lib/clientProfile'
 import { isValidPhone } from '@/lib/phone'
 
 // Réglages écrits à la main sur un client — table `clients`, SQL donné dans la conversation du
@@ -20,12 +21,6 @@ import { isValidPhone } from '@/lib/phone'
 // vérifie que la LIGNE appartient à ce laveur, jamais que l'entreprise visée lui appartient
 // aussi — sans la vérification ci-dessous, PATCH accepterait n'importe quel identifiant
 // d'entreprise, y compris celui d'un autre laveur.
-
-/** `cle` vient de `cleClient` : un email en minuscules, ou `tel:` + des chiffres. Rejeter le
- *  reste évite d'écrire une ligne pour une clé qui ne correspondra jamais à aucun client. */
-function cleValide(cle: string): boolean {
-  return /^[^\s]+@[^\s]+\.[^\s]+$/.test(cle) || /^tel:\d{6,}$/.test(cle)
-}
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ cle: string }> }) {
   const { cle: cleBrute } = await params

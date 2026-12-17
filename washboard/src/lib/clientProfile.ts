@@ -133,6 +133,13 @@ export function cleClient(email?: string | null, telephone?: string | null): str
   return t ? `tel:${t}` : ''
 }
 
+/** Clé de l'adresse d'une route `api/clients` : un email, ou `tel:` + au moins 6 chiffres (ce que produit
+ *  `cleClient`). Rejeter le reste évite d'écrire une ligne pour une clé qui ne correspondra jamais à
+ *  aucun client. */
+export function cleValide(cle: string): boolean {
+  return /^[^\s]+@[^\s]+\.[^\s]+$/.test(cle) || /^tel:\d{6,}$/.test(cle)
+}
+
 const cleDocument = (d: ClientDocument) =>
   cleClient(d.contenu.client.email, d.contenu.client.telephone)
 

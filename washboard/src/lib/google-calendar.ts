@@ -1,5 +1,5 @@
 import { google } from 'googleapis'
-import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
 
 function oauthClient() {
@@ -19,10 +19,7 @@ function isInvalidGrant(e: unknown): boolean {
 // Efface le token invalide pour que l'UI repasse sur "Connecter" (reconnexion requise)
 async function clearWasherToken(washerId: string) {
   try {
-    const admin = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    )
+    const admin = createAdminClient()
     // Supabase ne LÈVE pas sur un échec d'écriture : il le rend dans `error`.
     // Le `catch` ci-dessous ne pouvait donc rien attraper, et la trace annonçait
     // « jeton effacé » même quand il ne l'était pas — le laveur gardait un bouton

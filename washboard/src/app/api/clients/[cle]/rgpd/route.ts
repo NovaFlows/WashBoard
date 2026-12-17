@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
+import { cleValide } from '@/lib/clientProfile'
 
 // Droit d'accès et droit à l'effacement (articles 15 et 17 du RGPD, menu « … » de la fiche,
 // 2026-09-28) — libellés et mécanique revus par l'agent `legal` avant construction (voir le
@@ -21,10 +22,6 @@ import { logger } from '@/lib/logger'
 // conversation) fait la réécriture sous un verrou, comme `fusionner_clients`. Irréversible : la
 // confirmation avec case à cocher vit dans `ClientProfileModalV2.tsx`, pas ici — ce serait trop
 // tard pour reculer une fois la requête partie.
-
-function cleValide(cle: string): boolean {
-  return /^[^\s]+@[^\s]+\.[^\s]+$/.test(cle) || /^tel:\d{6,}$/.test(cle)
-}
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ cle: string }> }) {
   const { cle: cleBrute } = await params
