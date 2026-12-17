@@ -1,28 +1,17 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
-import { isSupportMember } from '@/lib/supportAccess'
+import { exigerEquipeApi } from '@/lib/equipeApi'
 import { uuidValide } from '@/lib/uuid'
 import { tableAbsente } from '@/lib/suiviAppels'
 import { validerAssigne, validerIdee } from '@/lib/tachesEquipe'
-
-async function equipe(action: string) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-  if (!isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
-    logger.warn(`support.idees.${action}.denied`, { userId: user.id })
-    return null
-  }
-  return user
-}
 
 const INACTIF = 'Les idées ne sont pas encore activées en base.'
 
 // Modifier le texte d'une idée.
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await equipe('patch'))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+  const garde = await exigerEquipeApi('support.idees.patch.denied')
+  if (!garde.ok) return garde.reponse
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Idée introuvable' }, { status: 404 })
 
@@ -43,7 +32,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 // Supprimer une idée.
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await equipe('delete'))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+  const garde = await exigerEquipeApi('support.idees.delete.denied')
+  if (!garde.ok) return garde.reponse
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Idée introuvable' }, { status: 404 })
 
@@ -60,7 +50,8 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
 // Transférer une idée vers les tâches à faire, attribuée à quelqu'un : la tâche est
 // créée, puis l'idée disparaît de la liste.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await equipe('transferer'))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+  const garde = await exigerEquipeApi('support.idees.transferer.denied')
+  if (!garde.ok) return garde.reponse
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Idée introuvable' }, { status: 404 })
 

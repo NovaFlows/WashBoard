@@ -1,29 +1,18 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
-import { isSupportMember } from '@/lib/supportAccess'
+import { exigerEquipeApi } from '@/lib/equipeApi'
 import { uuidValide } from '@/lib/uuid'
 import { tableAbsente } from '@/lib/suiviAppels'
 import { validerSaisie } from '@/lib/prospects'
 
 // Modifier (étape, rappel, notes, coordonnées) ou supprimer un prospect.
 
-async function equipe(action: string) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-  if (!isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
-    logger.warn(`support.prospects.${action}.denied`, { userId: user.id })
-    return null
-  }
-  return user
-}
-
 const INACTIF = 'La zone Prospects n’est pas encore activée en base.'
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await equipe('patch'))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+  const garde = await exigerEquipeApi('support.prospects.patch.denied')
+  if (!garde.ok) return garde.reponse
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Prospect introuvable' }, { status: 404 })
 
@@ -46,7 +35,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await equipe('delete'))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
+  const garde = await exigerEquipeApi('support.prospects.delete.denied')
+  if (!garde.ok) return garde.reponse
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Prospect introuvable' }, { status: 404 })
 
