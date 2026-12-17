@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext } from 'react'
+import type { ReponseEstEquipe } from '@/lib/useEstEquipeSupport'
 
 // Les trois signaux du canal d'assistance, interrogés UNE seule fois par page
 // par DashboardShell (useEstEquipeSupport, useSupportUnreadBadge,
@@ -20,12 +21,15 @@ export type SupportBadges = {
   unreadSupportCount: number | null
   /** Messages de laveurs non lus par l'équipe (compte membre de l'équipe). */
   unreadTeamCount: number | null
+  /** Réponse complète de /api/support/est-equipe, pour le diagnostic de l'écran « Plus ». */
+  reponseEquipe: ReponseEstEquipe | null
 }
 
 export const SupportBadgesContext = createContext<SupportBadges>({
   estEquipeSupport: false,
   unreadSupportCount: null,
   unreadTeamCount: null,
+  reponseEquipe: null,
 })
 
 export function useSupportBadges(): SupportBadges {

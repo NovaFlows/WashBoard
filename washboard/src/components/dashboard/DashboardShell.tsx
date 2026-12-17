@@ -663,13 +663,13 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // « Plus » (via SupportBadgesContext).
   const unreadSupportCount = useSupportUnreadBadge()
   // Un seul appel à /api/support/est-equipe par page.
-  const estEquipeSupport = useEstEquipeSupport()
+  const { estEquipe: estEquipeSupport, reponse: reponseEquipe } = useEstEquipeSupport()
   // Pendant équipe : nombre de messages de laveurs non lus par l'équipe. N'appelle le
   // serveur que pour un compte confirmé de l'équipe (voir useSupportUnreadTeamBadge).
   const unreadTeamCount = useSupportUnreadTeamBadge(estEquipeSupport)
   const supportBadges = useMemo(
-    () => ({ estEquipeSupport, unreadSupportCount, unreadTeamCount }),
-    [estEquipeSupport, unreadSupportCount, unreadTeamCount],
+    () => ({ estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe }),
+    [estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe],
   )
 
   // Socle mobile (refonte 2026, passe 0) : pose sur <body> la classe qui
