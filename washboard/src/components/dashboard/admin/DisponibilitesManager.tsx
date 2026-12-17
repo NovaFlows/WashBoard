@@ -195,7 +195,7 @@ export default function DisponibilitesManager({ availabilities: initial, unavail
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-4">Planning de la semaine</h2>
         <div className="space-y-3">
-          {DAYS.map((day, i) => {
+          {DAYS.map((_, i) => {
             const daySlots = byDay[i]
             return (
               <div key={i} className={`flex items-start gap-3 p-3 rounded-xl ${daySlots.length > 0 ? 'bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800' : 'bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700'}`}>
