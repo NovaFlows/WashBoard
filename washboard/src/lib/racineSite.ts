@@ -2,19 +2,9 @@
 // chaque visite) et le site public (app/vitrine/[langue]/layout.tsx, pré-calculé par langue).
 // Les deux doivent produire le même <head> : toute modification ici vaut pour les deux.
 import type { Metadata } from "next";
-import { Archivo, Geist, Geist_Mono } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { alt as ALT_IMAGE_SITE } from "@/app/opengraph-image";
 import { imagePartage } from "./imagePartage";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 // Refonte 2026, passe 1 : Archivo variable, exposée en variable CSS. `axes: ["wdth"]` ajoute
 // l'axe de largeur (contraste 100 %→118 % de la direction visuelle).
@@ -26,7 +16,9 @@ const archivo = Archivo({
   display: "swap",
 });
 
-export const CLASSES_POLICES = `${geistSans.variable} ${geistMono.variable} ${archivo.variable}`;
+// Geist (texte courant de l'application) est déclarée dans chaque mise en page racine, pas ici : la
+// vitrine la déclare sans préchargement, et un `preload` suit les modules importés, pas la classe posée.
+export const CLASSE_ARCHIVO = archivo.variable;
 
 // Refonte 2026 : détection "PWA installée" posée AVANT toute peinture, pour la classe `wb-pwa`
 // (niveau CSS pur). `strategy="beforeInteractive"` injecte ce script dans le HTML initial et le
