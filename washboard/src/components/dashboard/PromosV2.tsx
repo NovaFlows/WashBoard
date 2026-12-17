@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import { useT, useLocale } from '@/components/i18n/I18nProvider'
-import { MOIS_INACTIFS_CHOIX, PROMO_MESSAGE_MAX, PROMO_SUJET_MAX, type AudiencePromo } from '@/lib/promos'
+import { MOIS_INACTIFS_CHOIX, PROMO_MESSAGE_MAX, PROMO_SUJET_MAX, type AudiencePromo } from '@/lib/promosLimites'
 import { libelleCode, normaliserCode } from '@/lib/codesPromo'
 import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 

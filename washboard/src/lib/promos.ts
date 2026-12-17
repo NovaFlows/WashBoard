@@ -1,5 +1,8 @@
 import { createHmac, timingSafeEqual } from 'crypto'
 import { cleClient } from '@/lib/clientProfile'
+import { PROMO_MESSAGE_MAX, PROMO_SUJET_MAX, type AudiencePromo } from '@/lib/promosLimites'
+
+export { MOIS_INACTIFS_CHOIX, PROMO_MESSAGE_MAX, PROMO_SUJET_MAX, type AudiencePromo } from '@/lib/promosLimites'
 
 // Promos par e-mail : le laveur écrit une offre, WashBoard l'envoie à ses clients (Pro, 2026-12-09).
 //
@@ -16,13 +19,8 @@ import { cleClient } from '@/lib/clientProfile'
 export const PROMO_PAR_ENVOI_MAX = 300
 /** Combien d'e-mails promo au plus par laveur et par mois civil. */
 export const PROMO_PAR_MOIS_MAX = 500
-export const PROMO_SUJET_MAX = 100
-export const PROMO_MESSAGE_MAX = 1500
 /** Au-delà, le client n'est plus considéré comme contactable (3 ans sans commande). */
 export const PROMO_CONSERVATION_MOIS = 36
-
-export type AudiencePromo = 'tous' | 'inactifs'
-export const MOIS_INACTIFS_CHOIX = [3, 6, 12] as const
 
 export type ReservationPromo = {
   client_name: string
