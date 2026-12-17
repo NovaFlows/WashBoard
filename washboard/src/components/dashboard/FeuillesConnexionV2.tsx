@@ -45,18 +45,24 @@ export function FeuilleEmailV2({ email, onClose }: { email: string; onClose: () 
     if (nouvel.trim() === email.trim()) { onClose(); return }
     setErreur(null)
     setEnCours(true)
-    if (!await motDePasseValide(email, motDePasse)) {
+    try {
+      if (!await motDePasseValide(email, motDePasse)) {
+        setEnCours(false)
+        setErreur('Mot de passe actuel incorrect.')
+        return
+      }
+      const { createClient } = await import('@/lib/supabase/client')
+      const { error } = await createClient().auth.updateUser({ email: nouvel.trim() })
       setEnCours(false)
-      setErreur('Mot de passe actuel incorrect.')
-      return
+      if (error) { setErreur(t('Changement impossible : ') + error.message); return }
+      // La feuille reste ouverte : l'adresse ne change qu'une fois le lien confirmé, et il faut
+      // le dire — sinon le laveur croit que c'est fait et ne va pas voir sa boîte mail.
+      setEnvoye(true)
+    } catch {
+      // Module de connexion non chargé (réseau coupé) : la feuille ne reste pas bloquée.
+      setEnCours(false)
+      setErreur(t('Connexion impossible. Vérifie ta connexion internet et réessaie.'))
     }
-    const { createClient } = await import('@/lib/supabase/client')
-    const { error } = await createClient().auth.updateUser({ email: nouvel.trim() })
-    setEnCours(false)
-    if (error) { setErreur(t('Changement impossible : ') + error.message); return }
-    // La feuille reste ouverte : l'adresse ne change qu'une fois le lien confirmé, et il faut
-    // le dire — sinon le laveur croit que c'est fait et ne va pas voir sa boîte mail.
-    setEnvoye(true)
   }
 
   return (
@@ -123,16 +129,22 @@ export function FeuilleMotDePasseV2({ email, onClose }: { email: string; onClose
     if (refus) { setErreur(refus); return }
     setErreur(null)
     setEnCours(true)
-    if (!await motDePasseValide(email, actuel)) {
+    try {
+      if (!await motDePasseValide(email, actuel)) {
+        setEnCours(false)
+        setErreur('Mot de passe actuel incorrect.')
+        return
+      }
+      const { createClient } = await import('@/lib/supabase/client')
+      const { error } = await createClient().auth.updateUser({ password: nouveau })
       setEnCours(false)
-      setErreur('Mot de passe actuel incorrect.')
-      return
+      if (error) { setErreur(t('Changement impossible : ') + error.message); return }
+      onClose()
+    } catch {
+      // Module de connexion non chargé (réseau coupé) : la feuille ne reste pas bloquée.
+      setEnCours(false)
+      setErreur(t('Connexion impossible. Vérifie ta connexion internet et réessaie.'))
     }
-    const { createClient } = await import('@/lib/supabase/client')
-    const { error } = await createClient().auth.updateUser({ password: nouveau })
-    setEnCours(false)
-    if (error) { setErreur(t('Changement impossible : ') + error.message); return }
-    onClose()
   }
 
   return (
