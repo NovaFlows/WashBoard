@@ -6,15 +6,10 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useT } from '@/components/i18n/I18nProvider'
 import ChoixNouveauV2, { HREF_NOUVEAU_DOCUMENT } from '@/components/dashboard/ChoixNouveauV2'
 
-// Barre du bas de la refonte 2026 (passe 4) — n'apparaît QUE dans la PWA
-// installée, quand `washer.beta_refonte` est vrai (voir DashboardShell.tsx,
-// qui décide des deux conditions et rend ce composant). Depuis le 2026-09-24
-// elle REMPLACE le menu latéral et l'en-tête (☰, titre, badge de plan,
-// déconnexion, thème) dans ce mode : les passes 5 et 6 (Chiffres, Plus) ont
-// livré, et « Plus » porte désormais tout ce que le menu donnait — voir
-// ParametresFormV2.tsx. Avant ce retrait (passes 4 à 7), le ☰ restait le
-// filet de secours, à cause du bug des six pages orphelines de la première
-// version du CRM.
+// Barre du bas de la refonte 2026 (passe 4) — s'affiche sur téléphone (voir
+// DashboardShell.tsx, `showBarreBas`, qui rend ce composant). Elle REMPLACE le
+// menu latéral et l'en-tête (☰, titre, badge de plan, déconnexion, thème) :
+// « Plus » porte désormais tout ce que le menu donnait — voir ParametresFormV2.tsx.
 //
 // Les 5 places de la barre, depuis le 2026-09-27 (demande d'Alexandre) :
 //
@@ -359,11 +354,7 @@ export function BarreBasV2() {
       data-visite-cible="barre-bas"
       // Position fixe, pas absolue : DashboardShell n'est pas un cadre de
       // taille fixe comme dans la maquette (390×844), c'est le châssis réel
-      // du dashboard. `z-[15]` : sous l'overlay et le tiroir du menu latéral
-      // (z-20/z-30, Sidebar.tsx) pour que le menu, en s'ouvrant, la recouvre
-      // et l'assombrisse comme le reste — au-dessus du contenu de page (sans
-      // z-index) et de l'en-tête sticky (z-10, mais aucun chevauchement
-      // spatial réel entre les deux, l'un en haut, l'autre en bas).
+      // du dashboard. `z-[15]` : au-dessus du contenu de page (sans z-index).
       className={`fixed left-3 right-3 z-[15] grid grid-cols-5 gap-[2px] rounded-[33px] p-[5px] wb-barre-bas-verre ${police}`}
       style={{ bottom: 'calc(14px + env(safe-area-inset-bottom, 0px))', height: 66 }}
     >

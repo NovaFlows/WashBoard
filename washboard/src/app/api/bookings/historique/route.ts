@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
   // suivants arrivaient bruts — nom, téléphone, adresse et prix d'une
   // réservation annulée au-delà du quota réapparaissaient au premier « Charger
   // plus ». Les lignes verrouillées restent dans le lot, masquées, pour que le
-  // décalage tenu par le client compte juste (voir BookingList).
+  // décalage tenu par le client compte juste.
   const { data: washer, error: errWasher } = await supabase
     .from('washers')
     .select('id, plan, grandfathered, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, slug')

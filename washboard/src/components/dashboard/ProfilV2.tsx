@@ -33,8 +33,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 // « Mon profil » — refonte 2026, destination NEUVE de « Plus » (Alexandre, 2026-09-26 : la
 // ligne « Équipe » devient « Mon profil », et c'est là-dedans qu'on renseigne son téléphone,
 // son adresse de départ, le nom de l'entreprise, son statut pour les factures, son adresse
-// mail et son mot de passe). Réservé à la PWA installée (voir `Profil.tsx`, le garde-fou :
-// le site est renvoyé vers `/dashboard/parametres/tout#profil`, l'ancien formulaire, inchangé).
+// mail et son mot de passe).
 //
 // Trois sections : l'entreprise (ce que voient les clients et ce qui calcule les trajets), la
 // facturation (les mentions légales portées sur les factures), et la connexion (identifiants).

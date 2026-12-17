@@ -2,8 +2,7 @@
 
 // Pendant de `useSupportUnreadBadge`, côté équipe cette fois : nombre de
 // messages de laveurs non lus par l'équipe, tous laveurs confondus — affiché
-// sur l'entrée « Support (équipe) » du menu latéral et sur le bouton ☰ (voir
-// Sidebar, DashboardShell).
+// sur l'entrée « Support (équipe) » de la navigation (voir DashboardShell).
 //
 // Appelée sur CHAQUE page du dashboard, par TOUT compte connecté (laveur ou
 // équipe) : /api/support/non-lues-equipe (route de `dev`) répond 401 à qui

@@ -7,14 +7,9 @@ import { CHAMP } from '@/components/dashboard/FeuilleV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 
-// Même composant que ConfirmerCloture.tsx (mêmes props, même texte, même
-// logique de décision — voir `doitDemanderConfirmation` dans `lib/cloture.ts`,
-// inchangée), habillé avec les jetons v2 plutôt que les couleurs Tailwind
-// slate/emerald/red codées en dur de la version v1 : réservé à
-// CalendrierDashboardV2.tsx (voir « v1 sur le site, v2 seulement dans la PWA
-// installée », .claude/agents/refonte.md). Dupliqué volontairement — c'est de
-// la présentation, jamais du calcul, la même règle que ClientProfileModalV2
-// vs V1 pour la définition des statuts.
+// Confirmation avant de clôturer un rendez-vous (a-t-il eu lieu, pour quel montant), avec les
+// jetons v2 ; réservé à CalendrierDashboardV2.tsx. La décision de la demander vient de
+// `doitDemanderConfirmation` dans `lib/cloture.ts`.
 //
 // 2026-10-10 : la fenêtre porte aussi le MONTANT ENCAISSÉ, prérempli avec le prix prévu
 // (le client ne paie pas toujours ce qui était réservé). Elle s'ouvre donc à chaque clôture

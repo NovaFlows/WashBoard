@@ -23,7 +23,7 @@ import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 // permanence, pendant qu'un réglage s'affiche à droite — le même geste que Clients et
 // l'Agenda, déjà livrés (voir `ClientsViewV2.tsx`).
 //
-// Jamais rendue seule hors d'un écran « grand écran » (≥1024px, voir `useGrandEcran`) : sur
+// Jamais rendue seule hors d'un écran « grand écran » (≥880px, voir `useGrandEcran`) : sur
 // téléphone (PWA ou site), chaque destination reste sa propre page plein écran, et c'est
 // `ParametresFormV2` qui rend cette liste SEULE, sans colonne de droite — comportement inchangé
 // par cette extraction.

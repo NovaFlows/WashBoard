@@ -9,25 +9,11 @@ import ToutLesReglages from '@/components/dashboard/ToutLesReglages'
 import { getT } from '@/lib/i18n/serveur'
 
 // « Tous les réglages » — refonte 2026, passe 6. Rend l'ancien formulaire de
-// réglages (ParametresFormV1, deux onglets) tel quel, à une nouvelle adresse,
-// sans passer par le branchement v1/v2 de `/dashboard/parametres` : cette
-// page affiche TOUJOURS le même contenu, sur le site comme dans la PWA.
+// réglages (ParametresFormV1, deux onglets) à une adresse à part : cette page
+// affiche TOUJOURS le même contenu. Plus aucun lien de l'application n'y mène ;
+// chaque bloc a son écran v2, et `ToutLesReglages` y renvoie le téléphone selon l'ancre.
 //
-// Elle sert de filet de secours pour le nouveau menu « Plus » (v2,
-// ParametresFormV2.tsx) : plusieurs réglages du formulaire complet (email,
-// mot de passe, notifications, accès support, zone de danger, facturation)
-// n'ont pas encore de ligne dédiée dans ce menu — voir son commentaire d'en-
-// tête. Sans cette route, ils deviendraient inatteignables depuis la PWA
-// (même bug que les « six pages orphelines » qui a coûté la première version
-// du CRM, voir `.claude/agents/refonte.md`). Les liens « Messages
-// automatiques » (#avis) et « Équipe » (#profil) du menu « Plus » pointent
-// aussi ici, ainsi que « Un lien par réseau » (#lien-reservation).
-//
-// Aucune logique nouvelle : mêmes lectures, même composant que
-// `/dashboard/parametres` en v1.
-//
-// Depuis le 2026-09-30 cette page est réservée au SITE : chaque bloc a son écran v2 dans la PWA
-// installée, et `ToutLesReglages` y renvoie selon l'ancre (les liens ci-dessus n'y mènent plus).
+// Aucune logique nouvelle : mêmes lectures que l'ancien `/dashboard/parametres`.
 export default async function TousLesReglagesPage() {
   const t = await getT()
   const supabase = await createClient()

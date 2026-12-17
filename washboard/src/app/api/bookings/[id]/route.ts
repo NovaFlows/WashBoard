@@ -87,8 +87,8 @@ export async function PATCH(
   // modifiée par ce chemin : la réponse renvoie la ligne complète en clair, et
   // confirmer créerait l'événement Google Agenda avec le vrai nom — deux fuites
   // qui videraient `masquerVerrouillees` de son sens. Aucun écran ne mène ici
-  // pour une réservation verrouillée (`BookingList` affiche `CarteVerrouillee`
-  // à la place, sans bouton d'action) : n'importe quelle requête qui l'atteint
+  // pour une réservation verrouillée (les cartes de `ReservationVerrouilleeV2`
+  // n'ont pas de bouton d'action) : n'importe quelle requête qui l'atteint
   // quand même n'a rien de légitime à y faire.
   const seuils = await seuilsVerrouillage(admin, washer, quotaReservations(washer))
   if (estVerrouillee(booking, seuils)) {

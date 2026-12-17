@@ -36,8 +36,8 @@ import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typ
 // L'écran se range dans « Automatismes », avec les avis et les relances : ce
 // sont les trois choses qui travaillent pendant que le laveur lave.
 //
-// PASSE BUREAU (2026-10-06) : comme MessagesAutomatiquesV2.tsx, ce composant sert maintenant
-// aussi le site en grand écran (voir Publicites.tsx) — même contenu, même logique
+// PASSE BUREAU (2026-10-06) : comme MessagesAutomatiquesV2.tsx, ce composant sert aussi
+// le grand écran — même contenu, même logique
 // (`lib/campagne.ts`), présentation pilotée par `useGrandEcran()` : plus de plafond mobile, les
 // campagnes en deux colonnes plutôt qu'empilées (maquette, écran 33), et le bouton d'ajout
 // rejoint l'en-tête plutôt que de flotter en bas à droite — en grand écran il n'y a plus de

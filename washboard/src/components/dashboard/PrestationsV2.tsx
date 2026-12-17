@@ -31,9 +31,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 // « Prestations et prix » — refonte 2026, destination NEUVE de « Plus » (la
 // maquette n'a aucun écran pour gérer les prestations ; Alexandre, 2026-09-24 :
 // « avec le même design que les autres pages et les mêmes fonctionnalités
-// qu'avant la refonte »). Réservé à la PWA installée (voir Prestations.tsx, le
-// garde-fou : le site est renvoyé vers `/dashboard/admin#prestations`, l'écran
-// v1 `PrestationsManager`, inchangé).
+// qu'avant la refonte »).
 //
 // Ce que l'écran configure, c'est ce que le client final voit sur la page de
 // réservation (`StepService`, `StepOptions`) : le chemin qui rapporte l'argent.

@@ -13,30 +13,17 @@ import { police, nom, corps, corpsFort } from '@/components/dashboard/typographi
 // Rail de navigation — passe « châssis bureau » (2026-10-05, Alexandre, 2026-10-03). Ce que
 // deviennent, sur grand écran, les 5 destinations de BarreBasV2.tsx + « Documents » épinglé :
 // voir `washboard-design/maquettes/bureau-2026/index.html` (`.rail`) et son README (« Documents »
-// épinglé sous les cinq, séparé par un filet). Monté par DashboardShell UNIQUEMENT quand
-// `useDashboardV2()` ET `useGrandEcran()` sont vrais tous les deux : jamais sur le site en
-// dessous de 1024px (où ClientsViewV1 etc. tournent encore), jamais dans la PWA sur téléphone
-// (BarreBasV2 y reste — voir DashboardShell.tsx, `showBarreBas`/`showRailBureau`).
+// épinglé sous les cinq, séparé par un filet). Monté par DashboardShell quand l'écran n'est pas
+// un téléphone (`useEcranRail()`) ; sur téléphone, BarreBasV2 prend sa place — voir
+// DashboardShell.tsx, `showBarreBas`/`showRailBureau`.
 //
-// Pas de `badgesOffre` (contrairement à Sidebar.tsx) : comme BarreBasV2, ce rail reste une
+// Pas de `badgesOffre` : comme BarreBasV2, ce rail reste une
 // liste de 5 destinations + 1 épinglée, jamais un sous-menu détaillé par fonctionnalité —
 // chaque écran (Chiffres, Plus) sait déjà lui-même ce que son offre ne couvre pas
 // (`OffreContext`), le rail n'a pas à le deviner en double.
 //
-// « Documents », comme « Chiffres » depuis la passe « Chiffres bureau » (2026-10-06), ne porte
-// plus de distinction PWA/site depuis la passe « Documents bureau » (2026-10-07) : son
-// garde-fou (Documents.tsx) montre désormais ce même écran au site sur grand écran avec
-// `washer.beta_refonte` actif — exactement la condition qui affiche CE rail (`showRailBureau`
-// dans DashboardShell.tsx = `useDashboardV2() && useEcranRail()`). Autrement dit, chaque fois
-// que ce composant est monté, `/dashboard/chiffres/documents` montre déjà la v2, qu'on soit
-// dans la PWA ou sur le site — plus besoin de distinguer les deux cas pour cette entrée non
-// plus : avant cette passe, le rail pointait encore vers `/dashboard/factures` pour un laveur
-// sur le site, ce qui aurait renvoyé vers l'écran v1 un laveur que `Documents.tsx` sait
-// désormais accueillir en v2 (six pages orphelines inversé : une page JOIGNABLE mais dont le
-// lien pointait ailleurs). Ce n'est pas vrai des trois autres (Aujourd'hui, Agenda, Clients,
-// Plus) : mêmes adresses depuis toujours, leur contenu bascule déjà v1/v2 à l'intérieur de la
-// page (ou reste v1 pour Aujourd'hui/Agenda/Plus, pas encore migrés — voir le rapport de la
-// passe).
+// « Documents », comme « Chiffres », pointe toujours vers `/dashboard/chiffres/documents`. Les
+// autres entrées (Aujourd'hui, Agenda, Clients, Plus) gardent les mêmes adresses depuis toujours.
 
 // Initiales d'avatar — même algorithme que ClientsViewV2.tsx / ParametresFormV2.tsx
 // (dupliqué comme eux plutôt que partagé : une poignée de lignes de présentation, pas de
@@ -126,9 +113,7 @@ function destinations(employe = false): Destination[] {
 
 function destinationDocuments(): Destination {
   return {
-    // Toujours `/dashboard/chiffres/documents` : voir le commentaire plus haut — ce rail n'est
-    // jamais monté sans que `Documents.tsx` sache déjà montrer la v2 à cette adresse, PWA ou
-    // site.
+    // Toujours `/dashboard/chiffres/documents` : voir le commentaire plus haut.
     href: '/dashboard/chiffres/documents',
     label: 'Documents',
     actif: p => p.startsWith('/dashboard/chiffres/documents') || p.startsWith('/dashboard/factures'),
@@ -169,8 +154,8 @@ type Props = {
    *  Roussel ») : le schéma réel n'a qu'un nom. Absent pour un compte sans fiche laveur
    *  (ex. support) — voir DashboardShell.tsx, `washerName`. */
   washerName?: string
-  /** PWA installée (téléphone ou ordinateur) — décide des deux adresses qui ont un
-   *  garde-fou PWA-seule (Chiffres, Documents) et de l'ajout déconnexion/thème ci-dessous. */
+  /** PWA installée (téléphone ou ordinateur) — décide de l'ajout déconnexion/thème
+   *  ci-dessous. */
   isPwa: boolean
   /** Déjà calculé par DashboardShell (`planEffectif`/`accesComplet`, PlanBadge) : pas
    *  recalculé ici, pour ne jamais diverger de ce que montre le reste du châssis. */
@@ -262,14 +247,11 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
           </div>
         )}
 
-        {/* Nécessaire côté SITE, absent de la maquette (ses captures restent côté PWA, où
-            « Plus » porte déjà déconnexion/thème — ParametresFormV2.tsx) : le rail retire
-            l'ancien en-tête EN ENTIER (consigne de la passe), mais `/dashboard/parametres`
-            affiche encore ParametresFormV1 pour un laveur sur le site (fork sur
-            `usePwaStandalone()`, pas sur `useDashboardV2()` — voir ParametresForm.tsx), qui ne
-            porte NI l'un NI l'autre. Sans cette ligne, un laveur sur le site en mode bureau
-            n'aurait plus aucun moyen de se déconnecter nulle part. Masqué côté PWA : redondant,
-            Plus l'a déjà. */}
+        {/* Absente de la maquette (ses captures restent côté application installée, où « Plus »
+            porte déjà déconnexion/thème — ParametresFormV2.tsx) : le rail retire l'ancien
+            en-tête EN ENTIER (consigne de la passe), donc sans cette ligne un laveur sur
+            ordinateur n'aurait aucun moyen de se déconnecter. Masqué côté application
+            installée : redondant, Plus l'a déjà. */}
         {(!isPwa || employe) && (
           <div className="mt-1 flex items-center justify-between gap-1 px-2.5 max-[1023px]:flex-col max-[1023px]:px-0">
             <form action="/api/auth/logout" method="POST">

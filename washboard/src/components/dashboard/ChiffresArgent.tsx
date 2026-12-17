@@ -46,10 +46,9 @@ import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 // nouvelle requête d'agrégat (aucune route existante ne somme tout
 // l'historique).
 //
-// Le formulaire d'ajout de frais et la gestion des frais récurrents restent
-// sur `/dashboard/compta` (lien « + Ajouter un frais » plus bas) : les
-// reconstruire ici aurait dupliqué tout `ComptaDashboard.tsx` pour un même
-// résultat. Le menu latéral (Sidebar) garde cet écran atteignable.
+// Le formulaire d'ajout de frais et la gestion des frais récurrents vivent dans
+// `DepensesV2.tsx` (`/dashboard/chiffres/depenses`, lien « + Ajouter un frais » plus bas) :
+// les reconstruire ici aurait dupliqué tout cet écran pour un même résultat.
 
 const hero = `${police} [font-weight:var(--v2-type-hero-poids)] [font-stretch:var(--v2-type-hero-largeur)] tracking-[var(--v2-type-hero-tracking)] tabular-nums`
 

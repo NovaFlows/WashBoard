@@ -4,8 +4,8 @@ import { NextRequest } from 'next/server'
 // Une réservation verrouillée (au-delà du quota de l'offre) ne doit pas pouvoir être modifiée
 // par cette route : la réponse renvoyait la ligne complète en clair, et confirmer créait
 // l'événement Google Agenda avec le vrai nom — deux fuites qui vidaient le masquage de son sens.
-// Aucun écran ne mène ici pour une réservation verrouillée (BookingList affiche CarteVerrouillee,
-// sans bouton d'action) : une requête qui l'atteint quand même n'a rien de légitime à y faire.
+// Aucun écran ne mène ici pour une réservation verrouillée (les cartes de `ReservationVerrouilleeV2`
+// n'ont pas de bouton d'action) : une requête qui l'atteint quand même n'a rien de légitime à y faire.
 
 type Plan = {
   washer: Record<string, unknown> | null

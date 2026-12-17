@@ -11,41 +11,20 @@ import { infosFacturationManquantes } from '@/lib/facture'
 import { useT } from '@/components/i18n/I18nProvider'
 import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
-// « Plus » — refonte 2026, passe 6. Présentation v2 de l'écran de réglages,
-// réservée à la PWA installée en mode standalone (voir ParametresForm.tsx, le
-// point de branchement ; décision d'Alexandre, 2026-09-22 : le site reste v1
-// sans exception). Planche `project/Reglages.dc.html` de la maquette.
+// « Plus » — refonte 2026, passe 6. Présentation v2 de l'écran de réglages.
+// Planche `project/Reglages.dc.html` de la maquette.
 //
 // Différence de FOND avec l'ancien écran (deux onglets, un formulaire géant) :
 // ici, un menu — « rangé par fréquence : de temps en temps / une fois / mon
 // compte » (`.claude/agents/refonte.md`, « L'architecture : 5 destinations »).
-// Chaque ligne renvoie soit vers un écran existant qui a déjà sa route
-// (`/dashboard/admin`, `/dashboard/abonnement`, `/dashboard/assistance`), soit
-// vers `/dashboard/parametres/tout` — la nouvelle route qui rend l'ancien
-// formulaire complet tel quel (ParametresFormV1, réutilisé sans modification),
-// pour les réglages qui n'ont pas encore leur propre écran v2 (Équipe ; les
-// Messages automatiques ont le leur depuis le 2026-09-24, dans Clients depuis le 2026-09-30 :
-// `/dashboard/clients/messages`). Aucune requête ni aucun calcul n'est dupliqué ici :
-// cet écran est un sommaire, pas une nouvelle source de vérité.
+// Chaque ligne renvoie vers un écran qui a déjà sa route. Aucune requête ni
+// aucun calcul n'est dupliqué ici : cet écran est un sommaire, pas une
+// nouvelle source de vérité.
 //
-// Dernière ligne du menu (« Tous les réglages »), absente de la maquette :
-// ajoutée pour éviter le bug qui a tué la première version du CRM (six pages
-// orphelines, voir refonte.md). Sans elle, l'email, le mot de passe, les
-// notifications, l'accès support et la zone de danger n'auraient plus AUCUN
-// chemin depuis la PWA — le menu latéral (Sidebar) pointe lui aussi vers
-// `/dashboard/parametres`, qui affiche maintenant ce menu v2 en PWA. Signalé
-// dans le compte rendu de la passe : à répartir sur ses propres lignes du
-// menu au fur et à mesure que ces réglages ont leur écran v2 dédié.
-//
-// 2026-09-24 — l'en-tête (☰, titre, badge de plan, déconnexion, thème) et le
-// menu latéral disparaissent de la PWA en bêta (voir DashboardShell.tsx).
-// « Plus » devient alors le SEUL chemin
-// vers ce que le menu donnait et que ni la barre du bas ni Chiffres
-// n'atteignent : le guide, l'ancien écran CRM (export Excel, liens par
-// réseau — sans le mot « CRM »), et pour l'équipe l'outil interne « Support »
-// avec son compteur. Le compteur de messages non lus de l'assistance, qui
-// vivait sur le ☰, est désormais porté par la ligne « Aide et assistance ».
-// Abonnement, apparence (thème) et déconnexion y étaient déjà.
+// « Plus » porte ce que ni la barre du bas ni Chiffres n'atteignent : le
+// guide, et pour l'équipe l'outil interne « Support » avec son compteur. Le
+// compteur de messages non lus de l'assistance est porté par la ligne « Aide
+// et assistance ».
 
 export function Chevron() {
   return (
@@ -186,8 +165,8 @@ type Props = {
 // Passe bureau (2026-10-06) : la liste elle-même a été extraite dans `ListeReglagesV2.tsx`
 // (voir son en-tête) pour pouvoir être réutilisée à côté de chacune des 5 destinations
 // qu'elle ouvre. Ce composant reste le point d'entrée de l'écran `/dashboard/parametres`
-// lui-même : sur téléphone (PWA), il rend la liste SEULE, inchangé pixel pour pixel ; sur
-// grand écran (`useGrandEcran`, ≥1024px — site en bêta ou PWA sur ordinateur), il l'affiche
+// lui-même : sur téléphone, il rend la liste SEULE, inchangé pixel pour pixel ; sur
+// grand écran (`useGrandEcran`, `SEUIL_GRAND_ECRAN_PX`), il l'affiche
 // à gauche, en permanence, et montre à droite la page de réservation telle qu'elle est
 // aujourd'hui (écran 60 de la maquette, état de repos — aucune ligne n'est sélectionnée ici,
 // contrairement aux 5 écrans qui ouvrent VRAIMENT un réglage).

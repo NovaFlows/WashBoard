@@ -11,7 +11,7 @@ import { corpsFort } from '@/components/dashboard/typographieV2'
 // Sélecteur de période de l'écran Chiffres (refonte 2026), commun aux trois
 // onglets : le type (Jour · Semaine · Mois · Année) et les flèches
 // précédent/suivant. La période vit dans ChiffresV2, pas ici — elle survit au
-// changement d'onglet. Réservé à la PWA installée (monté par ChiffresV2 seul).
+// changement d'onglet. Monté par ChiffresV2 seul.
 //
 // « Suivant » est désactivé quand la période contient aujourd'hui : il n'y a
 // rien à lire dans le futur. Toutes les cibles font 44 px de haut, les flèches

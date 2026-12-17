@@ -1040,7 +1040,7 @@ export function jeuDeDonneesChiffresDemo(): {
 //
 // Les prestations/catégories sont fabriquées dans la forme RÉELLE (`Service`/`ServiceCategory`,
 // `types/index.ts`), pas la forme simplifiée de `jeuDeDonneesAgendaDemo()` (`ServiceFull`,
-// pensée pour `CalendrierDashboardV1` seulement) : `PrestationsV2` lit `washer_id`,
+// pensée pour `CalendrierDashboardV2` seulement) : `PrestationsV2` lit `washer_id`,
 // `description`, `addons`, que cette dernière ne porte pas.
 export function jeuDeDonneesPlusDemo(): {
   listeBase: ReglagesListeProps

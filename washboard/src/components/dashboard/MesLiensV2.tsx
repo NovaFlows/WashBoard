@@ -18,8 +18,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 
 // « Mes liens » — refonte 2026, destination NEUVE de « Plus » (demande d'Alexandre,
 // 2026-09-25 : « change l'intérieur de mes exports et liens pour que ce soit dans le
-// design de l'application, et mets juste mes liens »). Réservé à la PWA installée
-// (voir MesLiens.tsx, le garde-fou : le site garde son écran `/dashboard/crm`, inchangé).
+// design de l'application, et mets juste mes liens »).
 //
 // Ce que l'écran donne : le lien de réservation du laveur, et un lien par réseau
 // (`?utm_source=…`) pour que la source d'un client s'affiche fiablement dans Chiffres

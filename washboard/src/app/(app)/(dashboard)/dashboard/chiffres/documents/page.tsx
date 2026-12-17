@@ -8,8 +8,7 @@ import { logger } from '@/lib/logger'
 import { prestationPourDevis } from '@/lib/prestationsDevis'
 
 // Refonte 2026 — « Devis et factures » : écrire un devis ou une facture sans rendez-vous
-// derrière. Ouverte depuis Chiffres › Argent ; réservée à la PWA installée (voir
-// `Documents.tsx`, le garde-fou : le site est renvoyé vers `/dashboard/factures`).
+// derrière. Ouverte depuis Chiffres › Argent.
 //
 // L'adresse est sous `/dashboard/chiffres/` pour que « Chiffres » reste allumé dans la barre
 // du bas (BarreBasV2 : `startsWith('/dashboard/chiffres')`).

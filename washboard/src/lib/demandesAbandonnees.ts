@@ -112,7 +112,7 @@ export function demandesAbandonneesActives(washer: (AbonnementInfo & { slug?: st
   return SLUGS_ESSAI_DEMANDES.length === 0 || SLUGS_ESSAI_DEMANDES.includes(washer.slug ?? '')
 }
 
-/** Prospects affichés par page : une liste de quinze lignes se lit d'un coup, et ne charge que ce qu'on voit. */
+/** Prospects affichés par page : une liste de dix lignes se lit d'un coup, et ne charge que ce qu'on voit. */
 export const PROSPECTS_PAR_PAGE = 10
 
 export type VueProspects = 'a_rappeler' | 'contactees'

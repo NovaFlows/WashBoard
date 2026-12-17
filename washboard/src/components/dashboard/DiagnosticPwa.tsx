@@ -12,9 +12,9 @@ import { trans } from '@/lib/i18n/trans'
 // si un écran d'iPhone montrait le dernier déploiement (une PWA rouverte reste
 // souvent en mémoire) ou une vraie différence de comportement. Trois valeurs :
 //   · version : empreinte du commit construit (voir `next.config.ts`) ;
-//   · mode appli : `isPwaStandalone()`, le test que la barre du bas utilise ;
+//   · mode appli : `isPwaStandalone()`, l'appli installée sur l'écran d'accueil ;
 //   · classe wb-pwa : ce que le script posé avant la première peinture a
-//     trouvé, et dont dépend le retrait de l'en-tête (globals.css).
+//     trouvé, et dont dépendent les styles `html.wb-pwa` (globals.css).
 // Si les deux dernières divergent, c'est le bug.
 //
 // `useSyncExternalStore` plutôt qu'un effet : lecture du navigateur sans

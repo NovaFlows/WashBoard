@@ -6,7 +6,7 @@ import { corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Graphique en barres de l'écran Chiffres (refonte 2026), commun aux onglets
 // Argent (résultat par créneau) et Acquisition (visiteurs par créneau).
-// Réservé à la PWA installée : il n'est monté que par ChiffresV2.
+// Il n'est monté que par ChiffresV2.
 //
 // Lisibilité : sur un mois, 30 barres font 10 px de large — impossible à
 // viser au doigt une par une. Toute la zone du graphique est donc UNE cible :

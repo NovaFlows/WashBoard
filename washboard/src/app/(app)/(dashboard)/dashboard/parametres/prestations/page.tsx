@@ -13,9 +13,7 @@ import { getT } from '@/lib/i18n/serveur'
 import type { Availability, Service, ServiceCategory } from '@/types'
 
 // Refonte 2026 — « Prestations et prix » : les lavages proposés aux clients, leurs
-// catégories, types, prix et options. Réservé à la PWA installée (voir
-// Prestations.tsx, le garde-fou : le site est renvoyé vers
-// `/dashboard/admin#prestations`).
+// catégories, types, prix et options.
 //
 // L'adresse est sous `/dashboard/parametres/` pour que « Plus » reste allumé dans
 // la barre du bas (BarreBasV2 : `startsWith('/dashboard/parametres')`) — c'est un

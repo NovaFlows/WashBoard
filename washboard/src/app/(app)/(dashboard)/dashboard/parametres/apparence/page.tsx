@@ -7,9 +7,7 @@ import { lireCouleursSite } from '@/lib/couleursSite'
 import { couleursSiteOuvertes } from '@/lib/plan'
 
 // Refonte 2026 — « Apparence de ma page » : le logo, la couleur, le fond, le message
-// d'accueil, le site web et l'ID de fiche Google de la page de réservation. Réservé
-// à la PWA installée (voir Apparence.tsx, le garde-fou : le site est renvoyé vers
-// `/dashboard/admin#identite`).
+// d'accueil, le site web et l'ID de fiche Google de la page de réservation.
 //
 // L'adresse est sous `/dashboard/parametres/` pour que « Plus » reste allumé dans la
 // barre du bas (BarreBasV2 : `startsWith('/dashboard/parametres')`) — c'est un écran
@@ -53,7 +51,7 @@ export default async function ApparencePage() {
           site: washer.website_url ?? null,
           avisGoogle: washer.google_place_id ?? null,
         }}
-        // Liste « Plus », pour la colonne de gauche sur grand écran (voir Apparence.tsx) :
+        // Liste « Plus », pour la colonne de gauche sur grand écran :
         // tout est déjà dans COLONNES ci-dessus, aucune lecture de plus. `servicesCount` et
         // `resumeHoraires` restent absents : cet écran n'a jamais lu les prestations ni les
         // horaires, et les deviner ici inventerait un chiffre (voir ListeReglagesV2.tsx).

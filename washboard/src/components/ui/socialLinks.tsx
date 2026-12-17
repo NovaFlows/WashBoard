@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
 // Réseaux sociaux de WashBoard : liste unique, réutilisée par le pied de page
-// public de la landing (PiedDePage) et le menu du tableau de bord (Sidebar) — un logo se
-// dessine une fois, pas à chaque endroit où il apparaît.
+// public de la landing (PiedDePage) — un logo se dessine une fois, pas à chaque endroit où il
+// apparaît.
 //
 // Comptes confirmés (2026-09-15) : Instagram et TikTok. Le tableau est conçu
 // pour encaisser un 3e/4e réseau plus tard sans changement de layout (flex +

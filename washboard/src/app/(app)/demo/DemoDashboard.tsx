@@ -68,10 +68,9 @@ type AccueilTroisEtats = { normal: AccueilDemo; premierJour: AccueilDemo; quota:
 // les seuls réellement migrés en v2 dont les requêtes/actions se résument à des fonctions
 // pures, ou à des appels réseau sans conséquence sur la vraie base.
 //
-// « Chiffres » et « Dépenses » sont branchés directement sur `ChiffresV2`/`DepensesV2` (pas sur
-// `Chiffres.tsx`/`Depenses.tsx`, les garde-fous v1/v2) : même raison que pour « Agenda », cette
-// page sert à juger la présentation, pas à redémontrer un branchement déjà prouvé par
-// « Aujourd'hui ». `DepensesV2` (et la section « Dépenses » de l'onglet Argent) lisent
+// « Chiffres » et « Dépenses » sont branchés directement sur `ChiffresV2`/`DepensesV2` : même
+// raison que pour « Agenda », cette page sert à juger la présentation, pas à redémontrer un
+// branchement déjà prouvé par « Aujourd'hui ». `DepensesV2` (et la section « Dépenses » de l'onglet Argent) lisent
 // eux-mêmes `/api/expenses`/`/api/expenses/recurring` au montage — contrairement aux autres
 // écrans de cette page, leur état n'est pas reçu en props. Ces routes exigent une session que
 // `/demo` ne fournit jamais (401) : sans rien de plus, l'onglet Argent entier ET l'écran
@@ -104,7 +103,7 @@ type AccueilTroisEtats = { normal: AccueilDemo; premierJour: AccueilDemo; quota:
 // raison que pour Agenda et Chiffres plus haut — cette page juge la présentation, le
 // branchement v1/v2/bureau est déjà prouvé par « Aujourd'hui ». Chacun reçoit sa propre
 // prop `liste` (sauf « Mon profil », qui la dérive de la fiche laveur complète qu'il reçoit
-// déjà — voir ProfilV2.tsx) : réduire la fenêtre sous 1024px y montre, à l'intérieur de
+// déjà — voir ProfilV2.tsx) : réduire la fenêtre sous 880px (`SEUIL_GRAND_ECRAN_PX`) y montre, à l'intérieur de
 // l'écran, sa disposition à une seule colonne (`useGrandEcran()`, lu par chacun en interne).
 type Ecran = 'clients' | 'aujourdhui' | 'agenda' | 'messages' | 'publicites' | 'bilan' | 'chiffres' | 'depenses' | 'documents' | 'plus'
 type EtatAujourdhui = 'normal' | 'premierJour' | 'quota'
@@ -333,7 +332,7 @@ function useDonneesAssistanceDemo(threads: SupportThread[]) {
 }
 
 /** Rendu client de `/demo` : le vrai châssis (`DashboardShell`) et les vrais écrans
- *  (`ClientsViewV2`, `Accueil`/`AccueilV2`), nourris des jeux de données fabriqués côté serveur
+ *  (`ClientsViewV2`, `AccueilV2`), nourris des jeux de données fabriqués côté serveur
  *  (`jeuDeDonneesDemo()`/`jeuDeDonneesAccueilDemo()`, appelés une fois par `page.tsx` pour que
  *  les dates relatives (« cette semaine », « demain ») restent cohérentes sur toute la page). */
 export default function DemoDashboard({ donnees, accueil, agenda, messages, publicites, chiffres, depenses, plus, documents }: {

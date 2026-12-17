@@ -30,8 +30,7 @@ type Props = {
   // Absent pour un compte qui n'a pas de fiche laveur (ex. un membre du
   // support sans compte laveur associé, voir `/dashboard/support`) : dans ce
   // cas, ni le nom ni le badge d'abonnement ne peuvent être affichés — voir
-  // plus bas où `washerName` conditionne leur rendu. Le menu (Sidebar), lui,
-  // reste toujours affiché : il ne dépend d'aucune donnée laveur.
+  // plus bas où `washerName` conditionne leur rendu.
   washerName?: string
   children: React.ReactNode
   trialEndsAt?: string | null
@@ -156,8 +155,7 @@ function BandeauV2({ etiquette, ton, children, lien, libelleLien, onDismiss }: {
 // padding horizontal reprend celui du `<main>` du châssis bureau (34px, voir plus bas) pour que
 // le texte s'aligne avec le contenu qu'il surplombe, au lieu de partir du bord de l'écran.
 //
-// Le SITE (hors bureau) et la PWA sur téléphone gardent leur propre habillage (BandeauV2 ou la
-// bannière v1 bleue) — ce composant n'est utilisé QUE derrière `showRailBureau`.
+// Le téléphone garde BandeauV2 — ce composant n'est utilisé QUE derrière `showRailBureau`.
 function BandeauBureauV2({ etiquette, children, lien, libelleLien, onDismiss }: {
   etiquette?: string
   children: React.ReactNode
@@ -708,7 +706,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   }, [installee])
 
   // Contenu de page, identique quel que soit le châssis — isolé une seule fois pour ne pas
-  // dupliquer les deux Providers entre la branche v1/PWA-téléphone et la branche bureau.
+  // dupliquer les deux Providers entre la branche téléphone et la branche bureau.
   const pageContent = (
     <>
       <SuiviPwa />
@@ -745,10 +743,8 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
     return dispoBandeaux[cle] && ORDRE_BANDEAUX.slice(0, rang).every(c => !dispoBandeaux[c])
   }
 
-  // Chaque composant décide toujours lui-même sa propre FORME via `usePwaStandalone()` interne
-  // (BandeauV2 en carte pour la PWA téléphone, bannière v1 pleine largeur sinon) ; `bureau`
-  // ci-dessous est la seule information qu'il ne pouvait pas deviner seul — le rail n'existant
-  // pas avant cette passe — et sélectionne la troisième forme, la ligne discrète (BandeauBureauV2).
+  // `bureau` choisit la forme de chaque bandeau : la ligne discrète (BandeauBureauV2) avec le
+  // rail, la carte (BandeauV2) sinon.
   const bandeaux = (
     <>
       <AvancementLaveursBanner bureau={showRailBureau} actif={offreEffective === 'business'} />
@@ -764,11 +760,10 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   )
 
   return (
-    // PWA en bêta OU châssis bureau : tout le fond de l'écran est le papier de la refonte
-    // (`--v2-color-fond`), pas seulement le rectangle que dessine chaque écran v2 — sinon les
-    // bords et le bas de la page restent gris-bleu autour d'un rectangle beige (signalé par
-    // Alexandre, 2026-09-25, pour la barre du bas ; même raisonnement pour le rail). Site et
-    // PWA sans bêta : inchangé.
+    // Tout le fond de l'écran est le papier de la refonte (`--v2-color-fond`), pas seulement le
+    // rectangle que dessine chaque écran v2 — sinon les bords et le bas de la page restent
+    // gris-bleu autour d'un rectangle beige (signalé par Alexandre, 2026-09-25, pour la barre du
+    // bas ; même raisonnement pour le rail).
     <div
       className="min-h-screen overflow-x-hidden wb-dashboard-shell bg-[color:var(--v2-color-fond)]"
     >
@@ -806,9 +801,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
             {/* Plus de `max-w-3xl mx-auto` : c'est tout le but de cette passe — donner au
                 contenu la largeur restante, en particulier au panneau de fiche de Clients
                 (ClientsViewV2.tsx, qui perd ici son propre plafond interne pour en profiter
-                réellement — voir son en-tête). Les écrans pas encore migrés en v2 (Aujourd'hui,
-                Agenda, Chiffres, Plus) héritent de cette largeur sans la demander : ils
-                s'étirent, visibles sur les captures de la passe — attendu, pas corrigé ici. */}
+                réellement — voir son en-tête). */}
             <main id="main-content" className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[34px] pt-[26px] pb-10">
               {pageContent}
             </main>

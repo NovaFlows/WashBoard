@@ -28,7 +28,7 @@ import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typ
 // c'est volontaire. Un écran de bilan où l'on peut agir devient un second
 // écran de gestion, et les deux divergent.
 //
-// PASSE BUREAU (2026-10-06) : sert aussi le site en grand écran (voir BilanPublicites.tsx).
+// PASSE BUREAU (2026-10-06) : sert aussi le grand écran.
 // Chaque carte reste identique — même JSX, construit une seule fois en variables plus bas — et
 // seule la mise en page change : une colonne empilée sur téléphone, une colonne fixe de 260px
 // (« Tout additionné ») à côté du reste en grand écran (maquette, écran 34). Sans cette

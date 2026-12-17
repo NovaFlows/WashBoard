@@ -1,9 +1,8 @@
 import { effectiveDuration, addonsDuration } from '@/lib/pricing'
 export { formatHeure } from '@/lib/dateUtils'
 
-// Calculs de disposition du calendrier, extraits de `CalendrierDashboard.tsx`
-// (1594 lignes) où ils étaient noyés et non testés. Ce sont des fonctions
-// pures : les sortir les rend vérifiables sans monter un composant React.
+// Calculs de disposition du calendrier. Ce sont des fonctions pures :
+// vérifiables sans monter un composant React.
 
 /** Le minimum dont la disposition a besoin d'un rendez-vous. Volontairement
  *  plus étroit que le `Booking` complet du composant : ces fonctions n'ont

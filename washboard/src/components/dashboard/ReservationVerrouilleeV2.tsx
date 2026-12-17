@@ -7,9 +7,9 @@ import { Feuille, BOUTON, PRESSION, corps, corpsFort } from '@/components/dashbo
 import { jourSeul } from '@/lib/reservationsVerrouillees'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
 
-// Une réservation venue au-delà du quota de l'offre, version v2 (PWA installée).
+// Une réservation venue au-delà du quota de l'offre.
 //
-// Même règle que `CarteVerrouillee.tsx` (site) : seul le JOUR reste lisible — assez pour savoir
+// Seul le JOUR reste lisible — assez pour savoir
 // qu'un vrai client attend, trop peu pour savoir lequel — et tout le reste, nom compris, est une
 // barre floutée avec un cadenas, jamais une valeur inventée. Le flou n'est qu'une décoration :
 // le nom, le téléphone, l'email, l'adresse, le montant et l'heure ne sont jamais chargés (voir

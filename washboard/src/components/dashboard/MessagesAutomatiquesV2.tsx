@@ -23,9 +23,8 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 // « Messages automatiques » — refonte 2026, planche `project/ARelancer.dc.html`.
-// Réservé à la PWA installée (voir MessagesAutomatiques.tsx, le garde-fou) ;
-// le site continue de régler ces deux automatismes dans `ParametresFormV1`
-// (cartes « Avis Google » et « Relances clients »), inchangées.
+// L'ancien formulaire `ParametresFormV1` règle aussi ces deux automatismes
+// (cartes « Avis Google » et « Relances clients »), sur `/dashboard/parametres/tout`.
 //
 // Le principe de la planche : on règle le délai UNE fois, ensuite ça part tout
 // seul — l'écran montre ce qui est programmé et ce qui est parti, il ne demande
@@ -50,10 +49,9 @@ import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typ
 // deux cas (voir `api/cron/send-followups`). Aucun message n'est réellement envoyé, seul ce
 // libellé serait trompeur.
 //
-// PASSE BUREAU (2026-10-06) : ce composant sert maintenant aussi le site en grand écran (voir
-// MessagesAutomatiques.tsx, le point de branchement) — même contenu, même logique, deux
+// PASSE BUREAU (2026-10-06) : ce composant sert aussi le grand écran — même contenu, même logique, deux
 // adaptations de présentation pilotées par `useGrandEcran()` (le seuil de la fiche Clients,
-// 1024px) : le conteneur perd son plafond et ses marges négatives pensés pour le `<main>`
+// 880px) : le conteneur perd son plafond et ses marges négatives pensés pour le `<main>`
 // mobile (le `<main>` du rail bureau, lui, n'a pas le padding qu'il fallait annuler — même
 // raisonnement que ClientsViewV2.tsx) ; « Programmé » et « Parti » passent côte à côte plutôt
 // qu'empilés (maquette, écrans 31/32), la place existant pour les deux à la fois. Le reste —

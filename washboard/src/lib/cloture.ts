@@ -3,13 +3,11 @@
 //
 // La question existe parce que « Terminé » émet la facture : pour un créneau
 // déjà passé qu'on n'a ni confirmé ni annulé, rien ne dit que la prestation a
-// eu lieu. Elle est née sur l'accueil (`BookingList`), qui connaît la notion de
-// créneau passé ; le calendrier, lui, ne l'avait pas — son bouton « Marquer
-// terminé » s'affiche pour tout rendez-vous à venir comme passé.
+// eu lieu. Le bouton « Marquer terminé » s'affiche pour tout rendez-vous à
+// venir comme passé.
 //
-// La règle vit donc ici, testée, plutôt que dupliquée dans deux écrans dont un
-// de 1 500 lignes : c'est exactement la divergence qui avait laissé le
-// calendrier sans protection (relevé par Ryan le 2026-09-15).
+// La règle vit donc ici, testée, plutôt que dans l'écran (le calendrier était
+// resté sans protection : relevé par Ryan le 2026-09-15).
 
 import { addonsDuration, effectiveDuration } from '@/lib/pricing'
 

@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: MESSAGE_LIMITE_QUESTIONS_ATTEINTE }, { status: 429 })
   }
 
-  // Le panneau (SupportPanel) transitionne vers le fil dès l'envoi, avec l'id
+  // L'écran (`useSupportThreads`) transitionne vers le fil dès l'envoi, avec l'id
   // renvoyé ici : on accepte donc un id fourni par le client, pour que
   // l'affichage optimiste et la ligne réellement créée partagent le même id
   // dès le départ — sans quoi la navigation optimiste pointerait vers un id

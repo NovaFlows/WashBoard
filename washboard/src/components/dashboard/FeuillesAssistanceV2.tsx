@@ -9,9 +9,8 @@ import { estClavierTactile, shouldSendOnEnter } from '@/lib/composerKeyboard'
 import { formatSupportDate, type SupportThread } from '@/lib/support'
 import { useT } from '@/components/i18n/I18nProvider'
 
-// Feuilles du bas de « Aide et assistance » (PWA) : poser une nouvelle question, et lire /
-// poursuivre une conversation avec l'équipe. Même logique d'envoi que l'écran du site
-// (`SupportConversation`, `useSupportThreads`) — seule la présentation change.
+// Feuilles du bas de « Aide et assistance » : poser une nouvelle question, et lire /
+// poursuivre une conversation avec l'équipe. La logique d'envoi vient de `useSupportThreads`.
 
 type Erreur = { message: string; texte: string }
 

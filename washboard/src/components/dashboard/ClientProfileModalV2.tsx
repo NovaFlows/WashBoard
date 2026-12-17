@@ -30,10 +30,8 @@ import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
 import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 // La fiche client, présentation v2 — une feuille qui monte du bas (mobile) ou
-// une carte centrée (ordinateur), réservée à la PWA installée en mode
-// standalone (voir ClientProfileModal.tsx, le point de branchement ;
-// décision d'Alexandre, 2026-09-22 : le site reste v1 sans exception).
-// Anciennement la passe 3 de la refonte 2026, au-dessus de la liste Clients
+// une carte centrée (ordinateur) (voir ClientProfileModal.tsx, le point
+// de branchement). Anciennement la passe 3 de la refonte 2026, au-dessus de la liste Clients
 // ou de l'ancien CRM (CrmDashboard.tsx la réutilise telle quelle — voir le
 // compte rendu de la passe pour ce que ça implique). Seule la présentation
 // change, buildClientProfile et ClientProfile n'ont pas bougé, et elle n'est

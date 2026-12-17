@@ -36,11 +36,7 @@ export type PropsAbonnement = {
   proOffertJusquAu?: string | null
 }
 
-// « Mon offre », présentation v2 — réservée à la PWA installée (voir
-// Abonnement.tsx, le point de branchement ; décision d'Alexandre, 2026-09-22 :
-// le site reste v1 sans exception). Même contenu et mêmes montants que
-// `AbonnementPanel.tsx`, même logique de calcul — seule la présentation change,
-// et rien n'est dupliqué côté `lib/plan.ts`.
+// « Mon offre », présentation v2. Rien n'est dupliqué côté `lib/plan.ts`.
 //
 // La grille tarifaire arrivait dans la PWA telle quelle : cartes blanches,
 // bleu #1651E8, ombres portées — l'écran vers lequel mènent TOUS les boutons

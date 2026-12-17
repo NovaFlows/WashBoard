@@ -1,9 +1,8 @@
 // État et actions du canal de question laveur → équipe : chargement des
 // fils, envoi (nouvelle question ou relance), marquage comme lu.
 //
-// Extrait de GuideContent (qui l'hébergeait seul jusqu'ici) pour que la page
-// /dashboard/assistance et le panneau du Guide (SupportPanel) partagent EXACTEMENT
-// la même logique — un envoi optimiste ou un marquage « lu » qui se
+// Partagé par la page /dashboard/assistance et ses feuilles (AssistanceV2,
+// FeuillesAssistanceV2) : un envoi optimiste ou un marquage « lu » qui se
 // comporterait différemment selon l'endroit d'où on l'appelle serait
 // exactement le genre de divergence qui a déjà posé problème sur ce projet.
 
