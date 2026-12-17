@@ -1,4 +1,4 @@
-import { FUSEAU } from '@/lib/dateUtils'
+import { FUSEAU, dateStrParis } from '@/lib/dateUtils'
 
 /** Rappel du soir : « pensez à marquer vos rendez-vous du jour Terminé ».
  *
@@ -25,7 +25,7 @@ function decalageParis(instant: Date): number {
 /** La journée calendaire de Paris qui contient `maintenant`, en instants UTC :
  *  de minuit (inclus) au minuit suivant (exclu). */
 export function journeeParis(maintenant: Date): { jour: string; debut: string; fin: string } {
-  const jour = maintenant.toLocaleDateString('en-CA', { timeZone: FUSEAU })
+  const jour = dateStrParis(maintenant)
   const minuitUtc = new Date(`${jour}T00:00:00Z`)
   const lendemainUtc = new Date(minuitUtc.getTime() + 86_400_000)
   const debut = new Date(minuitUtc.getTime() - decalageParis(minuitUtc) * 60_000)

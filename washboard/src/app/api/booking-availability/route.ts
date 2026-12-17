@@ -4,7 +4,7 @@ import { errorResponse } from '@/lib/apiError'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { quotaReservations } from '@/lib/plan'
 import { estVerrouillee, seuilsVerrouillage } from '@/lib/reservationsVerrouillees'
-import { minuitParisUTC } from '@/lib/dateUtils'
+import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
 import { lireFuseauLaveur } from '@/lib/fuseauLaveur'
 import { lireBlocages } from '@/lib/blocagesServeur'
 import { blocagesDepuisEvenements, lectureGoogleOuverte } from '@/lib/googleAgendaOccupe'
@@ -99,7 +99,7 @@ export async function GET(request: NextRequest) {
     if (!estVerrouillee(r, seuils)) {
       return { scheduled_at: r.scheduled_at, vehicle_count: r.vehicle_count, selected_addons: r.selected_addons, services: r.services }
     }
-    const jour = new Date(r.scheduled_at as string).toLocaleDateString('en-CA', { timeZone: fuseau })
+    const jour = dateStrParis(new Date(r.scheduled_at as string), fuseau)
     const debutJour = minuitParisUTC(jour, fuseau)
     const lendemain = new Date(`${jour}T12:00:00Z`)
     lendemain.setUTCDate(lendemain.getUTCDate() + 1)

@@ -3,6 +3,8 @@
 // fiche du laveur. Visible de l'équipe seule — la table n'a aucune politique
 // RLS, seules les routes serveur (service_role) y accèdent.
 
+import { dateStrParis } from '@/lib/dateUtils'
+
 export const RESULTATS_APPEL = [
   'Pas répondu',
   'Rappeler',
@@ -83,7 +85,7 @@ export function validerModificationRelance(corps: unknown, resultat: string): { 
 
 /** Date du jour à Paris, AAAA-MM-JJ — comparable aux `relancer_le`. */
 export function aujourdhuiParis(now: Date = new Date()): string {
-  return now.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' })
+  return dateStrParis(now)
 }
 
 /** La relance fixée par le dernier élément du suivi, due ou à venir. */

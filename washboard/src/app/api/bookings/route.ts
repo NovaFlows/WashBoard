@@ -540,7 +540,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
 
   // Jour et heure lus dans le fuseau du laveur (Paris sauf adresse ou numéro d'outre-mer, lib/fuseaux.ts).
   const fuseau = await lireFuseauLaveur(admin, bookingData.washer_id)
-  const dateStr  = new Date(bookingData.scheduled_at).toLocaleDateString('en-CA', { timeZone: fuseau })
+  const dateStr  = dateStrParis(new Date(bookingData.scheduled_at), fuseau)
   const heureStr = new Date(bookingData.scheduled_at).toLocaleTimeString('en-GB', { timeZone: fuseau, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   // Offre Business : les employés actifs font monter la capacité (lib/capaciteEquipe.ts) ; sinon, le réglage manuel.
   const laveursDispo = washer ? await capaciteEquipe(admin, { ...washer, id: bookingData.washer_id }) : 1
