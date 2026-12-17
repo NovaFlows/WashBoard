@@ -662,12 +662,11 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // Décoratif (voir useSupportUnreadBadge) : lu une fois par page et partagé avec l'écran
   // « Plus » (via SupportBadgesContext).
   const unreadSupportCount = useSupportUnreadBadge()
-  // Pendant équipe : nombre de messages de laveurs non lus par l'équipe.
-  // Appelé pour tout compte (voir useSupportUnreadTeamBadge) — silencieux et
-  // toujours `null` pour un laveur qui n'est pas de l'équipe.
-  const unreadTeamCount = useSupportUnreadTeamBadge()
-  // Idem : un seul appel à /api/support/est-equipe par page.
+  // Un seul appel à /api/support/est-equipe par page.
   const estEquipeSupport = useEstEquipeSupport()
+  // Pendant équipe : nombre de messages de laveurs non lus par l'équipe. N'appelle le
+  // serveur que pour un compte confirmé de l'équipe (voir useSupportUnreadTeamBadge).
+  const unreadTeamCount = useSupportUnreadTeamBadge(estEquipeSupport)
   const supportBadges = useMemo(
     () => ({ estEquipeSupport, unreadSupportCount, unreadTeamCount }),
     [estEquipeSupport, unreadSupportCount, unreadTeamCount],

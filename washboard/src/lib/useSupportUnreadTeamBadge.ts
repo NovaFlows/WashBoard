@@ -4,11 +4,11 @@
 // messages de laveurs non lus par l'équipe, tous laveurs confondus — affiché
 // sur l'entrée « Support (équipe) » de la navigation (voir DashboardShell).
 //
-// Appelée sur CHAQUE page du dashboard, par TOUT compte connecté (laveur ou
-// équipe) : /api/support/non-lues-equipe (route de `dev`) répond 401 à qui
-// n'est pas de l'équipe, auquel cas on n'affiche jamais rien — un laveur
-// normal n'a pas à savoir que cette route existe, et un 401 n'est pas une
-// erreur à tracer ici, juste une réponse « pas pour toi ».
+// Montée sur chaque page du dashboard, mais l'appel ne part que si `actif` (le
+// compte est confirmé de l'équipe par /api/support/est-equipe) : la route
+// /api/support/non-lues-equipe répond 401, et journalise un refus, à qui n'est
+// pas de l'équipe. Ce filtre n'est qu'un confort, la garde reste côté serveur.
+// Un 401 reçu malgré tout n'est pas une erreur à tracer ici.
 //
 // Purement décoratif, même règle que côté laveur : si l'appel échoue (503),
 // on garde la dernière valeur connue plutôt que de retomber à zéro.
@@ -25,7 +25,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 /** `null` : rien à afficher (pas encore chargé, pas membre de l'équipe, ou
  *  aucun appel réussi jusqu'ici). */
-export function useSupportUnreadTeamBadge(): number | null {
+export function useSupportUnreadTeamBadge(actif: boolean): number | null {
   const [count, setCount] = useState<number | null>(null)
 
   const rafraichir = useCallback(() => {
@@ -39,10 +39,11 @@ export function useSupportUnreadTeamBadge(): number | null {
   }, [])
 
   useEffect(() => {
+    if (!actif) return
     rafraichir()
     window.addEventListener('focus', rafraichir)
     return () => window.removeEventListener('focus', rafraichir)
-  }, [rafraichir])
+  }, [actif, rafraichir])
 
   return count
 }
