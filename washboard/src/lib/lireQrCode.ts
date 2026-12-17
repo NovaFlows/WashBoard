@@ -1,5 +1,3 @@
-import jsQR from 'jsqr'
-
 /** Lit le contenu d'un QR code dans une image (capture d'écran), dans le navigateur. Rend
  *  `null` si aucun QR code n'est trouvé. L'image n'est envoyée nulle part.
  *
@@ -18,5 +16,6 @@ export async function lireQrCode(fichier: File): Promise<string | null> {
   ctx.drawImage(bitmap, 0, 0, largeur, hauteur)
   bitmap.close()
   const pixels = ctx.getImageData(0, 0, largeur, hauteur)
+  const { default: jsQR } = await import('jsqr')
   return jsQR(pixels.data, largeur, hauteur, { inversionAttempts: 'attemptBoth' })?.data ?? null
 }

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import { Feuille, CHAMP, corps } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
 import { Bloc, Pied } from '@/components/dashboard/ReglageAutomatismeV2'
@@ -25,6 +24,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 /** Vérifie que la personne devant l'écran connaît le mot de passe actuel. */
 async function motDePasseValide(email: string, motDePasse: string): Promise<boolean> {
   if (!motDePasse) return false
+  const { createClient } = await import('@/lib/supabase/client')
   const { error } = await createClient().auth.signInWithPassword({ email, password: motDePasse })
   return !error
 }
@@ -50,6 +50,7 @@ export function FeuilleEmailV2({ email, onClose }: { email: string; onClose: () 
       setErreur('Mot de passe actuel incorrect.')
       return
     }
+    const { createClient } = await import('@/lib/supabase/client')
     const { error } = await createClient().auth.updateUser({ email: nouvel.trim() })
     setEnCours(false)
     if (error) { setErreur(t('Changement impossible : ') + error.message); return }
@@ -127,6 +128,7 @@ export function FeuilleMotDePasseV2({ email, onClose }: { email: string; onClose
       setErreur('Mot de passe actuel incorrect.')
       return
     }
+    const { createClient } = await import('@/lib/supabase/client')
     const { error } = await createClient().auth.updateUser({ password: nouveau })
     setEnCours(false)
     if (error) { setErreur(t('Changement impossible : ') + error.message); return }

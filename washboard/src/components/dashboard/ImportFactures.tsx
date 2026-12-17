@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 import { extraireZip, extension, TYPES_ACCEPTES, LIMITES } from '@/lib/zipFactures'
 import { BUCKET_FACTURES_IMPORTEES } from '@/lib/importFactures'
 import type { SourceDate } from '@/lib/dateFacture'
@@ -71,6 +70,7 @@ export function ImportFactures() {
       const p = await prep.json().catch(() => ({})) as { chemin?: string; token?: string; error?: string }
       if (!prep.ok || !p.chemin || !p.token) throw new Error(p.error ?? tr('Envoi impossible.'))
 
+      const { createClient } = await import('@/lib/supabase/client')
       const { error } = await createClient().storage
         .from(BUCKET_FACTURES_IMPORTEES)
         .uploadToSignedUrl(p.chemin, p.token, fichier, { contentType: ligne.type })
@@ -103,7 +103,7 @@ export function ImportFactures() {
       const ext = extension(f.name)
       if (ext === 'zip') {
         try {
-          const { fichiers: extraits, ignores: ign } = extraireZip(new Uint8Array(await f.arrayBuffer()))
+          const { fichiers: extraits, ignores: ign } = await extraireZip(new Uint8Array(await f.arrayBuffer()))
           refus.push(...ign)
           for (const x of extraits) {
             entrees.push({ nom: x.nom, type: x.type, donnees: new Blob([new Uint8Array(x.donnees)], { type: x.type }), modifieLe: f.lastModified })
