@@ -14,6 +14,21 @@ import { IndicatifLaveurProvider } from '@/components/TelephoneLaveurContext'
 import { codeParDefautDuTelephone, type CodePaysChamp } from '@/lib/phoneChamp'
 import { ProOffertFourni } from '@/components/dashboard/ProOffertContext'
 
+/** Fuseau du laveur connecté, déduit de son adresse et de son téléphone
+ *  (lib/fuseaux.ts), pour tous les écrans du tableau de bord, et indicatif de
+ *  son pays pour les champs téléphone. Sans fiche ou en cas d'échec, Paris
+ *  et la France — l'affichage d'avant, à l'identique. */
+function reglagesDe(washer: SourceFuseau | null): { fuseau: string; indicatif: CodePaysChamp } {
+  const parDefaut = { fuseau: fuseauDuLaveur(null), indicatif: 'FR' as CodePaysChamp }
+  if (!washer) return parDefaut
+  try {
+    return { fuseau: fuseauDuLaveur(washer), indicatif: codeParDefautDuTelephone(washer.phone) }
+  } catch (e) {
+    logger.warn('dashboard.layout.reglages_laveur_failed', {}, e)
+    return parDefaut
+  }
+}
+
 /** Enveloppe commune à tout le tableau de bord.
  *
  *  Deux rôles distincts : fermer le tableau de bord à un compte dont l'email
@@ -42,48 +57,25 @@ import { ProOffertFourni } from '@/components/dashboard/ProOffertContext'
  *  le résultat du layout vers les pages, ce que Next ne permet pas sans
  *  contexte : une requête indexée de plus coûte moins cher que cette plomberie.
  */
-/** Fuseau du laveur connecté, déduit de son adresse et de son téléphone
- *  (lib/fuseaux.ts), pour tous les écrans du tableau de bord, et indicatif de
- *  son pays pour les champs téléphone. Sans session ou en cas d'échec, Paris
- *  et la France — l'affichage d'avant, à l'identique. */
-async function reglagesDuLaveur(): Promise<{ fuseau: string; indicatif: CodePaysChamp }> {
-  const parDefaut = { fuseau: fuseauDuLaveur(null), indicatif: 'FR' as CodePaysChamp }
-  try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return parDefaut
-    const { data, error } = await supabase.from('washers').select('base_address, phone').eq('user_id', user.id).maybeSingle()
-    if (error) {
-      logger.warn('dashboard.layout.reglages_laveur_read_failed', { userId: user.id }, error)
-      return parDefaut
-    }
-    if (!data) return parDefaut
-    return { fuseau: fuseauDuLaveur(data as SourceFuseau), indicatif: codeParDefautDuTelephone((data as { phone?: string | null }).phone) }
-  } catch (e) {
-    logger.warn('dashboard.layout.reglages_laveur_failed', {}, e)
-    return parDefaut
-  }
-}
-
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [{ fuseau, indicatif }, contenu] = await Promise.all([reglagesDuLaveur(), contenuDuTableauDeBord(children)])
-  return <FuseauProvider fuseau={fuseau}><IndicatifLaveurProvider code={indicatif}>{contenu}</IndicatifLaveurProvider></FuseauProvider>
-}
-
-async function contenuDuTableauDeBord(children: React.ReactNode): Promise<React.ReactNode> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   // Pas de session : les pages elles-mêmes redirigent vers la connexion.
-  if (!user) return <>{children}</>
+  if (!user) return avecReglages(<>{children}</>, null)
 
   if (!user.email_confirmed_at) redirect('/verifier-email')
 
-  const { data: washer } = await supabase
+  // Une seule lecture de la fiche pour le contenu (offre, téléphone vérifié) et pour les réglages
+  // (fuseau, indicatif). Les `redirect()` ci-dessous restent hors de tout try/catch : Next les
+  // implémente par une exception, un catch les avalerait et le laveur ne serait plus renvoyé.
+  const { data: washer, error } = await supabase
     .from('washers')
-    .select('id, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, telephone_verifie_le')
+    .select('id, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, telephone_verifie_le, base_address, phone')
     .eq('user_id', user.id)
     .maybeSingle()
+  // Lecture ratée : fuseau de Paris et indicatif de la France, comme avant, mais la panne est tracée.
+  if (error) logger.warn('dashboard.layout.reglages_laveur_read_failed', { userId: user.id }, error)
 
   // Pas de fiche laveur : un employé d'une entreprise Business va à son agenda (ailleurs, on laisse faire la page).
   if (!washer && await estEmploye(user.id)) redirect('/employe')
@@ -94,10 +86,10 @@ async function contenuDuTableauDeBord(children: React.ReactNode): Promise<React.
 
   // « Plus tard » : la question des prestations a déjà été repoussée, on ne lit que le Pro offert.
   if ((await cookies()).get(COOKIE_REPORT)) {
-    return <ProOffertFourni jusquAu={washer?.pro_offert_jusqu_au ?? null}>{children}</ProOffertFourni>
+    return avecReglages(<ProOffertFourni jusquAu={washer?.pro_offert_jusqu_au ?? null}>{children}</ProOffertFourni>, washer)
   }
 
-  const envelopper = (contenu: React.ReactNode) => <ProOffertFourni jusquAu={washer?.pro_offert_jusqu_au ?? null}>{contenu}</ProOffertFourni>
+  const envelopper = (contenu: React.ReactNode) => avecReglages(<ProOffertFourni jusquAu={washer?.pro_offert_jusqu_au ?? null}>{contenu}</ProOffertFourni>, washer)
   const plafond = quotaPrestations(washer)
   if (!washer || plafond === null) return envelopper(children)
 
@@ -105,7 +97,7 @@ async function contenuDuTableauDeBord(children: React.ReactNode): Promise<React.
   // 005 n'a pas tourné, cette lecture échoue, on n'a rien, et on ne redirige
   // nulle part. L'écran ne peut donc pas proposer une action que le serveur
   // refuserait. Voir `compterPrestations` pour le même raisonnement côté API.
-  const { data: services, error } = await supabase
+  const { data: services, error: errServices } = await supabase
     .from('services')
     .select('id, name, price, duration_minutes, vehicle_types, en_veille')
     .order('created_at', { ascending: true })
@@ -114,7 +106,7 @@ async function contenuDuTableauDeBord(children: React.ReactNode): Promise<React.
   // Migration en attente ou vraie panne : dans les deux cas on laisse passer.
   // Interrompre la navigation sur une lecture ratée serait pire que le
   // problème qu'on cherche à signaler.
-  if (error) return envelopper(children)
+  if (errServices) return envelopper(children)
 
   const actives = (services ?? []).filter(estVisibleParLesClients)
   const aRanger = aMettreEnVeille(actives.length, plafond)
@@ -132,4 +124,9 @@ async function contenuDuTableauDeBord(children: React.ReactNode): Promise<React.
       )}
     </>
   )
+}
+
+function avecReglages(contenu: React.ReactNode, washer: SourceFuseau | null) {
+  const { fuseau, indicatif } = reglagesDe(washer)
+  return <FuseauProvider fuseau={fuseau}><IndicatifLaveurProvider code={indicatif}>{contenu}</IndicatifLaveurProvider></FuseauProvider>
 }
