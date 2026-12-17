@@ -379,17 +379,20 @@ function AppBetaBanner({ bureau, actif, onDisponibiliteChange }: PropsBandeau) {
 // que les autres annonces : une fois fermée, on ne la remontre plus.
 const CLE_FERMEE_RAPPELS_RDV = 'wb_annonce_rappels_rdv_fermee'
 
-function RappelsRdvBanner({ bureau, actif, onDisponibiliteChange }: PropsBandeau) {
-  const t = useT()
+/** Annonce qui se ferme une fois pour toutes (rappels de rendez-vous, nouvelles offres) : `cle` retient la
+ *  fermeture sur l'appareil. Étiquette, lien et texte arrivent déjà traduits. Stockage bloqué (navigation
+ *  privée) : on affiche quand même, un bandeau de trop plutôt qu'une annonce que personne ne voit. */
+function AnnonceFermable({ cle, etiquette, lien, libelleLien, texte, bureau, actif, onDisponibiliteChange }: PropsBandeau & {
+  cle: string; etiquette: string; lien: string; libelleLien: string; texte: string
+}) {
+  // On part de « masqué » : ce qui décide de l'affichage n'existe que dans le navigateur.
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    let annule = false
     let fermee = false
-    try { fermee = !!localStorage.getItem(CLE_FERMEE_RAPPELS_RDV) } catch { /* affichée quand même */ }
-    if (!annule && !fermee) setVisible(true)
-    return () => { annule = true }
-  }, [])
+    try { fermee = !!localStorage.getItem(cle) } catch { /* affichée quand même */ }
+    if (!fermee) setVisible(true)
+  }, [cle])
 
   useEffect(() => { onDisponibiliteChange(visible) }, [visible, onDisponibiliteChange])
 
@@ -397,19 +400,18 @@ function RappelsRdvBanner({ bureau, actif, onDisponibiliteChange }: PropsBandeau
 
   function fermer() {
     setVisible(false)
-    try { localStorage.setItem(CLE_FERMEE_RAPPELS_RDV, '1') } catch { /* rien à faire */ }
+    try { localStorage.setItem(cle, '1') } catch { /* rien à faire */ }
   }
 
-  const texte = t('Nouveau : vos clients reçoivent un rappel de rendez-vous par email, activé par défaut 24 h et 3 h avant. Vous pouvez le régler ou le désactiver.')
   if (bureau) {
     return (
-      <BandeauBureauV2 etiquette={t('Nouveau')} lien="/dashboard/clients/messages" libelleLien={t('Régler les rappels')} onDismiss={fermer}>
+      <BandeauBureauV2 etiquette={etiquette} lien={lien} libelleLien={libelleLien} onDismiss={fermer}>
         {texte}
       </BandeauBureauV2>
     )
   }
   return (
-    <BandeauV2 etiquette={t('Nouveau')} ton="nouveau" lien="/dashboard/clients/messages" libelleLien={t('Régler les rappels')} onDismiss={fermer}>
+    <BandeauV2 etiquette={etiquette} ton="nouveau" lien={lien} libelleLien={libelleLien} onDismiss={fermer}>
       {texte}
     </BandeauV2>
   )
@@ -432,58 +434,6 @@ const CLE_BANDEAU_ESSAI = 'wb-bandeau-essai'
 // qui garde le même accès quoi qu'il arrive mais peut vouloir savoir que
 // l'offre existe désormais pour en parler à un confrère.
 const CLE_FERMEE_OFFRES_2026 = 'wb_annonce_offres_2026_fermee'
-
-function NouvellesOffresBanner({ bureau, actif, onDisponibiliteChange }: PropsBandeau) {
-  const t = useT()
-  // Comme pour AppBetaBanner : on part de masqué pour éviter un clignotement
-  // au premier rendu serveur, avant de savoir si ce laveur l'a déjà fermé.
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
-    let annule = false
-    ;(async () => {
-      let fermee = false
-      try {
-        fermee = !!localStorage.getItem(CLE_FERMEE_OFFRES_2026)
-      } catch {
-        // Stockage bloqué : on affiche quand même, voir la justification de
-        // AppBetaBanner ci-dessus — un bandeau de trop plutôt qu'une annonce
-        // que personne ne voit.
-      }
-      if (!annule && !fermee) setVisible(true)
-    })()
-    return () => { annule = true }
-  }, [])
-
-  useEffect(() => { onDisponibiliteChange(visible) }, [visible, onDisponibiliteChange])
-
-  if (!visible || !actif) return null
-
-  function fermer() {
-    setVisible(false)
-    try { localStorage.setItem(CLE_FERMEE_OFFRES_2026, '1') } catch { /* rien à faire */ }
-  }
-
-  if (bureau) {
-    return (
-      <BandeauBureauV2 etiquette={t('Nouveau')} lien="/dashboard/abonnement" libelleLien={t('Voir les offres')} onDismiss={fermer}>
-        {t('WashBoard passe à 4 offres — Découverte, Starter, Pro, Business.')}
-      </BandeauBureauV2>
-    )
-  }
-
-  return (
-    <BandeauV2
-      etiquette={t('Nouveau')}
-      ton="nouveau"
-      lien="/dashboard/abonnement"
-      libelleLien={t('Voir les offres')}
-      onDismiss={fermer}
-    >
-      {t('WashBoard passe à 4 offres — Découverte, Starter, Pro, Business.')}
-    </BandeauV2>
-  )
-}
 
 function TrialBanner({ trialEndsAt, subscriptionStatus, abonnementStripe, cancelsAt, choisirFormule, grandfathered, subscriptionEndsAt, bureau, actif, onDisponibiliteChange }: {
   trialEndsAt?: string | null; subscriptionStatus?: string | null; abonnementStripe?: boolean; cancelsAt?: string | null; choisirFormule?: boolean; grandfathered?: boolean; subscriptionEndsAt?: string | null
@@ -752,8 +702,16 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
         cancelsAt={cancelsAt} choisirFormule={choisirFormule} grandfathered={grandfathered} subscriptionEndsAt={subscriptionEndsAt}
         bureau={showRailBureau} actif={estBandeauActif('trial')} onDisponibiliteChange={rapporterTrial}
       />
-      <NouvellesOffresBanner bureau={showRailBureau} actif={estBandeauActif('offres2026')} onDisponibiliteChange={rapporterOffres2026} />
-      <RappelsRdvBanner bureau={showRailBureau} actif={estBandeauActif('rappelsRdv')} onDisponibiliteChange={rapporterRappelsRdv} />
+      <AnnonceFermable
+        cle={CLE_FERMEE_OFFRES_2026} etiquette={t('Nouveau')} lien="/dashboard/abonnement" libelleLien={t('Voir les offres')}
+        texte={t('WashBoard passe à 4 offres — Découverte, Starter, Pro, Business.')}
+        bureau={showRailBureau} actif={estBandeauActif('offres2026')} onDisponibiliteChange={rapporterOffres2026}
+      />
+      <AnnonceFermable
+        cle={CLE_FERMEE_RAPPELS_RDV} etiquette={t('Nouveau')} lien="/dashboard/clients/messages" libelleLien={t('Régler les rappels')}
+        texte={t('Nouveau : vos clients reçoivent un rappel de rendez-vous par email, activé par défaut 24 h et 3 h avant. Vous pouvez le régler ou le désactiver.')}
+        bureau={showRailBureau} actif={estBandeauActif('rappelsRdv')} onDisponibiliteChange={rapporterRappelsRdv}
+      />
       <AppBetaBanner bureau={showRailBureau} actif={estBandeauActif('appBeta')} onDisponibiliteChange={rapporterAppBeta} />
     </>
   )
