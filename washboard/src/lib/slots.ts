@@ -171,17 +171,6 @@ export function capaciteCreneau(
   return capaciteDisponible(teamSize, unavailabilities, dateStr, { debut, fin: debut + dureeMin })
 }
 
-export type BookingInterval = { startMs: number; durationMin: number }
-
-/** Nombre de réservations existantes qui chevauchent l'intervalle [newStart,newEnd[.
- *  Sert à la vérification serveur anti-double-réservation. */
-export function countConflicts(newStartMs: number, newEndMs: number, bookings: BookingInterval[]): number {
-  return bookings.filter(b => {
-    const bEnd = b.startMs + b.durationMin * 60_000
-    return b.startMs < newEndMs && bEnd > newStartMs
-  }).length
-}
-
 /** Vrai si l'heure de ce créneau, sur cette date, est déjà passée.
  *
  *  Sert à la réservation le jour même : sans ce filtre, un client qui ouvre

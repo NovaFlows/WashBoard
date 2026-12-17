@@ -1,5 +1,5 @@
 import { effectiveDuration, addonsDuration } from '@/lib/pricing'
-export { formatHeure, formatHeureCompacte } from '@/lib/dateUtils'
+export { formatHeure } from '@/lib/dateUtils'
 
 // Calculs de disposition du calendrier, extraits de `CalendrierDashboard.tsx`
 // (1594 lignes) où ils étaient noyés et non testés. Ce sont des fonctions
@@ -13,14 +13,6 @@ export type LayoutBooking = {
   vehicle_count?: number | null
   selected_addons?: { duration_minutes?: number }[] | null
   services?: { duration_minutes: number } | null
-}
-
-/** Lundi de la semaine contenant `date`, à minuit. */
-export function getWeekStart(date: Date): Date {
-  const d = new Date(date)
-  d.setDate(d.getDate() - (d.getDay() + 6) % 7)
-  d.setHours(0, 0, 0, 0)
-  return d
 }
 
 /** Grille du mois sur 6 semaines (42 cases), `null` pour les cases vides.
@@ -76,18 +68,6 @@ export function layoutDayBookings<T extends LayoutBooking>(bookings: T[]): Place
     const totalCols = Math.max(...simultanes.map(o => o.col)) + 1
     return { ...booking, col, totalCols }
   })
-}
-
-export type StatutClef = 'pending' | 'confirmed' | 'cancelled' | 'done' | 'closed_late'
-
-/** Ce que le rendez-vous AFFICHE, qui n'est pas toujours son statut en base :
- *  clôturé en retard, il porte « Délai dépassé » plutôt que « Terminé ».
- *  Purement visuel : la compta et les factures ne regardent que `status`.
- *  Extrait de `CalendrierDashboard.tsx` (passe 7 de la refonte 2026) pour que
- *  la vue jour/semaine/mois (v1) et l'agenda du jour (v2) partagent le même
- *  calcul plutôt que d'en avoir chacune leur copie. */
-export function cleStatut(b: { status: 'pending' | 'confirmed' | 'cancelled' | 'done'; closed_late?: boolean | null }): StatutClef {
-  return b.closed_late && b.status === 'done' ? 'closed_late' : b.status
 }
 
 /** Deux dates tombent-elles le même jour (calendrier local) ? */

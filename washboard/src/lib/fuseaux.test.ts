@@ -8,7 +8,7 @@ import {
 } from './dateUtils'
 import { heureParis, estAujourdhuiParis, creneauDansOuverture } from './bookingWindow'
 import { debutCreneauIso, slotEstPasse, countOverlaps, isSlotFeasible } from './slots'
-import { fuseauDuLaveur, fuseauDeLAdresse, fuseauDuTelephone, estFuseauPropose, FUSEAUX_PROPOSES } from './fuseaux'
+import { fuseauDuLaveur, fuseauDeLAdresse, fuseauDuTelephone, FUSEAUX_PROPOSES } from './fuseaux'
 
 const CAYENNE = 'America/Cayenne'
 
@@ -74,8 +74,6 @@ describe('fuseau du laveur : déduit de l’adresse puis du téléphone', () => 
   })
 
   it('ne renvoie qu’un fuseau de la liste, reconnu par le moteur', () => {
-    expect(estFuseauPropose('Europe/Paris')).toBe(true)
-    expect(estFuseauPropose('Asia/Tokyo')).toBe(false)
     for (const f of FUSEAUX_PROPOSES) {
       expect(() => new Intl.DateTimeFormat('fr-FR', { timeZone: f.id })).not.toThrow()
     }

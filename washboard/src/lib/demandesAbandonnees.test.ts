@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  BrouillonSchema, DELAI_ABANDON_MIN, contactRetenu, emailSurPourFiltre, estAbandonnee, lienAppel, lienSms, limiteConservation, messageRelance, prenomDe, MENTION_STOP, lienEmail,
+  BrouillonSchema, contactRetenu, emailSurPourFiltre, lienAppel, lienSms, limiteConservation, messageRelance, prenomDe, MENTION_STOP, lienEmail,
 } from './demandesAbandonnees'
 
 describe('contactRetenu', () => {
@@ -27,20 +27,6 @@ describe('contactRetenu', () => {
     expect(contactRetenu({ client_email: 'a,b@exemple.fr' })).toBeNull()
     expect(contactRetenu({ client_email: 'a(b)@exemple.fr' })).toBeNull()
     expect(emailSurPourFiltre('marie@exemple.fr')).toBe(true)
-  })
-})
-
-describe('estAbandonnee', () => {
-  const now = Date.parse('2026-12-08T12:00:00Z')
-  it('pas avant le délai', () => {
-    expect(estAbandonnee(new Date(now - (DELAI_ABANDON_MIN - 1) * 60_000).toISOString(), now)).toBe(false)
-  })
-  it('au délai et après', () => {
-    expect(estAbandonnee(new Date(now - DELAI_ABANDON_MIN * 60_000).toISOString(), now)).toBe(true)
-    expect(estAbandonnee(new Date(now - 5 * 3600_000).toISOString(), now)).toBe(true)
-  })
-  it('date illisible : jamais abandonnée', () => {
-    expect(estAbandonnee('n’importe quoi', now)).toBe(false)
   })
 })
 

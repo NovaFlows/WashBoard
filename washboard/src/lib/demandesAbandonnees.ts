@@ -8,8 +8,6 @@ import { z } from 'zod'
 import { hasFeature, type AbonnementInfo } from './plan'
 import { normalizePhone } from './phone'
 
-/** Une demande reste « en cours » (le visiteur est peut-être encore en train de remplir) pendant ce délai. */
-export const DELAI_ABANDON_MIN = 30
 /** Conservation : au-delà, la demande est supprimée (cron). Ce n'est pas un client, c'est un contact qu'on n'a pas obtenu. */
 export const CONSERVATION_JOURS = 30
 
@@ -49,12 +47,6 @@ export function contactRetenu(
 
 /** Vrai si l'adresse peut servir telle quelle dans un filtre `or(...)`. */
 export const emailSurPourFiltre = (e: string) => EMAIL.test(e)
-
-/** Abandonnée = plus aucune activité depuis `DELAI_ABANDON_MIN` minutes. */
-export function estAbandonnee(majIso: string, maintenant: number = Date.now()): boolean {
-  const t = new Date(majIso).getTime()
-  return Number.isFinite(t) && maintenant - t >= DELAI_ABANDON_MIN * 60_000
-}
 
 /** Date limite de conservation, en ISO : tout ce qui est plus ancien est supprimé. */
 export function limiteConservation(maintenant: number = Date.now()): string {

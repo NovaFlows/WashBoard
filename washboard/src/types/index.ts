@@ -149,47 +149,6 @@ export type Availability = {
   end_time: string
 }
 
-export type Booking = {
-  id: string
-  washer_id: string
-  service_id: string
-  client_name: string
-  client_email: string
-  client_phone: string
-  address: string
-  /** 'centre' : au centre auto du laveur (lib/centreAuto.ts) ; absent avant la migration. */
-  lieu?: 'domicile' | 'centre' | null
-  lat: number | null
-  lng: number | null
-  scheduled_at: string
-  status: 'pending' | 'confirmed' | 'cancelled' | 'done'
-  notes: string | null
-  google_calendar_event_id: string | null
-  is_smart_slot: boolean
-  smart_discount: number
-  closed_late: boolean
-  booked_price: number | null
-  /** Remise accordée par le laveur, déjà retranchée de `booked_price` (lib/remiseLaveur.ts). */
-  remise_laveur?: number | null
-  /** Rendez-vous saisi par le laveur dans son agenda (pas de mail au client pour une remise). */
-  saisie_par_laveur?: boolean | null
-  vehicle_count: number
-  is_professional: boolean
-  company_name: string | null
-  siret: string | null
-  billing_address: string | null
-  vehicles_detail: VehicleItem[] | null
-  created_at: string
-  facture_numero?: string | null
-  facture_emise_le?: string | null
-  /** Acompte demandé au client (lib/acompte.ts) ; absent si le laveur n'en demande pas. */
-  acompte_montant?: number | null
-  acompte_statut?: 'en_attente' | 'recu' | null
-  acompte_echeance?: string | null
-  /** Rappel de paiement envoyé au client (api/cron/acomptes), une seule fois. */
-  acompte_rappel_le?: string | null
-}
-
 export type Unavailability = {
   id: string
   washer_id: string

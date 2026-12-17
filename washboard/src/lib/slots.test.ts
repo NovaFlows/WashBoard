@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  generateSlots, countOverlaps, countConflicts, isSlotInWindows,
+  generateSlots, countOverlaps, isSlotInWindows,
   isSlotFeasible, effectiveTeamSize, capaciteCreneau, dureeIncompatible, joursDureeIncompatible,
   slotEstPasse, derniereLocalisation, debutCreneauIso,
 } from './slots'
@@ -59,39 +59,6 @@ describe('countOverlaps — chevauchement avec la capacité', () => {
   })
   it('aucune réservation → 0', () => {
     expect(countOverlaps('10:00', date, 60, [])).toBe(0)
-  })
-})
-
-// ─────────────────────────────────────────────────────────────────────────
-describe('countConflicts — barrière serveur anti-double-réservation', () => {
-  it('détecte un conflit de chevauchement', () => {
-    expect(countConflicts(ms(10, 0), ms(11, 0), [{ startMs: ms(10, 30), durationMin: 60 }])).toBe(1)
-  })
-  it('back-to-back autorisé (bornes qui se touchent)', () => {
-    expect(countConflicts(ms(10, 0), ms(11, 0), [{ startMs: ms(11, 0), durationMin: 60 }])).toBe(0)
-    expect(countConflicts(ms(10, 0), ms(11, 0), [{ startMs: ms(9, 0), durationMin: 60 }])).toBe(0)
-  })
-  it('REPRO BUG PROD : RDV 11:00 (210 min) en conflit avec un nouveau 12:00 (180 min)', () => {
-    // existant 11:00→14:30, nouveau 12:00→15:00 → doit être détecté comme conflit
-    expect(countConflicts(ms(12, 0), ms(15, 0), [{ startMs: ms(11, 0), durationMin: 210 }])).toBe(1)
-  })
-  it('compte plusieurs conflits', () => {
-    expect(countConflicts(ms(10, 0), ms(13, 0), [
-      { startMs: ms(9, 0), durationMin: 120 },  // 09:00→11:00 chevauche
-      { startMs: ms(12, 0), durationMin: 30 },   // 12:00→12:30 chevauche
-      { startMs: ms(13, 0), durationMin: 60 },   // 13:00→14:00 back-to-back, pas de conflit
-    ])).toBe(2)
-  })
-  it('aucun RDV → 0', () => {
-    expect(countConflicts(ms(10, 0), ms(11, 0), [])).toBe(0)
-  })
-
-  // Données RÉELLES du bug prod (timestamps UTC exacts, indépendants du fuseau)
-  it('REPRO PROD (timestamps réels) : Manon 12:00 (180 min) vs POUILLY 11:00 (210 min) → conflit', () => {
-    const pouilly11 = { startMs: Date.parse('2026-07-01T09:00:00Z'), durationMin: 210 } // 11:00→14:30 Paris
-    const manonStart = Date.parse('2026-07-01T10:00:00Z')                                 // 12:00 Paris
-    const manonEnd   = manonStart + 180 * 60_000                                          // 15:00 Paris
-    expect(countConflicts(manonStart, manonEnd, [pouilly11])).toBe(1) // doit être bloqué
   })
 })
 

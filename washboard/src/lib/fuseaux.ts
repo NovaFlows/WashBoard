@@ -39,12 +39,6 @@ export const FUSEAUX_PROPOSES: FuseauPropose[] = [
   { id: 'America/Toronto', libelle: 'Québec' },
 ]
 
-const CONNUS = new Set(FUSEAUX_PROPOSES.map(f => f.id))
-
-export function estFuseauPropose(valeur: unknown): valeur is string {
-  return typeof valeur === 'string' && CONNUS.has(valeur)
-}
-
 /** Nom du lieu d'un fuseau (à passer à `t`). */
 export function libelleFuseau(id: string): string {
   return FUSEAUX_PROPOSES.find(f => f.id === id)?.libelle ?? FUSEAUX_PROPOSES[0].libelle
