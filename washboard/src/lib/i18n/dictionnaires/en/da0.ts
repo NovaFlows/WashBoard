@@ -4,7 +4,6 @@ export const da0: Dictionnaire = {
   "Si vous quittez cette page sans réserver, le laveur pourra vous rappeler pour vous aider à finir. Vos coordonnées sont supprimées au bout de 30 jours.": "If you leave this page without booking, the washer may call you back to help you finish. Your details are deleted after 30 days.",
   "il y a {n} min": "{n} min ago",
   "il y a {n} h": "{n} h ago",
-  "il y a {n} j": "{n} d ago",
   "Impossible de mettre à jour cette demande. Réessayez.": "Couldn’t update this request. Please try again.",
   "Impossible de supprimer cette demande. Réessayez.": "Couldn’t delete this request. Please try again.",
   "Demandes non terminées": "Unfinished requests",

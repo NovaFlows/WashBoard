@@ -61,7 +61,6 @@ export const landing: Dictionnaire = {
   'ton-nom': 'dein-name',
   ', à mettre en bio Instagram, sur TikTok ou sur sa fiche Google.': ', für die Instagram-Bio, TikTok oder den Google-Eintrag.',
 
-  'Facturation': 'Rechnungen',
   'Ta facture est prête': 'Deine Rechnung ist fertig',
   'avant que tu remontes en voiture.': 'bevor du wieder ins Auto steigst.',
   'Tu marques le rendez-vous « Terminé » : WashBoard émet la facture avec tes mentions et son numéro. Rien à retaper le soir, rien à oublier.': 'Du markierst den Termin als „Erledigt“: WashBoard stellt die Rechnung mit deinen Angaben und ihrer Nummer aus. Abends nichts abzutippen, nichts zu vergessen.',

@@ -111,7 +111,6 @@ export const tb4: Dictionnaire = {
   'Date de la facture': 'Fecha de la factura',
   'Montant TTC de la facture': 'Importe de la factura con IVA',
   'Montant €': 'Importe €',
-  'Envoi en cours…': 'Enviando…',
   'Il manque la date de': 'Falta la fecha de',
   'facture': 'factura',
   'Acompte ·': 'Depósito ·',

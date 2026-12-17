@@ -68,7 +68,6 @@ export const landing: Dictionnaire = {
   ', à mettre en bio Instagram, sur TikTok ou sur sa fiche Google.': ', to put in their Instagram bio, on TikTok or on their Google listing.',
 
   // Facturation
-  'Facturation': 'Invoicing',
   'Ta facture est prête': 'Your invoice is ready',
   'avant que tu remontes en voiture.': 'before you get back in the car.',
   'Tu marques le rendez-vous « Terminé » : WashBoard émet la facture avec tes mentions et son numéro. Rien à retaper le soir, rien à oublier.': 'You mark the appointment “Done”: WashBoard issues the invoice with your details and its number. Nothing to retype in the evening, nothing to forget.',

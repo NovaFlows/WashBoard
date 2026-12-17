@@ -106,7 +106,6 @@ export const tb1: Dictionnaire = {
   'campagne': 'campaign',
   'depuis le début': 'since the start',
   'Page par défaut': 'Default page',
-  'Enregistrement…': 'Saving…',
   'Le choix de votre page est enregistré.': 'Your page choice is saved.',
   'Chiffre d’affaires cumulé': 'Cumulative revenue',
   'Au même jour de la période précédente': 'On the same day of the previous period',
