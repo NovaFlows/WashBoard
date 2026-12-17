@@ -14,6 +14,7 @@ import { annoncerNavigation } from '@/components/dashboard/BarreBasV2'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
 import { useDesignMobile } from '@/hooks/useDesignMobile'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Liste « Plus » — extraite de ParametresFormV2.tsx (passe bureau, 2026-10-06) pour être
 // réutilisable À CÔTÉ du contenu de chacune des 5 destinations qu'elle ouvre (Mon profil, Mes
@@ -59,9 +60,6 @@ export type ReglagesListeProps = {
   facturationIncomplete?: boolean
 }
 
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 const nom2 = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
 
 // Icônes de l'écran « Plus » sur téléphone : traits de 1,7 px, comme la barre du bas.

@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { Feuille, BOUTON, PRESSION, corps, corpsFort, police } from '@/components/dashboard/FeuilleV2'
+import { Feuille, BOUTON, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
+import { nom } from '@/components/dashboard/typographieV2'
 import { Chevron } from '@/components/dashboard/ParametresFormV2'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -15,7 +16,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 // écran entier (et sa chaîne de dépendances : aperçu de page, détourage du logo…)
 // pour un interrupteur n'aurait rien d'anodin sur le poids du bundle.
 
-export const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
+export { nom }
 
 /** Rouge pour un texte ou un lien (« Supprimer… »). Le rouge du jeton, seul, tombe
  *  à environ 2,5:1 sur la surface sombre — trop peu pour du texte : on le mêle à

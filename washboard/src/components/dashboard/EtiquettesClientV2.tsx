@@ -3,14 +3,12 @@
 import type { Etiquette, EtiquetteCle, FiltreEtiquette } from '@/lib/etiquettesClient'
 import type { Traducteur } from '@/lib/i18n/traduire'
 import { useT } from '@/components/i18n/I18nProvider'
+import { corpsFort } from '@/components/dashboard/typographieV2'
 
 // Les petites étiquettes colorées des clients (gros client, absent depuis 4 mois…) et les filtres qui
 // vont avec. Le calcul est dans `lib/etiquettesClient.ts` ; ici, seulement l'affichage : un mot court,
 // une couleur, jamais une phrase. La couleur dit l'urgence (vert = va bien, ambre = à relancer,
 // rouge = perdu), le mot dit pourquoi.
-
-const police = '[font-family:var(--font-archivo)]'
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 
 const COULEUR: Record<EtiquetteCle, string> = {
   gros: 'var(--v2-color-accent)',

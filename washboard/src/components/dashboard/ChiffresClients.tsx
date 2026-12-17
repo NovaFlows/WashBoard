@@ -13,6 +13,7 @@ import { finitAvant, premierJourDeDonnee } from '@/lib/chiffresArgent'
 import type { ChiffresBooking } from '@/components/dashboard/ChiffresV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { trans } from '@/lib/i18n/trans'
+import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Onglet « Clients » de Chiffres (refonte 2026, passe 5, repris au
 // 2026-09-24). Reprend `listeClients`/`buildClientProfile` (déjà utilisés par
@@ -46,9 +47,6 @@ import { trans } from '@/lib/i18n/trans'
 //   (`lib/statsRelances.ts`). Pas de comparaison SMS/email : le canal n'est
 //   pas conservé par relance.
 
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 const hero = `${police} [font-weight:var(--v2-type-hero-poids)] [font-stretch:var(--v2-type-hero-largeur)] tracking-[var(--v2-type-hero-tracking)] tabular-nums`
 
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })

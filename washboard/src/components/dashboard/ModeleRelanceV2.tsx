@@ -3,13 +3,10 @@
 import { useState } from 'react'
 import { useT } from '@/components/i18n/I18nProvider'
 import { MENTION_STOP, MODELE_RELANCE_DEFAUT, MODELE_RELANCE_MAX, messageRelance } from '@/lib/demandesAbandonnees'
+import { corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Réglage du message de relance des prospects (« Clients › Prospects »). Texte libre avec quelques mots remplacés ;
 // la mention STOP est montrée en dessous, verrouillée : elle est ajoutée à chaque envoi et ne peut pas être retirée.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 
 export default function ModeleRelanceV2({ modele, nomLaveur, lien, onEnregistre }: {
   /** Texte enregistré (null = message par défaut). */

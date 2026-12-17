@@ -27,6 +27,7 @@ import { Ligne, CarteListe, TitreSection } from '@/components/dashboard/Parametr
 import { BoutonSupprimerSurvol } from '@/components/dashboard/BoutonSupprimerSurvol'
 import { useT } from '@/components/i18n/I18nProvider'
 import type { Traducteur } from '@/lib/i18n/traduire'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 /** Client masqué par le plafond de l'offre (rendu flouté en tête de liste). */
 export type ClientBloque = { id: string; scheduled_at: string }
@@ -92,11 +93,6 @@ export type ClientBloque = { id: string; scheduled_at: string }
 // Rôle "corps" (14/450) et "corps fort" (15/550), largeur 100 — planche
 // Système. Les tailles en px viennent de `specs/03_Clients.txt` (position et
 // taille exactes de chaque ligne de texte de cet écran), pas d'une estimation.
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 function dateCourte(iso: string, maintenant: number): string {
   const d = new Date(iso)

@@ -7,6 +7,7 @@ import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { formatDateFR } from '@/lib/subscription'
 import type { StatutFilleul } from '@/lib/parrainage'
+import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 
 export type FilleulAffiche = { nom: string; statut: StatutFilleul; inscritLe: string; recompenseLe: string | null }
 export type DonneesParrainage = {
@@ -17,10 +18,6 @@ export type DonneesParrainage = {
   proOffertJusquAu: string | null
 }
 
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 const hero = `${police} [font-weight:var(--v2-type-hero-poids)] [font-stretch:var(--v2-type-hero-largeur)] tracking-[var(--v2-type-hero-tracking)] tabular-nums`
 const SURTITRE = 'text-[11px] font-black uppercase tracking-[0.18em]'
 const CARTE = 'rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]'

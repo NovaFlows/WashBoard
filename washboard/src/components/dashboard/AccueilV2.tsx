@@ -26,6 +26,7 @@ import { repartirProchains } from '@/lib/prochainsAccueil'
 import { adresseAvecLieu } from '@/lib/centreAuto'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { CarteParrainageV2, CelebrationParrainageV2 } from '@/components/dashboard/ParrainageAccueilV2'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 // « Aujourd'hui », présentation v2 — réservée à la PWA installée en mode
 // standalone (voir Accueil.tsx, le point de branchement ; décision
@@ -85,11 +86,6 @@ import { CarteParrainageV2, CelebrationParrainageV2 } from '@/components/dashboa
 // de l'agenda v2 (passe 7, sous-lot 2) qui s'ouvre — changer un statut,
 // reprogrammer, noter, facturer. Rien n'est dupliqué ici.
 
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 const hero = `${police} [font-weight:var(--v2-type-hero-poids)] [font-stretch:var(--v2-type-hero-largeur)] tracking-[var(--v2-type-hero-tracking)]`
 
 /** Où en est le laveur de son plafond mensuel : plein, dernière place, ou encore de la marge.

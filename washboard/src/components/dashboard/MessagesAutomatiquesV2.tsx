@@ -20,6 +20,7 @@ import FeuilleMessageProgrammeV2, { type ResultatMessage } from '@/components/da
 import { requiredPlanLabel } from '@/lib/plan'
 import { normaliserHeures, rappelsActifs } from '@/lib/rappelsRdv'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 // « Messages automatiques » — refonte 2026, planche `project/ARelancer.dc.html`.
 // Réservé à la PWA installée (voir MessagesAutomatiques.tsx, le garde-fou) ;
@@ -59,12 +60,6 @@ import { useT } from '@/components/i18n/I18nProvider'
 // les deux interrupteurs, les listes, les feuilles de réglage — ne change pas : `Feuille`
 // (FeuilleV2.tsx) se présente déjà en boîte de dialogue centrée au-delà de 640px, sans rien à
 // faire ici.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 const NB_LIGNES = 5
 

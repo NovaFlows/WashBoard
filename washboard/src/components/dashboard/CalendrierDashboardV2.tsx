@@ -48,6 +48,7 @@ import { adresseAvecLieu } from '@/lib/centreAuto'
 import { openGmail, openWhatsapp } from '@/lib/contact'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
 import { trans } from '@/lib/i18n/trans'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 // Agenda, présentation v2 — réservée à la PWA installée en mode standalone
 // (voir CalendrierDashboard.tsx, le point de branchement ; décision
@@ -118,12 +119,6 @@ import { trans } from '@/lib/i18n/trans'
 // L'agenda reste monté dessous (`inert` tant que la vue est ouverte) : rien de
 // ce qu'il tient — jour affiché, trajets déjà calculés — n'est perdu ni
 // recalculé au retour.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 const JOURS_INITIALE = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']

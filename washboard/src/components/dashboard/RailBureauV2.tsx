@@ -8,6 +8,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { LogOut } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
 import SelecteurLangue from '@/components/i18n/SelecteurLangue'
+import { police, nom, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Rail de navigation — passe « châssis bureau » (2026-10-05, Alexandre, 2026-10-03). Ce que
 // deviennent, sur grand écran, les 5 destinations de BarreBasV2.tsx + « Documents » épinglé :
@@ -36,10 +37,6 @@ import SelecteurLangue from '@/components/i18n/SelecteurLangue'
 // Plus) : mêmes adresses depuis toujours, leur contenu bascule déjà v1/v2 à l'intérieur de la
 // page (ou reste v1 pour Aujourd'hui/Agenda/Plus, pas encore migrés — voir le rapport de la
 // passe).
-const police = '[font-family:var(--font-archivo)]'
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 
 // Initiales d'avatar — même algorithme que ClientsViewV2.tsx / ParametresFormV2.tsx
 // (dupliqué comme eux plutôt que partagé : une poignée de lignes de présentation, pas de

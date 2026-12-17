@@ -6,6 +6,7 @@ import {
   type PeriodeChiffres, type PeriodType,
 } from '@/lib/chiffresPeriode'
 import { useT } from '@/components/i18n/I18nProvider'
+import { corpsFort } from '@/components/dashboard/typographieV2'
 
 // Sélecteur de période de l'écran Chiffres (refonte 2026), commun aux trois
 // onglets : le type (Jour · Semaine · Mois · Année) et les flèches
@@ -15,9 +16,6 @@ import { useT } from '@/components/i18n/I18nProvider'
 // « Suivant » est désactivé quand la période contient aujourd'hui : il n'y a
 // rien à lire dans le futur. Toutes les cibles font 44 px de haut, les flèches
 // 44 × 44.
-
-const police = '[font-family:var(--font-archivo)]'
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 
 const TYPES: { cle: PeriodType; libelle: string }[] = [
   { cle: 'jour', libelle: 'Jour' },

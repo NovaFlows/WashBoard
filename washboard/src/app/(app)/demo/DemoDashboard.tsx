@@ -35,6 +35,7 @@ import type {
   jeuDeDonneesChiffresDemo, jeuDeDonneesDepensesDemo, jeuDeDonneesPlusDemo, jeuDeDonneesDocumentsDemo,
   AccueilDemo,
 } from '@/lib/demo/jeuDeDonnees'
+import { corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Compte de démo entièrement configuré : la carte « Configuration de votre compte » de
 // Réglages s'affiche à 100 %, comme chez un laveur installé depuis longtemps.
@@ -112,10 +113,6 @@ type EtatAujourdhui = 'normal' | 'premierJour' | 'quota'
 // pas sa propre entrée ici : il se voit déjà dans le pilule « Clients » existante, en tête de la
 // liste « Tous » (voir `jeuDeDonneesDemo()`, `bloques`) — inutile de le dupliquer.
 type EcranPlus = 'liste' | 'profil' | 'liens' | 'prestations' | 'horaires' | 'apparence' | 'reglages' | 'abonnement' | 'guide' | 'assistance' | 'verrouille'
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 
 function PilulePilote({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: React.ReactNode }) {
   return (

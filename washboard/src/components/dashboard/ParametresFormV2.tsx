@@ -9,6 +9,7 @@ import ApercuPageV2 from '@/components/dashboard/ApercuPageV2'
 import { PLAN_LABELS } from '@/lib/plan'
 import { infosFacturationManquantes } from '@/lib/facture'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // « Plus » — refonte 2026, passe 6. Présentation v2 de l'écran de réglages,
 // réservée à la PWA installée en mode standalone (voir ParametresForm.tsx, le
@@ -45,10 +46,6 @@ import { useT } from '@/components/i18n/I18nProvider'
 // avec son compteur. Le compteur de messages non lus de l'assistance, qui
 // vivait sur le ☰, est désormais porté par la ligne « Aide et assistance ».
 // Abonnement, apparence (thème) et déconnexion y étaient déjà.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 
 export function Chevron() {
   return (

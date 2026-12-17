@@ -12,6 +12,7 @@ import SelecteurPeriodeV2 from '@/components/dashboard/SelecteurPeriodeV2'
 import { aujourdhuiParis, type PeriodeChiffres } from '@/lib/chiffresPeriode'
 import type { FactureManuelle } from '@/lib/chiffresArgent'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 
 // « Chiffres » — refonte 2026, passe 5. Fusionne l'ancien CRM
 // (visiteurs/entonnoir/sources, aujourd'hui /dashboard/crm) et la
@@ -54,11 +55,6 @@ export type ChiffresEvent = {
   referrer_host?: string | null
   device?: Device | null
 }
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 type Onglet = 'argent' | 'acquisition' | 'clients'
 

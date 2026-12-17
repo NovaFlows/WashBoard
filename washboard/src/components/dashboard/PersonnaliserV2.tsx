@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { WIDGETS, type WidgetKey } from '@/lib/dashboardWidgets'
 import { useBloquerDefilement, useGlisserPourFermer } from '@/hooks/useFeuilleTactile'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 
 // « Personnaliser l'accueil », feuille v2 — planche `project/Personnaliser.dc.html`.
 // Passe 8 de la refonte 2026, réservée à la PWA installée (elle n'est ouverte
@@ -38,11 +39,6 @@ import { useT } from '@/components/i18n/I18nProvider'
 // continue de piloter le widget du SITE : cette feuille la réécrit donc
 // exactement comme elle l'a trouvée, jamais autrement — sans quoi régler son
 // accueil dans la PWA modifierait celui du navigateur, sans le dire.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 const SELECTEUR_FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 

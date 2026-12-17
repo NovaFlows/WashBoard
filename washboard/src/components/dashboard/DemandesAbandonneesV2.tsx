@@ -7,14 +7,10 @@ import { ChevronLeft, Mail, MessageSquare, Phone, Trash2 } from 'lucide-react'
 import { useT, useLocale } from '@/components/i18n/I18nProvider'
 import { jourLocal, lienAppel, lienEmail, libelleDepartement, lienSms, messageRelance, ZONE_INCONNUE, type VueProspects } from '@/lib/demandesAbandonnees'
 import ModeleRelanceV2 from '@/components/dashboard/ModeleRelanceV2'
+import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 
 // « Demandes non terminées » (offre Pro) : les visiteurs de la page de réservation qui ont donné leurs coordonnées sans
 // réserver. Le laveur les rappelle ou leur écrit, puis les marque « contacté » ou « ne plus relancer ».
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 export type DemandeLigne = {
   id: string

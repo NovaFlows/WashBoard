@@ -17,14 +17,13 @@ import {
   type ChampsCreneaux, type PrestationExemple, type ReglagesCreneaux,
 } from '@/lib/creneauxForm'
 import { enregistrerZoneCreneaux } from '@/lib/zoneApi'
+import { police, corps } from '@/components/dashboard/typographieV2'
 
 // « Remises et fidélité » : les trois façons de baisser un prix, au même endroit. Les promotions
 // et la carte de fidélité ont leur écran ; les créneaux intelligents s'ouvrent en feuille, ici —
 // ils n'en ont pas. Une offre qui n'inclut pas les créneaux : la ligne le dit, la feuille porte
 // elle-même son verrou.
 
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)]`
 
 export default function RemisesV2({ creneauxInitiaux, prestationsPrix, liste }: {

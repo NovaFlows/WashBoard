@@ -2,6 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useT } from '@/components/i18n/I18nProvider'
+import { corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Graphique en barres de l'écran Chiffres (refonte 2026), commun aux onglets
 // Argent (résultat par créneau) et Acquisition (visiteurs par créneau).
@@ -21,10 +22,6 @@ import { useT } from '@/components/i18n/I18nProvider'
 // de globals.css, coupée sous `prefers-reduced-motion`). Le parent change de
 // `key` quand la période change : le graphique se remonte, les barres
 // repoussent.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 
 export type PointBarre = {
   cle: string

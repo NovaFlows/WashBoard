@@ -7,14 +7,11 @@ import { ChevronLeft } from 'lucide-react'
 import { useT, useLocale } from '@/components/i18n/I18nProvider'
 import { MOIS_INACTIFS_CHOIX, PROMO_MESSAGE_MAX, PROMO_SUJET_MAX, type AudiencePromo } from '@/lib/promos'
 import { libelleCode, normaliserCode } from '@/lib/codesPromo'
+import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 
 // « Promos » (offre Pro) : le laveur écrit une offre et l'envoie par e-mail à ses clients (lib/promos.ts). Le nom du
 // laveur, la mention « Publicité » et le lien de désinscription sont ajoutés par WashBoard à chaque message.
 
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 const SAISIE = `w-full rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-3.5 py-3 text-[15px] ${corps}`
 
 export type PromoHistorique = { id: string; sujet: string; envoyes: number; date: string }
