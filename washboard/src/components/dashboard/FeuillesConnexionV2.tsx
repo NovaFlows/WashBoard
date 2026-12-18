@@ -9,11 +9,13 @@ import ChampTelephone from '@/components/ui/ChampTelephone'
 import { codeParDefautDuTelephone, codesVerrouilles, type Resultat } from '@/lib/phoneChamp'
 import { paysOuverts, territoiresOuverts } from '@/lib/paysInscription'
 import { confirmerCodeTelephone, demanderCodeTelephone } from '@/lib/changerTelephoneClient'
+import { demanderChangementEmail } from '@/lib/changerEmailClient'
 import { formatPhone } from '@/lib/phone'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // Feuilles « Adresse e-mail » et « Mot de passe » de « Mon profil » (PWA). Mêmes appels que
-// l'ancien écran (`ParametresFormV1`) : Supabase Auth depuis le navigateur.
+// l'ancien écran (`ParametresFormV1`) : Supabase Auth depuis le navigateur pour le mot de passe ;
+// pour l'adresse e-mail, la route `POST /api/washer/email` (Supabase n'envoie pas ses e-mails).
 //
 // Les DEUX demandent le mot de passe actuel. Ce n'est pas une formalité : l'adresse e-mail est
 // l'identifiant de connexion, et l'accès support (une heure, accordé par le laveur) ne donne
@@ -45,24 +47,13 @@ export function FeuilleEmailV2({ email, onClose }: { email: string; onClose: () 
     if (nouvel.trim() === email.trim()) { onClose(); return }
     setErreur(null)
     setEnCours(true)
-    try {
-      if (!await motDePasseValide(email, motDePasse)) {
-        setEnCours(false)
-        setErreur('Mot de passe actuel incorrect.')
-        return
-      }
-      const { createClient } = await import('@/lib/supabase/client')
-      const { error } = await createClient().auth.updateUser({ email: nouvel.trim() })
-      setEnCours(false)
-      if (error) { setErreur(t('Changement impossible : ') + error.message); return }
-      // La feuille reste ouverte : l'adresse ne change qu'une fois le lien confirmé, et il faut
-      // le dire — sinon le laveur croit que c'est fait et ne va pas voir sa boîte mail.
-      setEnvoye(true)
-    } catch {
-      // Module de connexion non chargé (réseau coupé) : la feuille ne reste pas bloquée.
-      setEnCours(false)
-      setErreur(t('Connexion impossible. Vérifie ta connexion internet et réessaie.'))
-    }
+    // Le mot de passe est vérifié par la route, qui envoie aussi le lien de confirmation.
+    const r = await demanderChangementEmail(nouvel.trim(), motDePasse)
+    setEnCours(false)
+    if (!r.ok) { setErreur(t(r.message)); return }
+    // La feuille reste ouverte : l'adresse ne change qu'une fois le lien confirmé, et il faut
+    // le dire — sinon le laveur croit que c'est fait et ne va pas voir sa boîte mail.
+    setEnvoye(true)
   }
 
   return (

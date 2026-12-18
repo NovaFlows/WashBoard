@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { demanderChangementEmail } from '@/lib/changerEmailClient'
 import type { WasherNavigateur } from '@/lib/washerNavigateur'
 import Link from 'next/link'
 import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
@@ -238,18 +239,17 @@ function GeneralTab({ washer, email }: { washer: WasherNavigateur; email: string
     e.preventDefault()
     setEmailMsg(null)
     if (!EMAIL_RE.test(newEmail.trim())) { setEmailMsg({ ok: false, text: 'Adresse email invalide' }); return }
-    setEmailLoading(true)
     // Changer l'email revient à changer l'identifiant de connexion : même
-    // exigence de preuve que pour le mot de passe.
-    if (!await motDePasseActuelValide()) {
+    // exigence de preuve que pour le mot de passe, vérifiée par la route.
+    if (!currentPwd) {
       setEmailMsg({ ok: false, text: 'Saisissez votre mot de passe actuel dans la section ci-dessous pour confirmer' })
-      setEmailLoading(false)
       return
     }
-    const { error } = await supabase.auth.updateUser({ email: newEmail.trim() })
-    setEmailMsg(error
-      ? { ok: false, text: 'Erreur : ' + error.message }
-      : { ok: true, text: 'Un email de confirmation a été envoyé' }
+    setEmailLoading(true)
+    const r = await demanderChangementEmail(newEmail.trim(), currentPwd)
+    setEmailMsg(r.ok
+      ? { ok: true, text: 'Un email de confirmation a été envoyé' }
+      : { ok: false, text: r.message }
     )
     setEmailLoading(false)
   }
