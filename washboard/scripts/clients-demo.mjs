@@ -21,7 +21,7 @@
 //   - `review_request_sent_at` et `followup_sent_at` sont remplis d'avance : les
 //     deux crons filtrent sur `.is(..., null)` et ignorent donc ces lignes
 //     (src/app/api/cron/send-reviews, send-followups).
-//   - les rendez-vous passés sont créés en `completed` : le rappel du soir
+//   - les rendez-vous passés sont créés en `done` : le rappel du soir
 //     (cron rappel-terminer) ne relance que ce qui n'est pas clôturé.
 //
 // USAGE
@@ -131,13 +131,13 @@ const aJour = (decalage, heure) => {
 
 // Passés : clôturés, donc hors du rappel du soir. À venir : confirmés ou en attente.
 const RDV = [
-  { c: 0, j: -28, h: 10, s: 1, statut: 'completed' },
-  { c: 1, j: -21, h: 14, s: 0, statut: 'completed' },
-  { c: 2, j: -18, h: 9, s: 0, statut: 'completed' },
-  { c: 3, j: -14, h: 16, s: 2, statut: 'completed' },
-  { c: 5, j: -96, h: 11, s: 0, statut: 'completed' },   // nourrit « À relancer »
-  { c: 6, j: -70, h: 15, s: 0, statut: 'completed' },   // idem
-  { c: 7, j: -9, h: 17, s: 2, statut: 'completed' },
+  { c: 0, j: -28, h: 10, s: 1, statut: 'done' },
+  { c: 1, j: -21, h: 14, s: 0, statut: 'done' },
+  { c: 2, j: -18, h: 9, s: 0, statut: 'done' },
+  { c: 3, j: -14, h: 16, s: 2, statut: 'done' },
+  { c: 5, j: -96, h: 11, s: 0, statut: 'done' },   // nourrit « À relancer »
+  { c: 6, j: -70, h: 15, s: 0, statut: 'done' },   // idem
+  { c: 7, j: -9, h: 17, s: 2, statut: 'done' },
   { c: 0, j: 0, h: 14, s: 1, statut: 'confirmed' },
   { c: 1, j: 0, h: 16, s: 0, statut: 'confirmed' },
   { c: 7, j: 0, h: 17, s: 2, statut: 'pending' },
