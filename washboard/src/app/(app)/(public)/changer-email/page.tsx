@@ -3,11 +3,12 @@ import { jetonValide } from '@/lib/changerEmail'
 import ChangerEmail from './ChangerEmail'
 
 // `referrer` : cette page porte des jetons dans son adresse, ils ne doivent partir dans aucun Referer
-// (l'en-tête équivalent est posé dans next.config.ts).
+// vers un autre site (l'en-tête équivalent est posé dans next.config.ts). Pas `no-referrer` : le POST
+// du bouton partirait avec `Origin: null` et serait refusé.
 export const metadata: Metadata = {
   title: 'Adresse e-mail | WashBoard',
   robots: { index: false },
-  referrer: 'no-referrer',
+  referrer: 'same-origin',
 }
 
 // Deux usages. Avec les jetons du lien de l'e-mail : une page à bouton, qui ne change RIEN à

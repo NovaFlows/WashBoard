@@ -105,9 +105,11 @@ const nextConfig: NextConfig = {
     return [
       { source: '/:path*', headers: ENTETES_COMMUNS },
       { source: '/dashboard/:path*', headers: ENTETES_DASHBOARD },
-      // Page d'arrivée du lien de changement d'adresse : ses jetons ne doivent partir dans aucun Referer,
-      // et son bouton ne doit pas pouvoir être caché sous une page piège.
-      { source: '/changer-email', headers: [...ENTETES_DASHBOARD, { key: 'Referrer-Policy', value: 'no-referrer' }] },
+      // Page d'arrivée du lien de changement d'adresse : ses jetons ne partent dans aucun Referer vers un
+      // autre site, et son bouton ne peut pas être caché sous une page piège. `same-origin` et non
+      // `no-referrer` : avec `no-referrer`, le navigateur envoie `Origin: null` sur le POST du bouton,
+      // que `app/auth/changer-email` refuse.
+      { source: '/changer-email', headers: [...ENTETES_DASHBOARD, { key: 'Referrer-Policy', value: 'same-origin' }] },
     ]
   },
 };
