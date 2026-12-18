@@ -3,7 +3,7 @@ import { errorResponse } from '@/lib/apiError'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 import { migrationEnAttente, MESSAGE_EN_ATTENTE } from '@/lib/migrationEnAttente'
-import { ReglagesFideliteSchema } from '@/lib/fidelite'
+import { ReglagesFideliteSchema } from '@/lib/fideliteSchema'
 
 // Réglages de la carte de fidélité du laveur connecté (lib/fidelite.ts), rangés dans
 // `washers.fidelite`.

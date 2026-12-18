@@ -33,7 +33,7 @@ import { useT , useLocale } from '@/components/i18n/I18nProvider'
 // seuls les clients proches du rendez-vous voisin du trou sont proposés, du plus proche au
 // plus loin. À vol d'oiseau — voir `lib/proposerCreneau.ts`.
 
-/** `bookings` arrive au format `Booking` de l'agenda (CalendrierDashboardV1.tsx),
+/** `bookings` arrive au format `Booking` de l'agenda (`calendrierTypes.ts`),
  *  pas `ClientBooking` (clientProfile.ts) qu'attend `listeClients` : l'agenda ne
  *  charge pas `company_name`, un champ que cet écran n'affiche de toute façon
  *  pas (le message tutoie le prénom du contact, jamais l'entreprise). Adapté

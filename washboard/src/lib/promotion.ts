@@ -1,5 +1,3 @@
-import { z } from 'zod'
-
 // Promotions temporaires (demande d'Alexandre, 2026-10-17) : le laveur annonce une remise
 // pendant une période — Saint-Valentin, rentrée, fête des mères — et peut afficher sur sa
 // page de réservation un bandeau qu'il règle lui-même (texte, couleur, compte à rebours).
@@ -38,28 +36,10 @@ export type Promotion = {
 /** Ce que la page publique reçoit : rien d'autre ne part vers le navigateur du client. */
 export type PromotionPublique = Pick<Promotion, 'nom' | 'type_remise' | 'valeur' | 'fin' | 'service_ids' | 'bandeau_actif' | 'bandeau_texte' | 'bandeau_couleur' | 'bandeau_compteur'>
 
-const COULEUR = /^#[0-9a-fA-F]{6}$/
+export const COULEUR = /^#[0-9a-fA-F]{6}$/
 
-export const PromotionSaisieSchema = z.object({
-  nom: z.string().trim().min(1, 'Donnez un nom à la promotion.').max(60, 'Le nom fait 60 caractères au maximum.'),
-  type_remise: z.enum(TYPES_REMISE),
-  valeur: z.number().positive('La remise doit être supérieure à zéro.'),
-  debut: z.string().datetime({ offset: true }),
-  fin: z.string().datetime({ offset: true }),
-  service_ids: z.array(z.string().uuid()).max(200).nullable().optional(),
-  bandeau_actif: z.boolean().default(true),
-  bandeau_texte: z.string().trim().max(140, 'Le texte du bandeau fait 140 caractères au maximum.').nullable().optional(),
-  bandeau_couleur: z.string().regex(COULEUR, 'Couleur invalide.').nullable().optional(),
-  bandeau_compteur: z.boolean().default(true),
-}).superRefine((p, ctx) => {
-  if (p.type_remise === 'pourcentage' && p.valeur > 90) {
-    ctx.addIssue({ code: 'custom', path: ['valeur'], message: 'Une remise en pourcentage ne peut pas dépasser 90 %.' })
-  }
-  if (new Date(p.fin).getTime() <= new Date(p.debut).getTime()) {
-    ctx.addIssue({ code: 'custom', path: ['fin'], message: 'La fin doit être après le début.' })
-  }
-})
-export type PromotionSaisie = z.infer<typeof PromotionSaisieSchema>
+// Le schéma zod de saisie (`PromotionSaisieSchema`) vit dans `promotionSchema.ts` : zod pèse environ
+// 30 Ko et ne doit pas partir vers les écrans qui se contentent de ce fichier.
 
 /** Deux périodes se chevauchent-elles ? (bornes de fin exclues) */
 export function chevauche(a: { debut: string; fin: string }, b: { debut: string; fin: string }): boolean {

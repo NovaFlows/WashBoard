@@ -15,6 +15,9 @@ let plan: {
   washer: Reponse
 }
 
+/** Les lectures faites, dans l'ordre : table + colonnes demandées. */
+let lectures: Array<{ table: string; colonnes: string }>
+
 /** Le builder répond à la chaîne d'appels de PostgREST ; seule la table
  *  interrogée change la réponse. */
 function nouveauBuilder(table: string) {
@@ -22,7 +25,8 @@ function nouveauBuilder(table: string) {
   const b: Record<string, unknown> = {}
   const chaine = () => b
   Object.assign(b, {
-    select: chaine, eq: chaine, neq: chaine, gte: chaine, order: chaine,
+    select: (colonnes: string) => { lectures.push({ table, colonnes }); return b },
+    eq: chaine, neq: chaine, gte: chaine, order: chaine,
     range: () => Promise.resolve(reponse()),
     single: () => Promise.resolve(reponse()),
     then: (ok: (v: unknown) => unknown) => Promise.resolve(reponse()).then(ok),
@@ -51,6 +55,7 @@ function appel(query: string) {
 const WASHER = { id: '11111111-2222-3333-4444-555555555555', plan: 'decouverte', created_at: '2026-01-01T00:00:00.000Z' }
 
 beforeEach(() => {
+  lectures = []
   plan = {
     bookings: { data: [], error: null },
     unavailabilities: { data: [], error: null },
@@ -111,6 +116,60 @@ describe('GET /api/booking-availability', () => {
     const res = await appel(`?washer_id=${ID}`)
     expect(res.status).toBeGreaterThanOrEqual(500)
     expect(await res.json()).not.toHaveProperty('bookings')
+  })
+})
+
+describe('GET /api/booking-availability — lectures en parallèle', () => {
+  /** Les événements loggués (une ligne JSON par erreur sur console.error). */
+  function evenements() {
+    return vi.mocked(console.error).mock.calls.map(c => JSON.parse(String(c[0])).event as string)
+  }
+
+  it('lit la fiche du laveur une seule fois, avec l’adresse et le téléphone du fuseau', async () => {
+    await appel(`?washer_id=${ID}`)
+    const fiches = lectures.filter(l => l.table === 'washers')
+    expect(fiches).toHaveLength(1)
+    expect(fiches[0].colonnes).toContain('base_address')
+    expect(fiches[0].colonnes).toContain('phone')
+    expect(fiches[0].colonnes).toContain('slug')
+  })
+
+  it('une fiche illisible l’emporte sur des rendez-vous et des congés eux aussi illisibles', async () => {
+    plan.washer = { data: null, error: { message: 'introuvable' } }
+    plan.bookings = { data: null, error: { message: 'RLS' } }
+    plan.unavailabilities = { data: null, error: { message: 'GRANT manquant' } }
+    const res = await appel(`?washer_id=${ID}`)
+    expect(res.status).toBeGreaterThanOrEqual(500)
+    expect(evenements()).toEqual(['booking_availability.washer'])
+  })
+
+  it('une fiche absente sans erreur échoue aussi, jamais avec la liste brute', async () => {
+    plan.washer = { data: null, error: null }
+    plan.bookings = { data: [{ scheduled_at: '2026-10-03T14:30:00.000Z' }], error: null }
+    const res = await appel(`?washer_id=${ID}`)
+    expect(res.status).toBeGreaterThanOrEqual(500)
+    expect(await res.json()).not.toHaveProperty('bookings')
+    expect(evenements()).toEqual(['booking_availability.washer'])
+  })
+
+  it('des rendez-vous illisibles passent avant des congés illisibles', async () => {
+    plan.bookings = { data: null, error: { message: 'RLS' } }
+    plan.unavailabilities = { data: null, error: { message: 'GRANT manquant' } }
+    await appel(`?washer_id=${ID}`)
+    expect(evenements()).toEqual(['booking_availability.bookings'])
+  })
+
+  it('déduit le fuseau de la fiche lue : minuit à Cayenne (UTC-3) pour un laveur de Guyane', async () => {
+    plan.washer = { data: { ...WASHER, base_address: '12 rue de la Paix, 97300 Cayenne' }, error: null }
+    plan.bookings = {
+      data: [{
+        scheduled_at: '2026-10-03T14:30:00.000Z', vehicle_count: 1, selected_addons: [],
+        services: { duration_minutes: 60 }, created_at: '2026-09-26T08:00:00.000Z', saisie_par_laveur: false,
+      }],
+      error: null,
+    }
+    const { bookings } = await (await appel(`?washer_id=${ID}`)).json()
+    expect(bookings[0].scheduled_at).toBe('2026-10-03T03:00:00.000Z')
   })
 })
 

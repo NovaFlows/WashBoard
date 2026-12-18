@@ -81,7 +81,6 @@ export const tc0: Dictionnaire = {
   'Changer la capture': 'Cambiar la captura',
   'Ajouter la capture': 'Añadir la captura',
   'La réservation n’est jamais annulée automatiquement.': 'La reserva nunca se cancela automáticamente.',
-  'Enregistré': 'Guardado',
   'Quitter le plein écran': 'Salir de pantalla completa',
   'Voir en plein écran': 'Ver en pantalla completa',
   'Garage Mérignac': 'Garage Mérignac',

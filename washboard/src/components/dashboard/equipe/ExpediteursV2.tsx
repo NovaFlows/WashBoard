@@ -6,9 +6,8 @@ import { BOUTON, PRESSION, corps, corpsFort } from '@/components/dashboard/Feuil
 import { Constat, nom as styleNom } from '@/components/dashboard/PrestationsUiV2'
 import EcranEquipe, { Point, Section } from './EcranEquipe'
 
-// Noms d'expéditeur SMS demandés par les laveurs, au design de la refonte
-// (remplace SupportExpediteurs dans l'espace équipe, 2026-11-05). Même route,
-// mêmes règles : on approuve seulement après la validation Brevo.
+// Noms d'expéditeur SMS demandés par les laveurs, dans l'espace équipe (2026-11-05).
+// On approuve seulement après la validation Brevo.
 
 type Demande = {
   id: string

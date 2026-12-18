@@ -7,6 +7,7 @@ import {
   lienRendezVousBusiness, rendezVousExterne, LIBELLE_CONTACT, LIBELLE_RDV_BUSINESS, type Feature,
 } from '@/lib/plan'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 
 // « Cette fonctionnalité fait partie d'une offre supérieure », version v2 —
 // l'équivalent de `UpgradePrompt.tsx` (site) pour les écrans de la refonte.
@@ -23,10 +24,6 @@ import { useT } from '@/components/i18n/I18nProvider'
 // n'y va pas), CE QUE CONTIENT le palier (on ne vend pas une case, on vend une
 // offre) et un bouton qui dit où il mène.
 
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 const hero = `${police} [font-weight:var(--v2-type-hero-poids)] [font-stretch:var(--v2-type-hero-largeur)] tracking-[var(--v2-type-hero-tracking)] tabular-nums`
 
 export function OffreVerrouilleeV2({ titre: intitule, description, feature, rassurance }: {

@@ -15,8 +15,6 @@ import {
 
 // Refonte 2026 — « Messages automatiques » : les deux automatismes (demande
 // d'avis, relance), leur réglage, ce qui est programmé et ce qui est parti.
-// Réservé à la PWA installée (voir MessagesAutomatiques.tsx, le garde-fou : le
-// site est renvoyé vers `/dashboard/parametres/tout#avis`).
 //
 // L'adresse est sous `/dashboard/clients/` pour que « Clients » reste allumé dans la
 // barre du bas (BarreBasV2 : `startsWith('/dashboard/clients')`) : depuis le 2026-09-30 cet

@@ -7,11 +7,17 @@
 // réponse serveur qui le confirme explicitement — un échec réseau ou une
 // route pas encore déployée ne doivent jamais faire apparaître une entrée
 // réservée à l'équipe chez un laveur.
+//
+// La réponse complète est gardée : `DiagnosticPwa` (écran « Plus ») affiche aussi
+// `compte` et `listeConfiguree`, et la lit via SupportBadgesContext au lieu de
+// refaire le même appel.
 
 import { useEffect, useState } from 'react'
 
-export function useEstEquipeSupport(): boolean {
-  const [estEquipe, setEstEquipe] = useState(false)
+export type ReponseEstEquipe = { membre: boolean; compte: string | null; listeConfiguree: boolean }
+
+export function useEstEquipeSupport(): { estEquipe: boolean; reponse: ReponseEstEquipe | null } {
+  const [reponse, setReponse] = useState<ReponseEstEquipe | null>(null)
 
   useEffect(() => {
     let annule = false
@@ -19,11 +25,11 @@ export function useEstEquipeSupport(): boolean {
       .then(async res => {
         if (!res.ok) return
         const json = await res.json().catch(() => null)
-        if (!annule && json?.membre === true) setEstEquipe(true)
+        if (!annule && typeof json?.membre === 'boolean') setReponse(json)
       })
       .catch(() => { /* silencieux : jamais d'entrée affichée par erreur */ })
     return () => { annule = true }
   }, [])
 
-  return estEquipe
+  return { estEquipe: reponse?.membre === true, reponse }
 }

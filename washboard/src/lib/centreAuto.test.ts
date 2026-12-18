@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { centreRestreint, identifiantsCentresAcceptables, identifiantsCentresValides, ReglagesCentreAutoSchema, adresseAvecLieu, centreAutoPublic, centreParAdresse, centresDe, libelleAdresse, libelleCentre, lieuAccepte, lieuParDefaut, lieuRestreintValide, lieuxPossibles, normaliserReglages, resumeCentreAuto } from './centreAuto'
+import { centreRestreint, identifiantsCentresAcceptables, identifiantsCentresValides, adresseAvecLieu, centreParAdresse, centresDe, libelleAdresse, libelleCentre, lieuAccepte, lieuParDefaut, lieuRestreintValide, lieuxPossibles, normaliserReglages } from './centreAuto'
+import { ReglagesCentreAutoSchema, centreAutoPublic, resumeCentreAuto } from './centreAutoSchema'
 
 const adresse = '12 rue des Lilas, 93100 Montreuil'
 

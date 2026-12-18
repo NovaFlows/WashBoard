@@ -17,13 +17,7 @@ export function e2eLabel(what: string): string {
 }
 
 export const TEST_WASHER_SLUG = process.env.TEST_WASHER_SLUG ?? ''
-export const TEST_CLIENT_EMAIL = process.env.TEST_CLIENT_EMAIL ?? 'e2e-client@example.test'
 export const hasWasherCredentials = !!process.env.TEST_WASHER_EMAIL
-
-/** Supprime les réservations créées par les tests pour cet email client. */
-export async function cleanupBookings(page: Page, clientEmail = TEST_CLIENT_EMAIL): Promise<void> {
-  await page.request.post('/api/e2e/cleanup', { data: { client_email: clientEmail } }).catch(() => {})
-}
 
 /** Supprime tous les objets `[E2E]` (prestations, catégories, dépenses).
  *

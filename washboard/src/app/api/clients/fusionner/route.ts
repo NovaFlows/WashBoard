@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
+import { cleValide } from '@/lib/clientProfile'
 
 // Fusionner un doublon (menu « … » de la fiche, 2026-09-28) : deux fiches qui sont en réalité la
 // même personne (`lib/doublons.ts` les repère par téléphone ou par nom). Toutes les réservations
@@ -14,10 +15,6 @@ import { logger } from '@/lib/logger'
 // dans la conversation du 2026-09-28) réassigne réservations et documents et supprime la ligne
 // de réglages de la source, sous un verrou : deux fusions du même laveur en même temps ne
 // doivent pas se marcher dessus.
-
-function cleValide(cle: string): boolean {
-  return /^[^\s]+@[^\s]+\.[^\s]+$/.test(cle) || /^tel:\d{6,}$/.test(cle)
-}
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient()

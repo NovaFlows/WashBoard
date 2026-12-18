@@ -374,7 +374,7 @@ describe('redemarrerVisite', () => {
     const promesse = redemarrerVisite('mobile')
     expect(lireEtat(lireVisite(), ETAPES_VISITE.length)).toEqual({ statut: 'en_cours', etape: 0 })
     expect(fetch).toHaveBeenCalledWith('/api/washer/visite-guidee?appareil=mobile', { method: 'DELETE' })
-    // Renvoie une promesse — l'appelant (GuideV2/GuideContent) DOIT l'attendre
+    // Renvoie une promesse — l'appelant (GuideV2) DOIT l'attendre
     // avant de naviguer, sinon `/dashboard` peut resservir sa version en
     // cache d'avant la remise à zéro (Ryan, 2026-10-10 : premier clic sans
     // effet visible).

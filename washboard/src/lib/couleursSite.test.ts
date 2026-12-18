@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
-  extraireCouleursSite, themeSite, couleursSiteAppliquees, lireCouleursSite, versHexSur6, contraste, COULEURS_SITE_PAR_DEFAUT, type CouleursSite,
+  extraireCouleursSite, themeSite, versHexSur6, contraste, COULEURS_SITE_PAR_DEFAUT, type CouleursSite,
 } from './couleursSite'
+import { couleursSiteAppliquees, lireCouleursSite } from './couleursSiteSchema'
 import { couleursDuSite, normaliserAdresseSite } from './lireSiteLaveur'
 
 // Variables CSS de vista-clean.fr (le site d'exemple d'Alexandre, 2026-12-15).

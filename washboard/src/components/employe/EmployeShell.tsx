@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { RailBureauV2 } from '@/components/dashboard/RailBureauV2'
 import { useEcranRail } from '@/hooks/useEcranRail'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corpsFort, corps } from '@/components/dashboard/typographieV2'
 
 // Châssis de l'espace employé (offre Business) : deux écrans seulement, « Aujourd'hui » et « Agenda ».
 // Pas le menu du manager (clients, chiffres, réglages, abonnement…) : un employé n'y a pas accès et
@@ -14,10 +15,6 @@ import { useT } from '@/components/i18n/I18nProvider'
 // Même rendu que le tableau de bord du manager : sur ordinateur, le rail vertical (limité à ses deux
 // destinations, `employe`) ; sur téléphone, un bandeau avec les deux onglets. Mêmes papier et jetons `--v2-*`,
 // pour que l'accueil et l'agenda du manager (en mode employé) s'y posent sans être redessinés.
-
-const police = '[font-family:var(--font-archivo)]'
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 
 const ONGLETS = [
   { href: '/employe', libelle: 'Aujourd’hui', actif: (p: string) => p === '/employe' },

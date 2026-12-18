@@ -1,4 +1,5 @@
 import { debutDuRdv, finDuRdv, type RdvPlage } from './occupationLaveur'
+import { dateStrParis } from './dateUtils'
 
 // Rendez-vous « en surcapacité » : à un instant donné, il y en a plus de simultanés que de laveurs disponibles.
 // Cas typique : deux rendez-vous se chevauchent parce qu'il y avait deux laveurs, puis un laveur est désactivé.
@@ -6,7 +7,7 @@ import { debutDuRdv, finDuRdv, type RdvPlage } from './occupationLaveur'
 
 export type RdvSurcapacite = RdvPlage & { id: string; status?: string | null }
 
-const jourParis = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' })
+const jourParis = (ms: number) => dateStrParis(new Date(ms))
 
 /**
  * Identifiants des rendez-vous (hors annulés) concernés par un instant où le nombre de rendez-vous simultanés

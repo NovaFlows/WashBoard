@@ -13,6 +13,8 @@ import { jetonOuverture } from '@/lib/antiRobot'
 const rpcAppels: { nom: string; args: Record<string, unknown> }[] = []
 const majAppels: { table: string; valeurs: Record<string, unknown> }[] = []
 const insertions: { table: string; valeurs: Record<string, unknown> }[] = []
+/** Les lectures faites, dans l'ordre : `table:colonnes`. */
+const lectures: string[] = []
 
 type Reponse = { data?: unknown; error?: unknown; count?: number }
 
@@ -20,6 +22,8 @@ let plan: {
   tables: Record<string, Reponse>
   /** Réponse d'une lecture par liste d'identifiants (`.in`), quand elle diffère de celle de la table. */
   tablesIn?: Record<string, Reponse>
+  /** Réponse d'une lecture précise (`table:colonnes`), quand elle diffère de celle de la table. */
+  parColonnes?: Record<string, Reponse>
   countJour: number
   /** Réservations déjà prises ce mois-ci (quota de l'offre). */
   countMois: number
@@ -39,17 +43,18 @@ function nouveauBuilder(table: string) {
   // plafond anti-spam du jour compte tout.
   let mensuel = false
   let parListe = false
+  let colonnes = ''
   const b: Record<string, unknown> = {}
   const self = () => b
   Object.assign(b, {
-    select: (_cols?: string, opts?: { head?: boolean }) => { head = !!opts?.head; return b },
+    select: (cols?: string, opts?: { head?: boolean }) => { head = !!opts?.head; colonnes = cols ?? ''; lectures.push(`${table}:${colonnes}`); return b },
     update: (valeurs: Record<string, unknown>) => { majAppels.push({ table, valeurs }); return b },
     eq: self, gte: self, gt: self, lte: self, in: () => { parListe = true; return b }, order: self, limit: self, or: self, ilike: self,
     upsert: () => Promise.resolve({ error: null }),
     insert: (valeurs: Record<string, unknown>) => { insertions.push({ table, valeurs }); return Promise.resolve({ error: null }) },
     neq: () => { mensuel = true; return b },
-    single:      () => Promise.resolve(plan.tables[table] ?? { data: null, error: null }),
-    maybeSingle: () => Promise.resolve(plan.tables[table] ?? { data: null, error: null }),
+    single:      () => Promise.resolve(plan.parColonnes?.[`${table}:${colonnes}`] ?? plan.tables[table] ?? { data: null, error: null }),
+    maybeSingle: () => Promise.resolve(plan.parColonnes?.[`${table}:${colonnes}`] ?? plan.tables[table] ?? { data: null, error: null }),
     then: (ok: (v: Reponse) => unknown, ko?: (e: unknown) => unknown) =>
       Promise.resolve(
         head
@@ -140,6 +145,7 @@ function requete(body: Record<string, unknown>) {
 
 beforeEach(() => {
   rpcAppels.length = 0
+  lectures.length = 0
   // Clés fixées : sans elles, le résultat dépendrait de l'environnement (le build Vercel a les vraies).
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test')
   vi.stubEnv('TURNSTILE_SECRET_KEY', '')
@@ -1521,5 +1527,86 @@ describe('POST /api/bookings — numéro du client lu sans indice de pays', () =
       await poster({ client_phone: '0470123456' })
       expect((rpcAppels[0].args.p_booking as Record<string, unknown>).client_phone).toBe('0470123456')
     })()
+  })
+})
+
+// Les trois lectures de la fiche laveur (lieu, fidélité, acompte) partent ENSEMBLE, mais
+// seulement après l'anti-robot et le plafond du jour, et chacune garde sa propre gestion
+// d'erreur. Un refus plus haut ne doit coûter aucune de ces lectures.
+describe('POST /api/bookings — lectures de la fiche laveur lancées ensemble', () => {
+  const CENTRE = 'washers:centre_auto'
+  const FIDELITE = 'washers:fidelite, brand_color, logo_url, profile_updated_at'
+  const ACOMPTE = 'washers:acompte'
+  const TROIS = [CENTRE, FIDELITE, ACOMPTE]
+  const evenements = () => vi.mocked(console.error).mock.calls.map(c => JSON.parse(String(c[0])).event as string)
+
+  it('un client : les trois lectures sont faites une fois chacune', async () => {
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+    for (const l of TROIS) expect(lectures.filter(x => x === l)).toHaveLength(1)
+  })
+
+  it('elles partent après le plafond du jour, qui part après la lecture principale', async () => {
+    await poster()
+    const premiere = lectures.findIndex(l => TROIS.includes(l))
+    const plafond = lectures.indexOf('bookings:id')
+    expect(plafond).toBeGreaterThan(-1)
+    expect(lectures[0]).toMatch(/^washers:name, phone, user_id/)
+    expect(plafond).toBeLessThan(premiere)
+    // Les trois se suivent : lancées ensemble, avant la première lecture de prestation limitée.
+    expect(lectures.slice(premiere, premiere + 3).sort()).toEqual([...TROIS].sort())
+  })
+
+  it('un robot refusé (preuve absente) ne coûte aucune des trois lectures', async () => {
+    const { res } = await poster({ preuve_ouverture: undefined })
+    expect(res.status).toBe(403)
+    expect(lectures.filter(l => TROIS.includes(l))).toEqual([])
+  })
+
+  it('une demande trop rapide (moins de 3 s) ne coûte aucune des trois lectures', async () => {
+    const { res } = await poster({ preuve_ouverture: jetonOuverture(Date.now() - 1_000, { SUPABASE_SERVICE_ROLE_KEY: 'secret-de-test' }) })
+    expect(res.status).toBe(403)
+    expect(lectures.filter(l => TROIS.includes(l))).toEqual([])
+  })
+
+  it('le plafond du jour atteint ne coûte aucune des trois lectures', async () => {
+    plan.countJour = 60
+    const { res } = await poster()
+    expect(res.status).toBe(429)
+    expect(lectures.filter(l => TROIS.includes(l))).toEqual([])
+  })
+
+  it('le laveur qui saisit lui-même ne lit que le lieu, comme avant (ni fidélité ni acompte)', async () => {
+    plan.session = { id: 'user-1' }
+    const { res } = await poster({ saisie_par_laveur: true, preuve_ouverture: undefined })
+    expect(res.status).toBe(201)
+    expect(lectures.filter(l => TROIS.includes(l))).toEqual([CENTRE])
+  })
+
+  it('trois lectures en panne : chacune est tracée sous son propre nom, dans l’ordre, et la réservation passe', async () => {
+    const panne = { data: null, error: { message: 'panne', code: 'XX000' } }
+    plan.parColonnes = { [CENTRE]: panne, [FIDELITE]: panne, [ACOMPTE]: panne }
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+    expect(evenements().filter(e => e.endsWith('.read_failed'))).toEqual([
+      'bookings.centre_auto.read_failed', 'bookings.fidelite.read_failed', 'bookings.acompte.read_failed',
+    ])
+  })
+
+  it('une colonne pas encore créée (migration en attente) n’est pas tracée et ne bloque rien', async () => {
+    const absente = { data: null, error: { message: 'column does not exist', code: '42703' } }
+    plan.parColonnes = { [CENTRE]: absente, [FIDELITE]: absente, [ACOMPTE]: absente }
+    const { res } = await poster()
+    expect(res.status).toBe(201)
+    expect(evenements().filter(e => e.endsWith('.read_failed'))).toEqual([])
+  })
+
+  it('une lecture d’acompte en panne ne perd pas le lieu ni la fidélité des deux autres', async () => {
+    avecWasher({ centre_auto: { actif: true, adresse: '8 avenue Foch, 89000 Auxerre', lieux: 'les_deux' } })
+    plan.parColonnes = { [ACOMPTE]: { data: null, error: { message: 'panne', code: 'XX000' } } }
+    const { res } = await poster({ lieu: 'centre' })
+    expect(res.status).toBe(201)
+    expect((rpcAppels[0].args.p_booking as Record<string, unknown>).lieu).toBe('centre')
+    expect(evenements()).toContain('bookings.acompte.read_failed')
   })
 })

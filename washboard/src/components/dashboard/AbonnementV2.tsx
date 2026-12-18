@@ -13,6 +13,7 @@ import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { formatDateFR } from '@/lib/subscription'
 import { BlocParrainageOffre } from '@/components/dashboard/ParrainageV2'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 export type PropsAbonnement = {
   subscriptionStatus: string
@@ -35,11 +36,7 @@ export type PropsAbonnement = {
   proOffertJusquAu?: string | null
 }
 
-// « Mon offre », présentation v2 — réservée à la PWA installée (voir
-// Abonnement.tsx, le point de branchement ; décision d'Alexandre, 2026-09-22 :
-// le site reste v1 sans exception). Même contenu et mêmes montants que
-// `AbonnementPanel.tsx`, même logique de calcul — seule la présentation change,
-// et rien n'est dupliqué côté `lib/plan.ts`.
+// « Mon offre », présentation v2. Rien n'est dupliqué côté `lib/plan.ts`.
 //
 // La grille tarifaire arrivait dans la PWA telle quelle : cartes blanches,
 // bleu #1651E8, ombres portées — l'écran vers lequel mènent TOUS les boutons
@@ -51,11 +48,6 @@ export type PropsAbonnement = {
 // une grille à deux colonnes ; ici les offres s'empilent, une par écran de
 // pouce, la sienne en premier repère visuel.
 
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 const hero = `${police} [font-weight:var(--v2-type-hero-poids)] [font-stretch:var(--v2-type-hero-largeur)] tracking-[var(--v2-type-hero-tracking)] tabular-nums`
 
 const SURTITRE = 'text-[11px] font-black uppercase tracking-[0.18em]'

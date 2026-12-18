@@ -1,13 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-/** Code Postgres « colonne inconnue ».
- *
- *  Ici, il ne veut dire qu'une chose : la migration 005 n'a pas encore tourné
- *  sur cette base, la colonne `en_veille` n'existe pas. Ce n'est pas une
- *  panne, c'est un état transitoire connu — entre le déploiement du code et
- *  l'exécution du SQL, ou l'inverse. */
-export const COLONNE_INCONNUE = '42703'
-
 /** Combien de prestations comptent pour le plafond de l'offre.
  *
  *  Le comptage écarte les prestations en veille. Tant que la colonne n'existe

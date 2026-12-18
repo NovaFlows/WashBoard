@@ -1,11 +1,13 @@
 // Paiements des laveurs payants et « potentiel payant » des laveurs en essai, pour l'espace équipe.
 // Fonctions pures : elles ne lisent que ce qu'on leur passe.
 
+import { dateStrParis } from './dateUtils'
+
 const JOUR_MS = 864e5
 
 export type Potentiel = 'fort' | 'moyen' | 'faible'
 
-const jourParis = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' })
+const jourParis = (d: Date) => dateStrParis(d)
 
 /** Jours entiers (heure de Paris) de `now` à `iso` : négatif quand c'est passé, 0 aujourd'hui. */
 export function joursAvant(iso: string, now: Date): number {

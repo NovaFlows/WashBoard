@@ -4,7 +4,6 @@ export const da0: Dictionnaire = {
   "Si vous quittez cette page sans réserver, le laveur pourra vous rappeler pour vous aider à finir. Vos coordonnées sont supprimées au bout de 30 jours.": "Si abandona esta página sin reservar, el lavador podrá llamarle para ayudarle a terminar. Sus datos se eliminan al cabo de 30 días.",
   "il y a {n} min": "hace {n} min",
   "il y a {n} h": "hace {n} h",
-  "il y a {n} j": "hace {n} d",
   "Impossible de mettre à jour cette demande. Réessayez.": "No se pudo actualizar esta solicitud. Inténtelo de nuevo.",
   "Impossible de supprimer cette demande. Réessayez.": "No se pudo eliminar esta solicitud. Inténtelo de nuevo.",
   "Demandes non terminées": "Solicitudes sin terminar",

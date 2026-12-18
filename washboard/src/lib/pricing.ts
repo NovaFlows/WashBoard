@@ -138,7 +138,7 @@ export function finalDisplayPrice(basePrice: number, isSmartSlot: boolean, smart
   return isSmartSlot ? Math.max(0, basePrice - smartDiscount) : basePrice
 }
 
-/** Formate un montant en euros : supprime les décimales inutiles (30.00 → "30€", 30.50 → "30.5€"). */
+/** Formate un montant en euros : supprime les décimales inutiles (30.00 → "30€", 30.50 → "30.50€"). */
 export function formatPrice(n: number): string {
   return n.toFixed(2).replace(/\.00$/, '') + '€'
 }

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Feuille, BOUTON, CHAMP, PRESSION, corps, corpsFort, puce } from '@/components/dashboard/FeuilleV2'
 import { Constat, ConfirmationSuppression } from '@/components/dashboard/PrestationsUiV2'
 import { Bloc, Pied } from '@/components/dashboard/ReglageAutomatismeV2'
-import { CarteListe } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe } from '@/components/dashboard/ListeV2'
 import { envoyerSmsTest, actionCompte } from '@/lib/profilApi'
 import { confirmerEnvoi } from '@/lib/confirmationEnvoi'
 import {

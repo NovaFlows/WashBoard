@@ -6,10 +6,9 @@ import type { ClientProfile } from '@/lib/clientProfile'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
 
 // La fiche client, présentation v1 — reprise à l'identique du commit
-// 8a1efa6 (dernier avant que cet écran passe en v2). C'est ce que voit tout
-// visiteur du SITE, mobile ou ordinateur : la refonte 2026 ne s'applique
-// qu'à la PWA installée (décision d'Alexandre, 2026-09-22 — voir
-// ClientProfileModal.tsx, le point de branchement).
+// 8a1efa6 (dernier avant que cet écran passe en v2). Ne s'affiche plus que
+// sur `/dashboard/crm`, sur ordinateur — voir ClientProfileModal.tsx, le
+// point de branchement.
 
 const STATUS: Record<string, { bg: string; text: string; label: string }> = {
   pending:     { bg: 'bg-amber-100 dark:bg-amber-900/40',     text: 'text-amber-700 dark:text-amber-400',     label: 'En attente' },

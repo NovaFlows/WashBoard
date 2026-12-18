@@ -14,7 +14,8 @@ import { User, Star, Mail, Lock, Link2, Palette, Hourglass, PauseCircle, AlertTr
 import { NotificationsToggle } from '@/components/dashboard/NotificationsToggle'
 import { SupportAccessPanel } from '@/components/dashboard/SupportAccessPanel'
 import { FacturationCard } from '@/components/dashboard/FacturationCard'
-import { CHOIX_LIEUX, MAX_CENTRES, ReglagesCentreAutoSchema, centresDeReglages, normaliserReglages, type LieuxProposes } from '@/lib/centreAuto'
+import { CHOIX_LIEUX, MAX_CENTRES, centresDeReglages, normaliserReglages, type LieuxProposes } from '@/lib/centreAuto'
+import { ReglagesCentreAutoSchema } from '@/lib/centreAutoSchema'
 import { enregistrerCentreAuto } from '@/lib/profilApi'
 import ChangerTelephoneV1 from '@/components/dashboard/ChangerTelephoneV1'
 import {
@@ -22,32 +23,19 @@ import {
   type PalierDeplacement, type UniteDeplacement,
 } from '@/lib/profil'
 
-// Réglages, présentation v1 — le site (navigateur classique, mobile ou
-// ordinateur) affiche ce contenu SANS EXCEPTION, décision d'Alexandre du
-// 2026-09-22 (voir `.claude/agents/refonte.md`, « v1 sur le site, v2
-// seulement dans la PWA installée »). Ce fichier reprend le contenu de
-// `ParametresForm.tsx` avant la passe 6 de la refonte : deux onglets
-// (Général / Page client), toute la logique de réglages du laveur — et il
-// est tenu à jour avec ce que `master` continue d'y ajouter côté LOGIQUE
-// (fusionné le 2026-09-28 : le nouveau système à 4 offres, `hasFeature`/
-// `requiredPlanLabel`/`SectionVerrouillee`, remplace l'ancien à 2 offres).
+// Réglages, présentation v1 — affichée seulement sur `/dashboard/parametres/tout` (voir ce
+// dossier), sur ordinateur : aucun lien de l'application n'y mène. Ce fichier reprend le
+// contenu de l'ancien `ParametresForm.tsx` : deux onglets (Général / Page client), toute la
+// logique de réglages du laveur — et il est tenu à jour avec ce que `master` continue d'y
+// ajouter côté LOGIQUE (fusionné le 2026-09-28 : le nouveau système à 4 offres,
+// `hasFeature`/`requiredPlanLabel`/`SectionVerrouillee`, remplace l'ancien à 2 offres).
 //
-// Trois ajouts propres à la refonte, à réappliquer si ce fichier est
-// resynchronisé sur une nouvelle version de master : les id `compte`
-// (carte « Adresse email »), `lien-reservation` (carte « Votre lien de
-// réservation ») et `personnalisation` (carte « Personnalisation de la page
-// client »). Un id HTML n'a aucun effet visuel — il sert uniquement de
-// cible d'ancrage pour ParametresFormV2.tsx (le nouvel écran « Plus ») et
-// pour le Guide (`lib/guide.ts`), qui renvoient ici tant que ces réglages
-// n'ont pas leur propre écran v2. `profil`, `avis` et `relances` portent
-// déjà leur id côté master, aucun ajout à faire sur ceux-là.
-//
-// Cette page reste aussi accessible directement, via la nouvelle route
-// `/dashboard/parametres/tout` (voir ce dossier) : le point d'entrée
-// « tous les réglages », qui rend ce même composant sans passer par le
-// branchement v1/v2 — utile pour atteindre depuis la PWA les réglages qui
-// n'ont pas encore de ligne dédiée dans le nouveau menu « Plus » (email,
-// mot de passe, notifications, accès support, zone de danger...).
+// Trois ajouts propres à la refonte, à réappliquer si ce fichier est resynchronisé sur une
+// nouvelle version de master : les id `compte` (carte « Adresse email »), `lien-reservation`
+// (carte « Votre lien de réservation ») et `personnalisation` (carte « Personnalisation de la
+// page client »). Un id HTML n'a aucun effet visuel — il sert uniquement de cible d'ancrage.
+// `profil`, `avis` et `relances` portent déjà leur id côté master, aucun ajout à faire sur
+// ceux-là.
 
 type Props = {
   washer: WasherNavigateur

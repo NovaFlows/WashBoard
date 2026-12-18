@@ -131,25 +131,6 @@ describe('computeSetupProgress — robustesse', () => {
     })
     expect(Number.isInteger(r.percent)).toBe(true)
   })
-
-  it('donne à chaque manque une page où le corriger', () => {
-    const r = computeSetupProgress(vide)
-    expect(r.missing.every(m => m.href.startsWith('/dashboard'))).toBe(true)
-  })
-})
-
-describe('computeSetupProgress — destinations', () => {
-  it('envoie chaque manque vers sa section, pas vers le haut d’une page', () => {
-    // Sans ancre, le laveur atterrissait en haut d'un ecran et devait
-    // retrouver lui-meme le reglage : le raccourci ne servait a rien.
-    const r = computeSetupProgress(vide)
-    expect(r.missing.every(m => m.href.includes('#'))).toBe(true)
-  })
-
-  it('ne pointe que vers des pages du tableau de bord', () => {
-    const r = computeSetupProgress(vide)
-    expect(r.missing.every(m => m.href.startsWith('/dashboard'))).toBe(true)
-  })
 })
 
 describe('computeSetupProgress — destinations dans l’application installée', () => {
@@ -174,11 +155,5 @@ describe('computeSetupProgress — destinations dans l’application installée'
     const r = computeSetupProgress(vide)
     expect(r.items.length).toBeGreaterThan(0)
     expect(r.items.every(i => i.hrefV2.startsWith('/dashboard/'))).toBe(true)
-  })
-
-  it('les deux destinations diffèrent partout où l’écran a été refait', () => {
-    // Si les deux se confondent, c'est qu'on a oublié de poser la nouvelle.
-    const r = computeSetupProgress(vide)
-    expect(r.items.filter(i => i.href === i.hrefV2)).toEqual([])
   })
 })

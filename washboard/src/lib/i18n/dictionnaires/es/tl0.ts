@@ -16,7 +16,6 @@ export const tl0: Dictionnaire = {
   'Comment annuler mon abonnement ?': '¿Cómo cancelo mi suscripción?',
   'Puis-je changer de mode de paiement ?': '¿Puedo cambiar de método de pago?',
   'Prendre la main sur son compte': 'Tomar el control de su cuenta',
-  'Un instant…': 'Un momento…',
   'Acompte en euros': 'Depósito en euros',
   'Lecture…': 'Leyendo…',
   'Ouverte': 'Abierta',

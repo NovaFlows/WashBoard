@@ -12,7 +12,6 @@ export const tb5: Dictionnaire = {
   'Couleur': 'Colour',
   'Compte à rebours': 'Countdown',
   'Afficher le compte à rebours': 'Show the countdown',
-  'Aperçu': 'Preview',
   'Supprimer la promotion': 'Delete the promotion',
   'Supprimer cette promotion ?': 'Delete this promotion?',
   'Le bandeau disparaît de votre page et la remise ne s’applique plus aux nouvelles réservations. Les réservations déjà prises gardent leur prix.': 'The banner disappears from your page and the discount no longer applies to new bookings. Bookings already made keep their price.',

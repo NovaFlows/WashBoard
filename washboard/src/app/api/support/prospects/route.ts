@@ -1,20 +1,14 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
-import { isSupportMember } from '@/lib/supportAccess'
+import { exigerEquipeApi } from '@/lib/equipeApi'
 import { tableAbsente } from '@/lib/suiviAppels'
 import { validerSaisie } from '@/lib/prospects'
 
 // Ajout d'un prospect à la main (zone Prospects de l'espace équipe).
 export async function POST(request: Request) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  if (!isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
-    logger.warn('support.prospects.post.denied', { userId: user.id })
-    return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  }
+  const garde = await exigerEquipeApi('support.prospects.post.denied')
+  if (!garde.ok) return garde.reponse
 
   const saisie = validerSaisie(await request.json().catch(() => null), true)
   if ('erreur' in saisie) return NextResponse.json({ error: saisie.erreur }, { status: 400 })

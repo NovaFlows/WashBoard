@@ -9,9 +9,7 @@ import { logger } from '@/lib/logger'
 import type { Availability, Unavailability } from '@/types'
 
 // Refonte 2026 — « Horaires » : les plages d'ouverture de la semaine (ce que le
-// client final voit sur la page de réservation, `StepSlot`) et les congés. Réservé
-// à la PWA installée (voir Horaires.tsx, le garde-fou : le site est renvoyé vers
-// `/dashboard/admin#disponibilites`).
+// client final voit sur la page de réservation, `StepSlot`) et les congés.
 //
 // L'adresse est sous `/dashboard/parametres/` pour que « Plus » reste allumé dans
 // la barre du bas (BarreBasV2 : `startsWith('/dashboard/parametres')`) — c'est un

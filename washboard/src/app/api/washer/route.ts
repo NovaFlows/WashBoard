@@ -14,8 +14,8 @@ import { hasFeature, couleursSiteOuvertes, requiredPlanLabel, type Feature } fro
 import { TAUX_TVA, normaliserSiret, siretValide, normaliserNumeroTva, numeroTvaValide, paysDuTelephoneLaveur, identifiantValidePour, reglesPays } from '@/lib/facture'
 import { widgetsValides } from '@/lib/dashboardWidgets'
 import { slugValide, slugLibre } from '@/lib/slug'
-import { BookingPageModeSchema } from '@/lib/bookingPageMode'
-import { lireCouleursSite } from '@/lib/couleursSite'
+import { BookingPageModeSchema } from '@/lib/bookingPageModeSchema'
+import { lireCouleursSite } from '@/lib/couleursSiteSchema'
 import { RAPPEL_HEURES_MAX, normaliserHeures } from '@/lib/rappelsRdv'
 
 export async function PATCH(request: NextRequest) {

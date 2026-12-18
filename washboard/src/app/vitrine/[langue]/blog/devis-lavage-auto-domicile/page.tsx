@@ -7,9 +7,9 @@ import { tarifOffre } from '@/lib/resumeOffres'
 import { H2, P, UL, A, Table, Summary, Faq, ArticleHeader, Cta, AlsoRead, ArticleJsonLd, type FaqItem } from '@/components/blog/Prose'
 import { getTArticle as getT } from '@/lib/i18n/serveur'
 import { imagePartage } from '@/lib/imagePartage'
-import { alt as altImage } from '@/app/blog/devis-lavage-auto-domicile/opengraph-image'
 
 const article = getArticle('devis-lavage-auto-domicile')!
+const altImage = article.title
 const url = `${SITE_URL}/blog/${article.slug}`
 
 // Offre qui ouvre les devis (même palier que la facturation) : nom et tarif lus dans

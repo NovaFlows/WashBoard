@@ -30,13 +30,11 @@ const PRENOMS = ['Ryan', 'Yanis', 'Alexandre']
  *
  *  Exclure n'est PAS supprimer : ces comptes existent toujours en base et
  *  continuent de fonctionner. Ils n'apparaissent simplement pas dans la
- *  feuille, parce qu'on ne les demarche pas et qu'on ne suit pas leur essai. */
+ *  feuille, parce qu'on ne les demarche pas et qu'on ne suit pas leur essai.
+ *  Identifiants de compte (auth.users.id), jamais d'adresse e-mail : le depot est public. */
 const COMPTES_EXCLUS = [
-  'novaflows.pro@gmail.com',      // Alexandre
-  'abouharirathelliez@gmail.com', // compte de test d'Alexandre
-  'spotifypren1234@gmail.com',    // compte de test
-  'yanis.zidiyy@gmail.com',       // ysclean — Yanis, membre de l'equipe, pas un client
-  'alimladjao.saandi@gmail.com',  // « kookiclean » (un seul i) — ecarte le 2026-09-07
+  '9efcc245-a5be-4a60-b809-4285329afdde', // Alexandre
+  '72164139-29f0-4594-b133-410ad5bde6dc', // « kookiclean » (un seul i) — ecarte le 2026-09-07
 ]
 
 const COLONNES = [
@@ -127,13 +125,13 @@ async function lireClients() {
     .order('created_at', { ascending: false })
   if (e2) throw new Error('lecture des laveurs : ' + e2.message)
 
-  const internes = new Set(COMPTES_EXCLUS.map(e => e.toLowerCase()))
+  const internes = new Set(COMPTES_EXCLUS)
   const clients = []
 
   for (const w of fiches ?? []) {
     const u = (comptes?.users ?? []).find(x => x.id === w.user_id)
     const email = (u?.email ?? '').toLowerCase()
-    if (internes.has(email)) continue
+    if (internes.has(w.user_id)) continue
 
     const compte = async (table) => {
       let requete = admin

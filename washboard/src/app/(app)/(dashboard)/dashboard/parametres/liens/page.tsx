@@ -5,8 +5,7 @@ import MesLiensV2 from '@/components/dashboard/MesLiensV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 
 // Refonte 2026 — « Mes liens » : le lien de réservation du laveur et un lien par
-// réseau (Instagram, TikTok, Facebook, Google). Réservé à la PWA installée (voir
-// MesLiens.tsx, le garde-fou : le site est renvoyé vers `/dashboard/crm`).
+// réseau (Instagram, TikTok, Facebook, Google).
 //
 // L'adresse est sous `/dashboard/parametres/` pour que « Plus » reste allumé dans la
 // barre du bas (BarreBasV2 : `startsWith('/dashboard/parametres')`).

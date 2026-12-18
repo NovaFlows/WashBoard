@@ -6,18 +6,13 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { WIDGETS, type WidgetKey } from '@/lib/dashboardWidgets'
 import { useBloquerDefilement, useGlisserPourFermer } from '@/hooks/useFeuilleTactile'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 
 // « Personnaliser l'accueil », feuille v2 — planche `project/Personnaliser.dc.html`.
-// Passe 8 de la refonte 2026, réservée à la PWA installée (elle n'est ouverte
-// que par AccueilV2.tsx).
+// Passe 8 de la refonte 2026 (elle n'est ouverte que par AccueilV2.tsx).
 //
-// C'est le MÊME réglage que le bouton « Configurer mes widgets » du site : même
-// registre (`lib/dashboardWidgets.ts`), même colonne en base
-// (`washers.dashboard_widgets`), même route (`PATCH /api/washer`), même
-// convention « l'ordre du tableau EST l'ordre d'affichage ». Seule la
-// présentation change — d'où un fichier à part plutôt qu'une variante de
-// `WidgetsConfigurator.tsx`, qui reste intact pour le site (règle de la
-// refonte : v1 identique point pour point).
+// Registre `lib/dashboardWidgets.ts`, colonne en base (`washers.dashboard_widgets`), route
+// (`PATCH /api/washer`), convention « l'ordre du tableau EST l'ordre d'affichage ».
 //
 // DEUX ÉCARTS ASSUMÉS PAR RAPPORT À LA PLANCHE :
 //
@@ -38,11 +33,6 @@ import { useT } from '@/components/i18n/I18nProvider'
 // continue de piloter le widget du SITE : cette feuille la réécrit donc
 // exactement comme elle l'a trouvée, jamais autrement — sans quoi régler son
 // accueil dans la PWA modifierait celui du navigateur, sans le dire.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 const SELECTEUR_FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
@@ -65,7 +55,7 @@ export default function PersonnaliserV2({ visibles, onClose }: { visibles: Widge
   const indexToday = visibles.indexOf('today')
 
   // Ordre de départ : d'abord les blocs visibles dans leur ordre enregistré,
-  // puis les autres à la suite — même règle que `WidgetsConfigurator`.
+  // puis les autres à la suite.
   const ordreInitial = useMemo(() => {
     const affiches: WidgetKey[] = visibles.filter(k => k !== 'today')
     const restants = REGLABLES.map(w => w.key).filter(k => !affiches.includes(k))

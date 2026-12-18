@@ -30,8 +30,7 @@ type Props = {
   // Absent pour un compte qui n'a pas de fiche laveur (ex. un membre du
   // support sans compte laveur associé, voir `/dashboard/support`) : dans ce
   // cas, ni le nom ni le badge d'abonnement ne peuvent être affichés — voir
-  // plus bas où `washerName` conditionne leur rendu. Le menu (Sidebar), lui,
-  // reste toujours affiché : il ne dépend d'aucune donnée laveur.
+  // plus bas où `washerName` conditionne leur rendu.
   washerName?: string
   children: React.ReactNode
   trialEndsAt?: string | null
@@ -156,8 +155,7 @@ function BandeauV2({ etiquette, ton, children, lien, libelleLien, onDismiss }: {
 // padding horizontal reprend celui du `<main>` du châssis bureau (34px, voir plus bas) pour que
 // le texte s'aligne avec le contenu qu'il surplombe, au lieu de partir du bord de l'écran.
 //
-// Le SITE (hors bureau) et la PWA sur téléphone gardent leur propre habillage (BandeauV2 ou la
-// bannière v1 bleue) — ce composant n'est utilisé QUE derrière `showRailBureau`.
+// Le téléphone garde BandeauV2 — ce composant n'est utilisé QUE derrière `showRailBureau`.
 function BandeauBureauV2({ etiquette, children, lien, libelleLien, onDismiss }: {
   etiquette?: string
   children: React.ReactNode
@@ -381,17 +379,20 @@ function AppBetaBanner({ bureau, actif, onDisponibiliteChange }: PropsBandeau) {
 // que les autres annonces : une fois fermée, on ne la remontre plus.
 const CLE_FERMEE_RAPPELS_RDV = 'wb_annonce_rappels_rdv_fermee'
 
-function RappelsRdvBanner({ bureau, actif, onDisponibiliteChange }: PropsBandeau) {
-  const t = useT()
+/** Annonce qui se ferme une fois pour toutes (rappels de rendez-vous, nouvelles offres) : `cle` retient la
+ *  fermeture sur l'appareil. Étiquette, lien et texte arrivent déjà traduits. Stockage bloqué (navigation
+ *  privée) : on affiche quand même, un bandeau de trop plutôt qu'une annonce que personne ne voit. */
+function AnnonceFermable({ cle, etiquette, lien, libelleLien, texte, bureau, actif, onDisponibiliteChange }: PropsBandeau & {
+  cle: string; etiquette: string; lien: string; libelleLien: string; texte: string
+}) {
+  // On part de « masqué » : ce qui décide de l'affichage n'existe que dans le navigateur.
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    let annule = false
     let fermee = false
-    try { fermee = !!localStorage.getItem(CLE_FERMEE_RAPPELS_RDV) } catch { /* affichée quand même */ }
-    if (!annule && !fermee) setVisible(true)
-    return () => { annule = true }
-  }, [])
+    try { fermee = !!localStorage.getItem(cle) } catch { /* affichée quand même */ }
+    if (!fermee) setVisible(true)
+  }, [cle])
 
   useEffect(() => { onDisponibiliteChange(visible) }, [visible, onDisponibiliteChange])
 
@@ -399,19 +400,18 @@ function RappelsRdvBanner({ bureau, actif, onDisponibiliteChange }: PropsBandeau
 
   function fermer() {
     setVisible(false)
-    try { localStorage.setItem(CLE_FERMEE_RAPPELS_RDV, '1') } catch { /* rien à faire */ }
+    try { localStorage.setItem(cle, '1') } catch { /* rien à faire */ }
   }
 
-  const texte = t('Nouveau : vos clients reçoivent un rappel de rendez-vous par email, activé par défaut 24 h et 3 h avant. Vous pouvez le régler ou le désactiver.')
   if (bureau) {
     return (
-      <BandeauBureauV2 etiquette={t('Nouveau')} lien="/dashboard/clients/messages" libelleLien={t('Régler les rappels')} onDismiss={fermer}>
+      <BandeauBureauV2 etiquette={etiquette} lien={lien} libelleLien={libelleLien} onDismiss={fermer}>
         {texte}
       </BandeauBureauV2>
     )
   }
   return (
-    <BandeauV2 etiquette={t('Nouveau')} ton="nouveau" lien="/dashboard/clients/messages" libelleLien={t('Régler les rappels')} onDismiss={fermer}>
+    <BandeauV2 etiquette={etiquette} ton="nouveau" lien={lien} libelleLien={libelleLien} onDismiss={fermer}>
       {texte}
     </BandeauV2>
   )
@@ -434,58 +434,6 @@ const CLE_BANDEAU_ESSAI = 'wb-bandeau-essai'
 // qui garde le même accès quoi qu'il arrive mais peut vouloir savoir que
 // l'offre existe désormais pour en parler à un confrère.
 const CLE_FERMEE_OFFRES_2026 = 'wb_annonce_offres_2026_fermee'
-
-function NouvellesOffresBanner({ bureau, actif, onDisponibiliteChange }: PropsBandeau) {
-  const t = useT()
-  // Comme pour AppBetaBanner : on part de masqué pour éviter un clignotement
-  // au premier rendu serveur, avant de savoir si ce laveur l'a déjà fermé.
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
-    let annule = false
-    ;(async () => {
-      let fermee = false
-      try {
-        fermee = !!localStorage.getItem(CLE_FERMEE_OFFRES_2026)
-      } catch {
-        // Stockage bloqué : on affiche quand même, voir la justification de
-        // AppBetaBanner ci-dessus — un bandeau de trop plutôt qu'une annonce
-        // que personne ne voit.
-      }
-      if (!annule && !fermee) setVisible(true)
-    })()
-    return () => { annule = true }
-  }, [])
-
-  useEffect(() => { onDisponibiliteChange(visible) }, [visible, onDisponibiliteChange])
-
-  if (!visible || !actif) return null
-
-  function fermer() {
-    setVisible(false)
-    try { localStorage.setItem(CLE_FERMEE_OFFRES_2026, '1') } catch { /* rien à faire */ }
-  }
-
-  if (bureau) {
-    return (
-      <BandeauBureauV2 etiquette={t('Nouveau')} lien="/dashboard/abonnement" libelleLien={t('Voir les offres')} onDismiss={fermer}>
-        {t('WashBoard passe à 4 offres — Découverte, Starter, Pro, Business.')}
-      </BandeauBureauV2>
-    )
-  }
-
-  return (
-    <BandeauV2
-      etiquette={t('Nouveau')}
-      ton="nouveau"
-      lien="/dashboard/abonnement"
-      libelleLien={t('Voir les offres')}
-      onDismiss={fermer}
-    >
-      {t('WashBoard passe à 4 offres — Découverte, Starter, Pro, Business.')}
-    </BandeauV2>
-  )
-}
 
 function TrialBanner({ trialEndsAt, subscriptionStatus, abonnementStripe, cancelsAt, choisirFormule, grandfathered, subscriptionEndsAt, bureau, actif, onDisponibiliteChange }: {
   trialEndsAt?: string | null; subscriptionStatus?: string | null; abonnementStripe?: boolean; cancelsAt?: string | null; choisirFormule?: boolean; grandfathered?: boolean; subscriptionEndsAt?: string | null
@@ -664,15 +612,14 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // Décoratif (voir useSupportUnreadBadge) : lu une fois par page et partagé avec l'écran
   // « Plus » (via SupportBadgesContext).
   const unreadSupportCount = useSupportUnreadBadge()
-  // Pendant équipe : nombre de messages de laveurs non lus par l'équipe.
-  // Appelé pour tout compte (voir useSupportUnreadTeamBadge) — silencieux et
-  // toujours `null` pour un laveur qui n'est pas de l'équipe.
-  const unreadTeamCount = useSupportUnreadTeamBadge()
-  // Idem : un seul appel à /api/support/est-equipe par page.
-  const estEquipeSupport = useEstEquipeSupport()
+  // Un seul appel à /api/support/est-equipe par page.
+  const { estEquipe: estEquipeSupport, reponse: reponseEquipe } = useEstEquipeSupport()
+  // Pendant équipe : nombre de messages de laveurs non lus par l'équipe. N'appelle le
+  // serveur que pour un compte confirmé de l'équipe (voir useSupportUnreadTeamBadge).
+  const unreadTeamCount = useSupportUnreadTeamBadge(estEquipeSupport)
   const supportBadges = useMemo(
-    () => ({ estEquipeSupport, unreadSupportCount, unreadTeamCount }),
-    [estEquipeSupport, unreadSupportCount, unreadTeamCount],
+    () => ({ estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe }),
+    [estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe],
   )
 
   // Socle mobile (refonte 2026, passe 0) : pose sur <body> la classe qui
@@ -708,7 +655,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   }, [installee])
 
   // Contenu de page, identique quel que soit le châssis — isolé une seule fois pour ne pas
-  // dupliquer les deux Providers entre la branche v1/PWA-téléphone et la branche bureau.
+  // dupliquer les deux Providers entre la branche téléphone et la branche bureau.
   const pageContent = (
     <>
       <SuiviPwa />
@@ -745,10 +692,8 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
     return dispoBandeaux[cle] && ORDRE_BANDEAUX.slice(0, rang).every(c => !dispoBandeaux[c])
   }
 
-  // Chaque composant décide toujours lui-même sa propre FORME via `usePwaStandalone()` interne
-  // (BandeauV2 en carte pour la PWA téléphone, bannière v1 pleine largeur sinon) ; `bureau`
-  // ci-dessous est la seule information qu'il ne pouvait pas deviner seul — le rail n'existant
-  // pas avant cette passe — et sélectionne la troisième forme, la ligne discrète (BandeauBureauV2).
+  // `bureau` choisit la forme de chaque bandeau : la ligne discrète (BandeauBureauV2) avec le
+  // rail, la carte (BandeauV2) sinon.
   const bandeaux = (
     <>
       <AvancementLaveursBanner bureau={showRailBureau} actif={offreEffective === 'business'} />
@@ -757,18 +702,25 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
         cancelsAt={cancelsAt} choisirFormule={choisirFormule} grandfathered={grandfathered} subscriptionEndsAt={subscriptionEndsAt}
         bureau={showRailBureau} actif={estBandeauActif('trial')} onDisponibiliteChange={rapporterTrial}
       />
-      <NouvellesOffresBanner bureau={showRailBureau} actif={estBandeauActif('offres2026')} onDisponibiliteChange={rapporterOffres2026} />
-      <RappelsRdvBanner bureau={showRailBureau} actif={estBandeauActif('rappelsRdv')} onDisponibiliteChange={rapporterRappelsRdv} />
+      <AnnonceFermable
+        cle={CLE_FERMEE_OFFRES_2026} etiquette={t('Nouveau')} lien="/dashboard/abonnement" libelleLien={t('Voir les offres')}
+        texte={t('WashBoard passe à 4 offres — Découverte, Starter, Pro, Business.')}
+        bureau={showRailBureau} actif={estBandeauActif('offres2026')} onDisponibiliteChange={rapporterOffres2026}
+      />
+      <AnnonceFermable
+        cle={CLE_FERMEE_RAPPELS_RDV} etiquette={t('Nouveau')} lien="/dashboard/clients/messages" libelleLien={t('Régler les rappels')}
+        texte={t('Nouveau : vos clients reçoivent un rappel de rendez-vous par email, activé par défaut 24 h et 3 h avant. Vous pouvez le régler ou le désactiver.')}
+        bureau={showRailBureau} actif={estBandeauActif('rappelsRdv')} onDisponibiliteChange={rapporterRappelsRdv}
+      />
       <AppBetaBanner bureau={showRailBureau} actif={estBandeauActif('appBeta')} onDisponibiliteChange={rapporterAppBeta} />
     </>
   )
 
   return (
-    // PWA en bêta OU châssis bureau : tout le fond de l'écran est le papier de la refonte
-    // (`--v2-color-fond`), pas seulement le rectangle que dessine chaque écran v2 — sinon les
-    // bords et le bas de la page restent gris-bleu autour d'un rectangle beige (signalé par
-    // Alexandre, 2026-09-25, pour la barre du bas ; même raisonnement pour le rail). Site et
-    // PWA sans bêta : inchangé.
+    // Tout le fond de l'écran est le papier de la refonte (`--v2-color-fond`), pas seulement le
+    // rectangle que dessine chaque écran v2 — sinon les bords et le bas de la page restent
+    // gris-bleu autour d'un rectangle beige (signalé par Alexandre, 2026-09-25, pour la barre du
+    // bas ; même raisonnement pour le rail).
     <div
       className="min-h-screen overflow-x-hidden wb-dashboard-shell bg-[color:var(--v2-color-fond)]"
     >
@@ -806,9 +758,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
             {/* Plus de `max-w-3xl mx-auto` : c'est tout le but de cette passe — donner au
                 contenu la largeur restante, en particulier au panneau de fiche de Clients
                 (ClientsViewV2.tsx, qui perd ici son propre plafond interne pour en profiter
-                réellement — voir son en-tête). Les écrans pas encore migrés en v2 (Aujourd'hui,
-                Agenda, Chiffres, Plus) héritent de cette largeur sans la demander : ils
-                s'étirent, visibles sur les captures de la passe — attendu, pas corrigé ici. */}
+                réellement — voir son en-tête). */}
             <main id="main-content" className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[34px] pt-[26px] pb-10">
               {pageContent}
             </main>

@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
-import { isSupportMember } from '@/lib/supportAccess'
+import { exigerEquipeApi } from '@/lib/equipeApi'
 import { countUnreadMessages, isThreadHiddenForTeam } from '@/lib/supportMapping'
 
 // Pendant de `support/non-lues/route.ts`, côté équipe cette fois : appelée sur
@@ -17,14 +16,9 @@ import { countUnreadMessages, isThreadHiddenForTeam } from '@/lib/supportMapping
 // ouverture du client admin.
 
 export async function GET() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-
-  if (!isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
-    logger.warn('support.non-lues-equipe.get.denied', { userId: user.id })
-    return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  }
+  const garde = await exigerEquipeApi('support.non-lues-equipe.get.denied')
+  if (!garde.ok) return garde.reponse
+  const { user } = garde
 
   const admin = createAdminClient()
   const { data, error } = await admin

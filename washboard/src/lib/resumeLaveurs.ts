@@ -1,3 +1,4 @@
+import { dateStrParis } from '@/lib/dateUtils'
 import { analyserLaveur, type DonneesLaveur } from '@/lib/ficheLaveur'
 import { estAppel, relancePrevue, type Appel } from '@/lib/suiviAppels'
 import { COMPTES_INTERNES_EXCLUS_DIFFUSION, PLAN_PRICES, planEffectif } from '@/lib/plan'
@@ -80,8 +81,7 @@ export function resumerLaveurs(tous: DonneesLaveur[], appels: Appel[], { now = n
 
 /** Inscriptions par semaine (lundi → dimanche, heure de Paris), les `n` dernières, la plus ancienne d'abord. */
 export function inscriptionsParSemaine(laveurs: Pick<LaveurResume, 'creeLe'>[], now: Date, n = 8): { debut: string; nombre: number }[] {
-  const jourParis = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' })
-  const auj = new Date(`${jourParis(now)}T12:00:00Z`)
+  const auj = new Date(`${dateStrParis(now)}T12:00:00Z`)
   const lundi = new Date(auj.getTime() - ((auj.getUTCDay() + 6) % 7) * 864e5)
   const semaines = Array.from({ length: n }, (_, i) => {
     const debut = new Date(lundi.getTime() - (n - 1 - i) * 7 * 864e5)
@@ -89,7 +89,7 @@ export function inscriptionsParSemaine(laveurs: Pick<LaveurResume, 'creeLe'>[], 
   })
   // Une inscription plus ancienne que la première semaine ne tombe dans aucune case.
   for (const l of laveurs) {
-    const jour = jourParis(new Date(l.creeLe))
+    const jour = dateStrParis(new Date(l.creeLe))
     const semaine = semaines.findLast(s => jour >= s.debut)
     if (semaine) semaine.nombre++
   }

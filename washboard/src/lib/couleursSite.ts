@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { z } from 'zod'
+import type { CouleursSite } from './couleursSiteSchema'
 
 // « Page par défaut aux couleurs de mon site » (offre Pro, décidé avec Alexandre le 2026-12-15) : le laveur colle l'adresse de son
 // site, on en lit les couleurs (fond, cartes, couleur principale, couleur secondaire, texte), il les corrige au besoin, et la page de
@@ -9,28 +9,16 @@ import { z } from 'zod'
 
 export const HEX = /^#[0-9a-f]{6}$/i
 
-const Hex = z.string().regex(HEX).transform(v => v.toLowerCase())
-
-export const CouleursSiteSchema = z.object({
-  fond: Hex,
-  carte: Hex,
-  principale: Hex,
-  secondaire: Hex,
-  texte: Hex,
-})
-export type CouleursSite = z.infer<typeof CouleursSiteSchema>
+// Le schéma zod (`CouleursSiteSchema`) et ce qui l'exécute (`lireCouleursSite`, `couleursSiteAppliquees`) vivent
+// dans `couleursSiteSchema.ts` : zod pèse environ 30 Ko et ne doit pas partir vers les écrans qui se
+// contentent de ce fichier.
+export type { CouleursSite } from './couleursSiteSchema'
 
 export const CLES_COULEURS_SITE: (keyof CouleursSite)[] = ['fond', 'carte', 'principale', 'secondaire', 'texte']
 
 /** Ce qu'on propose quand le site ne dit rien : le thème sombre de WashBoard. */
 export const COULEURS_SITE_PAR_DEFAUT: CouleursSite = {
   fond: '#0b0e13', carte: '#161b22', principale: '#2563eb', secondaire: '#00c4d4', texte: '#f4f4f5',
-}
-
-/** Valeur lue en base ou reçue d'un formulaire → couleurs valides, ou `null` (jamais d'exception : une valeur abîmée ne casse pas la page). */
-export function lireCouleursSite(valeur: unknown): CouleursSite | null {
-  const r = CouleursSiteSchema.safeParse(valeur)
-  return r.success ? r.data : null
 }
 
 // ─── Couleurs : conversions et contraste ────────────────────────────────────
@@ -226,16 +214,4 @@ export function themeSite(c: CouleursSite): ThemeSite {
     vars['--site-bord'] = bord
   }
   return { sombre, style: vars as CSSProperties, degrade, principale }
-}
-
-type FicheCouleursSite = {
-  booking_page_mode?: unknown
-  couleurs_site?: unknown
-  couleurs_site_actives?: unknown
-}
-
-/** Les couleurs à appliquer sur la page de réservation par défaut, ou `null`. `autorise` = l'offre du laveur le permet (Pro). */
-export function couleursSiteAppliquees(w: FicheCouleursSite, autorise: boolean): CouleursSite | null {
-  if (!autorise || w.booking_page_mode === 'custom' || w.couleurs_site_actives !== true) return null
-  return lireCouleursSite(w.couleurs_site)
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  RAPPEL_HEURES_DEFAUT, RAPPEL_NB_MAX, heuresEnvoyees, libelleHeuresAvant, normaliserHeures, rappelsActifs, rappelsDus, resumeRappels,
+  RAPPEL_HEURES_DEFAUT, RAPPEL_NB_MAX, heuresEnvoyees, normaliserHeures, rappelsActifs, rappelsDus,
 } from './rappelsRdv'
 
 const H = 3_600_000
@@ -64,18 +64,6 @@ describe('rappelsDus', () => {
   })
   it('date illisible : rien', () => {
     expect(rappelsDus({ ...base, rdvLe: 'n\'importe quoi', maintenant: rdvMs - H })).toEqual([])
-  })
-})
-
-describe('libellés', () => {
-  it('heures ou jours', () => {
-    expect(libelleHeuresAvant(3)).toBe('3 h avant')
-    expect(libelleHeuresAvant(24)).toBe('1 jour avant')
-    expect(libelleHeuresAvant(48)).toBe('2 jours avant')
-  })
-  it('résumé', () => {
-    expect(resumeRappels([24, 3])).toBe('1 jour avant · 3 h avant')
-    expect(resumeRappels([])).toBe('Aucun délai choisi')
   })
 })
 

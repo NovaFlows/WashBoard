@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
+import { Geist } from "next/font/google";
 import "../../globals.css";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import RecoveryRedirect from "@/components/auth/RecoveryRedirect";
@@ -11,7 +12,15 @@ import { getLangue } from "@/lib/i18n/serveur";
 import { LANGUES } from "@/lib/i18n/langues";
 import { dictionnaireDe } from "@/lib/i18n/dictionnaires";
 import { creerTraducteur } from "@/lib/i18n/traduire";
-import { CLASSES_POLICES, METADATA_SITE, PWA_DETECT_SCRIPT, THEME_COLOR_STANDARD, THEME_SCRIPT, VIEWPORT_BASE } from "@/lib/racineSite";
+import { CLASSE_ARCHIVO, METADATA_SITE, PWA_DETECT_SCRIPT, THEME_COLOR_STANDARD, THEME_SCRIPT, VIEWPORT_BASE } from "@/lib/racineSite";
+
+// Geist n'est pas préchargée ici : toute la vitrine est dans `.wb-vitrine`, qui impose Archivo, et seul le
+// lien « Aller au contenu » reste en Geist. Déclarée quand même pour que ce lien garde sa police.
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+  preload: false,
+});
 
 // Mise en page racine du site public (landing, blog, pages métier, pages légales), pré-calculée
 // une fois par langue au déploiement puis servie depuis le cache. Le visiteur n'y arrive jamais
@@ -36,7 +45,7 @@ export default async function RacineVitrine({ children }: Readonly<{ children: R
   return (
     <html
       lang={langue}
-      className={`${CLASSES_POLICES} h-full antialiased`}
+      className={`${geistSans.variable} ${CLASSE_ARCHIVO} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

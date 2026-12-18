@@ -1,7 +1,7 @@
-import { z } from 'zod'
-
-export const BookingPageModeSchema = z.enum(['default', 'custom'])
-export type BookingPageMode = z.infer<typeof BookingPageModeSchema>
+// Le schéma zod (`BookingPageModeSchema`) vit dans `bookingPageModeSchema.ts` : zod pèse environ 30 Ko
+// et ne doit pas partir vers les écrans qui se contentent de ce fichier.
+export const BOOKING_PAGE_MODES = ['default', 'custom'] as const
+export type BookingPageMode = (typeof BOOKING_PAGE_MODES)[number]
 
 /** Une fiche nouvelle ou sans choix explicite utilise la nouvelle page.
  *

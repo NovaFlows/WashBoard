@@ -4,13 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Gift, X } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 
 type Celebration = { filleul: string; phrase: string }
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 function signaler(action: 'fermer_carte' | 'celebre') {
   fetch('/api/parrainage/accueil', {

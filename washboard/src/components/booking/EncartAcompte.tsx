@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import QRCode from 'qrcode'
 import { formatPrice } from '@/lib/pricing'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -42,7 +41,8 @@ export function QrDepuisLien({ lien, taille = 160, alt }: { lien: string; taille
   const [image, setImage] = useState<string | null>(null)
   useEffect(() => {
     let annule = false
-    QRCode.toDataURL(lien, { errorCorrectionLevel: 'M', margin: 1, width: taille * 2 })
+    import('qrcode')
+      .then(({ default: QRCode }) => QRCode.toDataURL(lien, { errorCorrectionLevel: 'M', margin: 1, width: taille * 2 }))
       .then(url => { if (!annule) setImage(url) })
       .catch(() => { /* sans QR code, le bouton et le numéro suffisent */ })
     return () => { annule = true }

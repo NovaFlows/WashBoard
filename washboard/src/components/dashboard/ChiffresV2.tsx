@@ -12,6 +12,7 @@ import SelecteurPeriodeV2 from '@/components/dashboard/SelecteurPeriodeV2'
 import { aujourdhuiParis, type PeriodeChiffres } from '@/lib/chiffresPeriode'
 import type { FactureManuelle } from '@/lib/chiffresArgent'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 
 // « Chiffres » — refonte 2026, passe 5. Fusionne l'ancien CRM
 // (visiteurs/entonnoir/sources, aujourd'hui /dashboard/crm) et la
@@ -22,10 +23,8 @@ import { useT } from '@/components/i18n/I18nProvider'
 //
 // /dashboard/crm et /dashboard/compta ne bougent pas : ce sont des écrans
 // séparés, avec leur logique de données propre (`CrmDashboard.tsx`,
-// `ComptaDashboard.tsx`), toujours atteignables depuis le menu latéral. Cet
-// écran ne les remplace pas, il vit à côté — voir Chiffres.tsx pour le
-// garde-fou qui réserve cette route à la PWA installée et, depuis le
-// 2026-10-06, au site sur grand écran avec `washer.beta_refonte` actif.
+// `ComptaDashboard.tsx`), toujours joignables par leur adresse. Cet écran ne
+// les remplace pas, il vit à côté.
 //
 // La PÉRIODE (type + jour de référence, flèches précédent/suivant) vit ICI,
 // pas dans un onglet : un seul sélecteur pour Argent, Acquisition et Clients,
@@ -36,10 +35,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 // PASSE BUREAU (2026-10-06) : cet écran RESPIRE au-delà de `useGrandEcran()`
 // (260px + large colonne), comme ClientsViewV2.tsx — même raisonnement, pas
 // de troisième fichier (voir son en-tête) : les trois onglets gardent la même
-// architecture d'information, ils ont simplement plus de place. Monté à la
-// fois par la PWA (toute largeur) et, depuis cette passe, par le SITE sur
-// grand écran avec `washer.beta_refonte` actif — voir Chiffres.tsx, le
-// garde-fou, qui décide lequel des deux publics atteint ce composant.
+// architecture d'information, ils ont simplement plus de place.
 
 export type ChiffresBooking = ClientBooking & {
   // Lus par le calcul de l'encaissé (`revenuNet`) ; la page charge `*`, mais
@@ -54,11 +50,6 @@ export type ChiffresEvent = {
   referrer_host?: string | null
   device?: Device | null
 }
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 type Onglet = 'argent' | 'acquisition' | 'clients'
 
@@ -104,9 +95,8 @@ export default function ChiffresV2({
   const aujourdhui = useMemo(() => aujourdhuiParis(maintenant), [maintenant])
   const [periode, setPeriode] = useState<PeriodeChiffres>(() => ({ type: 'mois', ref: aujourdhuiParis(maintenant) }))
   // Qui voit la disposition à deux colonnes : UNIQUEMENT une largeur ≥ `SEUIL_GRAND_ECRAN_PX`
-  // (1024px, `grandEcran.ts`) — même garde que ClientsViewV2.tsx. `Chiffres.tsx` a déjà décidé
-  // plus haut si cet écran se montre du tout (PWA, ou site + grand écran + `washer.beta_refonte`) ;
-  // ici la seule question est « ai-je la place ».
+  // (880px, `grandEcran.ts`) — même garde que ClientsViewV2.tsx ; la seule question est
+  // « ai-je la place ».
   const grandEcran = useGrandEcran()
 
   const ongletsPills = (

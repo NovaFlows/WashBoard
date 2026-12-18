@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
-import { isSupportMember } from '@/lib/supportAccess'
+import { exigerEquipeApi } from '@/lib/equipeApi'
 import { mapConversationRow, isThreadHiddenForTeam, type SupportWasherInfo } from '@/lib/supportMapping'
 
 // Boîte de réception de l'équipe : une conversation par laveur, toutes fiches
@@ -21,16 +20,8 @@ import { mapConversationRow, isThreadHiddenForTeam, type SupportWasherInfo } fro
 const MESSAGES_PAR_FIL = 50
 
 export async function GET(request: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-
-  if (!isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
-    // Refus identique à celui d'un défaut d'authentification : inutile de
-    // révéler à un curieux que cette route existe.
-    logger.warn('support.team-questions.get.denied', { userId: user.id })
-    return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  }
+  const garde = await exigerEquipeApi('support.team-questions.get.denied')
+  if (!garde.ok) return garde.reponse
 
   const admin = createAdminClient()
   const { data, error } = await admin

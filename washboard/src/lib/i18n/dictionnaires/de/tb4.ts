@@ -111,7 +111,6 @@ export const tb4: Dictionnaire = {
   'Date de la facture': 'Rechnungsdatum',
   'Montant TTC de la facture': 'Rechnungsbetrag inkl. MwSt.',
   'Montant €': 'Betrag €',
-  'Envoi en cours…': 'Wird gesendet …',
   'Il manque la date de': 'Das Datum fehlt bei',
   'facture': 'Rechnung',
   'Acompte ·': 'Anzahlung ·',

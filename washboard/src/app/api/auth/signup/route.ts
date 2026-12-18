@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { randomUUID } from 'crypto'
 import { logger } from '@/lib/logger'
 import { normalizePhone, normaliserMobile, isPhoneExemptFromUniqueness } from '@/lib/phone'
@@ -66,10 +66,7 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+  const supabase = createAdminClient()
 
   // Code parrain : facultatif, mais un code saisi doit exister. Vérifié avant de créer quoi que
   // ce soit ; la durée d'essai est toujours calculée ici, jamais lue dans la requête.

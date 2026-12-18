@@ -1,27 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { washerConnecte } from '@/lib/washerConnecte'
 import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
-
-async function washerConnecte() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { erreur: NextResponse.json({ error: 'Non autorisé' }, { status: 401 }) }
-
-  const { data: washer, error } = await supabase.from('washers').select('id').eq('user_id', user.id).single()
-  if (error || !washer) {
-    logger.error('taches.washer_read_failed', {}, error)
-    return { erreur: NextResponse.json({ error: 'Profil introuvable' }, { status: 404 }) }
-  }
-  return { erreur: null, supabase, washerId: washer.id as string }
-}
 
 /** Coche ou décoche une tâche — `faite_le` porte QUAND, pas un simple booléen, pour rester
  *  cohérent avec `paye_le` (documents) et `masque_le` (clients) : cette forme sert déjà deux
  *  fois ailleurs dans le fichier. */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const ctx = await washerConnecte()
+  const ctx = await washerConnecte('taches.washer_read_failed')
   if (ctx.erreur) return ctx.erreur
 
   const corps = await req.json().catch(() => ({})) as { faite?: unknown }
@@ -42,7 +29,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const ctx = await washerConnecte()
+  const ctx = await washerConnecte('taches.washer_read_failed')
   if (ctx.erreur) return ctx.erreur
 
   const { error } = await ctx.supabase!.from('client_taches').delete().eq('id', id).eq('washer_id', ctx.washerId!)

@@ -3,7 +3,8 @@ import { errorResponse } from '@/lib/apiError'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 import { migrationEnAttente, MESSAGE_EN_ATTENTE } from '@/lib/migrationEnAttente'
-import { COLONNES_PROMOTION, PromotionSaisieSchema, chevauche } from '@/lib/promotion'
+import { COLONNES_PROMOTION, chevauche } from '@/lib/promotion'
+import { PromotionSaisieSchema } from '@/lib/promotionSchema'
 
 // Promotions du laveur connecté (voir lib/promotion.ts). Lecture et création ; la
 // modification et la suppression sont dans `[id]/route.ts`. La RLS de `promotions` limite

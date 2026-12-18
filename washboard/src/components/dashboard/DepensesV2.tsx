@@ -23,8 +23,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 
 // « Dépenses » — refonte 2026, destination NEUVE, ouverte depuis Chiffres › Argent
 // (Alexandre, 2026-09-26 : « quand je clique sur ajouter des frais j'arrive sur l'ancienne page
-// de comptabilité »). Réservée à la PWA installée (voir `Depenses.tsx`, le garde-fou : le site
-// est renvoyé vers `/dashboard/compta`, l'ancien écran, inchangé).
+// de comptabilité »).
 //
 // Ce que cet écran fait, et seulement ça : saisir, lire et supprimer des frais. Le chiffre
 // d'affaires, le résultat et les graphiques vivent dans Chiffres › Argent — les répéter ici
@@ -41,9 +40,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 // PASSE BUREAU (2026-10-06) : cet écran RESPIRE au-delà de `useGrandEcran()` (écran 41 de la
 // maquette) — même raisonnement que ChiffresV2.tsx/ClientsViewV2.tsx, pas de troisième fichier.
 // Appelé directement ici (pas reçu en prop) : contrairement aux trois onglets de Chiffres, cet
-// écran n'a pas de parent qui le calcule déjà pour plusieurs enfants. Monté à la fois par la
-// PWA (toute largeur) et, depuis cette passe, par le SITE sur grand écran avec
-// `washer.beta_refonte` actif — voir Depenses.tsx, le garde-fou.
+// écran n'a pas de parent qui le calcule déjà pour plusieurs enfants.
 
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
@@ -100,9 +97,8 @@ function LigneFrais({
 export default function DepensesV2() {
   const t = useT()
   // Qui voit la disposition à deux colonnes : UNIQUEMENT une largeur ≥ `SEUIL_GRAND_ECRAN_PX`
-  // (1024px, `grandEcran.ts`) — même garde que ChiffresV2.tsx/ClientsViewV2.tsx. `Depenses.tsx`
-  // a déjà décidé plus haut si cet écran se montre du tout (PWA, ou site + grand écran +
-  // `washer.beta_refonte`) ; ici la seule question est « ai-je la place ».
+  // (880px, `grandEcran.ts`) — même garde que ChiffresV2.tsx/ClientsViewV2.tsx ; la seule
+  // question est « ai-je la place ».
   const grandEcran = useGrandEcran()
   const [maintenant] = useState(() => Date.now())
   const aujourdhui = useMemo(() => aujourdhuiParis(maintenant), [maintenant])

@@ -47,12 +47,8 @@ export function avisRendezVousTouches(n: number, journee: boolean): string | nul
 /**
  * Congés / indisponibilités : lister, bloquer une période, la supprimer.
  *
- * Extrait de `CalendrierDashboardV1.tsx` pendant le sous-lot 3 de la passe 7
- * (Agenda) de la refonte 2026, pour que v1 ET v2 la partagent au lieu d'en
- * dupliquer sa logique. Comportement INCHANGÉ par rapport à l'original —
- * mêmes requêtes (`/api/unavailabilities`), mêmes conditions, même tri.
- * Seule la présentation diverge entre `CalendrierDashboardV1.tsx` et
- * `CalendrierDashboardV2.tsx`.
+ * Requêtes sur `/api/unavailabilities`. Consommé par `CalendrierDashboardV2.tsx`
+ * (présentation : `CongesV2.tsx`).
  *
  * Possède son propre état `unavails` (contrairement à `useRendezVousFiche`
  * et `useRendezVousManuel`, qui reçoivent `bookings`/`setBookings` de

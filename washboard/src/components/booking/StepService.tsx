@@ -41,14 +41,16 @@ type Props = {
 }
 
 // Images pour les types « voiture » historiques (résolus par id de type).
+// Les fichiers `-192.png` sont les originaux (500 px) réduits à 192 px : la vignette s'affiche
+// dans une boîte de 48 px, soit 192 px sur un écran à densité 4. Les originaux restent en place.
 const VEHICLE_IMAGES: Record<string, string> = {
-  citadine_2p: '/vehicles/citadine_2p.png',
-  citadine:    '/vehicles/citadine.png',
-  berline:     '/vehicles/berline.png',
-  SUV:         '/vehicles/suv.png',
-  monospace:   '/vehicles/monospace.png',
-  '7places':   '/vehicles/monospace.png',
-  utilitaire:  '/vehicles/utilitaire.png',
+  citadine_2p: '/vehicles/citadine_2p-192.png',
+  citadine:    '/vehicles/citadine-192.png',
+  berline:     '/vehicles/berline-192.png',
+  SUV:         '/vehicles/suv-192.png',
+  monospace:   '/vehicles/monospace-192.png',
+  '7places':   '/vehicles/monospace-192.png',
+  utilitaire:  '/vehicles/utilitaire-192.png',
   velo:        '/vehicles/bike.svg',
 }
 

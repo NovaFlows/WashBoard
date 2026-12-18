@@ -16,12 +16,15 @@ import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
 import { remisePromotion } from '@/lib/promotion'
 import { departager } from '@/lib/codesPromo'
 import { verifierCode } from '@/lib/codesPromoServeur'
-import { carteVisible, cleFidelite, etatCarte, fideliteActive, phraseCarte, remiseFidelite, tamponsPour, type EtatCarte, type ReglagesFidelite, type ReservationCarte } from '@/lib/fidelite'
+import { carteVisible, cleFidelite, etatCarte, phraseCarte, remiseFidelite, tamponsPour, type EtatCarte, type ReglagesFidelite, type ReservationCarte } from '@/lib/fidelite'
+import { fideliteActive } from '@/lib/fideliteSchema'
 import { apparenceCarte, assurerCarte, reservationsDuClient, type ApparenceCarte, type Carte } from '@/lib/fideliteServeur'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
-import { acompteActif, conditionsAcompte, echeanceAcompte, liensDePaiement, montantAcompte, virementPour, weroPour, type ReglagesAcompte } from '@/lib/acompte'
+import { conditionsAcompte, echeanceAcompte, liensDePaiement, montantAcompte, virementPour, weroPour, type ReglagesAcompte } from '@/lib/acompte'
+import { acompteActif } from '@/lib/acompteSchema'
 import { migrationEnAttente } from '@/lib/migrationEnAttente'
-import { centreAutoPublic, centresDe, centreRestreint, centreParAdresse, identifiantsCentresValides, lieuAccepte, lieuRestreintValide, lieuxPossibles, libelleCentre } from '@/lib/centreAuto'
+import { centresDe, centreRestreint, centreParAdresse, identifiantsCentresValides, lieuAccepte, lieuRestreintValide, lieuxPossibles, libelleCentre } from '@/lib/centreAuto'
+import { centreAutoPublic } from '@/lib/centreAutoSchema'
 import { effectiveTeamSize, capaciteCreneau } from '@/lib/slots'
 import { lireBlocages } from '@/lib/blocagesServeur'
 import { heureAutorisee, heuresDebutValides } from '@/lib/heuresPrestation'
@@ -370,13 +373,23 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     }
   }
 
+  // Trois lectures de la fiche laveur lancées ENSEMBLE, mais seulement ici : après l'anti-robot et le plafond du
+  // jour, un refus plus haut ne coûte donc aucune lecture de plus. Elles restent trois requêtes distinctes (une
+  // colonne pas encore créée ne doit faire échouer ni les deux autres ni la réservation) et chacune garde sa propre
+  // gestion d'erreur, là où le résultat sert (lieu, fidélité, acompte). Fidélité et acompte ne valent que pour un
+  // client : le laveur qui saisit lui-même ne les lisait pas, il ne les lit toujours pas.
+  const lectureNonFaite = { data: null, error: null }
+  const [{ data: ficheCentre, error: errCentre }, lectureFidelite, lectureAcompte] = await Promise.all([
+    supabase.from('washers').select('centre_auto').eq('id', bookingData.washer_id).maybeSingle(),
+    isOwner ? lectureNonFaite : supabase.from('washers').select('fidelite, brand_color, logo_url, profile_updated_at').eq('id', bookingData.washer_id).maybeSingle(),
+    isOwner ? lectureNonFaite : supabase.from('washers').select('acompte').eq('id', bookingData.washer_id).maybeSingle(),
+  ])
+
   // ── Lieu : à domicile ou au centre auto (lib/centreAuto.ts) ───────────────
   //
   // Lu à part de la fiche : sans la colonne, tout reste « à domicile », comme avant. Au
   // centre, l'adresse du rendez-vous est celle du centre en base, jamais celle envoyée ; ni
   // zone, ni frais de déplacement, ni remise de trajet.
-  const { data: ficheCentre, error: errCentre } = await supabase
-    .from('washers').select('centre_auto').eq('id', bookingData.washer_id).maybeSingle()
   if (errCentre && !migrationEnAttente(errCentre)) logger.error('bookings.centre_auto.read_failed', { washerId: bookingData.washer_id }, errCentre)
   const centre = errCentre ? null : centreAutoPublic(ficheCentre?.centre_auto)
   const auCentre = lieu === 'centre'
@@ -540,7 +553,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
 
   // Jour et heure lus dans le fuseau du laveur (Paris sauf adresse ou numéro d'outre-mer, lib/fuseaux.ts).
   const fuseau = await lireFuseauLaveur(admin, bookingData.washer_id)
-  const dateStr  = new Date(bookingData.scheduled_at).toLocaleDateString('en-CA', { timeZone: fuseau })
+  const dateStr  = dateStrParis(new Date(bookingData.scheduled_at), fuseau)
   const heureStr = new Date(bookingData.scheduled_at).toLocaleTimeString('en-GB', { timeZone: fuseau, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   // Offre Business : les employés actifs font monter la capacité (lib/capaciteEquipe.ts) ; sinon, le réglage manuel.
   const laveursDispo = washer ? await capaciteEquipe(admin, { ...washer, id: bookingData.washer_id }) : 1
@@ -801,8 +814,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   let fidelite: { reglages: ReglagesFidelite; carte: Carte; etat: EtatCarte; reservations: ReservationCarte[]; remise: number; apparence: ApparenceCarte } | null = null
   if (!isOwner) {
     const cle = cleFidelite(bookingData.client_email, bookingData.client_phone)
-    const { data: ficheFidelite, error: errFidelite } = await supabase
-      .from('washers').select('fidelite, brand_color, logo_url, profile_updated_at').eq('id', bookingData.washer_id).maybeSingle()
+    const { data: ficheFidelite, error: errFidelite } = lectureFidelite
     if (errFidelite && !migrationEnAttente(errFidelite)) logger.error('bookings.fidelite.read_failed', { washerId: bookingData.washer_id }, errFidelite)
     const reglages = errFidelite ? null : fideliteActive(ficheFidelite?.fidelite)
     if (reglages && cle) {
@@ -842,8 +854,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // pas encore créée ne doit pas faire échouer la lecture du laveur, donc la réservation.
   let acompte: { montant: number; echeance: string | null; reglages: ReglagesAcompte } | null = null
   if (!isOwner) {
-    const { data: ficheAcompte, error: errAcompte } = await supabase
-      .from('washers').select('acompte').eq('id', bookingData.washer_id).maybeSingle()
+    const { data: ficheAcompte, error: errAcompte } = lectureAcompte
     if (errAcompte) {
       if (!migrationEnAttente(errAcompte)) logger.error('bookings.acompte.read_failed', { washerId: bookingData.washer_id }, errAcompte)
     } else {

@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
+import { cleValide } from '@/lib/clientProfile'
 import { errorResponse } from '@/lib/apiError'
-import { fideliteActive, phraseCarte } from '@/lib/fidelite'
+import { phraseCarte } from '@/lib/fidelite'
+import { fideliteActive } from '@/lib/fideliteSchema'
 import { assurerCarte, cleFideliteDepuisCrm, etatDuClient, lireCarte } from '@/lib/fideliteServeur'
 import { getT } from '@/lib/i18n/serveur'
 
@@ -12,11 +14,6 @@ import { getT } from '@/lib/i18n/serveur'
 // passent ensuite par le service_role, toujours filtrées sur son `washer_id`.
 // La fiche est rangée par `cleClient` (email d'abord), la carte par téléphone : la clé de la
 // carte se retrouve à partir des réservations du client (`cleFideliteDepuisCrm`).
-
-/** Même règle que `api/clients/[cle]` : un email en minuscules, ou `tel:` + des chiffres. */
-function cleValide(cle: string): boolean {
-  return /^[^\s]+@[^\s]+\.[^\s]+$/.test(cle) || /^tel:\d{6,}$/.test(cle)
-}
 
 async function contexte(params: Promise<{ cle: string }>) {
   const cle = decodeURIComponent((await params).cle)

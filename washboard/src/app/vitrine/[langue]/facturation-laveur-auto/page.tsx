@@ -37,8 +37,7 @@ import { alt as altImage } from '@/app/facturation-laveur-auto/opengraph-image'
 //   réponse du client notée à la main (accepté / refusé), « Bon pour accord » sur le PDF,
 //   transformation en facture d'un tap : src/lib/documents.ts, src/app/api/documents/route.ts,
 //   src/app/api/documents/[id]/{route,envoyer,facturer}/route.ts. Même offre que la facture
-//   (DocumentsV2.tsx : peut('facturation')). L'écran de création est dans la version mobile
-//   (et le site en grand écran avec la bêta), pas sur le site classique : Documents.tsx.
+//   (DocumentsV2.tsx : peut('facturation')), qui porte aussi l'écran de création.
 //
 // Non affirmé : aucune plateforme agréée raccordée, pas de signature électronique du client.
 

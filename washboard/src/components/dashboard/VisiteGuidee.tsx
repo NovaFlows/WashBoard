@@ -16,9 +16,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 // Carte de la visite guidée, montée par DashboardShell sur toutes les pages du
 // tableau de bord (voir lib/visiteGuidee.ts pour la logique et la liste des arrêts).
 //
-// Trois présentations, pas des variantes de couleurs de plus :
-//  - Site : carte posée en bas de l'écran, contour pulsé sur l'élément visé
-//    (comme avant). `data-visite-cible`/`data-visite-active`, voir globals.css.
+// Deux présentations, pas des variantes de couleurs de plus (`data-visite-cible`, voir globals.css) :
 //  - Application installée, arrêt « regarde » : fond assombri + découpe
 //    lumineuse autour de l'élément, carte en bas — bloquant, l'écran réel
 //    n'est pas cliquable en dessous (rien à y faire pendant qu'on explique).
@@ -73,7 +71,6 @@ import { useT } from '@/components/i18n/I18nProvider'
 // pas continues, un petit glissement gracieux n'y gêne personne.
 function surligner(
   cible: string,
-  contourSite: boolean,
   surRect: (r: DOMRect | null, instantane: boolean) => void,
 ): () => void {
   let element: Element | null = null
@@ -101,17 +98,12 @@ function surligner(
     }
   }
 
-  // `contourSite` : uniquement le site (`!isPwa`, voir l'appel plus bas).
-  // L'application a ses propres repères (découpe ou halo) — poser EN PLUS
-  // le contour pulsé du site les désalignait (marge de la découpe contre
-  // bord exact de l'élément, remarqué par Ryan le 2026-10-07).
   const essayer = (): boolean => {
     if (element && document.contains(element)) return true
     const trouve = document.querySelector(`[data-visite-cible="${cible}"]`)
     if (!trouve) { element = null; return false }
     observateurTaille?.disconnect()
     element = trouve
-    if (contourSite) element.setAttribute('data-visite-active', '')
     observateurTaille = new ResizeObserver(() => rapporter(true))
     observateurTaille.observe(element)
     const sobre = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -139,7 +131,6 @@ function surligner(
     minuteurs.forEach(clearTimeout)
     window.removeEventListener('scroll', suivreEnDirect, true)
     window.removeEventListener('resize', suivreEnDirect)
-    element?.removeAttribute('data-visite-active')
     surRect(null, true)
   }
 }
@@ -279,13 +270,11 @@ export default function VisiteGuidee({ aFaire: aFaireParAppareil, avancement, bu
   const router = useRouter()
   const pathname = usePathname()
   const isPwa = useDesignMobile()
-  // Nouvelle version, téléphone OU ordinateur : c'est elle qui porte le rendu « verre ».
-  const v2 = isPwa || bureau
   // Un tuto par design : celui de l'écran affiché, l'autre attend la première visite sur ce design.
   const appareil: Appareil = bureau || !isPwa ? 'ordinateur' : 'mobile'
   const aFaire = aFaireParAppareil?.[appareil]
   const [navigation, naviguer] = useTransition()
-  const etapes = etapesPour(bureau ? 'bureau' : isPwa ? 'mobile' : 'site')
+  const etapes = etapesPour(bureau ? 'bureau' : 'mobile')
   const etat = lireEtat(useSyncExternalStore(abonnerVisite, lireVisite, () => null), etapes.length)
 
   useEffect(() => {
@@ -298,7 +287,7 @@ export default function VisiteGuidee({ aFaire: aFaireParAppareil, avancement, bu
   const etape = etat.statut === 'en_cours' ? etat.etape : null
   const etapeActuelle = etape === null ? undefined : etapes[etape]
   const cible = etapeActuelle?.cible
-  const estInteractif = v2 && !!etapeActuelle?.interactif
+  const estInteractif = !!etapeActuelle?.interactif
 
   // Scroll/redimensionnement : la découpe doit suivre sans transition (voir
   // le commentaire au-dessus de `surligner()`) — `transition: 'none'` posé en
@@ -311,8 +300,8 @@ export default function VisiteGuidee({ aFaire: aFaireParAppareil, avancement, bu
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- rectangle de la cible synchronisé avec le DOM
     if (!cible) { setEtatRect({ rect: null, instantane: true }); return }
-    return surligner(cible, !v2, (r, instantane) => setEtatRect({ rect: r, instantane }))
-  }, [cible, pathname, v2])
+    return surligner(cible, (r, instantane) => setEtatRect({ rect: r, instantane }))
+  }, [cible, pathname])
   const { rect, instantane } = etatRect
 
   const suivante = etape === null ? null : etapeSuivante(etape, etapes.length)
@@ -445,7 +434,7 @@ export default function VisiteGuidee({ aFaire: aFaireParAppareil, avancement, bu
   // Pendant le tuto (application, arrêt d'explication), l'arrière-plan ne défile plus à la main
   // (Alexandre, 2026-10-11) : seuls Suivant et Passer comptent. Les gestes (doigt, molette) sont
   // annulés hors de la carte ; le défilement automatique du tuto (`scrollIntoView`) reste possible.
-  const bloquerFond = v2 && etape !== null && !estInteractif
+  const bloquerFond = etape !== null && !estInteractif
   useEffect(() => {
     if (!bloquerFond) return
     const annuler = (e: Event) => {

@@ -49,10 +49,7 @@ export function estMobileFrancais(telephone: string | null | undefined, env: Rec
   return paysOuverts(env.NEXT_PUBLIC_PAYS_INSCRIPTION).includes(pays) || codeDuNumeroTest(t, env) !== null
 }
 
-/** Ce qu'on dit à quelqu'un dont le numéro n'est pas un mobile accepté. */
-export const PHRASE_MOBILE_REQUIS = 'Il faut un numéro de mobile (06 ou 07 en France, 04 en Belgique, +41 7x en Suisse) : le code arrive par SMS.'
-
-/** La même phrase, avec les pays réellement ouverts à l'inscription (Luxembourg, Québec si allumés). */
+/** Ce qu'on dit à quelqu'un dont le numéro n'est pas un mobile accepté, avec les pays réellement ouverts à l'inscription (Luxembourg, Québec si allumés). */
 export function phraseMobileRequis(env: Record<string, string | undefined> = process.env): string {
   const ouverts = paysOuverts(env.NEXT_PUBLIC_PAYS_INSCRIPTION)
   const en = ['06 ou 07 en France', '04 en Belgique', '+41 7x en Suisse']

@@ -12,12 +12,10 @@ import { useT } from '@/components/i18n/I18nProvider'
 import ChampTelephone from '@/components/ui/ChampTelephone'
 import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
 
-// Ajout d'un rendez-vous à la main, présentation v2 — réservée à la PWA
-// installée (voir CalendrierDashboardV2.tsx). Passe 7, sous-lot 3. Toute la
-// logique (validation, capacité d'équipe, avertissement de faisabilité du
+// Ajout d'un rendez-vous à la main, présentation v2 (voir CalendrierDashboardV2.tsx). Passe 7,
+// sous-lot 3. Toute la logique (validation, capacité d'équipe, avertissement de faisabilité du
 // trajet, création) vient de `useRendezVousManuel`
-// (`src/hooks/useRendezVousManuel.ts`), la même que celle de
-// `CalendrierDashboardV1.tsx` : ce fichier ne contient que de la
+// (`src/hooks/useRendezVousManuel.ts`) : ce fichier ne contient que de la
 // présentation. Mêmes champs, mêmes libellés d'erreur, mêmes obligations
 // (l'email est facultatif depuis le 2026-10-10 : un rendez-vous pris par téléphone
 // n'en a pas toujours).

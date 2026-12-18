@@ -48,12 +48,10 @@ import { adresseAvecLieu } from '@/lib/centreAuto'
 import { openGmail, openWhatsapp } from '@/lib/contact'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
 import { trans } from '@/lib/i18n/trans'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
-// Agenda, présentation v2 — réservée à la PWA installée en mode standalone
-// (voir CalendrierDashboard.tsx, le point de branchement ; décision
-// d'Alexandre, 2026-09-22 : le site reste v1 sans exception). Passe 7 de la
-// refonte 2026, sous-lot 3 sur 3 — voir le compte rendu de la passe pour le
-// découpage complet.
+// Agenda, présentation v2. Passe 7 de la refonte 2026, sous-lot 3 sur 3 — voir
+// le compte rendu de la passe pour le découpage complet.
 //
 // Planche `project/Agenda.dc.html` : une journée à la fois (bandeau de 7
 // jours en haut, pas de bascule mois/semaine/jour comme en v1), une ligne de
@@ -67,26 +65,22 @@ import { trans } from '@/lib/i18n/trans'
 // boutons Appeler/Message de ClientProfileModalV2.tsx, « point plein + le
 // mot » pour les statuts), pas une maquette précise à reproduire au pixel.
 //
-// Logique réutilisée telle quelle, jamais dupliquée : `cleStatut` vient de
-// `@/lib/calendarLayout`. Le temps de route entre deux rendez-vous vient de
-// `useTrajetsRdv` (trajet en voiture réel via Google). `Booking`/`CalendrierProps` viennent de
-// CalendrierDashboardV1.tsx : une seule définition de la forme des données
-// envoyées par `calendrier/page.tsx`. Les quatre actions de la fiche
-// (changer de statut, reprogrammer, écrire une note, émettre une facture)
-// viennent de `useRendezVousFiche` (`src/hooks/useRendezVousFiche.ts`),
-// extrait de CalendrierDashboardV1.tsx pendant ce sous-lot pour que v1 ET v2
-// la partagent au lieu d'en dupliquer ~400 lignes fortement couplées à la
+// Logique réutilisée telle quelle, jamais dupliquée : le temps de route entre
+// deux rendez-vous vient de `useTrajetsRdv` (trajet en voiture réel via
+// Google). `Booking`/`CalendrierProps` viennent de `calendrierTypes.ts` : une
+// seule définition de la forme des données envoyées par `calendrier/page.tsx`.
+// Les quatre actions de la fiche (changer de statut, reprogrammer, écrire une
+// note, émettre une facture) viennent de `useRendezVousFiche`
+// (`src/hooks/useRendezVousFiche.ts`) : ~400 lignes fortement couplées à la
 // liste complète des rendez-vous et des congés — voir ce fichier pour le
-// détail. `ConfirmerClotureV2.tsx` est la seule pièce dupliquée (présentation
-// pure, même logique `doitDemanderConfirmation`), pour les mêmes raisons que
-// `ClientProfileModalV1`/`V2` divergent sur les statuts : aucune source
-// commune de styles entre les deux langages visuels.
+// détail. `ConfirmerClotureV2.tsx` porte la présentation de la confirmation de
+// clôture (même logique `doitDemanderConfirmation`).
 //
 // **Sous-lot 3 : rendez-vous manuel et congés.** Ni l'un ni l'autre n'est sur
 // l'artboard `Agenda.dc.html` ; construits avec les conventions v2 déjà
 // posées. La logique vient de `useRendezVousManuel` et `useConges`
-// (`src/hooks/`), extraits de CalendrierDashboardV1.tsx comme
-// `useRendezVousFiche` l'avait été au sous-lot 2 ; la présentation vit dans
+// (`src/hooks/`), extraits comme `useRendezVousFiche` l'avait été au
+// sous-lot 2 ; la présentation vit dans
 // `FeuilleV2.tsx` (feuille du bas générique), `RendezVousManuelV2.tsx` et
 // `CongesV2.tsx`.
 //   - Entrée unique : un « + » en haut à droite, à côté du titre. Pas de
@@ -118,12 +112,6 @@ import { trans } from '@/lib/i18n/trans'
 // L'agenda reste monté dessous (`inert` tant que la vue est ouverte) : rien de
 // ce qu'il tient — jour affiché, trajets déjà calculés — n'est perdu ni
 // recalculé au retour.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 const JOURS_INITIALE = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
@@ -338,12 +326,10 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
   const tr = useT()
   const ro = useContext(LectureSeuleCtx)
   // Passe « bureau » (2026-10-06, Alexandre, 2026-10-03) : au-delà de `SEUIL_GRAND_ECRAN_PX`
-  // (1024px, `grandEcran.ts`), même hook que ClientsViewV2.tsx/AccueilV2.tsx — pas un seuil
+  // (880px, `grandEcran.ts`), même hook que ClientsViewV2.tsx/AccueilV2.tsx — pas un seuil
   // inventé en double. `false` au rendu serveur et jusqu'à l'hydratation : l'écran démarre donc
-  // toujours en disposition téléphone, comme avant cette passe. `CalendrierDashboard.tsx` (le
-  // point de branchement) a déjà décidé plus haut si cet écran v2 se montre du tout (PWA, ou
-  // site + grand écran + `washer.beta_refonte`, voir `useDashboardV2.ts`) ; ici, la question est
-  // seulement « ai-je la place pour une grille de semaine et un panneau de fiche à côté ».
+  // toujours en disposition téléphone, comme avant cette passe. La question est seulement
+  // « ai-je la place pour une grille de semaine et un panneau de fiche à côté ».
   const grandEcran = useGrandEcran()
   // Trois onglets du châssis bureau (planche Agenda/Agenda-semaine/Agenda-mois), distincts de
   // `vue` plus bas (qui reste la mécanique mobile — bandeau de 7 jours / couche plein écran du
@@ -392,7 +378,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
   // Créneau libre en cours de proposition à un client — voir ProposerCreneauV2.tsx.
   const [creneauPropose, setCreneauPropose] = useState<{ debut: Date; fin: Date; ville: string | null; origine: OrigineCreneau } | null>(null)
 
-  // Congés — partagés avec CalendrierDashboardV1.tsx via `useConges`. Ils
+  // Congés — via `useConges`. Ils
   // possèdent l'état `unavails`, lu ensuite par les deux autres hooks pour
   // le calcul de capacité.
   const {
@@ -403,8 +389,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
     getUnavail, openAddModal, isFullyUnavailable, saveUnavail, deleteUnavail,
   } = useConges({ initialUnavailabilities, teamSize })
 
-  // Rendez-vous manuel — partagé avec CalendrierDashboardV1.tsx via
-  // `useRendezVousManuel`. `onCree` place l'agenda sur le jour du rendez-vous
+  // Rendez-vous manuel — via `useRendezVousManuel`. `onCree` place l'agenda sur le jour du rendez-vous
   // qu'on vient de créer : sans ça, créer un rendez-vous pour un autre jour
   // que celui affiché ne montrerait rien de changé.
   const {
@@ -423,8 +408,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
   })
 
   // Fiche de rendez-vous actionnable (statut, reprogrammation, note,
-  // facture) — partagée avec CalendrierDashboardV1.tsx, voir le grand
-  // commentaire en tête de fichier et `useRendezVousFiche`.
+  // facture) — voir le grand commentaire en tête de fichier et `useRendezVousFiche`.
   const {
     selected, setSelected, openBooking,
     updating, majPrix, majAcompte, majPrestations,
@@ -442,15 +426,10 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
     : null
 
   // Arrivée depuis une notification : `?rdv=<id>` ouvre la fiche tout de
-  // suite, positionnée sur le bon jour — même besoin que
-  // CalendrierDashboardV1.tsx (voir son commentaire sur ce même mécanisme),
-  // mais propre à cet écran : l'agenda v2 n'affiche qu'un seul jour à la
-  // fois, pas de mois/semaine à recaler. Contrairement à v1 (préservé à
-  // l'identique, y compris son comportement existant sur ce point precis),
-  // on appelle `openBooking` plutôt que d'écrire directement `setSelected` :
-  // la note existante est donc bien pré-remplie dans le champ éditable dès
-  // l'arrivée par ce lien — ce code est nouveau, sans contrainte de
-  // non-régression, alors autant qu'il n'ait pas ce défaut.
+  // suite, positionnée sur le bon jour — l'agenda n'affiche qu'un seul jour à
+  // la fois, pas de mois/semaine à recaler. On appelle `openBooking` plutôt
+  // que d'écrire directement `setSelected` : la note existante est donc bien
+  // pré-remplie dans le champ éditable dès l'arrivée par ce lien.
   const searchParams = useSearchParams()
   const rdvParam = searchParams.get('rdv')
   // Retour de Google (`?google=ok|erreur|sans-jeton`) : la feuille s'ouvre d'elle-même
@@ -1640,9 +1619,8 @@ function DetailRendezVous({
 
   const prix = montant(b)
   const remise = b.is_smart_slot && Number(b.smart_discount) > 0
-  // Mêmes conditions que CalendrierDashboardV1.tsx : un rendez-vous
-  // annulé ou déjà terminé ne se reprogramme plus et ne change plus de
-  // statut. Jamais pour un employé : il consulte, le manager modifie.
+  // Un rendez-vous annulé ou déjà terminé ne se reprogramme plus et ne change
+  // plus de statut. Jamais pour un employé : il consulte, le manager modifie.
   const modifiable = !ro && b.status !== 'cancelled' && b.status !== 'done'
   // Fini ou annulé : on n'a plus de route à faire, l'itinéraire s'efface au profit de la facture.
   const fini = b.status === 'cancelled' || b.status === 'done'

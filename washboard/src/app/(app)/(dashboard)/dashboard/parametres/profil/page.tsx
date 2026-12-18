@@ -10,9 +10,7 @@ import { pourLeNavigateur } from '@/lib/washerNavigateur'
 import type { Washer } from '@/types'
 
 // Refonte 2026 — « Mon profil » : l'entreprise (nom, téléphone, adresse de départ, nombre de
-// laveurs), les mentions portées sur les factures, et les identifiants de connexion. Réservé à
-// la PWA installée (voir Profil.tsx, le garde-fou : le site est renvoyé vers
-// `/dashboard/parametres/tout#profil`).
+// laveurs), les mentions portées sur les factures, et les identifiants de connexion.
 //
 // L'adresse est sous `/dashboard/parametres/` pour que « Plus » reste allumé dans la barre du
 // bas (BarreBasV2 : `startsWith('/dashboard/parametres')`).

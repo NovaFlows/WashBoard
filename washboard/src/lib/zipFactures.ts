@@ -1,5 +1,3 @@
-import { unzipSync } from 'fflate'
-
 /** Ouverture, dans le navigateur, d'un ZIP de factures déjà faites.
  *
  *  Le ZIP ne transite jamais par notre serveur : sur Vercel, une requête ne
@@ -40,7 +38,9 @@ function estFichierSysteme(chemin: string): boolean {
   return chemin.startsWith('__MACOSX/') || nom.startsWith('.') || nom.toLowerCase() === 'thumbs.db' || chemin.endsWith('/')
 }
 
-export function extraireZip(zip: Uint8Array): ResultatZip {
+// fflate est chargé ici, à l'ouverture d'un ZIP : LIMITES et TYPES_ACCEPTES, lus aussi par les routes API, ne doivent pas le tirer.
+export async function extraireZip(zip: Uint8Array): Promise<ResultatZip> {
+  const { unzipSync } = await import('fflate')
   const ignores: string[] = []
   let total = 0
   let nombre = 0

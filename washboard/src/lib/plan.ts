@@ -21,7 +21,7 @@
 // Les laveurs `grandfathered` (clients historiques) ont tout débloqué et aucun
 // plafond, quel que soit leur plan, pour ne jamais leur retirer un acquis.
 
-import { minuitParisUTC } from '@/lib/dateUtils'
+import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
 
 /** Domaine servi en production (celui vers lequel washboard.fr redirige). */
 export const SITE_URL_FALLBACK = 'https://www.washboard.fr'
@@ -739,15 +739,13 @@ export function quotaDepasse(quota: number | null, dejaUtilise: number): boolean
  *  1er avant 2h du matin sur le mois précédent (déjà consommé), et ferait donc
  *  refuser une réservation alors que le compteur venait d'être remis à zéro. */
 export function debutDuMoisParis(now: Date = new Date()): Date {
-  const [annee, mois] = now
-    .toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' })
-    .split('-')
+  const [annee, mois] = dateStrParis(now).split('-')
   return minuitParisUTC(`${annee}-${mois}-01`)
 }
 
 /** Jour du mois d'une date, à l'heure de Paris. */
 function jourParis(quand: Date): number {
-  return Number(quand.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }).slice(8, 10))
+  return Number(dateStrParis(quand).slice(8, 10))
 }
 
 /** Nombre de jours du mois (annee, mois) — `mois` de 1 à 12. */
@@ -780,10 +778,7 @@ export function debutPeriodeQuota(
   if (Number.isNaN(creation.getTime())) return debutDuMoisParis(now)
 
   const ancre = jourParis(creation)
-  const [a, m, j] = now
-    .toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' })
-    .split('-')
-    .map(Number)
+  const [a, m, j] = dateStrParis(now).split('-').map(Number)
 
   // Le mois en cours d'abord ; si son ancrage n'est pas encore passé, celui du
   // mois précédent.

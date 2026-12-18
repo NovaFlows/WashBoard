@@ -22,8 +22,10 @@ export default function BookingHero({ name, message, accent, logoUrl, personaliz
             suit sa forme, jusqu'à 180px. Il était rogné dans un rond : un logo large perdait
             ses côtés (2026-11-04). `width`/`height` ne fixent que la résolution demandée à
             l'optimiseur : 256px, 384px sur écran dense, qualité 90 (voir next.config.ts). Le
-            logo WashBoard (offre gratuite) n'est pas concerné : ce n'est pas le logo d'un laveur. */}
-        {personalized ? logoUrl ? <Image src={logoUrl} alt={name} width={180} height={60} quality={90} className="h-[60px] w-auto max-w-[180px] object-contain" />
+            logo WashBoard (offre gratuite) n'est pas concerné : ce n'est pas le logo d'un laveur.
+            `loading="eager"` : il est en haut de l'écran dès l'arrivée, le chargement différé par
+            défaut de `next/image` le faisait apparaître en retard. */}
+        {personalized ? logoUrl ? <Image src={logoUrl} alt={name} width={180} height={60} quality={90} loading="eager" className="h-[60px] w-auto max-w-[180px] object-contain" />
           : <span className="w-[60px] h-[60px] rounded-full bg-white/20 flex items-center justify-center text-sm font-bold">{name.split(/\s+/).slice(0, 2).map(n => n[0]).join('').toUpperCase()}</span>
           : <span className="text-sm font-bold flex items-center gap-2"><Image src="/LogoWashBoard.png" alt="" width={36} height={36} />{t('WashBoard')}</span>}
         <div className="flex items-center gap-2">

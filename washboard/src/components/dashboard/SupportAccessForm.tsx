@@ -4,16 +4,16 @@ import { useState } from 'react'
 import { useT } from '@/components/i18n/I18nProvider'
 import { trans } from '@/lib/i18n/trans'
 
-// Formulaire de l'équipe support : on saisit le lien du laveur, le serveur
+// Demande d'accès de l'équipe support au compte d'un laveur : le serveur
 // vérifie qu'il a bien ouvert l'accès, et renvoie un lien de connexion.
 //
 // Le lien n'est pas suivi automatiquement : il s'affiche, et c'est un clic
 // délibéré qui ouvre la session. Entrer dans le compte de quelqu'un ne doit
 // jamais être le simple effet de bord d'un formulaire soumis.
 //
-// La demande et l'affichage du résultat sont partagés avec `AccesRapide`
-// (bouton dans chaque conversation de la boîte de l'équipe) : même route, mêmes
-// verrous côté serveur (`/api/support/access`), même avertissement.
+// Utilisé par `AccesRapide` (bouton dans chaque conversation de la boîte de
+// l'équipe) et par la fiche laveur : même route, mêmes verrous côté serveur
+// (`/api/support/access`), même avertissement.
 
 type Acces = { url: string; washerName: string }
 
@@ -77,48 +77,5 @@ export function ResultatAcces({ erreur, resultat }: { erreur: string | null; res
         </div>
       )}
     </>
-  )
-}
-
-export default function SupportAccessForm() {
-  const t = useT()
-  const [slug, setSlug] = useState('')
-  const { occupe, erreur, resultat, demander } = useDemandeAcces()
-
-  function soumettre(e: React.FormEvent) {
-    e.preventDefault()
-    void demander(slug)
-  }
-
-  return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 max-w-xl">
-      <form onSubmit={soumettre} className="space-y-3">
-        <div>
-          <label htmlFor="slug" className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-            {t('Lien du laveur')}
-          </label>
-          <input
-            id="slug"
-            type="text"
-            value={slug}
-            onChange={e => setSlug(e.target.value)}
-            placeholder="bellauto-89"
-            required
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-          />
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">{trans(t, 'La partie après {e0} dans son lien de réservation.', { e0: <code>{t('/book/')}</code> })}</p>
-        </div>
-
-        <button
-          type="submit"
-          disabled={occupe || !slug.trim()}
-          className="px-4 py-2.5 rounded-xl bg-[#1651E8] text-white text-sm font-semibold disabled:opacity-40 hover:bg-[#0F4ACC] transition-colors"
-        >
-          {occupe ? t('Vérification…') : t('Obtenir un accès')}
-        </button>
-      </form>
-
-      <ResultatAcces erreur={erreur} resultat={resultat} />
-    </div>
   )
 }

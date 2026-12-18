@@ -7,7 +7,7 @@ const PERIODES = [{ debut: '2026-09-22T00:00:00.000Z', fin: '2026-10-22T00:00:00
 
 let bookings: Record<string, unknown>[]
 
-function constructeur(table: string, options: { tableau?: Record<string, unknown>[]; unique?: unknown } = {}) {
+function constructeur(options: { tableau?: Record<string, unknown>[]; unique?: unknown } = {}) {
   const b: Record<string, unknown> = {}
   const self = () => b
   Object.assign(b, {
@@ -29,13 +29,13 @@ const WASHER = {
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'user-1' } } }) },
-    from: (table: string) => constructeur(table, { unique: WASHER }),
+    from: () => constructeur({ unique: WASHER }),
   }),
 }))
 
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
-    from: (table: string) => constructeur(table, { tableau: table === 'bookings' ? bookings : [] }),
+    from: (table: string) => constructeur({ tableau: table === 'bookings' ? bookings : [] }),
   }),
 }))
 

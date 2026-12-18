@@ -20,7 +20,6 @@ import { FUSEAU } from '@/lib/dateUtils'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
 
 // Fiche entreprise — proposition de Yanis (canevas du 2026-09-28), construite le même jour.
-// Réservée à la PWA installée, comme le reste de Clients (voir ClientsView.tsx).
 //
 // Toute l'agrégation (chiffre d'affaires, véhicules, derniers passages) vient de
 // `buildEntrepriseProfile` (lib/entrepriseProfile.ts), calculée dans le navigateur à partir

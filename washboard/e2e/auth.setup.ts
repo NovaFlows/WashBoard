@@ -20,5 +20,7 @@ setup('authentification laveur', async ({ page }) => {
   await page.click('button[type="submit"]')
   await page.waitForURL(/\/dashboard/, { timeout: 30_000 })
   await expect(page).toHaveURL(/\/dashboard/)
+  // Annonce du lien court (NouveauLienCourtV2) marquée vue : elle s'ouvre sinon par-dessus chaque page.
+  await page.evaluate(() => localStorage.setItem('wb-nouveaute-lien-court', '1'))
   await page.context().storageState({ path: SESSION_FILE })
 })
