@@ -6,9 +6,9 @@ import { tarifOffre } from '@/lib/resumeOffres'
 import { H2, P, UL, A, Table, Summary, Faq, ArticleHeader, Cta, AlsoRead, ArticleJsonLd, type FaqItem } from '@/components/blog/Prose'
 import { getTArticle as getT } from '@/lib/i18n/serveur'
 import { imagePartage } from '@/lib/imagePartage'
-import { alt as altImage } from '@/app/blog/lavage-flotte-vehicules-entreprise/opengraph-image'
 
 const article = getArticle('lavage-flotte-vehicules-entreprise')!
+const altImage = article.title
 const url = `${SITE_URL}/blog/${article.slug}`
 
 // Offre qui ouvre la facturation : nom et tarif lus dans plan.ts, jamais recopiés.
