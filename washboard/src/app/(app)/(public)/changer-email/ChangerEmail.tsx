@@ -20,7 +20,10 @@ export default function ChangerEmail(props: Props) {
         <form method="POST" action="/auth/changer-email" onSubmit={() => setEnvoi(true)} className="flex flex-col gap-5">
           <TitreEntree titre={t('Confirme ta nouvelle adresse')} />
           <p className="text-sm text-[color:var(--v2-color-gris)]">
-            {t('Ton adresse de connexion WashBoard va changer. Appuie sur le bouton pour confirmer : tous tes appareils seront déconnectés, et tu te reconnecteras ensuite avec la nouvelle adresse.')}
+            {t('Ton adresse de connexion WashBoard va changer.')}
+          </p>
+          <p className="text-sm text-[color:var(--v2-color-gris)]">
+            {t('En confirmant, tous tes appareils seront déconnectés. Tu te reconnecteras ensuite avec la nouvelle adresse.')}
           </p>
           <input type="hidden" name="a" value={props.jetons.a} />
           <input type="hidden" name="n" value={props.jetons.n} />

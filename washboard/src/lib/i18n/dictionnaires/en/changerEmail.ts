@@ -18,6 +18,7 @@ export const changerEmail: Dictionnaire = {
   'Si tu as déjà ouvert ce lien, essaie de te connecter avec la nouvelle adresse.': 'If you have already opened this link, try logging in with the new address.',
   'Ouvrir Mon profil': 'Open My profile',
   'Confirme ta nouvelle adresse': 'Confirm your new address',
-  'Ton adresse de connexion WashBoard va changer. Appuie sur le bouton pour confirmer : tous tes appareils seront déconnectés, et tu te reconnecteras ensuite avec la nouvelle adresse.': 'Your WashBoard login address is about to change. Press the button to confirm: all your devices will be signed out, and you will then log in again with the new address.',
+  'Ton adresse de connexion WashBoard va changer.': 'Your WashBoard login address is about to change.',
+  'En confirmant, tous tes appareils seront déconnectés. Tu te reconnecteras ensuite avec la nouvelle adresse.': 'By confirming, all your devices will be signed out. You will then log in again with the new address.',
   'Confirmer ma nouvelle adresse': 'Confirm my new address',
 }
