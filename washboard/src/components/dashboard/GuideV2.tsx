@@ -8,7 +8,7 @@ import { CHAMP, PRESSION, corps, corpsFort, titre } from '@/components/dashboard
 import { searchGuide, type GuideEntry } from '@/lib/guide'
 import { lienV2 } from '@/lib/lienV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
-import { FilAriane } from '@/components/dashboard/ParametresFormV2'
+import { FilAriane } from '@/components/dashboard/ListeV2'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { redemarrerVisite } from '@/lib/visiteGuidee'
 import { estEcranRail } from '@/lib/grandEcran'

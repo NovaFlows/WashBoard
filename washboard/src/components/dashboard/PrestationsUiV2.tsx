@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Feuille, BOUTON, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { nom } from '@/components/dashboard/typographieV2'
-import { Chevron } from '@/components/dashboard/ParametresFormV2'
+import { Chevron } from '@/components/dashboard/ListeV2'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // Petites pièces partagées par les écrans « Prestations et prix », « Horaires »,

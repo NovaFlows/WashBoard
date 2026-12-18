@@ -4,7 +4,7 @@ import { resumeNotifications } from '@/components/dashboard/FeuilleNotifications
 import { useNotificationsPush } from '@/hooks/useNotificationsPush'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
 import { CLE_CARTE_CACHEE } from '@/lib/reglagesMasques'
-import { CarteListe, Chevron, LIGNE_SELECTIONNEE, Ligne, NonLus, TitreSection } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe, Chevron, LIGNE_SELECTIONNEE, Ligne, NonLus, TitreSection } from '@/components/dashboard/ListeV2'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
 import Link from 'next/link'

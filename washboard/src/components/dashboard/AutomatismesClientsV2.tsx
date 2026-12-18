@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { CarteListe, TitreSection } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe, TitreSection } from '@/components/dashboard/ListeV2'
 import { LigneDeuxNiveaux } from '@/components/dashboard/PrestationsUiV2'
 import { requiredPlanLabel } from '@/lib/plan'
 import {

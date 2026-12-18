@@ -8,7 +8,7 @@ import type { Availability, Service, ServiceCategory, ZoneConfig } from '@/types
 import { usePrestationsV2 } from '@/hooks/usePrestationsV2'
 import { useLigneGlissante, LARGEUR_ACTION_PX } from '@/hooks/useLigneGlissante'
 import { BOUTON, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
-import { CarteListe, Chevron, Ligne } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe, Chevron, Ligne } from '@/components/dashboard/ListeV2'
 import FeuillePrestationV2 from '@/components/dashboard/FeuillePrestationV2'
 import FeuilleCategorieV2 from '@/components/dashboard/FeuilleCategorieV2'
 import FeuilleZoneV2 from '@/components/dashboard/FeuilleZoneV2'
