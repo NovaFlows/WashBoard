@@ -16,6 +16,7 @@
     "e2e:headed": "playwright test --headed"
   },
   "dependencies": {
+    "@googleapis/calendar": "16.0.0",
     "@imgly/background-removal": "^1.7.0",
     "@react-pdf/renderer": "^4.5.1",
     "@sentry/nextjs": "^10.76.2",
@@ -25,7 +26,6 @@
     "exceljs": "^4.4.0",
     "fflate": "^0.8.3",
     "framer-motion": "^12.40.0",
-    "googleapis": "^171.4.0",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.21.0",
     "next": "~16.5.1",

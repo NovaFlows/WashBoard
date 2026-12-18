@@ -1,4 +1,4 @@
-import { google } from 'googleapis'
+import { auth as googleAuth, calendar as calendarApi } from '@googleapis/calendar'
 
 const CALENDAR_ID = 'novaflows.pro@gmail.com'
 const TZ = 'Europe/Paris'
@@ -6,7 +6,7 @@ const TZ = 'Europe/Paris'
 function getAuth() {
   const raw = process.env.GOOGLE_SERVICE_ACCOUNT_KEY!
   const credentials = JSON.parse(raw)
-  return new google.auth.GoogleAuth({
+  return new googleAuth.GoogleAuth({
     credentials,
     scopes: ['https://www.googleapis.com/auth/calendar'],
   })
@@ -35,7 +35,7 @@ function parisToUtc(dateStr: string, timeStr: string): Date {
 // Returns list of HH:MM slots (8h-22h) that are busy on the given date
 export async function getBusySlots(dateStr: string): Promise<string[]> {
   const auth = getAuth()
-  const calendar = google.calendar({ version: 'v3', auth })
+  const calendar = calendarApi({ version: 'v3', auth })
 
   const dayStart = parisToUtc(dateStr, '00:00')
   const dayEnd = parisToUtc(dateStr, '23:59')
@@ -80,7 +80,7 @@ export async function createCalendarEvent({
   message: string
 }) {
   const auth = getAuth()
-  const calendar = google.calendar({ version: 'v3', auth })
+  const calendar = calendarApi({ version: 'v3', auth })
 
   await calendar.events.insert({
     calendarId: CALENDAR_ID,
