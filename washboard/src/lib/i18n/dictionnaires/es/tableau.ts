@@ -4,6 +4,7 @@ export const tableau: Dictionnaire = {
   'Fermer': 'Cerrar',
   'Bêta': 'Beta',
   'Recevez vos réservations en notification sur votre téléphone.': 'Reciba sus reservas como notificaciones en su móvil.',
+  'Activez vos notifications pour être prévenu dès qu’un client réserve.': 'Active las notificaciones para saber en cuanto un cliente reserve.',
   'En savoir plus': 'Saber más',
   'Voir les offres': 'Ver los planes',
   'WashBoard passe à 4 offres — Découverte, Starter, Pro, Business.': 'WashBoard pasa a 4 planes — Descubrimiento, Starter, Pro, Business.',
