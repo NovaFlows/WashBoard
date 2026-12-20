@@ -315,21 +315,27 @@ function AvancementLaveursBanner({ bureau, actif }: { bureau: boolean; actif: bo
 // si l'autorisation est refusée (alors seuls les réglages du téléphone peuvent la rendre : inutile d'insister).
 // Il ne s'affiche que dans l'application installée, et jamais à qui a déjà les notifications.
 const CLE_VU_NOTIFICATIONS_PWA = 'wb_invite_notifications_pwa_vue'
+const JOURS_AVANT_INVITATION = 5
 
-function NotificationsPwaBanner({ bureau, actif, onDisponibiliteChange }: PropsBandeau) {
+function NotificationsPwaBanner({ bureau, actif, onDisponibiliteChange, createdAt }: PropsBandeau & { createdAt?: string | null }) {
   const t = useT()
   const { etat, activer } = useNotificationsPush()
   const [vu, setVu] = useState(true) // masqué tant qu'on n'a pas lu le stockage du navigateur
   const [installee, setInstallee] = useState(false)
+  const [assezAncien, setAssezAncien] = useState(false)
 
   useEffect(() => {
+    // Un nouvel inscrit a ses premiers jours pour activer les notifications de lui-même : le bandeau n'arrive qu'au
+    // bout de JOURS_AVANT_INVITATION jours (les clients actuels, tous plus anciens, le voient tout de suite).
+    const inscrit = createdAt ? new Date(createdAt).getTime() : NaN
+    setAssezAncien(Number.isFinite(inscrit) && Date.now() - inscrit >= JOURS_AVANT_INVITATION * 86_400_000)
     let dejaVu = false
     try { dejaVu = !!localStorage.getItem(CLE_VU_NOTIFICATIONS_PWA) } catch { /* affichée quand même */ }
     setInstallee(isPwaStandalone())
     setVu(dejaVu)
-  }, [])
+  }, [createdAt])
 
-  const visible = installee && !vu && etat === 'inactif'
+  const visible = installee && assezAncien && !vu && etat === 'inactif'
   useEffect(() => { onDisponibiliteChange(visible) }, [visible, onDisponibiliteChange])
 
   if (!visible || !actif) return null
@@ -838,7 +844,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
         cancelsAt={cancelsAt} choisirFormule={choisirFormule} grandfathered={grandfathered} subscriptionEndsAt={subscriptionEndsAt}
         bureau={showRailBureau} actif={estBandeauActif('trial')} onDisponibiliteChange={rapporterTrial}
       />
-      <NotificationsPwaBanner bureau={showRailBureau} actif={estBandeauActif('notifPwa')} onDisponibiliteChange={rapporterNotifPwa} />
+      <NotificationsPwaBanner bureau={showRailBureau} actif={estBandeauActif('notifPwa')} onDisponibiliteChange={rapporterNotifPwa} createdAt={createdAt} />
       <NouvellesOffresBanner bureau={showRailBureau} actif={estBandeauActif('offres2026')} onDisponibiliteChange={rapporterOffres2026} />
       <RappelsRdvBanner bureau={showRailBureau} actif={estBandeauActif('rappelsRdv')} onDisponibiliteChange={rapporterRappelsRdv} />
       <AppBetaBanner bureau={showRailBureau} actif={estBandeauActif('appBeta')} onDisponibiliteChange={rapporterAppBeta} />
