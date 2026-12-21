@@ -271,3 +271,20 @@ export async function chargerArbreParrainages(now: Date = new Date()) {
   }
   return construireArbre((data ?? []) as unknown as LigneParrainage[], now)
 }
+
+/** Demandes non terminées d'un laveur (table `demandes_abandonnees`) : des visiteurs allés jusqu'aux coordonnées sur sa
+ *  page de réservation sans réserver. Celles qui ont fini par réserver sont retirées de la table, et le cron de purge
+ *  garde 30 jours : le compte porte donc sur les 30 derniers jours. `null` si la lecture échoue (rien d'affiché). */
+export type DemandesNonTerminees = { total: number; aRappeler: number; contactees: number; ignorees: number }
+
+export async function chargerDemandesNonTerminees(washerId: string): Promise<DemandesNonTerminees | null> {
+  const { data, error } = await createAdminClient()
+    .from('demandes_abandonnees').select('statut').eq('washer_id', washerId).limit(5000)
+  if (error) {
+    logger.warn('equipe.fiche.demandes_non_terminees_failed', { washerId }, error)
+    return null
+  }
+  const statuts = (data ?? []).map(l => l.statut as string)
+  const n = (s: string) => statuts.filter(x => x === s).length
+  return { total: statuts.length, aRappeler: n('en_cours'), contactees: n('contactee'), ignorees: n('ignoree') }
+}

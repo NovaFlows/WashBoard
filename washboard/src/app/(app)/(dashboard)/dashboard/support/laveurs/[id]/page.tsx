@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { exigerEquipe, chargerFicheLaveur, chargerAppels, chargerResponsables, chargerParrainageFiche } from '@/lib/ficheLaveurDonnees'
+import { exigerEquipe, chargerFicheLaveur, chargerAppels, chargerResponsables, chargerParrainageFiche, chargerDemandesNonTerminees } from '@/lib/ficheLaveurDonnees'
 import { analyserLaveur } from '@/lib/ficheLaveur'
 import { uuidValide } from '@/lib/uuid'
 import CoqueEquipe from '@/components/dashboard/equipe/CoqueEquipe'
@@ -15,7 +15,7 @@ export default async function FicheLaveurPage({ params }: { params: Promise<{ id
   // Identifiant mal formé : Postgres répondrait par une erreur, affichée comme
   // une panne plutôt que comme une fiche introuvable.
   if (!uuidValide(id)) notFound()
-  const [donnees, suivi, responsables, parrainage] = await Promise.all([chargerFicheLaveur(id), chargerAppels([id]), chargerResponsables([id]), chargerParrainageFiche(id)])
+  const [donnees, suivi, responsables, parrainage, demandes] = await Promise.all([chargerFicheLaveur(id), chargerAppels([id]), chargerResponsables([id]), chargerParrainageFiche(id), chargerDemandesNonTerminees(id)])
   if (!donnees) notFound()
   const now = new Date()
   return (
@@ -28,6 +28,7 @@ export default async function FicheLaveurPage({ params }: { params: Promise<{ id
         responsable={responsables.actif ? (responsables.parLaveur[id] ?? null) : undefined}
         maintenant={now.getTime()}
         parrainage={parrainage}
+        demandes={demandes}
       />
     </CoqueEquipe>
   )

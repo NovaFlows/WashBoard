@@ -15,7 +15,7 @@ import { resumerOnboarding } from '@/lib/ficheOnboarding'
 import EcranEquipe, { Carte, Initiales, LigneInfo, Point, Section } from './EcranEquipe'
 import ChoixDate, { dateJour } from './ChoixDate'
 import BlocAbonnementFiche from './BlocAbonnementFiche'
-import type { ParrainageFiche } from '@/lib/ficheLaveurDonnees'
+import type { ParrainageFiche, DemandesNonTerminees } from '@/lib/ficheLaveurDonnees'
 import { whatsappDigits } from '@/lib/phone'
 
 // Fiche d'un laveur, espace équipe (2026-11-05). On y arrive surtout en touchant la
@@ -390,8 +390,10 @@ function FeuilleMessage({ washerId, nomLaveur, onClose }: { washerId: string; no
 
 // ── La fiche ─────────────────────────────────────────────────────────────────
 
-export default function FicheLaveurV2({ donnees, topo, appels, suiviActif, responsable, maintenant, parrainage = null }: {
+export default function FicheLaveurV2({ donnees, topo, appels, suiviActif, responsable, maintenant, parrainage = null, demandes = null }: {
   parrainage?: ParrainageFiche | null
+  /** Demandes non terminées de la page de réservation (30 derniers jours) ; `null` = illisible, rien d'affiché. */
+  demandes?: DemandesNonTerminees | null
   donnees: DonneesLaveur
   topo: Topo
   appels: Appel[]
@@ -582,6 +584,16 @@ export default function FicheLaveurV2({ donnees, topo, appels, suiviActif, respo
             {a.reservations} réservation{a.reservations > 1 ? 's' : ''} au total{a.reservations ? `, dont ${a.reservationsEnLigne} en ligne` : ''}
             {a.chiffre30 ? ` · ${a.chiffre30} € sur 30 j` : ''}{a.smsAvis ? ` · ${a.smsAvis} demande${a.smsAvis > 1 ? 's' : ''} d’avis` : ''}
           </p>
+          {demandes && (
+            <p className={`mt-3 border-t border-[color:var(--v2-filet)] pt-3 text-[14px] leading-snug ${corps}`}>
+              <span className={corpsFort}>Demandes non terminées :</span> {demandes.total}
+              <span className="block text-[13px] text-[color:var(--v2-color-gris)]">
+                {demandes.total === 0
+                  ? 'Personne n’est allé jusqu’aux coordonnées sans réserver, sur les 30 derniers jours.'
+                  : `Sont allés jusqu’aux coordonnées sans réserver, sur les 30 derniers jours · ${demandes.aRappeler} à rappeler, ${demandes.contactees} contacté${demandes.contactees > 1 ? 's' : ''}, ${demandes.ignorees} ignoré${demandes.ignorees > 1 ? 's' : ''}.`}
+              </span>
+            </p>
+          )}
         </Carte>
       </Section>
 
