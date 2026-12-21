@@ -63,6 +63,9 @@ export function chargerPixel(pixelId: string): void {
     document.head.appendChild(script)
   }
 
+  // Sans ceci, le script de Meta envoie de lui-même chaque bouton touché (« Berline », « 14 h »…) : seuls partent les
+  // événements choisis ci-dessous, ceux que décrit la politique de confidentialité.
+  window.fbq?.('set', 'autoConfig', false, pixelId)
   window.fbq?.('init', pixelId)
   window.fbq?.('track', 'PageView')
   pixelActif = pixelId
@@ -86,12 +89,15 @@ export function retirerPixel(): void {
   if (window.fbq) window.fbq = (() => {}) as Window['fbq']
 }
 
-/** Les trois seuls événements qu'on envoie.
- *
- *  Trois, et pas la douzaine que Meta propose : chacun doit correspondre à un
- *  moment réel du parcours, sinon il pollue l'optimisation publicitaire du
- *  laveur au lieu de l'aider. */
-export type EvenementPixel = 'PageView' | 'InitiateCheckout' | 'Purchase'
+/** Les seuls événements qu'on envoie. Chacun correspond à un moment réel du
+ *  parcours, sinon il pollue l'optimisation publicitaire du laveur au lieu de
+ *  l'aider :
+ *    PageView          la page s'ouvre ;
+ *    InitiateCheckout  la réservation est commencée ;
+ *    Lead              les coordonnées sont remplies et validées (jamais transmises) ;
+ *    Schedule          le rendez-vous est pris ;
+ *    Purchase          le même instant, avec le montant retenu par le serveur. */
+export type EvenementPixel = 'PageView' | 'InitiateCheckout' | 'Lead' | 'Schedule' | 'Purchase'
 
 /** Signale un événement, s'il y a un Pixel chargé. Sinon ne fait rien.
  *

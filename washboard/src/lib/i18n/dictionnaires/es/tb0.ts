@@ -45,7 +45,7 @@ export const tb0: Dictionnaire = {
   'Récompense fidélité appliquée : −': 'Recompensa de fidelidad aplicada: −',
   'Carte de fidélité :': 'Tarjeta de fidelidad:',
   'Voir ma carte': 'Ver mi tarjeta',
-  'Ce prestataire mesure ses publicités avec le Pixel Meta.': 'Este proveedor mide sus anuncios con el Píxel de Meta.',
+  'Ce prestataire utilise le Pixel Meta : Meta reçoit votre visite et les étapes de votre réservation, notamment pour des annonces ciblées.': 'Este proveedor utiliza el Píxel de Meta: Meta recibe su visita y los pasos de su reserva, también para anuncios personalizados.',
   'Refuser': 'Rechazar',
   'Accepter': 'Aceptar',
   'Gérer mes cookies': 'Gestionar mis cookies',

@@ -13,6 +13,7 @@ export type ChampsApparence = Partial<{
   welcome_message: string | null
   website_url: string | null
   google_place_id: string | null
+  meta_pixel_id: string | null
 }>
 
 /** Écrit un ou plusieurs champs de la fiche (`PATCH /api/washer`). La route est

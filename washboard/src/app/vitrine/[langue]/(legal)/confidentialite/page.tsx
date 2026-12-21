@@ -206,8 +206,16 @@ export default function Confidentialite() {
         <p>
           Le Pixel est un traceur de la société Meta Platforms Ireland Limited. Il dépose des
           cookies et transmet à Meta votre consultation de la page ainsi que, le cas échéant,
-          le fait que vous ayez commencé puis validé une réservation et son montant. Ces
-          données peuvent servir à vous proposer des annonces ciblées.
+          le fait que vous ayez commencé une réservation, rempli vos coordonnées, puis pris
+          rendez-vous, et le montant. Ces données peuvent servir à vous proposer des annonces
+          ciblées.
+        </p>
+        <p>
+          WashBoard n&apos;envoie pas à Meta votre nom, votre téléphone, votre email ni votre
+          adresse. Meta reçoit en revanche, comme pour tout script de ce type, votre adresse IP,
+          des informations sur votre navigateur, l&apos;adresse de la page et ses cookies. Meta
+          peut les relier à votre compte Facebook ou Instagram si vous en avez un, les recouper
+          avec ses propres données et les utiliser selon sa politique.
         </p>
         <ul>
           <li>

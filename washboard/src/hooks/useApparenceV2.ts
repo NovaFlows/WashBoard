@@ -44,6 +44,7 @@ export type ReglagesApparence = {
   message: string | null
   site: string | null
   avisGoogle: string | null
+  pixel: string | null
 }
 
 export function useApparenceV2(initial: ReglagesApparence) {
@@ -54,6 +55,7 @@ export function useApparenceV2(initial: ReglagesApparence) {
   const [message, setMessage] = useState(initial.message)
   const [site, setSite] = useState(initial.site)
   const [avisGoogle, setAvisGoogle] = useState(initial.avisGoogle)
+  const [pixel, setPixel] = useState(initial.pixel)
 
   const [logo, setLogo] = useState<EtatImage>(REPOS)
   // Dernière image choisie, gardée pour « Garder le fond d'origine » tant que l'écran est ouvert.
@@ -247,14 +249,22 @@ export function useApparenceV2(initial: ReglagesApparence) {
     return null
   }
 
+  async function enregistrerPixel(valeur: string | null): Promise<string | null> {
+    const r = await enregistrerApparence({ meta_pixel_id: valeur })
+    if (!r.ok) return r.message
+    setPixel(valeur)
+    rafraichir()
+    return null
+  }
+
   return {
-    logoUrl, couleur, fond, message, site, avisGoogle,
+    logoUrl, couleur, fond, message, site, avisGoogle, pixel,
     logo, fondPhoto, retouches, refaireLogo,
     couleurEnAttente, couleurErreur, couleurFaite,
     fondEnAttente, fondErreur,
     changerLogo, retirerLogo, acquitterLogo,
     choisirCouleur,
     choisirFond, changerPhotoFond, retirerPhoto: () => ecrireFond(null), acquitterFond,
-    enregistrerMessage, enregistrerSite, enregistrerAvisGoogle,
+    enregistrerMessage, enregistrerSite, enregistrerAvisGoogle, enregistrerPixel,
   }
 }

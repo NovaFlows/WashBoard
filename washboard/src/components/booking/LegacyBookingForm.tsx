@@ -296,6 +296,7 @@ export default function LegacyBookingForm({ washer, services, categories, availa
       // Appelé APRÈS l'affichage de la confirmation : un échec de mesure ne
       // doit jamais retarder ce que le client attend.
       const montant = Number(json.data?.booked_price)
+      evenementPixel('Schedule')
       evenementPixel('Purchase', {
         currency: 'EUR',
         value: Number.isFinite(montant) && montant > 0 ? montant : undefined,
