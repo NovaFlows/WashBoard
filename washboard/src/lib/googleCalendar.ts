@@ -85,7 +85,7 @@ export async function createCalendarEvent({
   await calendar.events.insert({
     calendarId: CALENDAR_ID,
     requestBody: {
-      summary: `📞 Appel WashBoard — ${firstname} ${lastname}`,
+      summary: `Appel WashBoard — ${firstname} ${lastname}`,
       description: `Email : ${email}${message ? `\nMessage : ${message}` : ''}`,
       start: { dateTime: `${dateStr}T${timeStr}:00`, timeZone: TZ },
       end: { dateTime: `${dateStr}T${timeStr.replace(/(\d+):(\d+)/, (_, h, m) => {

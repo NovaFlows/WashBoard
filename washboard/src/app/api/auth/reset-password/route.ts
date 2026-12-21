@@ -6,6 +6,7 @@ import { trustedOrigin } from '@/lib/appOrigin'
 import { estIdentifiantEmploye } from '@/lib/membres'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
 import { trouverCompteParEmail } from '@/lib/compteParEmail'
+import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 
 // Chaque appel envoie un vrai email depuis noreply@washboard.fr, sans qu'on
 // soit connecté. Sans plafond, n'importe qui pouvait donc inonder la boîte d'un
@@ -17,8 +18,10 @@ const EMAIL_LIMIT    = 3
 const FENETRE_MS     = 15 * 60 * 1000
 
 export async function POST(req: NextRequest) {
-  const { email } = await req.json()
-  if (!email?.trim()) return NextResponse.json({ error: 'Email requis' }, { status: 400 })
+  const corps = await corpsJson(req)
+  if (!corps) return requeteInvalide()
+  const { email } = corps
+  if (typeof email !== 'string' || !email.trim()) return NextResponse.json({ error: 'Email requis' }, { status: 400 })
 
   // Identifiant d'employé : son domaine ne reçoit aucun courrier. Son mot de passe est changé par son manager.
   if (estIdentifiantEmploye(email.trim())) {

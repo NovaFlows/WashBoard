@@ -356,3 +356,23 @@ describe('POST /api/auth/signup — code parrain', () => {
     expect(parrainage.rattacher).not.toHaveBeenCalled()
   })
 })
+
+describe('POST /api/auth/signup — corps mal formé', () => {
+  it('JSON invalide ou corps vide : 400, aucun compte créé', async () => {
+    for (const corps of ['{"a":', '']) {
+      const res = await POST(new Request('https://www.washboard.fr/api/auth/signup', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.9.9.9' }, body: corps,
+      }) as unknown as Parameters<typeof POST>[0])
+      expect(res.status).toBe(400)
+    }
+    expect(comptesCrees).toHaveLength(0)
+  })
+
+  it('mauvais types (nom objet, e-mail nombre, téléphone tableau) : 400, aucun compte créé', async () => {
+    for (const extra of [{ name: { x: 1 } }, { email: 123 }, { password: 12345678 }, { phone: [] }]) {
+      const { res } = await inscrire(extra)
+      expect(res.status).toBe(400)
+    }
+    expect(comptesCrees).toHaveLength(0)
+  })
+})

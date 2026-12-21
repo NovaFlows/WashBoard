@@ -11,14 +11,23 @@ import {
 import { quotaPrestations, quotaDepasse } from '@/lib/plan'
 import { compterPrestationsActives } from '@/lib/compterPrestations'
 import { logger } from '@/lib/logger'
+import { corpsJson, introuvable, requeteInvalide } from '@/lib/corpsJson'
+import { uuidValide } from '@/lib/uuid'
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidValide(id)) return introuvable()
   const auth = await requireWasher()
   if (!auth.ok) return auth.response
   const { supabase, washerId } = auth.ctx
 
-  const body = await request.json()
+  const body = await corpsJson(request)
+  if (!body) return requeteInvalide()
+  if ((body.name !== undefined && typeof body.name !== 'string')
+    || (body.description != null && typeof body.description !== 'string')
+    || (body.price !== undefined && !Number.isFinite(Number(body.price)))) {
+    return NextResponse.json({ error: 'Champs invalides' }, { status: 400 })
+  }
   if (body.vehicle_types !== undefined && !estReservable(body)) {
     return NextResponse.json({ error: ERREUR_SANS_TYPE }, { status: 400 })
   }
@@ -102,6 +111,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
 export async function DELETE(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidValide(id)) return introuvable()
   const auth = await requireWasher()
   if (!auth.ok) return auth.response
   const { supabase, washerId } = auth.ctx

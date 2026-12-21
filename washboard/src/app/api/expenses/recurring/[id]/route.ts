@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
+import { corpsJson, introuvable, requeteInvalide } from '@/lib/corpsJson'
+import { uuidValide } from '@/lib/uuid'
 
 // Dépenses récurrentes d'un laveur.
 //
@@ -33,10 +35,12 @@ async function laveurConnecte() {
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidValide(id)) return introuvable()
   const ctx = await laveurConnecte()
   if (ctx.erreur) return ctx.erreur
 
-  const body = await req.json()
+  const body = await corpsJson(req)
+  if (!body) return requeteInvalide()
   const updates: Record<string, unknown> = {}
   for (const champ of CHAMPS_MODIFIABLES) {
     if (body[champ] !== undefined) updates[champ] = body[champ]
@@ -63,6 +67,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidValide(id)) return introuvable()
   const ctx = await laveurConnecte()
   if (ctx.erreur) return ctx.erreur
 

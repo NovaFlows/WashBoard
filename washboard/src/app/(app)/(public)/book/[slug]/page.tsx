@@ -204,6 +204,7 @@ export default async function BookingPage({ params }: Props) {
       .eq('washer_id', washer.id)
       .lte('debut', maintenantIso)
       .gt('fin', maintenantIso)
+      .order('debut', { ascending: false })
       .limit(1)
       .maybeSingle(),
     // Réglages d'acompte (lib/acompte.ts), lus à part de la fiche : une colonne pas encore

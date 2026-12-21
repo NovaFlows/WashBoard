@@ -35,7 +35,7 @@ function nomPrestation(s: RdvAgenda['services']): string {
 /** L'événement posé dans l'agenda de l'employé : ce qu'il lui faut pour y aller, ni prix ni e-mail du client. */
 export function evenementPourMembre(b: RdvAgenda) {
   return {
-    summary: `🚗 ${nomPrestation(b.services)} — ${b.client_name ?? ''}`.trim(),
+    summary: `${nomPrestation(b.services)} — ${b.client_name ?? ''}`.trim(),
     description: [b.client_name ? `Client : ${b.client_name}` : null, b.client_phone ? `Tél : ${b.client_phone}` : null]
       .filter(Boolean).join('\n') || undefined,
     location: b.address ?? undefined,

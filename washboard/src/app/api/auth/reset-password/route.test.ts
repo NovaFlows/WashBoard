@@ -51,3 +51,15 @@ describe('POST /api/auth/reset-password', () => {
     expect(envoyer).not.toHaveBeenCalled()
   })
 })
+
+describe('POST /api/auth/reset-password — corps mal formé', () => {
+  it('JSON invalide, corps vide ou e-mail qui n’est pas un texte : 400, rien n’est envoyé', async () => {
+    const brut = (corps: string) => new NextRequest('https://www.washboard.fr/api/auth/reset-password', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.4.0.${++n}`, origin: 'https://www.washboard.fr' }, body: corps,
+    })
+    for (const corps of ['{"email":', '', '{"email":123}', '{"email":["a@b.fr"]}']) {
+      expect((await POST(brut(corps))).status).toBe(400)
+    }
+    expect(envoyer).not.toHaveBeenCalled()
+  })
+})

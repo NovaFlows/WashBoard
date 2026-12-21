@@ -23,9 +23,10 @@ export async function GET(request: NextRequest) {
   if (!attendu) {
     // Dit explicitement que la mesure est indisponible plutôt que de renvoyer
     // un zéro : « 0 crédit » et « je ne sais pas » appellent des réactions
-    // opposées, et la réunion du matin doit pouvoir écrire « signal manquant ».
+    // opposées, et la réunion du matin doit pouvoir écrire « signal manquant ». Le message
+    // ne nomme pas le réglage manquant : la route répond sans connexion.
     return NextResponse.json(
-      { error: 'ETAT_TOKEN non configuré sur le serveur' },
+      { error: 'Mesure indisponible' },
       { status: 503 },
     )
   }

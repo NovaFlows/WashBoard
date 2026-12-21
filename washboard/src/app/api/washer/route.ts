@@ -17,12 +17,15 @@ import { slugValide, slugLibre } from '@/lib/slug'
 import { BookingPageModeSchema } from '@/lib/bookingPageModeSchema'
 import { lireCouleursSite } from '@/lib/couleursSiteSchema'
 import { RAPPEL_HEURES_MAX, normaliserHeures } from '@/lib/rappelsRdv'
+import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 
 export async function PATCH(request: NextRequest) {
   const supabase = await createServerClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
 
+  const corps = await corpsJson(request)
+  if (!corps) return requeteInvalide()
   const {
     name, phone, slug, logo_url, welcome_message, brand_color, team_size, booking_page_mode, couleurs_site, couleurs_site_actives,
     smart_slot_enabled, smart_slot_radius_minutes, smart_slot_discount_type, smart_slot_discount_value,
@@ -36,7 +39,7 @@ export async function PATCH(request: NextRequest) {
     facture_nom_legal, facture_siret, facture_adresse, facture_regime_tva, facture_taux_tva, facture_numero_tva,
     facture_statut, facture_forme_juridique, facture_capital, facture_immatriculation,
     facture_prochain_numero,
-  } = await request.json()
+  } = corps
 
   // ── Validations ──────────────────────────────────────────────────────────
   if (booking_page_mode !== undefined && !BookingPageModeSchema.safeParse(booking_page_mode).success) {
@@ -48,7 +51,7 @@ export async function PATCH(request: NextRequest) {
   if (couleurs_site_actives !== undefined && typeof couleurs_site_actives !== 'boolean') {
     return NextResponse.json({ error: 'Choix invalide' }, { status: 400 })
   }
-  if (name !== undefined && !String(name).trim()) {
+  if (name !== undefined && (typeof name !== 'string' || !name.trim())) {
     return NextResponse.json({ error: "Le nom de l'entreprise est requis" }, { status: 400 })
   }
   // Le téléphone est normalisé ici comme à l'inscription : sans ça, un laveur

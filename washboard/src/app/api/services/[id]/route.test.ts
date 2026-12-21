@@ -34,14 +34,14 @@ vi.mock('@/lib/requireWasher', () => ({
 const { PATCH, DELETE } = await import('./route')
 
 function requete(body: Record<string, unknown>) {
-  return new Request('https://www.washboard.fr/api/services/service-1', {
+  return new Request('https://www.washboard.fr/api/services/11111111-1111-4111-8111-111111111111', {
     method: 'PATCH',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   }) as unknown as Parameters<typeof PATCH>[0]
 }
 
-const params = Promise.resolve({ id: 'service-1' })
+const params = Promise.resolve({ id: '11111111-1111-4111-8111-111111111111' })
 
 beforeEach(() => {
   updates.length = 0
@@ -86,7 +86,7 @@ describe('PATCH /api/services/[id] — plafond de durée', () => {
 // simplement utilisée. (`plan.updateError` sert ici de réponse à la suppression.)
 const appelSuppression = () =>
   DELETE(
-    new Request('https://www.washboard.fr/api/services/service-1', { method: 'DELETE' }) as unknown as Parameters<typeof DELETE>[0],
+    new Request('https://www.washboard.fr/api/services/11111111-1111-4111-8111-111111111111', { method: 'DELETE' }) as unknown as Parameters<typeof DELETE>[0],
     { params },
   )
 
@@ -195,5 +195,29 @@ describe('PATCH /api/services/[id] — centres de la prestation (centres_ids)', 
     const res = await PATCH(requete({ centres_ids: valeur }), { params })
     expect(res.status).toBe(400)
     expect(updates).toHaveLength(0)
+  })
+})
+
+describe('PATCH et DELETE /api/services/[id] — entrées mal formées', () => {
+  it('identifiant qui n’est pas un UUID : 404, base non interrogée', async () => {
+    const mauvais = { params: Promise.resolve({ id: 'pas-un-uuid' }) }
+    expect((await PATCH(requete({ name: 'X' }), mauvais)).status).toBe(404)
+    expect((await DELETE(new Request('https://www.washboard.fr/api/services/pas-un-uuid', { method: 'DELETE' }) as unknown as Parameters<typeof DELETE>[0], mauvais)).status).toBe(404)
+    expect(updates).toHaveLength(0)
+  })
+
+  it('JSON invalide ou mauvais types : 400, rien n’est écrit', async () => {
+    const brut = new Request('https://www.washboard.fr/api/services/11111111-1111-4111-8111-111111111111', {
+      method: 'PATCH', headers: { 'content-type': 'application/json' }, body: 'nope',
+    }) as unknown as Parameters<typeof PATCH>[0]
+    expect((await PATCH(brut, { params })).status).toBe(400)
+    for (const corps of [{ name: { x: 1 } }, { description: 5 }, { price: 'x' }]) {
+      expect((await PATCH(requete(corps), { params })).status).toBe(400)
+    }
+    expect(updates).toHaveLength(0)
+  })
+
+  it('un prix envoyé en texte numérique reste accepté', async () => {
+    expect((await PATCH(requete({ price: '45' }), { params })).status).toBe(200)
   })
 })

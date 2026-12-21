@@ -18,6 +18,7 @@ import { dureeTotale } from '@/lib/pricing'
 import { lireFuseauLaveur } from '@/lib/fuseauLaveur'
 import { libellePrestations } from '@/lib/detailRendezVous'
 import { PROLONGATIONS_ACOMPTE, echeanceProlongee } from '@/lib/acompte'
+import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 
 const VALID_STATUSES = ['pending', 'confirmed', 'done', 'cancelled']
 
@@ -37,7 +38,8 @@ export async function PATCH(
   if (errWasher) logger.error('bookings.id.washer.read_failed', {}, errWasher)
   if (!washer) return NextResponse.json({ error: 'Profil introuvable' }, { status: 404 })
 
-  const body = await request.json()
+  const body = await corpsJson(request)
+  if (!body) return requeteInvalide()
   const { status, notes, closed_late, scheduled_at, montant_encaisse, acompte_recu, prolonger_acompte_heures } = body as { status?: string; notes?: string; closed_late?: boolean; scheduled_at?: string; montant_encaisse?: unknown; acompte_recu?: unknown; prolonger_acompte_heures?: unknown }
 
   if (acompte_recu !== undefined && typeof acompte_recu !== 'boolean')
@@ -215,7 +217,7 @@ export async function PATCH(
     ).toISOString()
     const prestations = libellePrestations(booking)
 
-    const eventTitle = `🚗 ${prestations} — ${booking.client_name}`
+    const eventTitle = `${prestations} — ${booking.client_name}`
 
     if (status === 'confirmed') {
       // 0. Événement dans l'agenda Google de l'employé attribué, s'il en a relié un

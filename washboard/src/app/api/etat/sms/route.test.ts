@@ -80,5 +80,6 @@ describe('GET /api/etat/sms', () => {
     vi.stubEnv('ETAT_TOKEN', '')
     const res = await appel('jeton-de-test')
     expect(res.status).toBe(503)
+    expect(JSON.stringify(await res.json())).not.toContain('ETAT_TOKEN')
   })
 })
