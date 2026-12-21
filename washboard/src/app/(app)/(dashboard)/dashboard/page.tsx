@@ -107,6 +107,11 @@ export default async function DashboardPage() {
     services,
     availabilities,
     rdvSemaine,
+    // Trois lectures qui ne dépendent d'aucune des précédentes : elles partent avec elles (2026-12-21, mesure à
+    // 0,5 s de chargement). Avant, chacune attendait la fin des autres, l'une derrière l'autre.
+    seuilsVerrou,
+    utiliseesCeMois,
+    prospectsARappeler,
   ] = await Promise.all([
     // Les rendez-vous à venir restent lus en entier : c'est le travail des
     // jours qui viennent, et leur nombre est borné par la nature des choses.
@@ -198,6 +203,12 @@ export default async function DashboardPage() {
       .gte('scheduled_at', bornesSemaine.debut.toISOString())
       .lt('scheduled_at', bornesSemaine.fin.toISOString())
       .order('scheduled_at'),
+    seuilsVerrouillage(admin, washer, quotaReservations(washer)),
+    // La jauge s'affiche en permanence, pas seulement une fois le mur atteint. Le comptage n'a lieu que sur une
+    // offre plafonnée : ailleurs il n'y a rien à compter, et ce serait une requête pour rien.
+    quotaReservations(washer) === null ? Promise.resolve(null) : compterReservationsDeLaPeriode(admin, washer),
+    // Pastille « prospects à rappeler » (visiteurs partis sans réserver), là où la fonction est ouverte.
+    demandesAbandonneesActives(washer) ? compterProspectsARappeler(admin, washer.id, 'dashboard') : Promise.resolve(0),
   ])
 
   // Même règle que dans les Paramètres : un comptage en échec ne doit pas
@@ -253,7 +264,6 @@ export default async function DashboardPage() {
   // (en attente, confirmés, chiffre d'affaires) restent entiers : le laveur a
   // le droit de savoir COMBIEN de demandes il a reçues, c'est même l'argument
   // qui lui donnera envie de changer d'offre. Ce qu'il n'a pas, c'est QUI.
-  const seuilsVerrou = await seuilsVerrouillage(admin, washer, quotaReservations(washer))
   const aVenirVisible = masquerVerrouillees(aVenir ?? [], seuilsVerrou)
     .map(b => b.verrouillee
       // Midi UTC du jour de Paris : le jour quitte le serveur, jamais l'heure.
@@ -262,20 +272,13 @@ export default async function DashboardPage() {
     // Re-trié après coup : laissée à sa place d'origine, la carte verrouillée trahirait son
     // heure par ses voisines (entre le rendez-vous de 10 h et celui de 11 h).
     .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
-  // La jauge s'affiche en permanence, pas seulement une fois le mur atteint.
-  // Le comptage n'a lieu que sur une offre plafonnée : ailleurs il n'y a rien
-  // à compter, et ce serait une requête pour rien à chaque affichage.
-  const plafondMensuel = quotaReservations(washer)
-  const utiliseesCeMois = plafondMensuel === null ? null : await compterReservationsDeLaPeriode(admin, washer)
   // L'offre nommée sur les cartes floutées : la moins chère qui couvre le
   // volume du mois. Écrire « Pro » en dur ferait payer trente euros de plus à
   // un laveur que le Starter suffisait à débloquer.
+  const plafondMensuel = quotaReservations(washer)
   const offreDeblocage = PLAN_LABELS[offreQuiCouvre(planEffectif(washer), utiliseesCeMois)]
 
   const passes = historique.data ?? []
-
-  // Pastille « prospects à rappeler » (visiteurs partis sans réserver), là où la fonction est ouverte.
-  const prospectsARappeler = demandesAbandonneesActives(washer) ? await compterProspectsARappeler(admin, washer.id, 'dashboard') : 0
 
   // Les réservations verrouillées n'arrivent à l'écran que par `verrouillees` (jour seul) :
   // `masquerVerrouillees` a déjà retiré l'heure, le prix, le téléphone et l'adresse.

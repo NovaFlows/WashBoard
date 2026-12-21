@@ -16,6 +16,9 @@ export const TAILLE_PAGE = 1000
  *  de boucler indéfiniment sur une requête qui ne finirait jamais. */
 const PAGES_MAX = 200
 
+/** Pages lues en même temps. Assez pour diviser l'attente, assez peu pour ne pas bousculer la base. */
+const PAGES_PARALLELES = 4
+
 type Reponse<T> = { data: T[] | null; error: unknown }
 
 /**
@@ -32,15 +35,21 @@ export async function toutesLesLignes<T>(
   taille: number = TAILLE_PAGE,
 ): Promise<{ data: T[]; error: unknown; tronque: boolean }> {
   const lignes: T[] = []
-  for (let page = 0; page < PAGES_MAX; page++) {
-    const debut = page * taille
-    const { data, error } = await lirePage(debut, debut + taille - 1)
-    if (error) return { data: lignes, error, tronque: true }
-    const lot = data ?? []
-    lignes.push(...lot)
-    // Une page incomplète est la dernière. Une page pleine peut l'être aussi :
-    // on lit alors une page de plus, qui revient vide.
-    if (lot.length < taille) return { data: lignes, error: null, tronque: false }
+  // Les pages se lisent PAR VAGUES de PAGES_PARALLELES (2026-12-21) : un laveur à 10 000 événements enchaînait onze
+  // allers-retours l'un derrière l'autre (≈ 1 s de chargement sur Chiffres). L'ordre des lignes et la règle d'arrêt
+  // sont ceux d'avant : les résultats d'une vague se lisent dans l'ordre des pages, et la première page incomplète ou
+  // en erreur ferme la lecture — les pages lues en trop après elle sont simplement ignorées.
+  for (let page = 0; page < PAGES_MAX; page += PAGES_PARALLELES) {
+    const numeros = Array.from({ length: Math.min(PAGES_PARALLELES, PAGES_MAX - page) }, (_, i) => page + i)
+    const vague = await Promise.all(numeros.map(n => lirePage(n * taille, n * taille + taille - 1)))
+    for (const { data, error } of vague) {
+      if (error) return { data: lignes, error, tronque: true }
+      const lot = data ?? []
+      lignes.push(...lot)
+      // Une page incomplète est la dernière. Une page pleine peut l'être aussi :
+      // on lit alors une page de plus, qui revient vide.
+      if (lot.length < taille) return { data: lignes, error: null, tronque: false }
+    }
   }
   return { data: lignes, error: null, tronque: true }
 }

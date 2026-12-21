@@ -31,6 +31,10 @@ export default async function CalendrierPage() {
     { data: unavailabilities, error: errConges },
     { data: services, error: errServices },
     { data: categories, error: errCategories },
+    // Lu à part, comme sur la page de réservation : colonne absente = à domicile seulement.
+    { data: ficheCentre, error: errCentre },
+    seuils,
+    teamSize,
   ] = await Promise.all([
     // Lues page par page : l'API plafonne chaque réponse à 1 000 lignes, sans
     // erreur. Voir `toutesLesLignes`. Tri complété par `id` : une clé unique,
@@ -57,13 +61,15 @@ export default async function CalendrierPage() {
       .select('*')
       .eq('washer_id', washer.id)
       .order('display_order'),
+    supabase.from('washers').select('centre_auto').eq('id', washer.id).maybeSingle(),
+    seuilsVerrouillage(admin, washer, quotaReservations(washer)),
+    capaciteEquipe(admin, washer),
   ])
+  // Lectures lancées ENSEMBLE (2026-12-21, mesure à 1 s de chargement) : elles s'enchaînaient une à une.
   // Sans trace, un calendrier vide ou incomplet ne se distinguerait pas d'un
   // calendrier sans rendez-vous.
   if (bookingsError) logger.error('calendrier.bookings.fetch_failed', { washerId: washer.id }, bookingsError)
 
-  // Lu à part, comme sur la page de réservation : colonne absente = à domicile seulement.
-  const { data: ficheCentre, error: errCentre } = await supabase.from('washers').select('centre_auto').eq('id', washer.id).maybeSingle()
   if (errCentre && !migrationEnAttente(errCentre)) logger.error('calendrier.centre_auto.read_failed', { washerId: washer.id }, errCentre)
   const centreAuto = centreAutoPublic((ficheCentre as { centre_auto?: unknown } | null)?.centre_auto)
 
@@ -72,7 +78,6 @@ export default async function CalendrierPage() {
   // Le masquage se fait ICI, au sortir de la base : un composant qui
   // oublierait la règle afficherait le vrai nom du client. À cet endroit,
   // l'oubli est impossible — la donnée n'existe déjà plus.
-  const seuils = await seuilsVerrouillage(admin, washer, quotaReservations(washer))
   const marquees = masquerVerrouillees(bookings ?? [], seuils)
   const visibles = marquees.filter(b => !b.verrouillee)
   // Les journées concernées, pour le bandeau au-dessus de l'agenda. Le jour
@@ -115,7 +120,7 @@ export default async function CalendrierPage() {
         <CalendrierDashboardV2
           bookings={visibles}
           unavailabilities={unavailabilities ?? []}
-          teamSize={await capaciteEquipe(admin, washer)}
+          teamSize={teamSize}
           services={services ?? []}
           categories={categories ?? []}
           washerId={washer.id}

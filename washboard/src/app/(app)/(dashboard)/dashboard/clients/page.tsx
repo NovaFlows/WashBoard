@@ -42,24 +42,84 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   // barrière entre laveurs.
   const admin = createAdminClient()
 
-  // Page par page : l'API coupe à 1 000 lignes sans erreur (voir `toutesLesLignes`).
-  const { data: bookings, error } = await toutesLesLignes(
-    (debut, fin) => admin
-      .from('bookings')
-      .select(COLONNES)
+  // Les lectures indépendantes partent ENSEMBLE (2026-12-21, mesure à 0,5-0,8 s de chargement) : huit attentes
+  // réseau se suivaient l'une derrière l'autre. Seules les suites qui dépendent d'un résultat (les sites d'une
+  // entreprise, le volume du mois) restent après.
+  const [
+    // Page par page : l'API coupe à 1 000 lignes sans erreur (voir `toutesLesLignes`).
+    { data: bookings, error },
+    seuils,
+    // Les devis et factures écrits à la main font naître des clients qui n'ont jamais réservé
+    // (Alexandre, 2026-09-27). La RLS limite déjà la lecture à ce laveur ; le filtre explicite
+    // est là pour que la requête reste juste si la policy change un jour.
+    { data: documents, error: errDocuments },
+    // Réglages écrits à la main (table `clients`, SQL du 2026-09-28) : « ne plus contacter », le
+    // rattachement à une entreprise, « masque_le » (glisser pour supprimer), et les notes et
+    // véhicules du client. UNE lecture pour tout (même table, même filtre). Absente de la base tant
+    // que le SQL n'a pas été exécuté : une erreur ici dégrade la liste, elle ne la casse pas.
+    { data: lignesClients, error: errClients },
+    // Entreprises (fiche entreprise, 2026-09-28) : leurs sites, et leurs contacts tirés de
+    // `lignesClients` (un contact EST un client `entreprise_id` renseigné — voir
+    // `lib/entrepriseProfile.ts`). Aucune agrégation ici : le chiffre d'affaires et les derniers
+    // passages se calculent dans le navigateur.
+    { data: entreprisesBrutes, error: errEntreprises, sitesBruts, errSites },
+    // Groupe « Prospects » (visiteurs partis sans réserver, page `clients/demandes`) : seulement là
+    // où la fonction est ouverte ; `null` = pas de groupe.
+    nbProspects,
+    // Les campagnes déclarées, pour le résumé de la ligne « Publicités » des Automatismes. Table
+    // seule, sans agrégation. Un échec est silencieux et rend une liste vide : la migration 006
+    // peut ne pas avoir tourné, et l'écran Clients n'a aucune raison de tomber pour ça.
+    { data: campagnesLues },
+  ] = await Promise.all([
+    toutesLesLignes(
+      (debut, fin) => admin
+        .from('bookings')
+        .select(COLONNES)
+        .eq('washer_id', washer.id)
+        .order('scheduled_at', { ascending: false })
+        .order('id')
+        .range(debut, fin),
+    ),
+    seuilsVerrouillage(admin, washer, quotaReservations(washer)),
+    supabase
+      .from('documents')
+      .select('id, genre, numero, statut, emis_le, created_at, contenu, paye_le')
       .eq('washer_id', washer.id)
-      .order('scheduled_at', { ascending: false })
-      .order('id')
-      .range(debut, fin),
-  )
+      .order('created_at', { ascending: false })
+      .limit(500),
+    supabase
+      .from('clients')
+      .select('cle, ne_plus_contacter, entreprise_id, role_entreprise, masque_le, notes, vehicules, nom, telephone')
+      .eq('washer_id', washer.id),
+    supabase
+      .from('entreprises')
+      .select('id, nom, delai_paiement_jours')
+      .eq('washer_id', washer.id)
+      .order('nom')
+      .then(async r => {
+        const ids = (r.data ?? []).map(e => e.id)
+        if (ids.length === 0) return { ...r, sitesBruts: [] as { id: string; entreprise_id: string; adresse: string; note: string | null }[], errSites: null }
+        const s = await supabase.from('sites').select('id, entreprise_id, adresse, note').in('entreprise_id', ids)
+        return { ...r, sitesBruts: s.data, errSites: s.error }
+      }),
+    demandesAbandonneesActives(washer) ? compterProspectsARappeler(admin, washer.id, 'clients') : Promise.resolve(null),
+    supabase
+      .from('campagnes')
+      .select('debut, fin, budget_maj_le')
+      .eq('washer_id', washer.id),
+  ])
   // Sans trace, un fichier vide ne se distinguerait pas d'un laveur sans client.
   if (error) logger.error('clients.bookings.fetch_failed', { washerId: washer.id }, error)
+  // Sans eux la liste reste celle des réservations : dégradée, pas cassée.
+  if (errDocuments) logger.warn('clients.documents.fetch_failed', { washerId: washer.id }, errDocuments)
+  if (errClients) logger.warn('clients.reglages.fetch_failed', { washerId: washer.id }, errClients)
+  if (errEntreprises) logger.warn('clients.entreprises.fetch_failed', { washerId: washer.id }, errEntreprises)
+  if (errSites) logger.warn('clients.sites.fetch_failed', { washerId: washer.id }, errSites)
 
   // Réservations au-delà du quota. Elles ne rejoignent PAS l'annuaire : celui-ci
   // regroupe par email, et ces réservations n'en ont pas — elles se fondraient
   // toutes en une seule fiche fantôme. Elles ont donc leur propre carte,
   // au-dessus, avec le jour seul — le nom est masqué comme le reste.
-  const seuils = await seuilsVerrouillage(admin, washer, quotaReservations(washer))
   const montantBloque = montantVerrouille(bookings, seuils)
   const marquees = masquerVerrouillees(bookings, seuils)
   const visibles = marquees.filter(b => !b.verrouillee)
@@ -80,48 +140,6 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   // chaque affichage de la page.
   const volumeDuMois = bloquees.length === 0 ? null : await compterReservationsDeLaPeriode(admin, washer)
   const offreProposee = offreQuiCouvre(planEffectif(washer), volumeDuMois)
-
-  // Les devis et factures écrits à la main font naître des clients qui n'ont jamais réservé
-  // (Alexandre, 2026-09-27). La RLS limite déjà la lecture à ce laveur ; le filtre explicite
-  // est là pour que la requête reste juste si la policy change un jour.
-  const { data: documents, error: errDocuments } = await supabase
-    .from('documents')
-    .select('id, genre, numero, statut, emis_le, created_at, contenu, paye_le')
-    .eq('washer_id', washer.id)
-    .order('created_at', { ascending: false })
-    .limit(500)
-  // Sans eux la liste reste celle des réservations : dégradée, pas cassée.
-  if (errDocuments) logger.warn('clients.documents.fetch_failed', { washerId: washer.id }, errDocuments)
-
-  // Réglages écrits à la main (table `clients`, SQL du 2026-09-28) : « ne plus contacter », le
-  // rattachement à une entreprise, « masque_le » (glisser pour supprimer), et les notes et
-  // véhicules du client. UNE lecture pour tout (même table, même filtre) — inutile de la faire
-  // cinq fois. Absente de la base tant que le SQL n'a pas été exécuté : une erreur ici dégrade
-  // la liste (personne ne paraît opposé, rattaché ni masqué, aucune note ni véhicule), elle ne
-  // la casse pas.
-  const { data: lignesClients, error: errClients } = await supabase
-    .from('clients')
-    .select('cle, ne_plus_contacter, entreprise_id, role_entreprise, masque_le, notes, vehicules, nom, telephone')
-    .eq('washer_id', washer.id)
-  if (errClients) logger.warn('clients.reglages.fetch_failed', { washerId: washer.id }, errClients)
-
-  // Entreprises (fiche entreprise, 2026-09-28) : leurs sites, et leurs contacts tirés de
-  // `lignesClients` ci-dessus (un contact EST un client `entreprise_id` renseigné — voir
-  // `lib/entrepriseProfile.ts`). Aucune agrégation ici : le chiffre d'affaires et les derniers
-  // passages se calculent dans le navigateur, à partir des mêmes réservations et documents que
-  // le reste de l'écran (`buildEntrepriseProfile`).
-  const { data: entreprisesBrutes, error: errEntreprises } = await supabase
-    .from('entreprises')
-    .select('id, nom, delai_paiement_jours')
-    .eq('washer_id', washer.id)
-    .order('nom')
-  if (errEntreprises) logger.warn('clients.entreprises.fetch_failed', { washerId: washer.id }, errEntreprises)
-
-  const idsEntreprises = (entreprisesBrutes ?? []).map(e => e.id)
-  const { data: sitesBruts, error: errSites } = idsEntreprises.length === 0
-    ? { data: [] as { id: string; entreprise_id: string; adresse: string; note: string | null }[], error: null }
-    : await supabase.from('sites').select('id, entreprise_id, adresse, note').in('entreprise_id', idsEntreprises)
-  if (errSites) logger.warn('clients.sites.fetch_failed', { washerId: washer.id }, errSites)
 
   // Le typage déduit une LISTE pour la jointure `services`, mais PostgREST
   // renvoie un objet : une réservation n'a qu'une prestation. On accepte les
@@ -146,22 +164,6 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
       .map(s => ({ id: s.id, entrepriseId: s.entreprise_id, adresse: s.adresse, note: s.note })),
     contacts: contactsBruts.filter(c => c.entrepriseId === e.id),
   }))
-
-  // Les campagnes déclarées, pour le résumé de la ligne « Publicités » des
-  // Automatismes. Table seule, sans agrégation : la ligne dit un décompte et,
-  // le cas échéant, qu'un budget a vieilli — jamais un retour, qui coûterait
-  // deux agrégations complètes à chaque ouverture de l'écran.
-  //
-  // Un échec est silencieux et rend une liste vide : la migration 006 peut ne
-  // pas avoir tourné, et l'écran Clients n'a aucune raison de tomber pour ça.
-  // Groupe « Prospects » (visiteurs partis sans réserver, page `clients/demandes`) : seulement là où la fonction est
-  // ouverte ; `null` = pas de groupe.
-  const nbProspects = demandesAbandonneesActives(washer) ? await compterProspectsARappeler(admin, washer.id, 'clients') : null
-
-  const { data: campagnesLues } = await supabase
-    .from('campagnes')
-    .select('debut, fin, budget_maj_le')
-    .eq('washer_id', washer.id)
 
   return (
     <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>

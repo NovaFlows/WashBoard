@@ -33,85 +33,87 @@ export default async function ChiffresPage() {
   // barrière entre laveurs.
   const admin = createAdminClient()
 
-  // Réservations complètes, avec le service joint : sert à la fois à
-  // l'onglet Clients (meilleurs clients, répartition pro/particulier) et,
-  // plus tard, à un export — même requête que CrmPage. Lues page par page :
-  // l'API plafonne chaque réponse à 1 000 lignes, sans erreur.
-  const { data: bookings, error: bookingsError } = await toutesLesLignes(
-    (debut, fin) => admin
-      .from('bookings')
-      .select('*, services(name, price, duration_minutes)')
-      .eq('washer_id', washer.id)
-      .order('created_at', { ascending: false })
-      .order('id')
-      .range(debut, fin),
-  )
-  if (bookingsError) logger.warn('chiffres.bookings.fetch_failed', { washerId: washer.id }, bookingsError)
-
-  // Même règle que /dashboard/crm : les réservations au-delà du quota n'entrent pas ici.
-  // L'encaissé n'y perd rien : une réservation verrouillée ne peut pas passer à « terminé »
-  // (PATCH /api/bookings/[id] la refuse).
-  const seuilsVerrou = await seuilsVerrouillage(admin, washer, quotaReservations(washer))
-  const bookingsVisibles = masquerVerrouillees(bookings ?? [], seuilsVerrou).filter(b => !b.verrouillee)
-
-  // Les factures écrites à la main que le laveur a marquées PAYÉES : de l'argent reçu, comme
-  // un rendez-vous terminé. Sans elles, l'« Encaissé » était faux du montant de tout ce qui
-  // est facturé hors réservation, et rien ne le signalait (Alexandre, 2026-09-27). Les
-  // impayées ne comptent pas — c'est tout l'objet du drapeau ; les devis, jamais.
-  //
-  // Du contenu figé on n'extrait que le jour et le montant : les mentions légales du laveur et
-  // de ses clients n'ont aucune raison de voyager jusqu'au navigateur.
-  const { data: facturesManuelles, error: facturesManuellesError } = await supabase
-    .from('documents')
-    .select('paye_le, emis_le, jour:contenu->prestation->>date, ttc:contenu->totaux->>ttc')
-    .eq('washer_id', washer.id)
-    .eq('genre', 'facture')
-    .not('paye_le', 'is', null)
-    .order('paye_le', { ascending: false })
-    .limit(2000)
-  if (facturesManuellesError) {
-    logger.warn('chiffres.documents.fetch_failed', { washerId: washer.id }, facturesManuellesError)
-  }
-
   const since = new Date()
   since.setDate(since.getDate() - FUNNEL_HISTORY_DAYS)
 
-  // Sert à l'onglet Acquisition. Sans trace ici, un `?? []` silencieux ferait
-  // apparaître un entonnoir vide sans que personne ne remarque que la lecture
-  // a échoué (RLS, GRANT...) — même risque que sur /dashboard/crm.
-  const { data: funnelEvents, error: funnelError } = await toutesLesLignes(
-    (debut, fin) => supabase
-      .from('booking_funnel_events')
-      .select('step, session_id, created_at, referrer_host, device')
+  // Toutes ces lectures sont indépendantes : elles partent ENSEMBLE (2026-12-21, mesure à 1-1,5 s de
+  // chargement). Avant, elles s'enchaînaient une à une — sept attentes réseau l'une derrière l'autre.
+  const [
+    { data: bookings, error: bookingsError },
+    seuilsVerrou,
+    { data: facturesManuelles, error: facturesManuellesError },
+    { data: funnelEvents, error: funnelError },
+    { count: facturesCount, error: facturesError },
+    { count: facturesImpayeesCount, error: facturesImpayeesError },
+  ] = await Promise.all([
+    // Réservations complètes, avec le service joint : sert à la fois à l'onglet Clients (meilleurs
+    // clients, répartition pro/particulier) et, plus tard, à un export — même requête que CrmPage.
+    // Lues page par page : l'API plafonne chaque réponse à 1 000 lignes, sans erreur.
+    toutesLesLignes(
+      (debut, fin) => admin
+        .from('bookings')
+        .select('*, services(name, price, duration_minutes)')
+        .eq('washer_id', washer.id)
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(debut, fin),
+    ),
+    // Même règle que /dashboard/crm : les réservations au-delà du quota n'entrent pas ici.
+    // L'encaissé n'y perd rien : une réservation verrouillée ne peut pas passer à « terminé »
+    // (PATCH /api/bookings/[id] la refuse).
+    seuilsVerrouillage(admin, washer, quotaReservations(washer)),
+    // Les factures écrites à la main que le laveur a marquées PAYÉES : de l'argent reçu, comme
+    // un rendez-vous terminé. Sans elles, l'« Encaissé » était faux du montant de tout ce qui
+    // est facturé hors réservation, et rien ne le signalait (Alexandre, 2026-09-27). Les
+    // impayées ne comptent pas — c'est tout l'objet du drapeau ; les devis, jamais.
+    //
+    // Du contenu figé on n'extrait que le jour et le montant : les mentions légales du laveur et
+    // de ses clients n'ont aucune raison de voyager jusqu'au navigateur.
+    supabase
+      .from('documents')
+      .select('paye_le, emis_le, jour:contenu->prestation->>date, ttc:contenu->totaux->>ttc')
       .eq('washer_id', washer.id)
-      .gte('created_at', since.toISOString())
-      .order('created_at')
-      .order('id')
-      .range(debut, fin),
-  )
+      .eq('genre', 'facture')
+      .not('paye_le', 'is', null)
+      .order('paye_le', { ascending: false })
+      .limit(2000),
+    // Sert à l'onglet Acquisition. Sans trace ici, un `?? []` silencieux ferait apparaître un
+    // entonnoir vide sans que personne ne remarque que la lecture a échoué (RLS, GRANT...) —
+    // même risque que sur /dashboard/crm.
+    toutesLesLignes(
+      (debut, fin) => supabase
+        .from('booking_funnel_events')
+        .select('step, session_id, created_at, referrer_host, device')
+        .eq('washer_id', washer.id)
+        .gte('created_at', since.toISOString())
+        .order('created_at')
+        .order('id')
+        .range(debut, fin),
+    ),
+    // Compte léger, pour la ligne « Factures · N émises » de l'onglet Argent — même filtre que
+    // /dashboard/factures (`facture_numero` non nul), sans recharger la liste complète.
+    admin
+      .from('bookings')
+      .select('id', { count: 'exact', head: true })
+      .eq('washer_id', washer.id)
+      .not('facture_numero', 'is', null),
+    // Compte léger, pour la ligne « Factures impayées » de la colonne de gauche (bureau, écran 7
+    // de la maquette) — même définition que `estPayee()` (`lib/documents.ts`) : une facture
+    // écrite à la main, pas encore marquée payée. Les devis n'entrent jamais dans ce compte.
+    supabase
+      .from('documents')
+      .select('id', { count: 'exact', head: true })
+      .eq('washer_id', washer.id)
+      .eq('genre', 'facture')
+      .is('paye_le', null),
+  ])
+  if (bookingsError) logger.warn('chiffres.bookings.fetch_failed', { washerId: washer.id }, bookingsError)
+  const bookingsVisibles = masquerVerrouillees(bookings ?? [], seuilsVerrou).filter(b => !b.verrouillee)
+  if (facturesManuellesError) {
+    logger.warn('chiffres.documents.fetch_failed', { washerId: washer.id }, facturesManuellesError)
+  }
   if (funnelError) logger.warn('chiffres.funnel_events.fetch_failed', { washerId: washer.id }, funnelError)
-
-  // Compte léger, pour la ligne « Factures · N émises » de l'onglet Argent —
-  // même filtre que /dashboard/factures (`facture_numero` non nul), sans
-  // recharger la liste complète des factures ici.
-  const { count: facturesCount, error: facturesError } = await admin
-    .from('bookings')
-    .select('id', { count: 'exact', head: true })
-    .eq('washer_id', washer.id)
-    .not('facture_numero', 'is', null)
   if (facturesError) logger.warn('chiffres.factures_count.fetch_failed', { washerId: washer.id }, facturesError)
-
-  // Compte léger, pour la ligne « Factures impayées » de la colonne de gauche (bureau,
-  // écran 7 de la maquette) — même définition que `estPayee()` (`lib/documents.ts`) : une
-  // facture écrite à la main, pas encore marquée payée. Les devis n'entrent jamais dans ce
-  // compte (`estPayee` exige `genre === 'facture'`). Même raison que `facturesCount` juste
-  // au-dessus de ne pas recharger la liste entière pour un seul nombre.
-  const { count: facturesImpayeesCount, error: facturesImpayeesError } = await supabase
-    .from('documents')
-    .select('id', { count: 'exact', head: true })
-    .eq('washer_id', washer.id)
-    .eq('genre', 'facture')
-    .is('paye_le', null)
   if (facturesImpayeesError) {
     logger.warn('chiffres.factures_impayees.fetch_failed', { washerId: washer.id }, facturesImpayeesError)
   }
