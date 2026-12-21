@@ -97,4 +97,6 @@ export const tableau: Dictionnaire = {
   'Vous pouvez annuler jusqu’à 24 h avant le rendez-vous. Le créneau sera libéré.': 'Puede cancelar hasta 24 horas antes de la cita. El horario quedará libre.',
   'Oui, annuler ma réservation': 'Sí, cancelar mi reserva',
   'Impossible d’annuler pour le moment. Réessayez dans un instant. {contact}': 'No se puede cancelar en este momento. Inténtelo de nuevo en un momento. {contact}',
+  'Chargement de l’agenda': 'Cargando la agenda',
+  'Impossible de charger l’agenda pour le moment.': 'No se puede cargar la agenda en este momento.',
 }

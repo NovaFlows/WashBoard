@@ -320,7 +320,7 @@ export default function CalendrierDashboardV2(props: CalendrierProps) {
   )
 }
 
-function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavailabilities: initialUnavailabilities, teamSize, services, categories, washerId, centreAuto = null, facturationPrete, googleAgendaConnecte, joursMasques = [], masquees = [], offreDeblocage = 'Pro' }: CalendrierProps & { laveurs?: LaveursAgenda | null }) {
+function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavailabilities: initialUnavailabilities, teamSize, services, categories, washerId, centreAuto = null, facturationPrete, googleAgendaConnecte, joursMasques = [], masquees = [], offreDeblocage = 'Pro', surChangement }: CalendrierProps & { laveurs?: LaveursAgenda | null }) {
   const fuseau = useFuseau()
   const loc = useLocale()
   const tr = useT()
@@ -419,6 +419,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
     clotureDemandee, setClotureDemandee,
     factureEnCours, factureMsg, emettreFactureManuelle,
   } = useRendezVousFiche({ bookings, setBookings, unavailabilities: unavails, teamSize })
+  useEffect(() => { surChangement?.(bookings, unavails) }, [surChangement, bookings, unavails])
 
   // Ajout / retrait de prestation dans la fiche ouverte (LignePrestationsV2).
   const prestationsFiche: PrestationsFiche | null = selected

@@ -20,6 +20,8 @@ import { useEstEquipeSupport } from '@/lib/useEstEquipeSupport'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
 import { usePwaStandalone } from '@/hooks/usePwaStandalone'
 import { useNotificationsPush } from '@/hooks/useNotificationsPush'
+import { prechargerAgenda } from '@/lib/agendaMemoire'
+import { agendaRapideOuvert } from '@/lib/agendaRapide'
 import { isPwaStandalone } from '@/lib/pwaStandalone'
 import { useEcranRail } from '@/hooks/useEcranRail'
 import { useDesignMobile } from '@/hooks/useDesignMobile'
@@ -715,8 +717,10 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // le tirer-pour-rafraîchir natif.
   useEffect(() => {
     document.body.classList.add('wb-dashboard-active')
-    return () => document.body.classList.remove('wb-dashboard-active')
-  }, [])
+    // L'agenda se lit en avance, le temps que l'écran se pose : au premier toucher sur « Agenda », il est déjà là.
+    const minuteur = setTimeout(() => { if (agendaRapideOuvert(slug)) prechargerAgenda() }, 800)
+    return () => { clearTimeout(minuteur); document.body.classList.remove('wb-dashboard-active') }
+  }, [slug])
 
   // PWA en bêta : la barre d'état du téléphone prend le papier de la refonte, pour que le
   // beige (ou le gris foncé) monte jusqu'en haut de l'écran (demande d'Alexandre, 2026-09-25).

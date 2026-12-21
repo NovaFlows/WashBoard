@@ -52,4 +52,7 @@ export type Unavailability = { id: string; start_date: string; end_date: string;
 
 export type CalendrierProps = { bookings: Booking[]; unavailabilities: Unavailability[]; teamSize: number; services: ServiceFull[]; categories: Category[]; washerId: string; centreAuto?: CentreAutoPublic | null; facturationPrete: boolean; googleAgendaConnecte: boolean; joursMasques?: string[]; masquees?: { id: string; scheduled_at: string }[]; offreDeblocage?: string
   /** Agenda d'un employé (offre Business) : on consulte, on ne modifie rien, aucun prix n'est montré. */
-  lectureSeule?: boolean }
+  lectureSeule?: boolean
+  /** Appelé à chaque changement des rendez-vous ou des congés de l'écran : AgendaClient garde ainsi en mémoire l'agenda tel
+   *  que le laveur l'a laissé (et non tel qu'il l'a trouvé). */
+  surChangement?: (bookings: Booking[], unavailabilities: Unavailability[]) => void }
