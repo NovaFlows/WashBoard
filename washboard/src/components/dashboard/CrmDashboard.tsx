@@ -12,7 +12,7 @@ import {
 import {
   isInCrmPeriod, isCrmPeriodInProgress, getCrmPeriodBounds, previousCrmPeriod, crmPeriodLabel, type CrmPeriodState,
 } from '@/lib/crmPeriod'
-import { formatHeure, FUSEAU } from '@/lib/dateUtils'
+import { formatHeure, formaterDate, FUSEAU } from '@/lib/dateUtils'
 import { useFuseau } from '@/components/FuseauContext'
 import { caCumule, delaisDeReservation } from '@/lib/graphiquesCrm'
 import { repartitionSources } from '@/lib/sourceDecouverte'
@@ -73,7 +73,7 @@ const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
 const euros = (v: number) => `${nombre.format(Math.round(v))} €`
 
 function dateCourte(d: Date, loc = 'fr-FR'): string {
-  return d.toLocaleDateString(loc, { day: 'numeric', month: 'short', timeZone: FUSEAU })
+  return formaterDate(d, loc, { day: 'numeric', month: 'short', timeZone: FUSEAU })
 }
 
 // ── Indicateurs ─────────────────────────────────────────────────────────────

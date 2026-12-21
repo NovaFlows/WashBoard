@@ -22,24 +22,29 @@
 // deux fenêtres/onglets côte à côte, suffisent à garder le nombre à jour.
 
 import { useCallback, useEffect, useState } from 'react'
+import { pastilleEnMemoire, retenirPastille } from '@/lib/memoirePastilles'
 
 /** `null` : rien à afficher (pas encore chargé, pas membre de l'équipe, ou
  *  aucun appel réussi jusqu'ici). */
-export function useSupportUnreadTeamBadge(actif: boolean): number | null {
-  const [count, setCount] = useState<number | null>(null)
+export function useSupportUnreadTeamBadge(actif: boolean, slug?: string | null): number | null {
+  const [count, setCount] = useState<number | null>(() => pastilleEnMemoire<number>('non-lues-equipe', slug))
 
   const rafraichir = useCallback(() => {
     fetch('/api/support/non-lues-equipe')
       .then(async res => {
         if (!res.ok) return // 401 (pas de l'équipe) ou 503 : rien à afficher, jamais d'erreur ici
         const json = await res.json().catch(() => null)
-        if (typeof json?.count === 'number') setCount(json.count)
+        if (typeof json?.count !== 'number') return
+        retenirPastille('non-lues-equipe', slug, json.count)
+        setCount(json.count)
       })
       .catch(() => { /* décoratif : jamais d'erreur visible pour une pastille */ })
-  }, [])
+  }, [slug])
 
   useEffect(() => {
     if (!actif) return
+    // Toujours relu, contrairement au côté laveur : la boîte de réception n'a pas cette coque, rien ne préviendrait
+    // qu'un message vient d'y être lu. La mémoire évite seulement que la pastille clignote.
     rafraichir()
     window.addEventListener('focus', rafraichir)
     return () => window.removeEventListener('focus', rafraichir)

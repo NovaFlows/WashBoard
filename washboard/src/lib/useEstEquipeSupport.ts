@@ -13,23 +13,27 @@
 // refaire le même appel.
 
 import { useEffect, useState } from 'react'
+import { FRAICHEUR_EQUIPE_MS, pastilleEnMemoire, pastilleFraiche, retenirPastille } from '@/lib/memoirePastilles'
 
 export type ReponseEstEquipe = { membre: boolean; compte: string | null; listeConfiguree: boolean }
 
-export function useEstEquipeSupport(): { estEquipe: boolean; reponse: ReponseEstEquipe | null } {
-  const [reponse, setReponse] = useState<ReponseEstEquipe | null>(null)
+export function useEstEquipeSupport(slug?: string | null): { estEquipe: boolean; reponse: ReponseEstEquipe | null } {
+  const [reponse, setReponse] = useState<ReponseEstEquipe | null>(() => pastilleEnMemoire<ReponseEstEquipe>('est-equipe', slug))
 
   useEffect(() => {
+    if (pastilleFraiche('est-equipe', slug, FRAICHEUR_EQUIPE_MS)) return
     let annule = false
     fetch('/api/support/est-equipe')
       .then(async res => {
         if (!res.ok) return
         const json = await res.json().catch(() => null)
-        if (!annule && typeof json?.membre === 'boolean') setReponse(json)
+        if (typeof json?.membre !== 'boolean') return
+        retenirPastille('est-equipe', slug, json)
+        if (!annule) setReponse(json)
       })
       .catch(() => { /* silencieux : jamais d'entrée affichée par erreur */ })
     return () => { annule = true }
-  }, [])
+  }, [slug])
 
   return { estEquipe: reponse?.membre === true, reponse }
 }

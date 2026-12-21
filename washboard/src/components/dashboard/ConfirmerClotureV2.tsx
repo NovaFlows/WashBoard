@@ -70,7 +70,7 @@ export default function ConfirmerClotureV2({
         aria-hidden
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 bg-[color:var(--v2-color-encre)]/40 backdrop-blur-[2px] cursor-default"
+        className="absolute inset-0 bg-[color:var(--v2-color-encre)]/40 cursor-default"
       />
 
       <div

@@ -1,3 +1,4 @@
+import { dateStrParis } from '@/lib/dateUtils'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { logger } from '@/lib/logger'
@@ -91,7 +92,7 @@ export async function chargerAgenda(supabase: Client, admin: Client, washer: any
     // Midi UTC du jour de Paris : le jour seul quitte le serveur, jamais l'heure.
     .map(b => ({
       id: b.id as string,
-      scheduled_at: `${new Date(b.scheduled_at as string).toLocaleDateString('en-CA', { timeZone: fuseauDuLaveur(washer) })}T12:00:00Z`,
+      scheduled_at: `${dateStrParis(new Date(b.scheduled_at as string), fuseauDuLaveur(washer))}T12:00:00Z`,
     }))
   const joursMasques = masquees.map(m => m.scheduled_at)
   const volumeDuMois = masquees.length === 0 ? null : await compterReservationsDeLaPeriode(admin, washer)

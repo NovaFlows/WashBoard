@@ -30,12 +30,30 @@ export function getMondayOf(d: Date): Date {
  *  comportement est exactement celui d'avant : l'heure de Paris. */
 export const FUSEAU = 'Europe/Paris'
 
+const formateurs = new Map<string, Intl.DateTimeFormat>()
+/** Même texte que `toLocaleDateString` / `toLocaleTimeString`, avec un formateur gardé en mémoire : en fabriquer un à
+ *  chaque appel bloquait le téléphone 1,8 s sur les 10 000 visites du CRM. Le fuseau est obligatoire : sans lui, le
+ *  formateur garderait celui de l'appareil au premier appel. */
+export function formaterDate(
+  d: Date | string | number, locale: string, options: Intl.DateTimeFormatOptions & { timeZone: string },
+): string {
+  const date = new Date(d)
+  if (!Number.isFinite(date.getTime())) return 'Invalid Date'
+  const cle = locale + JSON.stringify(options)
+  let f = formateurs.get(cle)
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, options)
+    formateurs.set(cle, f)
+  }
+  return f.format(date)
+}
+
 /** "YYYY-MM-DD" dans le fuseau donné (Paris par défaut) — le jour civil que
  *  voit le laveur ou son client, quel que soit le fuseau du serveur qui
  *  l'exécute (UTC sur Vercel). Sert à savoir si UNE date tombe
  *  « aujourd'hui » (réservation le jour même), pas seulement à formater. */
 export function dateStrParis(d: Date = new Date(), fuseau: string = FUSEAU): string {
-  return d.toLocaleDateString('en-CA', { timeZone: fuseau })
+  return formaterDate(d, 'en-CA', { timeZone: fuseau })
 }
 
 const formats = new Map<string, Intl.DateTimeFormat>()
@@ -112,7 +130,7 @@ export function aujourdhuiParis(maintenant: Date = new Date(), fuseau: string = 
  *  Était recopiée dans trois fichiers (calendrier, liste de RDV, liens de
  *  contact) sous le nom `fmt`. */
 export function formatHeure(date: Date, fuseau: string = FUSEAU): string {
-  return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: fuseau })
+  return formaterDate(date, 'fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: fuseau })
 }
 
 /** Heure la plus courte possible : « 8h », « 8h30 », « 14h ».

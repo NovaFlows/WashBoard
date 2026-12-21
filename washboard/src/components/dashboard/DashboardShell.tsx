@@ -697,14 +697,14 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
       if (!installee) html.classList.remove('wb-pwa')
     }
   }, [isPwa, showBarreBas, showRailBureau, installee])
-  // Décoratif (voir useSupportUnreadBadge) : lu une fois par page et partagé avec l'écran
+  // Décoratif (voir useSupportUnreadBadge) : relu au plus une fois par minute, partagé avec l'écran
   // « Plus » (via SupportBadgesContext).
-  const unreadSupportCount = useSupportUnreadBadge()
-  // Un seul appel à /api/support/est-equipe par page.
-  const { estEquipe: estEquipeSupport, reponse: reponseEquipe } = useEstEquipeSupport()
+  const unreadSupportCount = useSupportUnreadBadge(slug)
+  // Gardé 10 minutes d'un écran à l'autre (voir memoirePastilles).
+  const { estEquipe: estEquipeSupport, reponse: reponseEquipe } = useEstEquipeSupport(slug)
   // Pendant équipe : nombre de messages de laveurs non lus par l'équipe. N'appelle le
   // serveur que pour un compte confirmé de l'équipe (voir useSupportUnreadTeamBadge).
-  const unreadTeamCount = useSupportUnreadTeamBadge(estEquipeSupport)
+  const unreadTeamCount = useSupportUnreadTeamBadge(estEquipeSupport, slug)
   const supportBadges = useMemo(
     () => ({ estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe }),
     [estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe],

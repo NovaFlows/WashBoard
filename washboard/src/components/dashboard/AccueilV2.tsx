@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import Link from 'next/link'
 import { Check, Lock, MapPin, MoreHorizontal, Navigation, Phone, Store } from 'lucide-react'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
-import { formatHeure } from '@/lib/dateUtils'
+import { dateStrParis, formatHeure } from '@/lib/dateUtils'
 import { useFuseau } from '@/components/FuseauContext'
 import { formatPrice, finalDisplayPrice } from '@/lib/pricing'
 import { effectivePrice } from '@/lib/crmStats'
@@ -869,7 +869,7 @@ function CarteHeros({ rdv: b, dateDuJour, verre = false }: { rdv: RdvAccueil; da
   const loc = useLocale()
   const employe = useContext(EmployeCtx)
   const statut = STATUT[statutAffiche(b)]
-  const estAujourdhui = new Date(b.scheduled_at).toLocaleDateString('en-CA', { timeZone: fuseau }) === dateDuJour
+  const estAujourdhui = dateStrParis(new Date(b.scheduled_at), fuseau) === dateDuJour
   const adresse = b.address?.trim()
   const telephone = b.client_phone?.trim()
   // Choix de l'application d'itinéraire (Plans, Waze, Google Maps), ouvert au

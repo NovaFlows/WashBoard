@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { prestationLibelle, type ClientProfile } from '@/lib/clientProfile'
 import { timelineClient } from '@/lib/clientTimeline'
-import { FUSEAU } from '@/lib/dateUtils'
+import { FUSEAU, formaterDate } from '@/lib/dateUtils'
 import { statutAffiche, type StatutAffiche } from '@/lib/cloture'
 import { useBloquerDefilement, useGlisserPourFermer } from '@/hooks/useFeuilleTactile'
 import {
@@ -84,13 +84,13 @@ const SELECTEUR_FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]
 function dateCourte(iso: string, maintenant: number, loc = 'fr-FR'): string {
   const d = new Date(iso)
   const memeAnnee = d.getFullYear() === new Date(maintenant).getFullYear()
-  return d.toLocaleDateString(loc, {
+  return formaterDate(d, loc, {
     day: 'numeric', month: 'short', ...(memeAnnee ? {} : { year: 'numeric' }), timeZone: FUSEAU,
   })
 }
 
 const depuis = (iso: string, loc = 'fr-FR') =>
-  new Date(iso).toLocaleDateString(loc, { month: 'long', year: 'numeric', timeZone: FUSEAU })
+  formaterDate(iso, loc, { month: 'long', year: 'numeric', timeZone: FUSEAU })
 
 /** « 2 mois », « 12 j » — au-delà de 45 jours, le mois est plus lisible qu'un compte de jours ;
  *  en dessous, un mois arrondi (« 1 mois » pour 20 jours d'écart) donnerait une fausse
@@ -663,7 +663,7 @@ export default function ClientProfileModalV2({
           aria-hidden
           tabIndex={-1}
           onClick={onClose}
-          className={`absolute inset-0 touch-none bg-[color:var(--v2-color-encre)]/40 backdrop-blur-[2px] transition-opacity motion-reduce:transition-none ${
+          className={`absolute inset-0 touch-none bg-[color:var(--v2-color-encre)]/40 transition-opacity motion-reduce:transition-none ${
             visible ? 'opacity-100' : 'opacity-0'
           }`}
           style={{ transitionDuration: 'var(--v2-duration-sheet)', transitionTimingFunction: 'var(--v2-ease-sheet)' }}

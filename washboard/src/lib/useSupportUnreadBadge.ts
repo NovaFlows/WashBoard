@@ -13,24 +13,27 @@
 // aucun recalcul ici.
 
 import { useCallback, useEffect, useState } from 'react'
+import { FRAICHEUR_NON_LUES_MS, pastilleEnMemoire, pastilleFraiche, retenirPastille } from '@/lib/memoirePastilles'
 import { SUPPORT_THREAD_READ_EVENT } from '@/lib/supportUnread'
 
 /** `null` : rien à afficher (pas encore chargé, ou aucun appel réussi jusqu'ici). */
-export function useSupportUnreadBadge(): number | null {
-  const [count, setCount] = useState<number | null>(null)
+export function useSupportUnreadBadge(slug?: string | null): number | null {
+  const [count, setCount] = useState<number | null>(() => pastilleEnMemoire<number>('non-lues', slug))
 
   const rafraichir = useCallback(() => {
     fetch('/api/support/non-lues')
       .then(async res => {
         if (!res.ok) return // 503 : on garde la dernière valeur connue, voir plus haut
         const json = await res.json().catch(() => null)
-        if (typeof json?.count === 'number') setCount(json.count)
+        if (typeof json?.count !== 'number') return
+        retenirPastille('non-lues', slug, json.count)
+        setCount(json.count)
       })
       .catch(() => { /* décoratif : jamais d'erreur visible pour une pastille */ })
-  }, [])
+  }, [slug])
 
   useEffect(() => {
-    rafraichir()
+    if (!pastilleFraiche('non-lues', slug, FRAICHEUR_NON_LUES_MS)) rafraichir()
     // Un fil marqué lu ailleurs sur la page (Guide, Assistance) doit faire
     // disparaître la pastille tout de suite, pas seulement à la prochaine
     // navigation. Le focus couvre le cas où la réponse arrive pendant que
@@ -41,7 +44,7 @@ export function useSupportUnreadBadge(): number | null {
       window.removeEventListener(SUPPORT_THREAD_READ_EVENT, rafraichir)
       window.removeEventListener('focus', rafraichir)
     }
-  }, [rafraichir])
+  }, [rafraichir, slug])
 
   return count
 }
