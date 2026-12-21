@@ -3,6 +3,8 @@ import { errorResponse } from '@/lib/apiError'
 import { requireWasher } from '@/lib/requireWasher'
 import { logger } from '@/lib/logger'
 import { erreurCreation, estFormat, MESSAGES_ERREUR_CREATION } from '@/lib/campagne'
+import { uuidValide } from '@/lib/uuid'
+import { introuvable } from '@/lib/corpsJson'
 
 /** Modification d'une création : son nom, son format, son budget.
  *
@@ -18,6 +20,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string; creationId: string }> },
 ) {
   const { id: campagneId, creationId } = await params
+  if (!uuidValide(campagneId) || !uuidValide(creationId)) return introuvable()
   const auth = await requireWasher()
   if (!auth.ok) return auth.response
   const { supabase, washerId } = auth.ctx
@@ -76,6 +79,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string; creationId: string }> },
 ) {
   const { id: campagneId, creationId } = await params
+  if (!uuidValide(campagneId) || !uuidValide(creationId)) return introuvable()
   const auth = await requireWasher()
   if (!auth.ok) return auth.response
   const { supabase, washerId } = auth.ctx

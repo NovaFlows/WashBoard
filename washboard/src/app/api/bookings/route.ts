@@ -157,7 +157,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     )
   }
 
-  const body = await req.json()
+  const body = await req.json().catch(() => null)
   const parsed = BookingSchema.safeParse(body)
 
   if (!parsed.success) {
@@ -776,6 +776,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
       .eq('washer_id', bookingData.washer_id)
       .lte('debut', maintenant)
       .gt('fin', maintenant)
+      .order('debut', { ascending: false })
       .limit(1)
       .maybeSingle()
     if (errPromo) {

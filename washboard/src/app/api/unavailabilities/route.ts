@@ -3,6 +3,7 @@ import { errorResponse } from '@/lib/apiError'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 import { migrationEnAttente } from '@/lib/migrationEnAttente'
+import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 
 /** "08:00" … "23:30" (heure de Paris). */
 const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -51,7 +52,9 @@ export async function POST(request: NextRequest) {
   if (errWasher) logger.error('unavailabilities.washer.read_failed', {}, errWasher)
   if (!washer) return NextResponse.json({ error: 'Profil introuvable' }, { status: 404 })
 
-  const { start_date, end_date, label, team_members_off, start_time, end_time } = await request.json()
+  const corps = await corpsJson(request)
+  if (!corps) return requeteInvalide()
+  const { start_date, end_date, label, team_members_off, start_time, end_time } = corps
   if (!start_date || !end_date || start_date > end_date)
     return NextResponse.json({ error: 'Dates invalides' }, { status: 400 })
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
+import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 
 export async function GET() {
   const supabase = await createClient()
@@ -33,7 +34,9 @@ export async function POST(req: NextRequest) {
   if (errWasher) logger.error('expenses.recurring.washer.read_failed', {}, errWasher)
   if (!washer) return NextResponse.json({ error: 'Laveur introuvable' }, { status: 404 })
 
-  const { category, label, amount, day_of_month } = await req.json()
+  const corps = await corpsJson(req)
+  if (!corps) return requeteInvalide()
+  const { category, label, amount, day_of_month } = corps
   if (!category || !label || amount == null) {
     return NextResponse.json({ error: 'Champs manquants' }, { status: 400 })
   }

@@ -2,14 +2,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { requireWasher } from '@/lib/requireWasher'
 import { sanitizeTypes } from '@/lib/categoryTypes'
+import { corpsJson, introuvable, requeteInvalide } from '@/lib/corpsJson'
+import { uuidValide } from '@/lib/uuid'
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidValide(id)) return introuvable()
   const auth = await requireWasher()
   if (!auth.ok) return auth.response
   const { supabase, washerId } = auth.ctx
 
-  const body = await request.json()
+  const body = await corpsJson(request)
+  if (!body) return requeteInvalide()
   const updates: Record<string, unknown> = {}
   if (body.name !== undefined) updates.name = String(body.name).trim()
   if (body.types !== undefined) updates.types = sanitizeTypes(body.types)
@@ -22,6 +26,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
 export async function DELETE(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidValide(id)) return introuvable()
   const auth = await requireWasher()
   if (!auth.ok) return auth.response
   const { supabase, washerId } = auth.ctx

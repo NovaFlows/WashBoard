@@ -2,12 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { washerConnecte } from '@/lib/washerConnecte'
 import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
+import { uuidValide } from '@/lib/uuid'
+import { introuvable } from '@/lib/corpsJson'
 
 /** Coche ou décoche une tâche — `faite_le` porte QUAND, pas un simple booléen, pour rester
  *  cohérent avec `paye_le` (documents) et `masque_le` (clients) : cette forme sert déjà deux
  *  fois ailleurs dans le fichier. */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidValide(id)) return introuvable()
   const ctx = await washerConnecte('taches.washer_read_failed')
   if (ctx.erreur) return ctx.erreur
 
@@ -29,6 +32,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidValide(id)) return introuvable()
   const ctx = await washerConnecte('taches.washer_read_failed')
   if (ctx.erreur) return ctx.erreur
 

@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger'
 import { estReservable, ERREUR_SANS_TYPE, dureeValide, ERREUR_DUREE_MAX } from '@/lib/prestation'
 import { quotaPrestations, quotaDepasse, PLAN_LABELS, planEffectif } from '@/lib/plan'
 import { compterPrestationsActives } from '@/lib/compterPrestations'
+import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
@@ -54,8 +55,11 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const { name, description, price, duration_minutes, vehicle_types, vehicle_price_overrides, addons, category_id, lieu_adapte, lieu_restreint, heures_debut, centres_ids } = await request.json()
-  if (!name?.trim() || price === undefined || !duration_minutes) {
+  const corps = await corpsJson(request)
+  if (!corps) return requeteInvalide()
+  const { name, description, price, duration_minutes, vehicle_types, vehicle_price_overrides, addons, category_id, lieu_adapte, lieu_restreint, heures_debut, centres_ids } = corps
+  if (typeof name !== 'string' || !name.trim() || price === undefined || !Number.isFinite(Number(price)) || !duration_minutes
+    || (description != null && typeof description !== 'string')) {
     return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400 })
   }
   if (!estReservable({ vehicle_types })) {

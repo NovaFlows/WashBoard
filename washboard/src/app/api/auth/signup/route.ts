@@ -10,6 +10,7 @@ import { PLAN_ESSAI, finEssaiInscription } from '@/lib/plan'
 import { generateSlug } from '@/lib/slug'
 import { normaliserCode, finEssaiFilleul } from '@/lib/parrainage'
 import { trouverParrain, rattacherFilleul, type Parrain } from '@/lib/parrainageServeur'
+import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 
 // Route publique qui crée des comptes et des lignes en base. Sans plafond, une
 // boucle pouvait ouvrir des centaines d'essais gratuits — coût Supabase, base
@@ -28,9 +29,12 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const { name, email, password, phone, cgv_acceptees, code_parrain } = await request.json()
+  const corps = await corpsJson(request)
+  if (!corps) return requeteInvalide()
+  const { name, email, password, phone, cgv_acceptees, code_parrain } = corps
 
-  if (!name?.trim() || !email?.includes('@') || !password || password.length < 6) {
+  if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.includes('@')
+    || typeof password !== 'string' || password.length < 6) {
     return NextResponse.json({ error: 'Données invalides' }, { status: 400 })
   }
 
@@ -50,7 +54,7 @@ export async function POST(request: NextRequest) {
   // rien.
   // France : 06 12 34 56 78. Belgique : 0470 12 34 56 ou +32 470 12 34 56 (stocké en +32…).
   // Suisse : +41 79 123 45 67 (stocké en +41…) ; un 079… sans +41 serait lu comme un 07 français.
-  const telephone = normaliserMobile(phone) ?? normalizePhone(phone)
+  const telephone = typeof phone === 'string' ? normaliserMobile(phone) ?? normalizePhone(phone) : null
   if (!telephone) {
     return NextResponse.json(
       { error: `Numéro de téléphone invalide (ex. 06 12 34 56 78, 0470 12 34 56 en Belgique, +41 79 123 45 67 en Suisse${exemplesTerritoiresOuverts()})` },

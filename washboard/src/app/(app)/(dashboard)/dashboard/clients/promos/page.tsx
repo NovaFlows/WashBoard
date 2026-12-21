@@ -33,7 +33,7 @@ export default async function PromosPage() {
     const maintenant = new Date().toISOString()
     const [{ data: lignesCodes, error: errCodes }, { data: promo }] = await Promise.all([
       createAdminClient().from('codes_promo').select('id, code, type_remise, valeur, fin, actif').eq('washer_id', washer.id).order('cree_le', { ascending: false }).limit(50),
-      createAdminClient().from('promotions').select('nom').eq('washer_id', washer.id).lte('debut', maintenant).gt('fin', maintenant).limit(1).maybeSingle(),
+      createAdminClient().from('promotions').select('nom').eq('washer_id', washer.id).lte('debut', maintenant).gt('fin', maintenant).order('debut', { ascending: false }).limit(1).maybeSingle(),
     ])
     if (errCodes) logger.warn('promos.page.codes_illisibles', { washerId: washer.id }, errCodes)
     codes = (lignesCodes ?? []).map(c => ({ id: c.id as string, code: c.code as string, type_remise: c.type_remise as CodeLigne['type_remise'], valeur: Number(c.valeur), fin: c.fin as string, actif: !!c.actif }))

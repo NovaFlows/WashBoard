@@ -4,6 +4,8 @@ import { requireWasher } from '@/lib/requireWasher'
 import { logger } from '@/lib/logger'
 import { migrationEnAttente, MESSAGE_EN_ATTENTE } from '@/lib/migrationEnAttente'
 import { erreurCampagne, estPlateforme, MESSAGES_ERREUR } from '@/lib/campagne'
+import { uuidValide } from '@/lib/uuid'
+import { introuvable } from '@/lib/corpsJson'
 
 /** Modification d'une campagne : budget, dates, nom, plateforme.
  *
@@ -19,6 +21,7 @@ import { erreurCampagne, estPlateforme, MESSAGES_ERREUR } from '@/lib/campagne'
  *  de la plateforme, qui cesse alors de la diffuser. */
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidValide(id)) return introuvable()
   const auth = await requireWasher()
   if (!auth.ok) return auth.response
   const { supabase, washerId } = auth.ctx
@@ -98,6 +101,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
  *  clé ferait même réapparaître ses chiffres. */
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidValide(id)) return introuvable()
   const auth = await requireWasher()
   if (!auth.ok) return auth.response
   const { supabase, washerId } = auth.ctx

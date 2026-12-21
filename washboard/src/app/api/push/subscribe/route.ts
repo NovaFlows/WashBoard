@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
+import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 
 /** Enregistre l'appareil du laveur pour les notifications. */
 export async function POST(request: NextRequest) {
@@ -14,7 +15,9 @@ export async function POST(request: NextRequest) {
   if (errWasher) logger.error('push.subscribe.washer.read_failed', {}, errWasher)
   if (!washer) return NextResponse.json({ error: 'Profil introuvable' }, { status: 404 })
 
-  const { endpoint, keys } = await request.json()
+  const corps = await corpsJson(request)
+  if (!corps) return requeteInvalide()
+  const { endpoint, keys } = corps
   if (!endpoint || !keys?.p256dh || !keys?.auth) {
     return NextResponse.json({ error: 'Abonnement incomplet' }, { status: 400 })
   }
@@ -49,7 +52,9 @@ export async function DELETE(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
 
-  const { endpoint } = await request.json()
+  const corps = await corpsJson(request)
+  if (!corps) return requeteInvalide()
+  const { endpoint } = corps
   if (!endpoint) return NextResponse.json({ error: 'Endpoint manquant' }, { status: 400 })
 
   // La politique RLS restreint déjà la suppression aux appareils du laveur.

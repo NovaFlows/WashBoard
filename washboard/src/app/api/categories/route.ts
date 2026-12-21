@@ -3,6 +3,7 @@ import { errorResponse } from '@/lib/apiError'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { sanitizeTypes } from '@/lib/categoryTypes'
 import { logger } from '@/lib/logger'
+import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
@@ -15,8 +16,10 @@ export async function POST(request: NextRequest) {
   if (errWasher) logger.error('categories.washer.read_failed', {}, errWasher)
   if (!washer) return NextResponse.json({ error: 'Profil introuvable' }, { status: 404 })
 
-  const { name, types, display_order } = await request.json()
-  if (!name?.trim()) {
+  const corps = await corpsJson(request)
+  if (!corps) return requeteInvalide()
+  const { name, types, display_order } = corps
+  if (typeof name !== 'string' || !name.trim()) {
     return NextResponse.json({ error: 'Nom de catégorie requis' }, { status: 400 })
   }
 

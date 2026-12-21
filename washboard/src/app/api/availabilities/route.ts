@@ -3,6 +3,7 @@ import { errorResponse } from '@/lib/apiError'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 import { horaireAligne } from '@/lib/bookingWindow'
+import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
@@ -15,7 +16,9 @@ export async function POST(request: NextRequest) {
   if (errWasher) logger.error('availabilities.washer.read_failed', {}, errWasher)
   if (!washer) return NextResponse.json({ error: 'Profil introuvable' }, { status: 404 })
 
-  const { day_of_week, start_time, end_time } = await request.json()
+  const corps = await corpsJson(request)
+  if (!corps) return requeteInvalide()
+  const { day_of_week, start_time, end_time } = corps
   if (day_of_week === undefined || !start_time || !end_time) {
     return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400 })
   }

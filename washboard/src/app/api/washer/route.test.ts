@@ -663,3 +663,19 @@ describe('PATCH /api/washer — audit 2026-11-30', () => {
     expect(updates[0].sms_sender_statut).toBe('en_attente')
   })
 })
+
+describe('PATCH /api/washer — corps mal formé', () => {
+  it('JSON invalide : 400, rien n’est écrit', async () => {
+    const res = await PATCH(new Request('https://www.washboard.fr/api/washer', {
+      method: 'PATCH', headers: { 'content-type': 'application/json' }, body: 'nope',
+    }) as unknown as Parameters<typeof PATCH>[0])
+    expect(res.status).toBe(400)
+    expect(updates).toHaveLength(0)
+  })
+
+  it('nom qui n’est pas un texte : refusé, jamais enregistré en « [object Object] »', async () => {
+    const { res } = await patch({ name: { x: 1 } })
+    expect(res.status).toBe(400)
+    expect(updates).toHaveLength(0)
+  })
+})
