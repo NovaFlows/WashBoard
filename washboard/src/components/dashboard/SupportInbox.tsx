@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import Link from 'next/link'
 import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion'
 import { ChevronDown, ChevronLeft, CheckCircle2, RotateCcw, Send, AlertCircle, X, Archive, ArchiveRestore, Undo2 } from 'lucide-react'
 import { formatSupportDate, type SupportConversationEquipe } from '@/lib/support'
@@ -18,6 +19,19 @@ import AccesRapide from '@/components/dashboard/AccesRapide'
  * (`toggle`) pendant que le PATCH is_read correspondant n'est pas encore
  * revenu.
  */
+// Nom du laveur, lien vers sa fiche quand son id est connu.
+function NomLaveur({ conv, className }: { conv: SupportConversationEquipe; className: string }) {
+  if (!conv.washerId) return <p className={className}>{conv.washerName}</p>
+  return (
+    <Link
+      href={`/dashboard/support/laveurs/${conv.washerId}`}
+      className={`${className} pointer-events-auto relative min-w-0 hover:underline underline-offset-2`}
+    >
+      {conv.washerName}
+    </Link>
+  )
+}
+
 export function fusionnerConversationsAvecServeur(
   locales: SupportConversationEquipe[],
   serveur: SupportConversationEquipe[],
@@ -181,12 +195,18 @@ function ConversationRow({
           // protéger là où il n'y a pas de glissement.
           className={`relative bg-white dark:bg-slate-900 flex items-stretch ${peutGlisser ? 'select-none' : ''}`}
         >
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-expanded={ouverte}
-            className="flex-1 min-w-0 flex items-center gap-3 py-3.5 pl-1 pr-1 text-left min-h-11 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-          >
+          {/* Le bouton couvre toute la ligne (ouvrir/fermer) ; le nom passe au-dessus comme lien vers
+              la fiche du laveur. Un lien ne peut pas vivre DANS un bouton : d'où ce bouton étendu et le
+              reste de la ligne transparent aux clics. */}
+          <div className="relative flex-1 min-w-0 flex items-center gap-3 py-3.5 pl-1 pr-1 text-left min-h-11 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-expanded={ouverte}
+              aria-label={`Conversation avec ${conv.washerName}`}
+              className="absolute inset-0 w-full"
+            />
+            <div className="pointer-events-none contents">
             <UnreadCountBadge count={conv.nonLuesCount} label={unreadLabel(nonLuesCount)} />
             <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${
               estNonLu
@@ -198,9 +218,7 @@ function ConversationRow({
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <p className={`truncate ${estNonLu ? 'font-bold text-slate-900 dark:text-white' : 'font-semibold text-slate-700 dark:text-slate-300'}`}>
-                  {conv.washerName}
-                </p>
+                <NomLaveur conv={conv} className={`truncate ${estNonLu ? 'font-bold text-slate-900 dark:text-white' : 'font-semibold text-slate-700 dark:text-slate-300'}`} />
                 <span className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                   conv.status === 'resolue'
                     ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'
@@ -228,7 +246,8 @@ function ConversationRow({
               {dernier && formatSupportDate(dernier.createdAt)}
             </span>
             <ChevronDown size={16} className={`shrink-0 text-slate-400 transition-transform ${ouverte ? 'rotate-180' : ''}`} aria-hidden />
-          </button>
+            </div>
+          </div>
 
           {/* Accès permanent à l'archivage, sur ordinateur ET sur téléphone —
               jamais réservé au glissement : un geste ne doit jamais être le
@@ -362,7 +381,7 @@ function ArchivedRow({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <p className="truncate font-semibold text-slate-700 dark:text-slate-300">{conv.washerName}</p>
+            <NomLaveur conv={conv} className="truncate font-semibold text-slate-700 dark:text-slate-300" />
             <span className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
               conv.status === 'resolue'
                 ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400'

@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await admin
     .from('support_questions')
     .select(
-      'id, subject, status, is_read_by_washer, is_read_by_team, last_read_by_team_at, hidden_for_team_at, last_message_at, washers(name, slug), support_messages(id, author_type, body, created_at)',
+      'id, subject, status, is_read_by_washer, is_read_by_team, last_read_by_team_at, hidden_for_team_at, last_message_at, washers(id, name, slug), support_messages(id, author_type, body, created_at)',
     )
     .order('last_message_at', { ascending: false })
     // Les derniers messages de chaque fil seulement : un fil gonflé de centaines de messages

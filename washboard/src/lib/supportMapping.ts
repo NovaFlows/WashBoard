@@ -42,7 +42,7 @@ export type SupportQuestionRow = {
   support_messages?: SupportMessageRow[] | null
 }
 
-export type SupportWasherInfo = { name: string; slug: string }
+export type SupportWasherInfo = { id?: string; name: string; slug: string }
 
 export function dbStatusToUi(status: SupportQuestionStatusDb): 'ouverte' | 'resolue' {
   return status === 'resolved' ? 'resolue' : 'ouverte'
@@ -145,6 +145,7 @@ export function mapThreadRow(row: SupportQuestionRow): SupportThread {
 export function mapConversationRow(row: SupportQuestionRow, washer: SupportWasherInfo): SupportConversationEquipe {
   return {
     id: row.id,
+    washerId: washer.id ?? '',
     washerName: washer.name,
     washerSlug: washer.slug,
     status: dbStatusToUi(row.status),

@@ -43,6 +43,8 @@ export type SupportThread = SupportConversation & {
  *  savoir si son dernier message a déjà été vu. */
 export type SupportConversationEquipe = SupportConversation & {
   id: string
+  /** Id du laveur, pour ouvrir sa fiche ; vide s'il est inconnu. */
+  washerId: string
   washerName: string
   washerSlug: string
   /** Un message du laveur n'a pas encore été vu par l'équipe. */
