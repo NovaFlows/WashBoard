@@ -5,7 +5,7 @@ import BookingPDF from '@/components/pdf/BookingPDF'
 import FacturePDF from '@/components/pdf/FacturePDF'
 import type { FactureContenu } from '@/lib/facture'
 import { logoPourPdf } from '@/lib/logoFacture'
-import { FUSEAU } from '@/lib/dateUtils'
+import { dateStrParis } from '@/lib/dateUtils'
 import { logger } from '@/lib/logger'
 import { quotaReservations } from '@/lib/plan'
 import { estVerrouillee, seuilsVerrouillage } from '@/lib/reservationsVerrouillees'
@@ -74,7 +74,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   // La date du rendez-vous dans le nom du fichier : c'est elle que le laveur
   // et son client cherchent en retrouvant une facture dans leurs téléchargements.
-  const dateRdv = new Date(booking.scheduled_at).toLocaleDateString('en-CA', { timeZone: FUSEAU })
+  const dateRdv = dateStrParis(new Date(booking.scheduled_at))
   const nomFichier = facture
     ? `${t('facture').toLowerCase()}-${facture.numero}-${dateRdv}.pdf`
     : `${t('recapitulatif').toLowerCase()}-${booking.id.slice(0, 8).toUpperCase()}.pdf`

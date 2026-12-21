@@ -14,20 +14,14 @@ export type FactureMessage = { id: string; texte: string; completer: boolean }
  * Fiche de rendez-vous ACTIONNABLE : changer de statut, reprogrammer, écrire
  * une note, émettre une facture.
  *
- * Extrait de `CalendrierDashboardV1.tsx` pendant le sous-lot 2 de la passe 7
- * (Agenda) de la refonte 2026, pour que v1 ET v2 la partagent au lieu d'en
- * dupliquer ~400 lignes fortement couplées à la liste complète des
- * rendez-vous et des congés (chevauchement, capacité d'équipe restante).
- *
- * Comportement INCHANGÉ par rapport à l'original — même requêtes, mêmes
- * conditions, mêmes messages d'erreur. Seule la présentation (le JSX qui
- * affiche ces états et appelle ces fonctions) diverge entre
- * `CalendrierDashboardV1.tsx` et `CalendrierDashboardV2.tsx`.
+ * Consommé par `CalendrierDashboardV2.tsx`, qui ne garde que la présentation (le JSX
+ * qui affiche ces états et appelle ces fonctions). Fortement couplé à la liste
+ * complète des rendez-vous et des congés (chevauchement, capacité d'équipe
+ * restante).
  *
  * Ne gère PAS l'ouverture depuis `?rdv=<id>` (lien de notification) : cette
- * partie reste propre à chaque écran, parce qu'elle doit aussi positionner
- * la navigation du calendrier (mois/semaine/jour en v1, jour seul en v2) —
- * seul « ouvrir la fiche » une fois le bon rendez-vous trouvé passe par ce
+ * partie reste propre à l'écran, parce qu'elle doit aussi positionner
+ * la navigation du calendrier — seul « ouvrir la fiche » une fois le bon rendez-vous trouvé passe par ce
  * hook, via `openBooking`.
  */
 export function useRendezVousFiche({

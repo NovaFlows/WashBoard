@@ -26,11 +26,10 @@ import { repartirProchains } from '@/lib/prochainsAccueil'
 import { adresseAvecLieu } from '@/lib/centreAuto'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { CarteParrainageV2, CelebrationParrainageV2 } from '@/components/dashboard/ParrainageAccueilV2'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
-// « Aujourd'hui », présentation v2 — réservée à la PWA installée en mode
-// standalone (voir Accueil.tsx, le point de branchement ; décision
-// d'Alexandre, 2026-09-22 : le site reste v1 sans exception). Passe 8 de la
-// refonte 2026, la dernière du plan de vol.
+// « Aujourd'hui », présentation v2. Passe 8 de la refonte 2026, la dernière du
+// plan de vol.
 //
 // Planche `project/Main.dc.html` : un héros « prochain rendez-vous » (heure en
 // gros, nom, adresse, deux actions), puis « La journée », puis « À faire »,
@@ -85,11 +84,6 @@ import { CarteParrainageV2, CelebrationParrainageV2 } from '@/components/dashboa
 // de l'agenda v2 (passe 7, sous-lot 2) qui s'ouvre — changer un statut,
 // reprogrammer, noter, facturer. Rien n'est dupliqué ici.
 
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 const hero = `${police} [font-weight:var(--v2-type-hero-poids)] [font-stretch:var(--v2-type-hero-largeur)] tracking-[var(--v2-type-hero-tracking)]`
 
 /** Où en est le laveur de son plafond mensuel : plein, dernière place, ou encore de la marge.
@@ -102,8 +96,7 @@ function etatJauge(utilisees: number, quota: number | null): { depasse: boolean;
   return { depasse: utilisees >= quota, derniere: restantes === 1 }
 }
 
-/** Où en est le laveur de son quota du mois — équivalent v2 de `JaugeReservations.tsx` (site),
- *  même logique, jetons v2. Ne s'affiche pas sur une offre sans plafond : il n'y a alors rien à
+/** Où en est le laveur de son quota du mois — même logique, jetons v2. Ne s'affiche pas sur une offre sans plafond : il n'y a alors rien à
  *  compter, une jauge pleine à 3 % serait un rappel gratuit qu'on paie. */
 function JaugeReservationsV2({ utilisees, quota, offre, remiseAZero }: { utilisees: number; quota: number | null; offre: Plan; remiseAZero?: string }) {
   const t = useT()
@@ -280,8 +273,7 @@ type Props = {
   trafic: { visiteurs: number; conversions: number } | null
   prestationTop: { nom: string; nombre: number } | null
   zone: ZoneConfig
-  /** Où en est le laveur de son quota de réservations du mois (fusionné le 2026-09-28, voir
-   *  `JaugeReservations.tsx`, la version site) — `quota: null` sur une offre sans plafond, rien
+  /** Où en est le laveur de son quota de réservations du mois (fusionné le 2026-09-28) — `quota: null` sur une offre sans plafond, rien
    *  ne s'affiche alors. */
   jauge: { utilisees: number; quota: number | null; offre: Plan; remiseAZero?: string }
   /** Demandes en attente masquées par le plafond : elles se rangent dans « À confirmer », en
@@ -305,7 +297,7 @@ type Props = {
    *  navigateur. */
   demainStr: string
   /** Au moins une étape BLOQUANTE de la configuration manque encore (`etapeDemarrage(progress)
-   *  !== null`) — voir `Accueil.tsx` pour pourquoi ni `essentialsDone` ni une liste de
+   *  !== null`) ; ni `essentialsDone` ni une liste de
    *  rendez-vous vide ne suffisent à le deviner. Sans effet sur l'écran à une colonne
    *  (téléphone) : `demarrage` y disparaît déjà seul quand il n'a plus rien à réclamer, inchangé
    *  par cette passe. */
@@ -370,7 +362,7 @@ function AccueilInterne({
     setSoir(new Date().getHours() >= 18)
   }, [])
   // Passe « bureau » (2026-10-05, Alexandre, 2026-10-03) : deux colonnes au-delà de
-  // `SEUIL_GRAND_ECRAN_PX` (1024px), même hook que ClientsViewV2.tsx — pas un seuil inventé en
+  // `SEUIL_GRAND_ECRAN_PX` (880px), même hook que ClientsViewV2.tsx — pas un seuil inventé en
   // double. `false` au rendu serveur et jusqu'à l'hydratation : l'écran démarre donc toujours en
   // disposition à une colonne, comme avant cette passe (voir ce même hook, ClientsViewV2.tsx).
   const grandEcran = useGrandEcran()

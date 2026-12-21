@@ -15,6 +15,7 @@ import {
 } from '@/lib/campagne'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
 import { trans } from '@/lib/i18n/trans'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 // « Publicités » — l'écran de l'application installée (v2).
 //
@@ -35,18 +36,12 @@ import { trans } from '@/lib/i18n/trans'
 // L'écran se range dans « Automatismes », avec les avis et les relances : ce
 // sont les trois choses qui travaillent pendant que le laveur lave.
 //
-// PASSE BUREAU (2026-10-06) : comme MessagesAutomatiquesV2.tsx, ce composant sert maintenant
-// aussi le site en grand écran (voir Publicites.tsx) — même contenu, même logique
+// PASSE BUREAU (2026-10-06) : comme MessagesAutomatiquesV2.tsx, ce composant sert aussi
+// le grand écran — même contenu, même logique
 // (`lib/campagne.ts`), présentation pilotée par `useGrandEcran()` : plus de plafond mobile, les
 // campagnes en deux colonnes plutôt qu'empilées (maquette, écran 33), et le bouton d'ajout
 // rejoint l'en-tête plutôt que de flotter en bas à droite — en grand écran il n'y a plus de
 // pouce à ménager, et un bouton flottant se serait superposé au bouton WhatsApp du châssis.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 const CHAMP = `h-11 w-full rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] px-3 text-[15px] ${corps} text-[color:var(--v2-color-encre)] outline-none focus:border-[color:var(--v2-color-accent)]`
 const ETIQUETTE = `mb-1.5 block text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`

@@ -65,8 +65,7 @@ describe('haversineKm — cas qui comptent pour la zone d’intervention', () =>
   })
 })
 
-// À 60 km/h, 1 km ≈ 1 minute : la formule extraite de CalendrierDashboard.tsx
-// (feasibilityWarn) simplifie exactement à ça, vérifié ici pour ne pas
+// À 60 km/h, 1 km ≈ 1 minute : la formule se simplifie exactement à ça, vérifié ici pour ne pas
 // dériver silencieusement d'une future modification.
 describe('estimateTravelMinutes', () => {
   it('vaut environ la distance en km, à 60 km/h', () => {

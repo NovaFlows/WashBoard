@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
-import { CarteListe, Ligne, NonLus, TitreSection } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe, Ligne, NonLus, TitreSection } from '@/components/dashboard/ListeV2'
 import { corps, titre } from '@/components/dashboard/FeuilleV2'
 import FeuilleNotificationsV2, { resumeNotifications } from '@/components/dashboard/FeuilleNotificationsV2'
 import { useNotificationsPush } from '@/hooks/useNotificationsPush'

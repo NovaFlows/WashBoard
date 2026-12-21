@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { etapeDemarrage, type SetupProgress } from '@/lib/setupProgress'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police as POLICE, corps as CORPS, corpsFort as CORPS_FORT, titre as TITRE } from '@/components/dashboard/typographieV2'
 
 // Carte d'accueil d'un compte qui ne peut pas encore prendre de réservation.
 //
@@ -20,11 +21,6 @@ const BOUTON: Record<string, string> = {
   availabilities: 'Ajouter mes horaires',
   baseAddress: 'Renseigner mon adresse',
 }
-
-const POLICE = '[font-family:var(--font-archivo)]'
-const CORPS = `${POLICE} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const CORPS_FORT = `${POLICE} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const TITRE = `${POLICE} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 export function DemarrageCard({ progress }: { progress: SetupProgress }) {
   const t = useT()

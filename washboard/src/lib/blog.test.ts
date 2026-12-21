@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { ARTICLES, getArticle, SITE_URL } from './blog'
 
 // Cet index est la source unique de la liste /blog, des liens internes et du
@@ -59,5 +61,14 @@ describe('SITE_URL', () => {
     // trop produirait « https://…//blog/… ».
     expect(SITE_URL).toMatch(/^https:\/\//)
     expect(SITE_URL.endsWith('/')).toBe(false)
+  })
+})
+
+describe('pages d’articles', () => {
+  it('chaque page de /blog a son entrée dans ARTICLES (sinon son image de partage répond 404)', () => {
+    const dossier = join(process.cwd(), 'src/app/vitrine/[langue]/blog')
+    const pages = readdirSync(dossier, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)
+    const slugs = new Set(ARTICLES.map(a => a.slug))
+    for (const page of pages) expect(slugs.has(page), page).toBe(true)
   })
 })

@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { errorResponse } from '@/lib/apiError'
 import { promosOuvertes } from '@/lib/plan'
-import { CodePromoSaisieSchema } from '@/lib/codesPromo'
+import { CodePromoSaisieSchema } from '@/lib/codesPromoSchema'
 
 // Codes promo du laveur (offre Pro) : création. La liste se lit dans la page Promos, l'arrêt d'un code dans
 // `[id]`. Toujours filtré sur SON identifiant de laveur.

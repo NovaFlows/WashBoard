@@ -1,21 +1,16 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
-import { isSupportMember } from '@/lib/supportAccess'
+import { exigerEquipeApi } from '@/lib/equipeApi'
 import { uuidValide } from '@/lib/uuid'
 import { tableAbsente } from '@/lib/suiviAppels'
 import { validerResponsable } from '@/lib/responsables'
 
 // Affilie un laveur à un membre de l'équipe (ou le désaffilie) — fiche laveur.
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  if (!isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
-    logger.warn('support.responsable.put.denied', { userId: user.id })
-    return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  }
+  const garde = await exigerEquipeApi('support.responsable.put.denied')
+  if (!garde.ok) return garde.reponse
+  const { user } = garde
 
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Laveur introuvable' }, { status: 404 })

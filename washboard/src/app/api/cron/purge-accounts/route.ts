@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
-import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import { isAuthorizedCron, createAdminClient } from '@/lib/cronRequest'
 import { logger } from '@/lib/logger'
 import { selectionnerFantomes } from '@/lib/ghostAccounts'
 import { fichiersImagesDuLaveur } from '@/lib/imagesLaveur'
@@ -22,16 +22,11 @@ const GRACE_DAYS = 30
 const FUNNEL_EVENTS_RETENTION_MONTHS = 13
 
 export async function GET(request: NextRequest) {
-  const secret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  if (!secret || authHeader !== `Bearer ${secret}`) {
+  if (!isAuthorizedCron(request)) {
     return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
   }
 
-  const admin = createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const admin = createAdminClient()
 
   // Purge des événements d'entonnoir de plus de 13 mois, indépendamment du
   // statut des comptes : cette rétention s'applique à tous les laveurs, pas

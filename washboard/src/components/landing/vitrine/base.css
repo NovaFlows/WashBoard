@@ -11,7 +11,6 @@
   --verre-a: rgba(255, 255, 255, .62); --verre-b: rgba(255, 255, 255, .34); --verre-bord: rgba(255, 255, 255, .7); --verre-arete: rgba(255, 255, 255, .92);
   --ombre: 0 30px 60px -24px rgba(22, 22, 26, .28), 0 8px 20px -10px rgba(22, 22, 26, .14);
   --chassis: #1C1C21; --aura: rgba(48, 96, 144, .09);
-  --f: var(--font-archivo), "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 .dark .wb-vitrine {
   --fond: #18181D; --surface: #212128; --surface-2: #26262E; --encre: #F2F2F5; --gris: #A8A8B2; --gris-2: #8E8E98;

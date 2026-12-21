@@ -5,9 +5,9 @@ import { requiredPlanLabel } from '@/lib/plan'
 import { H2, P, UL, A, Callout, Table, Summary, Faq, ArticleHeader, Cta, AlsoRead, ArticleJsonLd, type FaqItem } from '@/components/blog/Prose'
 import { getTArticle as getT } from '@/lib/i18n/serveur'
 import { imagePartage } from '@/lib/imagePartage'
-import { alt as altImage } from '@/app/blog/tarifs-lavage-auto-domicile/opengraph-image'
 
 const article = getArticle('tarifs-lavage-auto-domicile')!
+const altImage = article.title
 const url = `${SITE_URL}/blog/${article.slug}`
 
 export const metadata: Metadata = {

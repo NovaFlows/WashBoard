@@ -235,7 +235,7 @@ body.wb-dashboard-active {
      formulations ne divergeraient qu'au-delà d'une pilule de ~34px de haut
      (note déjà relevée à la passe 1) ; passé cette taille (le bouton de
      filtre est ici remonté à 44px de haut pour la cible tactile, voir
-     ClientsView.tsx), un rayon fixe de 17 donne un rectangle très arrondi
+     ClientsViewV2.tsx), un rayon fixe de 17 donne un rectangle très arrondi
      mais plus tout à fait une gélule parfaite, alors que 9999 forcerait un
      demi-cercle quelle que soit la hauteur — la planche tranche pour un
      rayon fixe, donc pilule ≠ toujours pleine-hauteur/2. */
@@ -412,8 +412,7 @@ body.wb-dashboard-active {
    `box-shadow` combine une ombre portée ET deux arêtes internes (inset) dans
    la même déclaration — illisible et fragile à échapper caractère par
    caractère en syntaxe crochets. Consommée par BarreBasV2.tsx, affichée
-   uniquement dans la PWA installée avec `washer.beta_refonte` actif (voir
-   DashboardShell.tsx) — jamais sur le site. */
+   par le design mobile (voir DashboardShell.tsx). */
 .wb-barre-bas-verre {
   background: linear-gradient(180deg, var(--v2-verre-haut), var(--v2-verre-bas));
   backdrop-filter: var(--v2-verre-flou);
@@ -593,24 +592,6 @@ html.wb-pwa, html.wb-pwa * { scrollbar-width: none; }
 html.wb-pwa::-webkit-scrollbar,
 html.wb-pwa body::-webkit-scrollbar,
 html.wb-pwa ::-webkit-scrollbar { display: none; width: 0; height: 0; }
-
-/* ── Visite guidée (VisiteGuidee.tsx) : l'élément clé de l'arrêt en cours ────
-   L'attribut est posé hors de React, qui ne le connaît pas et ne l'efface donc
-   pas en re-rendant l'élément (une classe, si). Contour plutôt que bordure ou
-   ombre : il ne déplace rien et ne remplace pas le style de l'élément.
-   Site UNIQUEMENT (`contourSite` dans VisiteGuidee.tsx) : l'application a ses
-   propres repères, la découpe (arrêts « regarde ») ou le halo (`interactif`),
-   jamais les deux à la fois sur le même élément. */
-[data-visite-active] {
-  outline: 3px solid var(--wb-visite, #1651E8);
-  outline-offset: 4px;
-  animation: wb-visite-pouls 1.6s ease-in-out infinite;
-}
-.dark [data-visite-active] { --wb-visite: #00C4D4; }
-@keyframes wb-visite-pouls { 50% { outline-offset: 7px; } }
-@media (prefers-reduced-motion: reduce) {
-  [data-visite-active] { animation: none; }
-}
 
 /* ── Visite guidée, application installée, arrêt « regarde » : fond assombri +
    découpe lumineuse (2026-10-07, demande de Ryan — un vrai tuto d'application,

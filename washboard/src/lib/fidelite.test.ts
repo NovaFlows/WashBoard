@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { ReglagesFideliteSchema, carteVisible, cleFidelite, etatCarte, fideliteActive, jetonValide, libelleRecompense, nouveauJeton, numeroStable, partiesOffertes, phraseCarte, recompenseCourte, remiseFidelite, tamponsPour } from './fidelite'
+import { carteVisible, cleFidelite, etatCarte, jetonValide, libelleRecompense, nouveauJeton, numeroStable, partiesOffertes, phraseCarte, recompenseCourte, remiseFidelite, tamponsPour } from './fidelite'
+import { ReglagesFideliteSchema, fideliteActive } from './fideliteSchema'
 
 const fait = (n: number) => Array.from({ length: n }, () => ({ status: 'done' }))
 

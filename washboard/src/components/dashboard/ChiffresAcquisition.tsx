@@ -10,6 +10,7 @@ import { couvertureEvenements, evenementsDansLaPeriode, serieVisites } from '@/l
 import GraphiqueBarres, { type PointBarre } from '@/components/dashboard/GraphiqueBarres'
 import type { ChiffresEvent } from '@/components/dashboard/ChiffresV2'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Onglet « Acquisition » de Chiffres (refonte 2026, passe 5, repris au
 // 2026-09-24) — reprend les statistiques de visite de l'ancien CRM
@@ -34,9 +35,6 @@ import { useT } from '@/components/i18n/I18nProvider'
 // laveurs qui n'en ont pas — d'où 4 lignes dans « Où ils s'arrêtent », pas 5
 // comme le dessin de la maquette.
 
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 const hero = `${police} [font-weight:var(--v2-type-hero-poids)] [font-stretch:var(--v2-type-hero-largeur)] tracking-[var(--v2-type-hero-tracking)] tabular-nums`
 
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })

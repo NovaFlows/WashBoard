@@ -1,9 +1,9 @@
-import { google } from 'googleapis'
-import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { auth, calendar } from '@googleapis/calendar'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
 
 function oauthClient() {
-  return new google.auth.OAuth2(
+  return new auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID!,
     process.env.GOOGLE_CLIENT_SECRET!,
     process.env.GOOGLE_REDIRECT_URI!,
@@ -19,10 +19,7 @@ function isInvalidGrant(e: unknown): boolean {
 // Efface le token invalide pour que l'UI repasse sur "Connecter" (reconnexion requise)
 async function clearWasherToken(washerId: string) {
   try {
-    const admin = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    )
+    const admin = createAdminClient()
     // Supabase ne LÈVE pas sur un échec d'écriture : il le rend dans `error`.
     // Le `catch` ci-dessous ne pouvait donc rien attraper, et la trace annonçait
     // « jeton effacé » même quand il ne l'était pas — le laveur gardait un bouton
@@ -89,7 +86,7 @@ export async function createCalendarEvent(
   try {
     const client = oauthClient()
     client.setCredentials({ refresh_token: refreshToken })
-    const cal = google.calendar({ version: 'v3', auth: client })
+    const cal = calendar({ version: 'v3', auth: client })
     const res = await cal.events.insert({
       calendarId: 'primary',
       requestBody: {
@@ -119,7 +116,7 @@ export async function patchCalendarEvent(
   try {
     const client = oauthClient()
     client.setCredentials({ refresh_token: refreshToken })
-    const cal = google.calendar({ version: 'v3', auth: client })
+    const cal = calendar({ version: 'v3', auth: client })
     const requestBody: Record<string, unknown> = {}
     if (patch.summary  !== undefined) requestBody.summary = patch.summary
     if (patch.startIso !== undefined) requestBody.start   = { dateTime: toParisOffsetIso(patch.startIso) }
@@ -134,7 +131,7 @@ export async function deleteCalendarEvent(refreshToken: string, eventId: string)
   try {
     const client = oauthClient()
     client.setCredentials({ refresh_token: refreshToken })
-    const cal = google.calendar({ version: 'v3', auth: client })
+    const cal = calendar({ version: 'v3', auth: client })
     await cal.events.delete({ calendarId: 'primary', eventId })
   } catch (e) {
     logger.error('gcal.event.delete_failed', {}, e)
@@ -152,7 +149,7 @@ export async function lireEvenementsGoogle(
   try {
     const client = oauthClient()
     client.setCredentials({ refresh_token: refreshToken })
-    const cal = google.calendar({ version: 'v3', auth: client })
+    const cal = calendar({ version: 'v3', auth: client })
     const tous: Awaited<ReturnType<typeof lireEvenementsGoogle>> = []
     let pageToken: string | undefined
     for (let i = 0; i < 4; i++) {

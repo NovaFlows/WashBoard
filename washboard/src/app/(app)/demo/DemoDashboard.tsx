@@ -35,6 +35,7 @@ import type {
   jeuDeDonneesChiffresDemo, jeuDeDonneesDepensesDemo, jeuDeDonneesPlusDemo, jeuDeDonneesDocumentsDemo,
   AccueilDemo,
 } from '@/lib/demo/jeuDeDonnees'
+import { corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Compte de démo entièrement configuré : la carte « Configuration de votre compte » de
 // Réglages s'affiche à 100 %, comme chez un laveur installé depuis longtemps.
@@ -67,10 +68,9 @@ type AccueilTroisEtats = { normal: AccueilDemo; premierJour: AccueilDemo; quota:
 // les seuls réellement migrés en v2 dont les requêtes/actions se résument à des fonctions
 // pures, ou à des appels réseau sans conséquence sur la vraie base.
 //
-// « Chiffres » et « Dépenses » sont branchés directement sur `ChiffresV2`/`DepensesV2` (pas sur
-// `Chiffres.tsx`/`Depenses.tsx`, les garde-fous v1/v2) : même raison que pour « Agenda », cette
-// page sert à juger la présentation, pas à redémontrer un branchement déjà prouvé par
-// « Aujourd'hui ». `DepensesV2` (et la section « Dépenses » de l'onglet Argent) lisent
+// « Chiffres » et « Dépenses » sont branchés directement sur `ChiffresV2`/`DepensesV2` : même
+// raison que pour « Agenda », cette page sert à juger la présentation, pas à redémontrer un
+// branchement déjà prouvé par « Aujourd'hui ». `DepensesV2` (et la section « Dépenses » de l'onglet Argent) lisent
 // eux-mêmes `/api/expenses`/`/api/expenses/recurring` au montage — contrairement aux autres
 // écrans de cette page, leur état n'est pas reçu en props. Ces routes exigent une session que
 // `/demo` ne fournit jamais (401) : sans rien de plus, l'onglet Argent entier ET l'écran
@@ -103,7 +103,7 @@ type AccueilTroisEtats = { normal: AccueilDemo; premierJour: AccueilDemo; quota:
 // raison que pour Agenda et Chiffres plus haut — cette page juge la présentation, le
 // branchement v1/v2/bureau est déjà prouvé par « Aujourd'hui ». Chacun reçoit sa propre
 // prop `liste` (sauf « Mon profil », qui la dérive de la fiche laveur complète qu'il reçoit
-// déjà — voir ProfilV2.tsx) : réduire la fenêtre sous 1024px y montre, à l'intérieur de
+// déjà — voir ProfilV2.tsx) : réduire la fenêtre sous 880px (`SEUIL_GRAND_ECRAN_PX`) y montre, à l'intérieur de
 // l'écran, sa disposition à une seule colonne (`useGrandEcran()`, lu par chacun en interne).
 type Ecran = 'clients' | 'aujourdhui' | 'agenda' | 'messages' | 'publicites' | 'bilan' | 'chiffres' | 'depenses' | 'documents' | 'plus'
 type EtatAujourdhui = 'normal' | 'premierJour' | 'quota'
@@ -112,10 +112,6 @@ type EtatAujourdhui = 'normal' | 'premierJour' | 'quota'
 // pas sa propre entrée ici : il se voit déjà dans le pilule « Clients » existante, en tête de la
 // liste « Tous » (voir `jeuDeDonneesDemo()`, `bloques`) — inutile de le dupliquer.
 type EcranPlus = 'liste' | 'profil' | 'liens' | 'prestations' | 'horaires' | 'apparence' | 'reglages' | 'abonnement' | 'guide' | 'assistance' | 'verrouille'
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 
 function PilulePilote({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -336,7 +332,7 @@ function useDonneesAssistanceDemo(threads: SupportThread[]) {
 }
 
 /** Rendu client de `/demo` : le vrai châssis (`DashboardShell`) et les vrais écrans
- *  (`ClientsViewV2`, `Accueil`/`AccueilV2`), nourris des jeux de données fabriqués côté serveur
+ *  (`ClientsViewV2`, `AccueilV2`), nourris des jeux de données fabriqués côté serveur
  *  (`jeuDeDonneesDemo()`/`jeuDeDonneesAccueilDemo()`, appelés une fois par `page.tsx` pour que
  *  les dates relatives (« cette semaine », « demain ») restent cohérentes sur toute la page). */
 export default function DemoDashboard({ donnees, accueil, agenda, messages, publicites, chiffres, depenses, plus, documents }: {

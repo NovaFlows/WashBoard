@@ -524,7 +524,7 @@
       n'y était loggué** : ni l'échec d'insert `washers`, ni l'échec du rollback
       lui-même — or c'est ce second cas qui crée un compte fantôme (email pris à vie,
       aucune fiche laveur, plus de réinscription possible), exactement le cas
-      `spotifypren1234@gmail.com` du 2026-08-28. Trois `logger.error` ajoutés, en
+      `[adresse retirée]` du 2026-08-28. Trois `logger.error` ajoutés, en
       distinguant le doublon d'email (cas normal) d'une vraie panne. La prochaine
       occurrence laissera une trace exploitable.
       Reste optionnel : compter les comptes fantômes déjà existants (requête lecture
@@ -1217,7 +1217,7 @@ expliquer). Nouvelles idées à ajouter ICI au fil de l'eau, plutôt que dans
     `var(--v2-color-gris)` (posé via `style`, une propriété CSS `stroke`
     accepte une variable), correctement contrasté dans les deux thèmes. À
     corriger dans `ChiffresArgent.tsx` si Alexandre le confirme utile.
-  - **Vérifié** (compte de test `novaflows.pro@gmail.com`, plan grandfathered,
+  - **Vérifié** (compte de test `[adresse retirée]`, plan grandfathered,
     slug `autonettoyage`) : `tsc` (0 erreur), `eslint` sur les 5 fichiers
     touchés (0 avertissement), `vitest run --coverage` (1006/1006, seuils
     respectés, inchangé), `next build` propre (`/dashboard/parametres/tout`
@@ -1384,7 +1384,7 @@ expliquer). Nouvelles idées à ajouter ICI au fil de l'eau, plutôt que dans
       `ConfirmerClotureV2` (support navigateur incertain sur un Android
       ancien, aucun précédent dans le projet) : remplacé par des `rgba()`
       fixes.
-    - **Vérifié** (compte de test `novaflows.pro@gmail.com`, plan
+    - **Vérifié** (compte de test `[adresse retirée]`, plan
       grandfathered, un vrai rendez-vous confirmé du jour) : `tsc` (0 erreur),
       `eslint` sur l'ensemble du projet (35 avertissements avant cette passe
       → 36 après, +1 exactement — le même avertissement
@@ -1491,7 +1491,7 @@ expliquer). Nouvelles idées à ajouter ICI au fil de l'eau, plutôt que dans
       4. Pré-existant du sous-lot 1, repéré en passant : à 390 px de large, les
          7 jours du bandeau dépassent de ~14 px et défilent un peu (le « L »
          de lundi se coupe après un appui sur un jour du bout).
-    - **Vérifié** (compte de test `novaflows.pro@gmail.com`, plan
+    - **Vérifié** (compte de test `[adresse retirée]`, plan
       grandfathered, équipe de 1) : `tsc` 0 erreur ; `eslint .` 36
       avertissements, 0 erreur — identique à avant ce sous-lot (les deux
       `set-state-in-effect` sur `?rdv=`, v1 et v2, existaient déjà) ;
@@ -1581,7 +1581,7 @@ expliquer). Nouvelles idées à ajouter ICI au fil de l'eau, plutôt que dans
     (`/iPad|iPhone|iPod/`, même test que `NotificationsToggle.tsx`), câblée
     directement dans `ProposerCreneauV2.tsx` sans extraction (composant, pas
     logique pure testable côté `src/lib` sans DOM).
-  - **Vérifié** (compte de test `novaflows.pro@gmail.com`) : `tsc` 0 erreur ;
+  - **Vérifié** (compte de test `[adresse retirée]`) : `tsc` 0 erreur ;
     `eslint` sur les fichiers touchés (0 erreur, 1 avertissement
     `set-state-in-effect` préexistant sur `?rdv=`, déjà présent avant cet
     ajout) ; `vitest run --coverage` 1042/1042 (+7 tests `whatsappDigits`,
@@ -3637,12 +3637,12 @@ rien à faire, mais que le projet reste globalement sain.
       Vérifié : 0 ligne restante dans les 21 tables liées, 21 comptes de connexion = 21 fiches.
       Branche `feat/inscription-sms` supprimée (fusionnée), et son réglage Vercel de test retiré.
 - [x] 2026-10-22 — **Comptes de test de l'inscription par SMS supprimés** à la demande d'Alexandre :
-      « nj » (`nj-3d71`, wolffree100@gmail.com) et « SpotAuto » (`spotauto-d772`,
-      spotifypren1234@gmail.com), créés le 2026-10-21, aucune donnée. Vérifié : 0 ligne dans les
+      « nj » (`nj-3d71`, [adresse retirée]) et « SpotAuto » (`spotauto-d772`,
+      [adresse retirée]), créés le 2026-10-21, aucune donnée. Vérifié : 0 ligne dans les
       21 tables liées, 0 code SMS en attente, 22 comptes de connexion = 22 fiches, aucun fantôme.
 - [x] 2026-10-21 — **Deux comptes de test supprimés** à la demande d'Alexandre : SpotAutoTest
-      (`spotautotest`, spotifypren1234@gmail.com, 13/10) et SpotTest (`spottest`,
-      wolffree100@gmail.com, 15/10), 0 réservation. Vérifié dans les 21 tables qui portent un
+      (`spotautotest`, [adresse retirée], 13/10) et SpotTest (`spottest`,
+      [adresse retirée], 15/10), 0 réservation. Vérifié dans les 21 tables qui portent un
       `washer_id` : aucune ligne restante ; logo retiré ; 22 comptes de connexion = 22 fiches,
       aucun compte fantôme dans un sens ni dans l'autre.
 - [x] 2026-10-21 — **Les 5 pages de présentation sans compte supprimées** à la demande d'Alexandre

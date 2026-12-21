@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { google } from 'googleapis'
+import { auth, calendar } from '@googleapis/calendar'
 import { logger } from '@/lib/logger'
 
 /**
@@ -31,13 +31,13 @@ export async function GET() {
   }
 
   try {
-    const client = new google.auth.OAuth2(
+    const client = new auth.OAuth2(
       process.env.GOOGLE_CLIENT_ID!,
       process.env.GOOGLE_CLIENT_SECRET!,
       process.env.GOOGLE_REDIRECT_URI!,
     )
     client.setCredentials({ refresh_token: washer.google_refresh_token })
-    const cal = google.calendar({ version: 'v3', auth: client })
+    const cal = calendar({ version: 'v3', auth: client })
 
     const start = new Date(Date.now() + 24 * 3600 * 1000)
     const end   = new Date(start.getTime() + 30 * 60 * 1000)

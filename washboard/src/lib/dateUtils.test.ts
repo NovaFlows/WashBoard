@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toDateStr, getMondayOf, formatHeure, formatHeureCompacte, minuitParisUTC, FUSEAU } from './dateUtils'
+import { toDateStr, getMondayOf, formatHeure, formatHeureCompacte, minuitParisUTC, dateStrParis, FUSEAU } from './dateUtils'
 
 describe('toDateStr', () => {
   it('formate en YYYY-MM-DD (timezone locale)', () => {
@@ -85,5 +85,50 @@ describe('minuitParisUTC', () => {
     const a = minuitParisUTC('2026-03-30').getTime()
     const b = minuitParisUTC('2026-03-31').getTime()
     expect(b - a).toBe(24 * 60 * 60_000)
+  })
+})
+
+// Les écritures à la main remplacées par `dateStrParis` (suiviAppels, paiementsLaveurs, resumeLaveurs, surcapacite,
+// plan, listeFactures, rappelTerminer, booking-availability, bookings, bookings/jour, bookings/[id]/pdf) étaient toutes
+// `d.toLocaleDateString('en-CA', { timeZone: fuseau })`. Ce test fige l'équivalence exacte, pour Paris comme pour
+// les fuseaux d'outre-mer, y compris autour des changements d'heure et de minuit.
+describe('dateStrParis', () => {
+  const FUSEAUX = ['Europe/Paris', 'America/Cayenne', 'America/Martinique', 'Indian/Reunion', 'Pacific/Tahiti', 'Pacific/Noumea', 'UTC']
+  const ancien = (d: Date, fuseau: string) => d.toLocaleDateString('en-CA', { timeZone: fuseau })
+
+  it('rend le jour AAAA-MM-JJ du fuseau, identique à l\'ancienne écriture, sur deux ans', () => {
+    const debut = Date.UTC(2026, 0, 1)
+    const fin = Date.UTC(2028, 0, 1)
+    let n = 0
+    for (let t = debut; t < fin; t += 6 * 3_600_000 + 13 * 60_000 + 17_000) {
+      const d = new Date(t)
+      for (const fuseau of FUSEAUX) expect(dateStrParis(d, fuseau)).toBe(ancien(d, fuseau))
+      n++
+    }
+    expect(n).toBeGreaterThan(2_500)
+  }, 30_000)
+
+  it('identique autour de minuit et des changements d\'heure de Paris', () => {
+    const bords = ['2026-03-28T22:59:59Z', '2026-03-28T23:00:00Z', '2026-03-29T00:59:59Z', '2026-03-29T01:00:00Z',
+      '2026-10-24T21:59:59Z', '2026-10-24T22:00:00Z', '2026-10-25T00:59:59Z', '2026-10-25T01:00:00Z',
+      '2026-12-31T22:59:59.999Z', '2026-12-31T23:00:00Z', '2027-02-28T23:00:00Z', '2028-02-29T22:59:59Z']
+    for (const iso of bords) {
+      const d = new Date(iso)
+      for (const fuseau of FUSEAUX) expect(dateStrParis(d, fuseau)).toBe(ancien(d, fuseau))
+    }
+    expect(dateStrParis(new Date('2026-12-31T23:00:00Z'))).toBe('2027-01-01')
+    expect(dateStrParis(new Date('2026-12-31T22:59:59Z'))).toBe('2026-12-31')
+  })
+
+  it('Paris par défaut', () => {
+    const d = new Date('2026-07-14T22:30:00Z')
+    expect(dateStrParis(d)).toBe(ancien(d, 'Europe/Paris'))
+    expect(dateStrParis(d)).toBe('2026-07-15')
+  })
+
+  it('date illisible : même résultat que l\'ancienne écriture (aucune exception)', () => {
+    const d = new Date('pas une date')
+    expect(dateStrParis(d)).toBe(ancien(d, 'Europe/Paris'))
+    expect(dateStrParis(d, 'America/Cayenne')).toBe(ancien(d, 'America/Cayenne'))
   })
 })

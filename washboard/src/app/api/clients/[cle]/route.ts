@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { washerConnecte } from '@/lib/washerConnecte'
 import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
+import { cleValide } from '@/lib/clientProfile'
 import { isValidPhone } from '@/lib/phone'
 
 // Réglages écrits à la main sur un client — table `clients`, SQL donné dans la conversation du
@@ -21,31 +22,12 @@ import { isValidPhone } from '@/lib/phone'
 // aussi — sans la vérification ci-dessous, PATCH accepterait n'importe quel identifiant
 // d'entreprise, y compris celui d'un autre laveur.
 
-/** `cle` vient de `cleClient` : un email en minuscules, ou `tel:` + des chiffres. Rejeter le
- *  reste évite d'écrire une ligne pour une clé qui ne correspondra jamais à aucun client. */
-function cleValide(cle: string): boolean {
-  return /^[^\s]+@[^\s]+\.[^\s]+$/.test(cle) || /^tel:\d{6,}$/.test(cle)
-}
-
-async function washerConnecte() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { erreur: NextResponse.json({ error: 'Non autorisé' }, { status: 401 }) }
-
-  const { data: washer, error } = await supabase.from('washers').select('id').eq('user_id', user.id).single()
-  if (error || !washer) {
-    logger.error('clients.washer_read_failed', {}, error)
-    return { erreur: NextResponse.json({ error: 'Profil introuvable' }, { status: 404 }) }
-  }
-  return { erreur: null, supabase, washerId: washer.id as string }
-}
-
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ cle: string }> }) {
   const { cle: cleBrute } = await params
   const cle = decodeURIComponent(cleBrute)
   if (!cleValide(cle)) return NextResponse.json({ error: 'Client introuvable' }, { status: 400 })
 
-  const ctx = await washerConnecte()
+  const ctx = await washerConnecte('clients.washer_read_failed')
   if (ctx.erreur) return ctx.erreur
   const supabase = ctx.supabase!
   const washer = { id: ctx.washerId! }
@@ -163,7 +145,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const cle = decodeURIComponent(cleBrute)
   if (!cleValide(cle)) return NextResponse.json({ error: 'Client introuvable' }, { status: 400 })
 
-  const ctx = await washerConnecte()
+  const ctx = await washerConnecte('clients.washer_read_failed')
   if (ctx.erreur) return ctx.erreur
 
   const { error } = await ctx.supabase!

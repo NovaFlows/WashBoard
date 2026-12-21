@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
-import { isSupportMember } from '@/lib/supportAccess'
+import { exigerEquipeApi } from '@/lib/equipeApi'
 import { mapConversationRow, uiStatusToDb, assistanceThreadUrl, type SupportWasherInfo } from '@/lib/supportMapping'
 import { notifierLaveur } from '@/lib/push'
 import { sendSupportReply } from '@/lib/email'
@@ -26,16 +25,10 @@ const MAX_MESSAGE_LENGTH = 8000
 type Equipe = { user: { id: string; email?: string | null }; admin: SupabaseClient }
 
 async function equipeConnectee(): Promise<{ erreur: NextResponse } | Equipe> {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { erreur: NextResponse.json({ error: 'Non autorisé' }, { status: 401 }) }
+  const garde = await exigerEquipeApi('support.team-questions.id.denied')
+  if (!garde.ok) return { erreur: garde.reponse }
 
-  if (!isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
-    logger.warn('support.team-questions.id.denied', { userId: user.id })
-    return { erreur: NextResponse.json({ error: 'Non autorisé' }, { status: 401 }) }
-  }
-
-  return { user, admin: createAdminClient() }
+  return { user: garde.user, admin: createAdminClient() }
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

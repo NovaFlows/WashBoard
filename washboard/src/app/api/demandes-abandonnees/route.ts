@@ -2,7 +2,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
 import { logger } from '@/lib/logger'
 import { resoudreLieu } from '@/lib/demandesAbandonneesLieu'
-import { BrouillonSchema, demandesAbandonneesActives, contactRetenu } from '@/lib/demandesAbandonnees'
+import { demandesAbandonneesActives, contactRetenu } from '@/lib/demandesAbandonnees'
+import { BrouillonSchema } from '@/lib/demandesAbandonneesSchema'
 
 // Réception du « brouillon » d'une réservation : le visiteur de la page publique a tapé ses coordonnées. On le garde
 // pour que le laveur (offre Pro) puisse le rappeler s'il ne finit pas. Anonyme et sans compte : ouvert à tous, donc

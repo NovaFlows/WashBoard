@@ -34,18 +34,6 @@ export function normaliserHeures(brut: unknown): number[] {
  *  réglage par défaut. Seul un `false` explicite les coupe. */
 export const rappelsActifs = (actif: unknown): boolean => actif !== false
 
-/** « 24 h avant », « 1 jour avant », « 2 jours avant ». */
-export function libelleHeuresAvant(h: number): string {
-  if (h % 24 === 0) return `${h / 24} jour${h / 24 > 1 ? 's' : ''} avant`
-  return `${h} h avant`
-}
-
-/** Résumé en une ligne : « 24 h avant et 3 h avant », « 1 jour avant ». */
-export function resumeRappels(heures: number[]): string {
-  if (heures.length === 0) return 'Aucun délai choisi'
-  return heures.map(libelleHeuresAvant).join(' · ')
-}
-
 /** Rappels à envoyer MAINTENANT pour un rendez-vous : ceux dont l'heure est venue, pas encore
  *  partis, et qui avaient encore un sens quand le rendez-vous a été pris.
  *

@@ -7,7 +7,7 @@ import type { Availability, Unavailability } from '@/types'
 import { useHorairesV2 } from '@/hooks/useHorairesV2'
 import { useConges } from '@/hooks/useConges'
 import { BOUTON, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
-import { CarteListe, Chevron, Ligne } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe, Chevron, Ligne } from '@/components/dashboard/ListeV2'
 import FeuillePlageV2 from '@/components/dashboard/FeuillePlageV2'
 import FeuilleJourV2 from '@/components/dashboard/FeuilleJourV2'
 import HorairesEtatVideV2, { type ModeleHoraires } from '@/components/dashboard/HorairesEtatVideV2'
@@ -27,9 +27,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 // « Horaires » — refonte 2026, destination NEUVE de « Plus » (la maquette n'a
 // aucun écran pour gérer les horaires ; Alexandre, 2026-09-24 : « avec le même
 // design que les autres pages et les mêmes fonctionnalités qu'avant la
-// refonte »). Réservé à la PWA installée (voir Horaires.tsx, le garde-fou : le
-// site est renvoyé vers `/dashboard/admin#disponibilites`, l'écran v1
-// `DisponibilitesManager`, inchangé).
+// refonte »).
 //
 // Ce que l'écran configure, c'est ce que le client final voit à l'étape « Choisissez
 // un créneau » de la page de réservation (`StepSlot`) : le chemin qui rapporte

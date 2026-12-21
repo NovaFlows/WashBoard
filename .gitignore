@@ -20,3 +20,6 @@ contenu/**/video/assets/ecrans/
 contenu/**/video/assets/stickers/
 contenu/**/rendu/
 contenu/**/__pycache__/
+
+# Dossier d'installation des paquets (un cache vitest était suivi à la racine)
+node_modules/

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CarteListe, Chevron, Ligne, NonLus } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe, Chevron, Ligne, NonLus } from '@/components/dashboard/ListeV2'
 import { corps, corpsFort, puce } from '@/components/dashboard/FeuilleV2'
 import { nom as styleNom } from '@/components/dashboard/PrestationsUiV2'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'

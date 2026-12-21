@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { corps, corpsFort, puce } from '@/components/dashboard/FeuilleV2'
-import { Chevron } from '@/components/dashboard/ParametresFormV2'
+import { Chevron } from '@/components/dashboard/ListeV2'
 import { nom as styleNom } from '@/components/dashboard/PrestationsUiV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { SANS_RESPONSABLE, contenuMembre, enCours, resumerMembre, type Membre } from '@/lib/espaceEquipe'

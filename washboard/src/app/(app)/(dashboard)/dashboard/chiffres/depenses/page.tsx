@@ -5,8 +5,7 @@ import DepensesV2 from '@/components/dashboard/DepensesV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 
 // Refonte 2026 — « Dépenses » : saisir, lire et supprimer ses frais (dont ceux qui reviennent
-// chaque mois). Ouverte depuis Chiffres › Argent ; réservée à la PWA installée (voir
-// Depenses.tsx, le garde-fou : le site est renvoyé vers `/dashboard/compta`).
+// chaque mois). Ouverte depuis Chiffres › Argent.
 //
 // L'adresse est sous `/dashboard/chiffres/` pour que « Chiffres » reste allumé dans la barre du
 // bas (BarreBasV2 : `startsWith('/dashboard/chiffres')`).

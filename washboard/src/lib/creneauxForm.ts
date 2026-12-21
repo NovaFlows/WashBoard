@@ -10,7 +10,7 @@ import { sansTraduction, type Traducteur } from '@/lib/i18n/traduire'
 //     vers l'adresse du nouveau client ; il doit être ≤ `smart_slot_radius_minutes`
 //     (le seul paramètre réglable) ;
 //  3. la fenêtre retenue va de 90 min AVANT le début du rendez-vous à 90 min APRÈS
-//     sa fin (`WINDOW_MIN = 90`, codé en dur, ni réglable ni stocké) ; la fin tient
+//     sa fin (`FENETRE_MIN = 90`, `lib/trajetsJournee.ts`, codé en dur, ni réglable ni stocké) ; la fin tient
 //     compte de la durée réelle (prestation + options) × nombre de véhicules ;
 //  4. un créneau qui tombe dans cette fenêtre est marqué « ★ optimisé » et se voit
 //     appliquer la remise (`StepSlot`, `isSlotInWindows`).
@@ -43,8 +43,8 @@ export const REMISES_EUROS = [3, 5, 10] as const
 export const REMISES_POURCENT = [5, 10, 15] as const
 export const POURCENT_MAX = 50
 
-/** Demi-fenêtre autour d'un rendez-vous, en minutes — `WINDOW_MIN` de
- *  `api/slots/smart/route.ts`. Codée en dur là-bas : montrée, jamais réglable ici. */
+/** Demi-fenêtre autour d'un rendez-vous, en minutes — `FENETRE_MIN` de
+ *  `lib/trajetsJournee.ts`. Codée en dur là-bas : montrée, jamais réglable ici. */
 export const FENETRE_MINUTES = 90
 
 export const ERREUR_PROXIMITE = `Indiquez un nombre de minutes entre ${PROXIMITE_MIN} et ${PROXIMITE_MAX}.`

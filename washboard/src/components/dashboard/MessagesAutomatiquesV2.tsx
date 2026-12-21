@@ -20,11 +20,11 @@ import FeuilleMessageProgrammeV2, { type ResultatMessage } from '@/components/da
 import { requiredPlanLabel } from '@/lib/plan'
 import { normaliserHeures, rappelsActifs } from '@/lib/rappelsRdv'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 // « Messages automatiques » — refonte 2026, planche `project/ARelancer.dc.html`.
-// Réservé à la PWA installée (voir MessagesAutomatiques.tsx, le garde-fou) ;
-// le site continue de régler ces deux automatismes dans `ParametresFormV1`
-// (cartes « Avis Google » et « Relances clients »), inchangées.
+// L'ancien formulaire `ParametresFormV1` règle aussi ces deux automatismes
+// (cartes « Avis Google » et « Relances clients »), sur `/dashboard/parametres/tout`.
 //
 // Le principe de la planche : on règle le délai UNE fois, ensuite ça part tout
 // seul — l'écran montre ce qui est programmé et ce qui est parti, il ne demande
@@ -49,22 +49,15 @@ import { useT } from '@/components/i18n/I18nProvider'
 // deux cas (voir `api/cron/send-followups`). Aucun message n'est réellement envoyé, seul ce
 // libellé serait trompeur.
 //
-// PASSE BUREAU (2026-10-06) : ce composant sert maintenant aussi le site en grand écran (voir
-// MessagesAutomatiques.tsx, le point de branchement) — même contenu, même logique, deux
+// PASSE BUREAU (2026-10-06) : ce composant sert aussi le grand écran — même contenu, même logique, deux
 // adaptations de présentation pilotées par `useGrandEcran()` (le seuil de la fiche Clients,
-// 1024px) : le conteneur perd son plafond et ses marges négatives pensés pour le `<main>`
+// 880px) : le conteneur perd son plafond et ses marges négatives pensés pour le `<main>`
 // mobile (le `<main>` du rail bureau, lui, n'a pas le padding qu'il fallait annuler — même
 // raisonnement que ClientsViewV2.tsx) ; « Programmé » et « Parti » passent côte à côte plutôt
 // qu'empilés (maquette, écrans 31/32), la place existant pour les deux à la fois. Le reste —
 // les deux interrupteurs, les listes, les feuilles de réglage — ne change pas : `Feuille`
 // (FeuilleV2.tsx) se présente déjà en boîte de dialogue centrée au-delà de 640px, sans rien à
 // faire ici.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 const NB_LIGNES = 5
 

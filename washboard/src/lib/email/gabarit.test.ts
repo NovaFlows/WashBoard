@@ -41,9 +41,6 @@ async function tousLesEmails() {
     () => m.sendSubExpired({ ...laveur }),
     () => m.sendSupportReply({ to: 'l@test.fr', titreQuestion: 'Titre', questionId: 'q1', appUrl: 'https://app.test' }),
     () => m.sendGraceEndingWarning({ ...laveur, cutoffDate: QUAND }),
-    () => m.sendNouvellesOffres({ ...laveur }),
-    () => m.sendAnnoncePwa({ ...laveur }),
-    () => m.sendAnnonceBureau({ ...laveur }),
   ]
   const envois: Array<{ subject: string; html: string }> = []
   for (const appel of appels) {

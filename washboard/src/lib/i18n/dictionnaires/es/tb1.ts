@@ -106,7 +106,6 @@ export const tb1: Dictionnaire = {
   'campagne': 'campaña',
   'depuis le début': 'desde el principio',
   'Page par défaut': 'Página por defecto',
-  'Enregistrement…': 'Guardando…',
   'Le choix de votre page est enregistré.': 'La elección de tu página está guardada.',
   'Chiffre d’affaires cumulé': 'Facturación acumulada',
   'Au même jour de la période précédente': 'El mismo día del periodo anterior',

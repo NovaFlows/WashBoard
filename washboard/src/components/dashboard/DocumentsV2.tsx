@@ -35,8 +35,7 @@ import { useT, useLocale, useLangue } from '@/components/i18n/I18nProvider'
 // chiffrer un travail avant de le faire (le client veut un prix avant de dire oui), et
 // facturer un chantier arrivé par le bouche-à-oreille, qui n'a jamais eu de créneau.
 //
-// Réservé à la PWA installée (voir `Documents.tsx`, le garde-fou). L'adresse est sous
-// `/dashboard/chiffres/` pour que « Chiffres » reste allumé dans la barre du bas.
+// L'adresse est sous `/dashboard/chiffres/` pour que « Chiffres » reste allumé dans la barre du bas.
 //
 // Les factures de rendez-vous restent où elles sont (`/dashboard/factures`) : elles naissent
 // toutes seules quand un rendez-vous passe à « Terminé », et n'ont rien à faire dans un écran

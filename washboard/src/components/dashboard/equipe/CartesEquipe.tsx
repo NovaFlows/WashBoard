@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { corps, corpsFort } from '@/components/dashboard/FeuilleV2'
-import { Chevron } from '@/components/dashboard/ParametresFormV2'
+import { Chevron } from '@/components/dashboard/ListeV2'
 import { nom as styleNom } from '@/components/dashboard/PrestationsUiV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { SANS_RESPONSABLE, slugMembre, type ResumeMembre } from '@/lib/espaceEquipe'

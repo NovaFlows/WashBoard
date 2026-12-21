@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
+import { Geist } from "next/font/google";
 import "../globals.css";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import RecoveryRedirect from "@/components/auth/RecoveryRedirect";
@@ -11,7 +12,12 @@ import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { getLangue } from "@/lib/i18n/serveur";
 import { dictionnaireDe } from "@/lib/i18n/dictionnaires";
 import { creerTraducteur } from "@/lib/i18n/traduire";
-import { CLASSES_POLICES, COULEUR_BETA, METADATA_SITE, PWA_DETECT_SCRIPT, THEME_COLOR_STANDARD, VIEWPORT_BASE } from "@/lib/racineSite";
+import { CLASSE_ARCHIVO, COULEUR_BETA, METADATA_SITE, PWA_DETECT_SCRIPT, THEME_COLOR_STANDARD, VIEWPORT_BASE } from "@/lib/racineSite";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
 
 // Mise en page racine de l'application (tableau de bord, réservation, connexion…), rendue à
 // chaque visite. Le site public a la sienne, pré-calculée : app/vitrine/[langue]/layout.tsx.
@@ -49,7 +55,7 @@ export default async function RootLayout({
   return (
     <html
       lang={langue}
-      className={`${CLASSES_POLICES} h-full antialiased${isDark ? " dark" : ""}`}
+      className={`${geistSans.variable} ${CLASSE_ARCHIVO} h-full antialiased${isDark ? " dark" : ""}`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col overflow-x-hidden">

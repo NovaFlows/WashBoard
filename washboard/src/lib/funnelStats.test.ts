@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildFunnelSummary, countDistinctSessions, buildDeviceBreakdown, buildReferrerBreakdown, buildDeviceConversionBreakdown, buildReferrerConversionBreakdown, buildVisitTimingBreakdown, estimatePeakConcurrentSessions, comparePeriods, normalizeHost, type FunnelEventRow, formatConversionRate, restrictToSessionsReaching } from './funnelStats'
+import { buildFunnelSummary, countDistinctSessions, buildDeviceBreakdown, buildReferrerBreakdown, buildDeviceConversionBreakdown, buildReferrerConversionBreakdown, buildVisitTimingBreakdown, comparePeriods, normalizeHost, type FunnelEventRow, formatConversionRate, restrictToSessionsReaching } from './funnelStats'
 
 describe('normalizeHost', () => {
   it('extrait le host d’une URL complète', () => {
@@ -226,44 +226,6 @@ describe('buildVisitTimingBreakdown', () => {
     const result = buildVisitTimingBreakdown(events)
     expect(result.byWeekday.find(d => d.label === 'Jeudi')!.sessions).toBe(1)
     expect(result.byWeekday.find(d => d.label === 'Vendredi')!.sessions).toBe(0)
-  })
-})
-
-describe('estimatePeakConcurrentSessions', () => {
-  it('retourne 0 sans événement', () => {
-    expect(estimatePeakConcurrentSessions([])).toBe(0)
-  })
-
-  it('compte une seule session comme un pic de 1, même avec plusieurs événements', () => {
-    const events = [
-      { session_id: 'a', created_at: '2026-08-27T10:00:00Z' },
-      { session_id: 'a', created_at: '2026-08-27T10:05:00Z' },
-    ]
-    expect(estimatePeakConcurrentSessions(events)).toBe(1)
-  })
-
-  it('compte 2 sessions dont les événements tombent dans la même fenêtre d\'1h', () => {
-    const events = [
-      { session_id: 'a', created_at: '2026-08-27T10:00:00Z' },
-      { session_id: 'b', created_at: '2026-08-27T10:30:00Z' },
-    ]
-    expect(estimatePeakConcurrentSessions(events)).toBe(2)
-  })
-
-  it('ne compte pas 2 sessions séparées de plus d\'1h comme simultanées', () => {
-    const events = [
-      { session_id: 'a', created_at: '2026-08-27T10:00:00Z' },
-      { session_id: 'b', created_at: '2026-08-27T12:00:00Z' },
-    ]
-    expect(estimatePeakConcurrentSessions(events)).toBe(1)
-  })
-
-  it('accepte une fenêtre personnalisée', () => {
-    const events = [
-      { session_id: 'a', created_at: '2026-08-27T10:00:00Z' },
-      { session_id: 'b', created_at: '2026-08-27T10:20:00Z' },
-    ]
-    expect(estimatePeakConcurrentSessions(events, 10 * 60 * 1000)).toBe(1)
   })
 })
 

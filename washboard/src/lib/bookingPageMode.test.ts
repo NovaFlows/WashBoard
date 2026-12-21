@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BookingPageModeSchema, bookingPageMode } from './bookingPageMode'
+import { bookingPageMode } from './bookingPageMode'
+import { BookingPageModeSchema } from './bookingPageModeSchema'
 
 describe('choix de page de réservation', () => {
   it('ouvre la page par défaut sans choix explicite', () => {

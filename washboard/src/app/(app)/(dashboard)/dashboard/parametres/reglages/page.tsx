@@ -8,7 +8,6 @@ import { logger } from '@/lib/logger'
 
 // Refonte 2026 — « Réglages » : ce qui règle l'application (apparence, notifications, barre de
 // configuration, aide), par opposition à « Plus », qui règle l'entreprise du laveur.
-// Réservée à la PWA installée (voir `Reglages.tsx`, le garde-fou).
 //
 // La « barre de configuration » (`SetupProgressBar`) vit maintenant ici plutôt que sur « Plus »
 // (demande explicite d'Alexandre, 2026-10-04 : le bouton qui la masque/affiche vivait déjà sur

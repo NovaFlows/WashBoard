@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { useApparenceV2, type ReglagesApparence } from '@/hooks/useApparenceV2'
 import { BOUTON, PRESSION, corps, titre } from '@/components/dashboard/FeuilleV2'
-import { CarteListe, TitreSection } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe, TitreSection } from '@/components/dashboard/ListeV2'
 import { ConfirmationSuppression, LigneDeuxNiveaux as Ligne } from '@/components/dashboard/PrestationsUiV2'
 import { EtatEnvoi } from '@/components/dashboard/ApparenceUiV2'
 import ApercuPageIframeV2 from '@/components/dashboard/ApercuPageIframeV2'
@@ -26,9 +26,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 
 // « Apparence de ma page » — refonte 2026, destination NEUVE de « Plus » (la maquette
 // n'a aucun écran pour ça ; Alexandre, 2026-09-24 : « avec le même design que les
-// autres pages et les mêmes fonctionnalités qu'avant »). Réservé à la PWA installée
-// (voir Apparence.tsx, le garde-fou : le site est renvoyé vers
-// `/dashboard/admin#identite`, l'écran web `IdentiteForm`).
+// autres pages et les mêmes fonctionnalités qu'avant »).
 // Le choix default/custom est commun aux deux surfaces et sauvegardé séparément.
 //
 // Périmètre décidé par Alexandre : les CINQ premières cartes de `IdentiteForm` —
@@ -48,8 +46,8 @@ import { useT } from '@/components/i18n/I18nProvider'
 // rien. Les écritures : logo, couleur, fond au geste ; message et site par le bouton
 // Enregistrer de leur feuille.
 
-// Passe bureau (2026-10-06) : sur grand écran (`useGrandEcran`, ≥1024px — site en bêta ou PWA
-// sur ordinateur), la liste « Plus » reste visible à gauche, en permanence, pendant que ce
+// Passe bureau (2026-10-06) : sur grand écran (`useGrandEcran`, ≥`SEUIL_GRAND_ECRAN_PX`),
+// la liste « Plus » reste visible à gauche, en permanence, pendant que ce
 // réglage s'affiche à droite (voir `ListeReglagesV2.tsx` et le rapport de la passe). Même
 // raisonnement que `ChiffresV2.tsx`/`ClientsViewV2.tsx` : ce composant « respire » lui-même au
 // lieu d'un troisième fichier — la présentation mobile/PWA, elle, ne change pas d'une ligne.
@@ -68,11 +66,11 @@ import { useT } from '@/components/i18n/I18nProvider'
 // il prend toute la largeur dont il a besoin pour ne (quasi) plus réduire, jamais plus.
 //
 // Triple empilement mesuré (rail 252px + colonne « Plus » 260px + ces deux colonnes) : en
-// dessous de 1280px de fenêtre (donc entre le seuil `useGrandEcran`, 1024px, et 1280px), la
+// dessous de 1280px de fenêtre (donc entre le seuil `useGrandEcran`, 880px, et 1280px), la
 // colonne de réglages tomberait sous 230px de large — illisible, mesuré en capturant cette
 // passe. D'où `useApparenceCoteACote()` (`lib/grandEcran.ts`, même famille que
 // `SEUIL_RAIL_PX`/`useEcranRail`) : le côte-à-côte attend une largeur de FENÊTRE réelle
-// (≥1280px), pas seulement `useGrandEcran()` ; entre 1024 et 1280px, réglages et aperçu restent
+// (≥1280px), pas seulement `useGrandEcran()` ; entre 880 et 1280px, réglages et aperçu restent
 // empilés (aperçu d'abord, réglages ensuite, comme avant cette passe) — jamais la rangée serrée.
 
 type FeuilleOuverte = 'logo' | 'couleur' | 'fond' | 'message' | 'site' | 'avisGoogle' | null
@@ -158,7 +156,7 @@ export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, c
   const valeurMessage = h.message ?? t('Pas encore : « {MESSAGE_PAR_DEFAUT} » s’affiche', { MESSAGE_PAR_DEFAUT })
 
   // Bloc des réglages (boutons + liste de 5 lignes) et bloc de l'aperçu : deux fragments
-  // qu'on arrange soit empilés (téléphone, ou fenêtre entre 1024 et 1280px — voir
+  // qu'on arrange soit empilés (téléphone, ou fenêtre entre 880 et 1280px — voir
   // `useApparenceCoteACote`), soit côte à côte (≥1280px) — voir le commentaire d'en-tête du
   // fichier pour la mesure qui a fixé ce seuil.
   const blocReglages = (
@@ -238,7 +236,7 @@ export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, c
   // place pour le côte-à-côte (`coteACote`) → le réglage ouvert prend la PLACE de la liste dans
   // la colonne de gauche (prop `panneau` de `Feuille`, FeuilleV2.tsx — même principe que
   // `ClientProfileModalV2`), l'aperçu reste visible à droite pendant qu'on choisit. En dessous du
-  // seuil (téléphone, ou fenêtre entre 1024 et 1280px) : fenêtre centrée / feuille qui monte du
+  // seuil (téléphone, ou fenêtre entre 880 et 1280px) : fenêtre centrée / feuille qui monte du
   // bas, par-dessus l'écran, comme avant cette passe — `feuilleOuverte` est le même élément dans
   // les deux cas, seule sa prop `panneau` et son EMPLACEMENT dans ce JSX changent.
   const panneauActif = coteACote && feuille !== null
@@ -317,7 +315,7 @@ export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, c
         </div>
       ) : (
         <>
-          {/* Même plafond que ci-dessus, pour la fenêtre stackée entre 1024 et 1280px (le site
+          {/* Même plafond que ci-dessus, pour la fenêtre stackée entre 880 et 1280px (le site
               étroit et le téléphone restent de toute façon bien en dessous) — sans lui, l'aperçu
               s'étirait sur toute la colonne dans cette plage et recréait des bandes vides. */}
           <div style={{ maxWidth: LARGEUR_APERCU_MAX_PX }}>{blocApercu}</div>

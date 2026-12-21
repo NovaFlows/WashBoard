@@ -90,15 +90,9 @@ export function refusSiretRendezVous(m: Pick<ManualBooking, 'is_professional' | 
  * d'équipe restante compte tenu des congés), avertissement de faisabilité
  * (trajet trop court entre deux jobs) non bloquant, puis création.
  *
- * Extrait de `CalendrierDashboardV1.tsx` pendant le sous-lot 3 de la passe 7
- * (Agenda) de la refonte 2026, pour que v1 ET v2 la partagent au lieu d'en
- * dupliquer ~220 lignes fortement couplées à la liste complète des
- * rendez-vous, des services et des congés.
- *
- * Comportement INCHANGÉ par rapport à l'original — mêmes requêtes, mêmes
- * conditions, mêmes messages d'erreur. Seule la présentation (le formulaire
- * qui affiche ces états et appelle ces fonctions) diverge entre
- * `CalendrierDashboardV1.tsx` et `CalendrierDashboardV2.tsx`.
+ * Consommé par `CalendrierDashboardV2.tsx`, qui ne garde que la présentation (le
+ * formulaire qui affiche ces états et appelle ces fonctions). Fortement couplé à
+ * la liste complète des rendez-vous, des services et des congés.
  */
 export function useRendezVousManuel({
   bookings,

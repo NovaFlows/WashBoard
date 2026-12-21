@@ -9,12 +9,8 @@ export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: numb
 /** Temps de trajet estimé entre deux points, à vitesse moyenne fixe de
  *  60 km/h sur une distance à vol d'oiseau (`haversineKm`) — pas un itinéraire
  *  réel (pas de routage), juste de quoi avertir qu'un enchaînement de
- *  rendez-vous est serré. Extrait de `CalendrierDashboard.tsx` (passe 7 de la
- *  refonte 2026), où cette formule existait déjà, dupliquée deux fois, pour
- *  l'avertissement de faisabilité d'un rendez-vous manuel — même calcul,
- *  maintenant réutilisé aussi par l'agenda du jour (v2) pour afficher le
- *  temps de route entre deux jobs. Comportement inchangé : mêmes chiffres
- *  qu'avant l'extraction. */
+ *  rendez-vous est serré. Sert à l'avertissement de faisabilité d'un
+ *  rendez-vous manuel et au temps de route entre deux jobs de l'accueil. */
 export function estimateTravelMinutes(km: number): number {
   return Math.round(km / 60 * 60)
 }

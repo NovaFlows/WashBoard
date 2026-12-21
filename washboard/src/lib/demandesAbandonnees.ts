@@ -4,33 +4,18 @@
 // de relance. Les écritures sont dans `api/demandes-abandonnees`.
 
 import { DEPARTMENTS } from '@/lib/france-departments'
-import { z } from 'zod'
+import type { Brouillon } from './demandesAbandonneesSchema'
 import { hasFeature, type AbonnementInfo } from './plan'
 import { normalizePhone } from './phone'
 
-/** Une demande reste « en cours » (le visiteur est peut-être encore en train de remplir) pendant ce délai. */
-export const DELAI_ABANDON_MIN = 30
 /** Conservation : au-delà, la demande est supprimée (cron). Ce n'est pas un client, c'est un contact qu'on n'a pas obtenu. */
 export const CONSERVATION_JOURS = 30
 
 export type StatutDemande = 'en_cours' | 'contactee' | 'ignoree'
 
-export const BrouillonSchema = z.object({
-  washer_id:    z.string().uuid(),
-  session_id:   z.string().uuid(),
-  client_name:  z.string().trim().max(120).optional(),
-  client_email: z.string().trim().max(200).optional(),
-  client_phone: z.string().trim().max(40).optional(),
-  service_id:   z.string().uuid().nullish(),
-  scheduled_at: z.string().max(40).nullish(),
-  /** La ville de l'adresse du visiteur, jamais l'adresse entière : elle ne sert qu'à filtrer par zone. */
-  /** L'adresse saisie : sert seulement à en déduire la ville et le département côté serveur, jamais stockée. */
-  adresse:      z.string().trim().max(300).nullish(),
-  ville:        z.string().trim().max(80).nullish(),
-  /** Le département de cette adresse (« 75 », « 2A », « 971 »), déduit du code postal : c'est lui qui sert de zone. */
-  departement:  z.string().trim().max(3).nullish(),
-})
-export type Brouillon = z.infer<typeof BrouillonSchema>
+// Le schéma zod du brouillon (`BrouillonSchema`) vit dans `demandesAbandonneesSchema.ts` : zod pèse environ
+// 30 Ko et ne doit pas partir vers les écrans qui se contentent de ce fichier.
+export type { Brouillon } from './demandesAbandonneesSchema'
 
 // Sans virgule, parenthèse ni guillemet : l'adresse sert ensuite de valeur dans un filtre `or(...)` de PostgREST.
 const EMAIL = /^[^\s@,()"'<>]+@[^\s@,()"'<>]+\.[^\s@,()"'<>]{2,}$/
@@ -49,12 +34,6 @@ export function contactRetenu(
 
 /** Vrai si l'adresse peut servir telle quelle dans un filtre `or(...)`. */
 export const emailSurPourFiltre = (e: string) => EMAIL.test(e)
-
-/** Abandonnée = plus aucune activité depuis `DELAI_ABANDON_MIN` minutes. */
-export function estAbandonnee(majIso: string, maintenant: number = Date.now()): boolean {
-  const t = new Date(majIso).getTime()
-  return Number.isFinite(t) && maintenant - t >= DELAI_ABANDON_MIN * 60_000
-}
 
 /** Date limite de conservation, en ISO : tout ce qui est plus ancien est supprimé. */
 export function limiteConservation(maintenant: number = Date.now()): string {
@@ -120,7 +99,7 @@ export function demandesAbandonneesActives(washer: (AbonnementInfo & { slug?: st
   return SLUGS_ESSAI_DEMANDES.length === 0 || SLUGS_ESSAI_DEMANDES.includes(washer.slug ?? '')
 }
 
-/** Prospects affichés par page : une liste de quinze lignes se lit d'un coup, et ne charge que ce qu'on voit. */
+/** Prospects affichés par page : une liste de dix lignes se lit d'un coup, et ne charge que ce qu'on voit. */
 export const PROSPECTS_PAR_PAGE = 10
 
 export type VueProspects = 'a_rappeler' | 'contactees'

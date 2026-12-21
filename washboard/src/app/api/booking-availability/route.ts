@@ -4,8 +4,8 @@ import { errorResponse } from '@/lib/apiError'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { quotaReservations } from '@/lib/plan'
 import { estVerrouillee, seuilsVerrouillage } from '@/lib/reservationsVerrouillees'
-import { minuitParisUTC } from '@/lib/dateUtils'
-import { lireFuseauLaveur } from '@/lib/fuseauLaveur'
+import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
+import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { lireBlocages } from '@/lib/blocagesServeur'
 import { blocagesDepuisEvenements, lectureGoogleOuverte } from '@/lib/googleAgendaOccupe'
 import { lireEvenementsGoogle } from '@/lib/google-calendar'
@@ -40,19 +40,19 @@ export async function GET(request: NextRequest) {
 
   const admin = createAdminClient()
 
-  // Nécessaire pour savoir, plus bas, quels rendez-vous sont verrouillés par
-  // le quota de l'offre — sans l'offre, impossible de le savoir, voir plus
-  // bas le choix fait dans ce cas (échouer plutôt que tout exposer en clair).
-  const { data: laveur, error: errLaveur } = await admin
-    .from('washers')
-    .select('id, plan, grandfathered, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, slug')
-    .eq('id', washerId)
-    .single()
-  if (errLaveur || !laveur) {
-    return errorResponse('booking_availability.washer', errLaveur ?? new Error('introuvable'), { washerId })
-  }
-
-  const [reservations, conges, fuseau] = await Promise.all([
+  // La fiche du laveur est nécessaire pour savoir, plus bas, quels rendez-vous
+  // sont verrouillés par le quota de l'offre — sans l'offre, impossible de le
+  // savoir, voir plus bas le choix fait dans ce cas (échouer plutôt que tout
+  // exposer en clair). Elle porte aussi `base_address` et `phone`, d'où se
+  // déduit le fuseau (même fonction que `lireFuseauLaveur`). Les trois lectures
+  // ne dépendent pas l'une de l'autre : elles partent ensemble, mais la fiche
+  // est contrôlée en premier, avant tout usage de la liste des rendez-vous.
+  const [{ data: laveur, error: errLaveur }, reservations, conges] = await Promise.all([
+    admin
+      .from('washers')
+      .select('id, plan, grandfathered, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, slug, base_address, phone')
+      .eq('id', washerId)
+      .single(),
     // Page par page : au-delà de 1 000 rendez-vous à venir, l'API couperait
     // sans erreur, et les créneaux des rendez-vous manquants s'afficheraient
     // libres — une double réservation. Voir `toutesLesLignes`.
@@ -68,8 +68,11 @@ export async function GET(request: NextRequest) {
       .order('id')
       .range(debut, fin)),
     lireBlocages(admin, washerId, { avecId: true }),
-    lireFuseauLaveur(admin, washerId),
   ])
+  if (errLaveur || !laveur) {
+    return errorResponse('booking_availability.washer', errLaveur ?? new Error('introuvable'), { washerId })
+  }
+  const fuseau = fuseauDuLaveur(laveur)
 
   // Une lecture en échec ne doit JAMAIS ressortir en liste vide : le
   // formulaire afficherait alors tous les créneaux comme libres et les congés
@@ -99,7 +102,7 @@ export async function GET(request: NextRequest) {
     if (!estVerrouillee(r, seuils)) {
       return { scheduled_at: r.scheduled_at, vehicle_count: r.vehicle_count, selected_addons: r.selected_addons, services: r.services }
     }
-    const jour = new Date(r.scheduled_at as string).toLocaleDateString('en-CA', { timeZone: fuseau })
+    const jour = dateStrParis(new Date(r.scheduled_at as string), fuseau)
     const debutJour = minuitParisUTC(jour, fuseau)
     const lendemain = new Date(`${jour}T12:00:00Z`)
     lendemain.setUTCDate(lendemain.getUTCDate() + 1)

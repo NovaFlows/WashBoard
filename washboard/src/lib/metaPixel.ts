@@ -109,8 +109,3 @@ export function evenementPixel(nom: EvenementPixel, params?: Record<string, unkn
     // regarde le client qui essaie de réserver son lavage.
   }
 }
-
-/** Remet l'état à zéro. Réservé aux tests. */
-export function _reinitialiserPourTests(): void {
-  pixelActif = null
-}

@@ -85,6 +85,24 @@ describe('ajouterPlages', () => {
     expect(r.every(x => x.ok)).toBe(true)
   })
 
+  it('tous les appels partent avant la première réponse, et les résultats gardent l’ordre des jours', async () => {
+    const parti: number[] = []
+    let ouvrir!: () => void
+    const feu = new Promise<void>(r => { ouvrir = r })
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+      const { day_of_week } = JSON.parse(String(init.body))
+      parti.push(day_of_week)
+      await feu
+      return reponse(200, { data: ligne(day_of_week) })
+    }))
+    const attente = ajouterPlages([0, 5, 1], '08:00', '18:00')
+    await Promise.resolve()
+    await new Promise(r => setTimeout(r, 0))
+    expect(parti).toEqual([1, 5, 0])
+    ouvrir()
+    expect((await attente).map(x => x.jour)).toEqual([1, 5, 0])
+  })
+
   it('un jour coché deux fois n’est créé qu’une fois', async () => {
     const { appels } = serveur()
     await ajouterPlages([1, 1, 2], '08:00', '18:00')

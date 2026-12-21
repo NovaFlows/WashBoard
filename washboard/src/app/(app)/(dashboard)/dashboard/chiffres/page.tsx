@@ -13,8 +13,7 @@ import type { FactureManuelle } from '@/lib/chiffresArgent'
 
 // Refonte 2026, passe 5 — « Chiffres » fusionne l'ancien CRM (/dashboard/crm)
 // et la Comptabilité (/dashboard/compta) en une seule destination à 3 onglets
-// (Argent · Acquisition · Clients), réservée à la PWA installée (voir
-// Chiffres.tsx, le garde-fou). /dashboard/crm et /dashboard/compta restent
+// (Argent · Acquisition · Clients). /dashboard/crm et /dashboard/compta restent
 // intacts : cette page ne les modifie pas, elle vit à une route neuve — voir
 // le compte rendu de la passe pour pourquoi CrmDashboard/ComptaDashboard ne
 // deviennent pas des points de branchement v1/v2.

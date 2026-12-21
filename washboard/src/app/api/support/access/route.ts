@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
-import { isSupportAccessActive, isSupportMember } from '@/lib/supportAccess'
+import { exigerEquipeApi } from '@/lib/equipeApi'
+import { isSupportAccessActive } from '@/lib/supportAccess'
 import { trustedOrigin } from '@/lib/appOrigin'
 import { signerJetonSupport } from '@/lib/lienSupport'
 
@@ -19,16 +19,9 @@ import { signerJetonSupport } from '@/lib/lienSupport'
 // réglages que quelqu'un est entré, et quand.
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-
-  if (!isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
-    // Volontairement identique à un refus d'authentification : inutile de
-    // révéler à un curieux que cette route existe et ce qu'elle fait.
-    logger.warn('support.access.denied', { userId: user.id })
-    return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  }
+  const garde = await exigerEquipeApi('support.access.denied')
+  if (!garde.ok) return garde.reponse
+  const { user } = garde
 
   const { slug } = await request.json()
   if (!slug?.trim()) {

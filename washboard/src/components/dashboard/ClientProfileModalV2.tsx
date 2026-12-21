@@ -27,12 +27,11 @@ import { texteExportClient, nomFichierExportClient } from '@/lib/exportClient'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
 import ChampTelephone from '@/components/ui/ChampTelephone'
 import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 // La fiche client, présentation v2 — une feuille qui monte du bas (mobile) ou
-// une carte centrée (ordinateur), réservée à la PWA installée en mode
-// standalone (voir ClientProfileModal.tsx, le point de branchement ;
-// décision d'Alexandre, 2026-09-22 : le site reste v1 sans exception).
-// Anciennement la passe 3 de la refonte 2026, au-dessus de la liste Clients
+// une carte centrée (ordinateur) (voir ClientProfileModal.tsx, le point
+// de branchement). Anciennement la passe 3 de la refonte 2026, au-dessus de la liste Clients
 // ou de l'ancien CRM (CrmDashboard.tsx la réutilise telle quelle — voir le
 // compte rendu de la passe pour ce que ça implique). Seule la présentation
 // change, buildClientProfile et ClientProfile n'ont pas bougé, et elle n'est
@@ -61,11 +60,6 @@ import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
 // `hero` pour les trois chiffres de la fiche (planche Système : "chiffre
 // héros" 650/largeur 118/-0.045em/tabular-nums — même rôle qu'à l'accueil,
 // une taille plus petite ici).
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 const hero = `${police} [font-weight:var(--v2-type-hero-poids)] [font-stretch:var(--v2-type-hero-largeur)] tracking-[var(--v2-type-hero-tracking)] tabular-nums`
 
 // Statuts d'un rendez-vous : un point plein + le mot, jamais une pastille

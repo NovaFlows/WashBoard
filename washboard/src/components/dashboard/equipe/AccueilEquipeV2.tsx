@@ -1,6 +1,6 @@
 'use client'
 
-import { CarteListe, Ligne, NonLus } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe, Ligne, NonLus } from '@/components/dashboard/ListeV2'
 import { corps } from '@/components/dashboard/FeuilleV2'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { useGrandEcran } from '@/hooks/useGrandEcran'

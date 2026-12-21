@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import { Feuille, CHAMP, corps } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
 import { Bloc, Pied } from '@/components/dashboard/ReglageAutomatismeV2'
@@ -27,6 +26,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 /** Vérifie que la personne devant l'écran connaît le mot de passe actuel. */
 async function motDePasseValide(email: string, motDePasse: string): Promise<boolean> {
   if (!motDePasse) return false
+  const { createClient } = await import('@/lib/supabase/client')
   const { error } = await createClient().auth.signInWithPassword({ email, password: motDePasse })
   return !error
 }
@@ -120,15 +120,22 @@ export function FeuilleMotDePasseV2({ email, onClose }: { email: string; onClose
     if (refus) { setErreur(refus); return }
     setErreur(null)
     setEnCours(true)
-    if (!await motDePasseValide(email, actuel)) {
+    try {
+      if (!await motDePasseValide(email, actuel)) {
+        setEnCours(false)
+        setErreur('Mot de passe actuel incorrect.')
+        return
+      }
+      const { createClient } = await import('@/lib/supabase/client')
+      const { error } = await createClient().auth.updateUser({ password: nouveau })
       setEnCours(false)
-      setErreur('Mot de passe actuel incorrect.')
-      return
+      if (error) { setErreur(t('Changement impossible : ') + error.message); return }
+      onClose()
+    } catch {
+      // Module de connexion non chargé (réseau coupé) : la feuille ne reste pas bloquée.
+      setEnCours(false)
+      setErreur(t('Connexion impossible. Vérifie ta connexion internet et réessaie.'))
     }
-    const { error } = await createClient().auth.updateUser({ password: nouveau })
-    setEnCours(false)
-    if (error) { setErreur(t('Changement impossible : ') + error.message); return }
-    onClose()
   }
 
   return (

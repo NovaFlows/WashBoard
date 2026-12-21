@@ -7,6 +7,7 @@ import { requiredPlanLabel, type Feature } from '@/lib/plan'
 import { useOffre } from '@/components/dashboard/OffreContext'
 import { useBloquerDefilement, useGlisserPourFermer } from '@/hooks/useFeuilleTactile'
 import { useT } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort, titre } from '@/components/dashboard/typographieV2'
 
 // Feuille du bas générique de l'agenda v2 — réservée à la PWA installée en
 // mode standalone (voir CalendrierDashboardV2.tsx et `.claude/agents/refonte.md`,
@@ -29,10 +30,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 // Un tap sur le fond ferme la feuille, comme un glissement de la poignée vers le bas —
 // pour TOUTES les feuilles (demandé par Alexandre, 2026-09-29), formulaires compris.
 
-export const police = '[font-family:var(--font-archivo)]'
-export const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-export const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-export const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
+export { police, corps, corpsFort, titre }
 
 /** Champ de saisie : 44 px de haut, 16 px de police (sinon iOS zoome). */
 export const CHAMP = `w-full min-w-0 h-11 px-3 rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] text-[16px] ${corps} text-[color:var(--v2-color-encre)] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40`

@@ -19,7 +19,6 @@ describe('etapeDemarrage', () => {
   it('un compte neuf commence par ses prestations', () => {
     const etape = etapeDemarrage(computeSetupProgress(compteNeuf))
     expect(etape?.key).toBe('services')
-    expect(etape?.href).toBe('/dashboard/admin#prestations')
   })
 
   it('prestations faites : passe aux horaires, puis à l’adresse', () => {

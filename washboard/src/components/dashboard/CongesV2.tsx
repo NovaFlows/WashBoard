@@ -9,11 +9,9 @@ import { Constat, Interrupteur } from '@/components/dashboard/PrestationsUiV2'
 import { HEURES_CHOIX, MOTIFS_BLOCAGE, erreurBlocage, plageBloquee } from '@/lib/horaires'
 import { useT } from '@/components/i18n/I18nProvider'
 
-// Congés / indisponibilités, présentation v2 — réservée à la PWA installée
-// (voir CalendrierDashboardV2.tsx). Passe 7, sous-lot 3. La logique (états,
-// requêtes `/api/unavailabilities`) vient de `useConges`
-// (`src/hooks/useConges.ts`), la même que celle de `CalendrierDashboardV1.tsx` :
-// ce fichier ne contient que de la présentation.
+// Congés / indisponibilités, présentation v2 (voir CalendrierDashboardV2.tsx). Passe 7,
+// sous-lot 3. La logique (états, requêtes `/api/unavailabilities`) vient de `useConges`
+// (`src/hooks/useConges.ts`) : ce fichier ne contient que de la présentation.
 //
 // Ni la maquette `Agenda.dc.html` ni aucun autre artboard ne montrent les
 // congés : mise en forme construite avec les conventions v2 déjà posées

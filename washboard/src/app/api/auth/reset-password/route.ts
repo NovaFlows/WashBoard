@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { Resend } from 'resend'
 import { logger } from '@/lib/logger'
 import { trustedOrigin } from '@/lib/appOrigin'
@@ -40,10 +40,7 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const admin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
+  const admin = createAdminClient()
 
   // Même réponse que le compte existe ou non : « Aucun compte trouvé » permettait de tester
   // quels emails sont clients (audit Claude Security, 2026-11-30, F8). Et pas de lien pour une

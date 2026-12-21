@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import {
-  PromotionSaisieSchema, chevauche, couleurTexteSur, libelleRemise, promotionActive, remisePromotion, tempsRestant,
-} from './promotion'
+import { chevauche, couleurTexteSur, libelleRemise, promotionActive, remisePromotion, tempsRestant } from './promotion'
+import { PromotionSaisieSchema } from './promotionSchema'
 
 const pourcent = { type_remise: 'pourcentage' as const, valeur: 20, service_ids: null }
 const montant = { type_remise: 'montant' as const, valeur: 15, service_ids: ['a0000000-0000-4000-8000-000000000001'] }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { washerConnecte } from '@/lib/washerConnecte'
 import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
 
@@ -11,22 +11,10 @@ import { logger } from '@/lib/logger'
 // avec leurs sites et leurs contacts déjà joints. Un mutation ici se suit d'un
 // `router.refresh()` côté navigateur — même schéma que `ProfilV2.tsx`.
 
-async function washerConnecte() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { erreur: NextResponse.json({ error: 'Non autorisé' }, { status: 401 }) }
-  const { data: washer, error } = await supabase.from('washers').select('id').eq('user_id', user.id).single()
-  if (error || !washer) {
-    logger.error('entreprises.washer_read_failed', {}, error)
-    return { erreur: NextResponse.json({ error: 'Profil introuvable' }, { status: 404 }) }
-  }
-  return { supabase, washerId: washer.id as string }
-}
-
 const NOM_MAX = 200
 
 export async function POST(req: NextRequest) {
-  const ctx = await washerConnecte()
+  const ctx = await washerConnecte('entreprises.washer_read_failed')
   if (ctx.erreur) return ctx.erreur
 
   const corps = await req.json().catch(() => ({})) as { nom?: unknown; delaiPaiementJours?: unknown }

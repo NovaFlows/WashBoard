@@ -1,20 +1,14 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
-import { isSupportMember } from '@/lib/supportAccess'
+import { exigerEquipeApi } from '@/lib/equipeApi'
 import { uuidValide } from '@/lib/uuid'
 import { validerModificationRelance } from '@/lib/suiviAppels'
 
 // Change la relance d'une ligne du suivi : sa date et son motif (fiche laveur, espace équipe).
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  if (!isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
-    logger.warn('support.appels.patch.denied', { userId: user.id })
-    return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  }
+  const garde = await exigerEquipeApi('support.appels.patch.denied')
+  if (!garde.ok) return garde.reponse
 
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Appel introuvable' }, { status: 404 })
@@ -40,13 +34,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 // Supprime un appel saisi par erreur (fiche laveur, espace équipe).
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  if (!isSupportMember(user.id, process.env.SUPPORT_ADMIN_USER_IDS)) {
-    logger.warn('support.appels.delete.denied', { userId: user.id })
-    return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
-  }
+  const garde = await exigerEquipeApi('support.appels.delete.denied')
+  if (!garde.ok) return garde.reponse
 
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Appel introuvable' }, { status: 404 })

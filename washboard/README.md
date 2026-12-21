@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# WashBoard
 
-## Getting Started
+Application web pour les laveurs auto mobiles : page de réservation publique propre à chaque laveur, agenda, clients, factures et abonnement.
 
-First, run the development server:
+Pile : Next.js (App Router), React, Supabase (base et authentification), Stripe (abonnements), Resend (e-mails), Brevo (SMS), Google Maps et Google Agenda. Hébergement sur Vercel.
+
+## Lancer le projet
+
+Prérequis : Node.js 22 et npm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # puis renseigner les valeurs (jamais commitées)
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Toutes les variables d'environnement sont listées et expliquées dans `.env.example`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Vérifier
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run typecheck       # TypeScript
+npm run lint            # ESLint
+npm test                # tests unitaires (Vitest)
+npm run test:coverage   # mêmes tests, avec les seuils de couverture de la CI
+npm run build           # build de production
+npm run e2e             # tests de bout en bout (Playwright), voir .env.test.example
+```
 
-## Learn More
+La CI (`.github/workflows/ci.yml`, à la racine du dépôt) enchaîne typecheck, lint, tests avec seuils, build, puis les tests de bout en bout.
 
-To learn more about Next.js, take a look at the following resources:
+## Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/app` : pages et routes API (App Router). `src/app/api` contient les routes, `src/app/(app)` l'application (tableau de bord, réservation, démo).
+- `src/components` : composants React, rangés par écran.
+- `src/lib` : logique métier partagée (offres et tarifs, créneaux, factures, e-mails, accès Supabase), avec ses tests à côté.
+- `src/hooks` : hooks React.
+- `supabase` : schéma de référence et anciennes migrations. Le schéma réel est celui de la base Supabase.
+- `e2e` : tests Playwright.
+- `scripts` : outils ponctuels lancés à la main.
+- `docs` : `RUNBOOK.md` (exploitation et recherche d'une erreur à partir de son identifiant).
+- `public` : fichiers statiques.

@@ -84,13 +84,15 @@ export default async function LegacyBookingPage({washer, services, categories, a
                 // ancien logo après un nouvel envoi : le chemin de stockage
                 // est réutilisé (upsert), pas l'URL.
                 // Entier, jamais rogné : la largeur suit la forme du logo, plafonnée pour
-                // laisser la place au nom à côté.
+                // laisser la place au nom à côté. `loading="eager"` : il est en haut de l'écran
+                // dès l'arrivée, le chargement différé par défaut le faisait apparaître en retard.
                 <Image
                   src={urlVersionnee(logoUrl, washer.profile_updated_at)}
                   alt={washer.name}
                   width={112}
                   height={48}
                   quality={90}
+                  loading="eager"
                   className="h-12 w-auto max-w-[112px] shrink-0 object-contain"
                 />
               ) : (
@@ -113,9 +115,10 @@ export default async function LegacyBookingPage({washer, services, categories, a
             </div>
           ) : (
             <div className="flex items-center gap-2.5">
+              {/* `-160.png` : l'original (512 px) réduit à 160 px, soit la boîte de 40 px à densité 4. */}
               {/* eslint-disable-next-line @next/next/no-img-element -- logo statique, taille gérée par CSS */}
               <img
-                src="/LogoWashBoard.png"
+                src="/LogoWashBoard-160.png"
                 alt=""
                 aria-hidden
                 className="w-10 h-10 object-contain"

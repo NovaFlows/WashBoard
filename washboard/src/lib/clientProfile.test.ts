@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildClientProfile, type ClientBooking, type ClientDocument } from './clientProfile'
+import { buildClientProfile, cleValide, type ClientBooking, type ClientDocument } from './clientProfile'
 
 const base: ClientBooking = {
   id: '1',
@@ -198,5 +198,26 @@ describe('buildClientProfile', () => {
       mk({ id: 'vieux', client_phone: '0611223344', scheduled_at: '2026-01-01T09:00:00Z' }),
     ], 'alex@example.com')!
     expect(p.phone).toBe('0611223344')
+  })
+})
+
+describe('cleValide', () => {
+  it('accepte un email ou tel: suivi d\'au moins 6 chiffres', () => {
+    expect(cleValide('alex@example.com')).toBe(true)
+    expect(cleValide('a.b+c@sous.exemple.fr')).toBe(true)
+    expect(cleValide('tel:0600000000')).toBe(true)
+    expect(cleValide('tel:123456')).toBe(true)
+  })
+
+  it('refuse le reste : vide, espaces, téléphone court ou mal formé, texte libre', () => {
+    expect(cleValide('')).toBe(false)
+    expect(cleValide('tel:12345')).toBe(false)
+    expect(cleValide('tel:06 00 00 00 00')).toBe(false)
+    expect(cleValide('tel:06000000a0')).toBe(false)
+    expect(cleValide('0600000000')).toBe(false)
+    expect(cleValide('alex@example')).toBe(false)
+    expect(cleValide('alex @example.com')).toBe(false)
+    expect(cleValide('alex@exa mple.com')).toBe(false)
+    expect(cleValide('un client')).toBe(false)
   })
 })

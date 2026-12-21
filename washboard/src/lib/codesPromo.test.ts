@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CodePromoSaisieSchema, departager, evaluerCode, libelleCode, normaliserCode, promotionEffective } from './codesPromo'
+import { departager, evaluerCode, libelleCode, normaliserCode, promotionEffective } from './codesPromo'
+import { CodePromoSaisieSchema } from './codesPromoSchema'
 
 const MAINTENANT = new Date('2026-12-09T12:00:00Z')
 const CODE = { type_remise: 'pourcentage' as const, valeur: 10, fin: '2026-12-31T22:59:59Z', service_ids: null, actif: true }

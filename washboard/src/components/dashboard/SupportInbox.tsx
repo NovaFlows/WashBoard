@@ -216,7 +216,7 @@ function ConversationRow({
                   d'écart (relevé par Ryan, 2026-09-19). */}
               {dernier && !ouverte && (
                 // Non lu : l'aperçu passe en gras comme le nom, exactement comme
-                // côté laveur (SupportConversation, ListeFils). Sans ça, seul le
+                // côté laveur. Sans ça, seul le
                 // nom ressortait et le message lui-même restait en gris clair.
                 <p className={`text-xs truncate mt-0.5 ${estNonLu ? 'font-bold text-slate-700 dark:text-slate-200' : 'text-slate-400 dark:text-slate-500'}`}>
                   {dernier.from === 'equipe' ? 'Vous : ' : ''}{dernier.text}
@@ -267,8 +267,7 @@ function ConversationRow({
                   </div>
                   {/* « Vu » : uniquement sous le tout dernier message, s'il
                       est de l'équipe et que le laveur l'a lu. Facile à retirer
-                      d'ici seul (ce bloc), sans toucher à la vue laveur
-                      (SupportConversation). */}
+                      d'ici seul (ce bloc), sans toucher à la vue laveur. */}
                   {estDernier && m.from === 'equipe' && conv.vuParLaveur && (
                     <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 mr-1">Vu</p>
                   )}

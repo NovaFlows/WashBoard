@@ -116,49 +116,6 @@ export function buildReferrerBreakdown(events: { session_id: string; referrer_ho
     .sort((a, b) => b.sessions - a.sessions)
 }
 
-/** Estime le pic de visiteurs simultanés en cherchant, sur une fenêtre
- *  glissante de `windowMs`, le nombre maximal de sessions distinctes ayant
- *  émis au moins un événement dans cette fenêtre.
- *
- *  ⚠️ Approximation, pas une mesure temps réel (WashBoard n'a pas de
- *  websocket/présence) : on ne connaît que les timestamps des événements
- *  d'étape, pas la durée réelle passée par chaque visiteur sur la page. Deux
- *  sessions dont les événements tombent dans la même fenêtre d'1h sont
- *  comptées comme "simultanées" même si l'une a quitté la page avant que
- *  l'autre n'arrive — le chiffre obtenu est donc un majorant plausible, pas
- *  un pic exact. */
-export function estimatePeakConcurrentSessions(
-  events: { session_id: string; created_at: string }[],
-  windowMs: number = 60 * 60 * 1000,
-): number {
-  if (events.length === 0) return 0
-
-  const sorted = events
-    .map(e => ({ session_id: e.session_id, t: new Date(e.created_at).getTime() }))
-    .sort((a, b) => a.t - b.t)
-
-  const activeCounts = new Map<string, number>()
-  let left = 0
-  let peak = 0
-
-  for (let right = 0; right < sorted.length; right++) {
-    const current = sorted[right]
-    activeCounts.set(current.session_id, (activeCounts.get(current.session_id) ?? 0) + 1)
-
-    while (current.t - sorted[left].t > windowMs) {
-      const outgoing = sorted[left]
-      const count = activeCounts.get(outgoing.session_id) ?? 0
-      if (count <= 1) activeCounts.delete(outgoing.session_id)
-      else activeCounts.set(outgoing.session_id, count - 1)
-      left++
-    }
-
-    if (activeCounts.size > peak) peak = activeCounts.size
-  }
-
-  return peak
-}
-
 export type DeviceConversionItem = {
   device: Device | 'inconnu'
   sessions: number

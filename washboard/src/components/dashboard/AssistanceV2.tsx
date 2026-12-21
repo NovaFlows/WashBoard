@@ -7,7 +7,7 @@ import { ChevronLeft, MessageCircle, Plus, Trash2 } from 'lucide-react'
 import { useSupportThreads } from '@/lib/useSupportThreads'
 import { useLigneGlissante, LARGEUR_ACTION_PX } from '@/hooks/useLigneGlissante'
 import { BOUTON, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
-import { CarteListe, Chevron, FilAriane } from '@/components/dashboard/ParametresFormV2'
+import { CarteListe, Chevron, FilAriane } from '@/components/dashboard/ListeV2'
 import { ConfirmationSuppression, Constat, nom } from '@/components/dashboard/PrestationsUiV2'
 import { BullesConversationV2, ComposerReponseV2, FeuilleFilV2, FeuilleNouvelleQuestionV2 } from '@/components/dashboard/FeuillesAssistanceV2'
 import AccesSupportV2 from '@/components/dashboard/AccesSupportV2'
@@ -17,15 +17,14 @@ import type { SupportThread } from '@/lib/support'
 import { BoutonSupprimerSurvol } from '@/components/dashboard/BoutonSupprimerSurvol'
 import { useT } from '@/components/i18n/I18nProvider'
 
-// « Aide et assistance » — refonte 2026 (PWA en bêta seulement ; le site garde
-// `AssistanceContent`, inchangé). Demande d'Alexandre, 2026-09-26 : « redesign la partie pour
+// « Aide et assistance » — refonte 2026. Demande d'Alexandre, 2026-09-26 : « redesign la partie pour
 // que ce soit totalement en harmonie avec l'appli ».
 //
 // Trois blocs, dans l'ordre où on en a besoin : chercher soi-même (le Guide), parler à
 // l'équipe (les questions, chacune une conversation qui s'ouvre en feuille), et l'accès de
 // l'équipe au compte (« Aide à la configuration »). Toute la logique (envoi optimiste, lu /
 // non lu, suppression d'une conversation de sa liste) vient de `useSupportThreads`, la même
-// que l'écran du site.
+// partout.
 //
 // PASSE « PLUS BUREAU, SECOND LOT » (2026-10-06) : sur grand écran, la feuille devient un
 // panneau à côté — même geste que Clients (liste à gauche, fiche à droite en permanence) —
@@ -37,15 +36,10 @@ import { useT } from '@/components/i18n/I18nProvider'
 // (300px, questions) et la conversation ouverte. Pas de conflit à arbitrer : deux listes à deux
 // niveaux différents, pas deux listes qui se disputent la même colonne.
 //
-// `SupportConversation.tsx` (la version « site », utilisée par `AssistanceContent` et le
-// panneau du Guide) n'a PAS été réutilisée ici : elle écrit ses propres couleurs en dur
-// (`#1651E8`, `bg-slate-*`) plutôt que les jetons `--v2-*`, exactement ce que `CONTRAT.md`
-// interdit côté v2 — la poser telle quelle aurait fait une pièce rapportée, comme la carte
-// d'offre verrouillée d'avant `OffreVerrouilleeV2` (voir son en-tête). La présentation du fil
-// ouvert est donc reconstruite ici à partir des mêmes briques déjà en jetons v2 que la feuille
-// mobile (`BullesConversationV2`, `ComposerReponseV2`, extraites de `FeuilleFilV2` pour cette
-// passe) : aucune logique dupliquée, seul l'emballage change (feuille qui monte vs colonne
-// toujours visible).
+// La présentation du fil ouvert est construite à partir des mêmes briques en jetons v2 que la
+// feuille mobile (`BullesConversationV2`, `ComposerReponseV2`, extraites de `FeuilleFilV2`
+// pour cette passe) : aucune logique dupliquée, seul l'emballage change (feuille qui monte
+// vs colonne toujours visible).
 
 type Feuille = { quoi: 'nouvelle' } | { quoi: 'fil'; id: string } | null
 
@@ -131,8 +125,7 @@ function LigneFil({
  *  question, ou une invitation quand rien n'est sélectionné. Même silhouette que
  *  `.pane.surface` de la maquette (écran 64) : un en-tête, le corps qui défile, le composer
  *  fixé en bas. Construit à partir des briques déjà en jetons v2 (`BullesConversationV2`,
- *  `ComposerReponseV2`) — voir l'en-tête du fichier pour pourquoi `SupportConversation.tsx`
- *  n'a pas été repris tel quel. */
+ *  `ComposerReponseV2`). */
 function PanneauConversationV2({ feuille, filOuvert, erreurNouvelle, erreurFil, onEnvoyerNouvelle, onEnvoyerFil }: {
   feuille: Feuille
   filOuvert: SupportThread | undefined

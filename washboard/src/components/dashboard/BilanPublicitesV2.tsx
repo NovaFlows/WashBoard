@@ -11,6 +11,7 @@ import {
 } from '@/lib/campagne'
 import { useT } from '@/components/i18n/I18nProvider'
 import { trans } from '@/lib/i18n/trans'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 // « Bilan » — la vue qui additionne, quand l'écran des campagnes ne suffit
 // plus.
@@ -27,19 +28,13 @@ import { trans } from '@/lib/i18n/trans'
 // c'est volontaire. Un écran de bilan où l'on peut agir devient un second
 // écran de gestion, et les deux divergent.
 //
-// PASSE BUREAU (2026-10-06) : sert aussi le site en grand écran (voir BilanPublicites.tsx).
+// PASSE BUREAU (2026-10-06) : sert aussi le grand écran.
 // Chaque carte reste identique — même JSX, construit une seule fois en variables plus bas — et
 // seule la mise en page change : une colonne empilée sur téléphone, une colonne fixe de 260px
 // (« Tout additionné ») à côté du reste en grand écran (maquette, écran 34). Sans cette
 // seconde forme, le plafond mobile (`max-w-3xl`) aurait centré un bloc étroit au milieu d'un
 // très grand espace vide — le défaut de panneau à moitié vide déjà corrigé ailleurs sur cette
 // branche.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 const pourcent = (v: number | null) => (v === null ? '—' : `${v.toFixed(1).replace('.', ',')} %`)
 const multiple = (v: number | null) => (v === null ? '—' : `× ${v.toFixed(1).replace('.', ',')}`)

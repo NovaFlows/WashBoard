@@ -8,17 +8,9 @@
       "schedule": "0 3 * * *"
     },
     {
-      "path": "/api/admin/annoncer-promos-2026?confirmer=1",
-      "schedule": "0 10 15 12 *"
-    },
-    {
-      "path": "/api/admin/annoncer-couleurs-2026?confirmer=1",
-      "schedule": "0 10 16 12 *"
-    },
-    {
       "path": "/api/admin/annoncer-liens-2026?confirmer=1",
       "schedule": "0 14 15 12 *"
     }
   ],
-  "ignoreCommand": "echo \"$VERCEL_GIT_COMMIT_MESSAGE\" | grep -qF '[redeploy]' && exit 1; [ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . 2>/dev/null || exit 1"
+  "ignoreCommand": "P=$VERCEL_GIT_PREVIOUS_SHA;echo \"$VERCEL_GIT_COMMIT_MESSAGE\"|grep -qF '[redeploy]'&&exit 1;[ -n \"$P\" ]&&git diff --quiet \"$P\" HEAD -- . :!rapports :!prospects :!docs :!scripts :!e2e :!supabase :!TODO.md :!README.md :!CLAUDE.md :!AGENTS.md||exit 1"
 }

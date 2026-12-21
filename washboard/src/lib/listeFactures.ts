@@ -1,4 +1,4 @@
-import { FUSEAU } from '@/lib/dateUtils'
+import { dateStrParis } from '@/lib/dateUtils'
 
 /** Tri de l'onglet Factures par année et par mois d'émission.
  *
@@ -17,7 +17,7 @@ export const NOMS_MOIS = [
  *  23 h 30 (heure de Paris) appartient à décembre, même si l'horloge de la
  *  base, en UTC, est encore la veille ou déjà le lendemain. */
 export function anneeMois(iso: string): { annee: string; mois: string } {
-  const [annee, mois] = new Date(iso).toLocaleDateString('en-CA', { timeZone: FUSEAU }).split('-')
+  const [annee, mois] = dateStrParis(new Date(iso)).split('-')
   return { annee, mois }
 }
 

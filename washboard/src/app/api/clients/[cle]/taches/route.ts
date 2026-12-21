@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { washerConnecte } from '@/lib/washerConnecte'
 import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
+import { cleValide } from '@/lib/clientProfile'
 
 // Tâches d'un client — « Rappeler », « proposer l'intérieur » (menu « … » de la fiche,
 // 2026-09-28). Table `client_taches`, SQL donné dans la conversation du 2026-09-28. Un
@@ -10,24 +11,6 @@ import { logger } from '@/lib/logger'
 
 const TEXTE_MAX = 300
 
-/** `cle` vient de `cleClient` : un email en minuscules, ou `tel:` + des chiffres. */
-function cleValide(cle: string): boolean {
-  return /^[^\s]+@[^\s]+\.[^\s]+$/.test(cle) || /^tel:\d{6,}$/.test(cle)
-}
-
-async function washerConnecte() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { erreur: NextResponse.json({ error: 'Non autorisé' }, { status: 401 }) }
-
-  const { data: washer, error } = await supabase.from('washers').select('id').eq('user_id', user.id).single()
-  if (error || !washer) {
-    logger.error('taches.washer_read_failed', {}, error)
-    return { erreur: NextResponse.json({ error: 'Profil introuvable' }, { status: 404 }) }
-  }
-  return { erreur: null, supabase, washerId: washer.id as string }
-}
-
 /** Ouvertes seulement (`faite_le` nul), les plus récentes en premier — une tâche cochée ne
  *  revient pas encombrer la fiche, elle n'a pas besoin d'un historique. */
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ cle: string }> }) {
@@ -35,7 +18,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ cle
   const cle = decodeURIComponent(cleBrute)
   if (!cleValide(cle)) return NextResponse.json({ error: 'Client introuvable' }, { status: 400 })
 
-  const ctx = await washerConnecte()
+  const ctx = await washerConnecte('taches.washer_read_failed')
   if (ctx.erreur) return ctx.erreur
 
   const { data, error } = await ctx.supabase!
@@ -57,7 +40,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cle
   const cle = decodeURIComponent(cleBrute)
   if (!cleValide(cle)) return NextResponse.json({ error: 'Client introuvable' }, { status: 400 })
 
-  const ctx = await washerConnecte()
+  const ctx = await washerConnecte('taches.washer_read_failed')
   if (ctx.erreur) return ctx.erreur
 
   const corps = await req.json().catch(() => ({})) as { texte?: unknown }

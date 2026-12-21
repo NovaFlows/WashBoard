@@ -14,6 +14,7 @@ import {
 } from '@/lib/chiffresArgent'
 import { ecartRelatif } from '@/lib/crmStats'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
+import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Onglet « Argent » de Chiffres (refonte 2026, passe 5, repris au 2026-09-24
 // pour que le graphique suive la période) — fusion visuelle de la Comptabilité
@@ -45,14 +46,10 @@ import { useT , useLocale } from '@/components/i18n/I18nProvider'
 // nouvelle requête d'agrégat (aucune route existante ne somme tout
 // l'historique).
 //
-// Le formulaire d'ajout de frais et la gestion des frais récurrents restent
-// sur `/dashboard/compta` (lien « + Ajouter un frais » plus bas) : les
-// reconstruire ici aurait dupliqué tout `ComptaDashboard.tsx` pour un même
-// résultat. Le menu latéral (Sidebar) garde cet écran atteignable.
+// Le formulaire d'ajout de frais et la gestion des frais récurrents vivent dans
+// `DepensesV2.tsx` (`/dashboard/chiffres/depenses`, lien « + Ajouter un frais » plus bas) :
+// les reconstruire ici aurait dupliqué tout cet écran pour un même résultat.
 
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
 const hero = `${police} [font-weight:var(--v2-type-hero-poids)] [font-stretch:var(--v2-type-hero-largeur)] tracking-[var(--v2-type-hero-tracking)] tabular-nums`
 
 type Expense = { id: string; date: string; category: string; label: string; amount: number }

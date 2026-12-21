@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { refusSiQuotaMapsDepasse } from '@/lib/publicApiGuard'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { lireFuseauLaveur } from '@/lib/fuseauLaveur'
+import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { dateStrParis } from '@/lib/dateUtils'
 import { BOOKING_HORIZON_DAYS } from '@/lib/bookingWindow'
 import { capaciteEquipe } from '@/lib/capaciteEquipe'
@@ -37,7 +37,10 @@ export async function GET(request: NextRequest) {
   }
 
   const admin = createAdminClient()
-  const fuseau = await lireFuseauLaveur(admin, washerId)
+  // Une seule lecture de la fiche pour le fuseau et pour la capacité d'équipe. Son erreur est ignorée comme
+  // avant : sans fiche, le fuseau retombe sur Paris (comme `lireFuseauLaveur`) et la capacité sur 1.
+  const { data: fiche } = await admin.from('washers').select('*').eq('id', washerId).maybeSingle()
+  const fuseau = fuseauDuLaveur(fiche)
 
   // Seulement les jours réservables : ni le passé, ni au-delà de l'horizon.
   const aujourdHui = dateStrParis(new Date(), fuseau)
@@ -46,9 +49,12 @@ export async function GET(request: NextRequest) {
   if (date < aujourdHui || date > horizon.toISOString().slice(0, 10)) return NextResponse.json(vide)
 
   // Offre Business : chaque employé actif est un laveur de plus qui peut prendre un créneau chevauchant.
-  const { data: fiche } = await admin.from('washers').select('*').eq('id', washerId).maybeSingle()
-  const laveurs = await capaciteEquipe(admin, fiche ? { ...fiche, id: washerId } : null)
-  const analyse = await analyserJournee(admin, washerId, adresse, date, fuseau)
+  // Les deux calculs sont indépendants ; `analyserJournee` (qui appelle Google) ne part qu'ici, après tous les
+  // contrôles d'entrée et le filtre passé/horizon ci-dessus.
+  const [laveurs, analyse] = await Promise.all([
+    capaciteEquipe(admin, fiche ? { ...fiche, id: washerId } : null),
+    analyserJournee(admin, washerId, adresse, date, fuseau),
+  ])
   const verdicts = verdictsCreneaux(analyse, dateDuJour(date), heures, duree, fuseau, laveurs)
   return NextResponse.json(
     { ...verdicts, discountType: analyse.remise.type, discountValue: analyse.remise.value },

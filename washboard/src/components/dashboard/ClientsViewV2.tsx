@@ -23,23 +23,22 @@ import { FUSEAU } from '@/lib/dateUtils'
 import { formatEuros } from '@/lib/plan'
 import { LigneClientVerrouilleeV2 } from '@/components/dashboard/ReservationVerrouilleeV2'
 import AutomatismesClientsV2, { type AutomatismesClients } from '@/components/dashboard/AutomatismesClientsV2'
-import { Ligne, CarteListe, TitreSection } from '@/components/dashboard/ParametresFormV2'
+import { Ligne, CarteListe, TitreSection } from '@/components/dashboard/ListeV2'
 import { BoutonSupprimerSurvol } from '@/components/dashboard/BoutonSupprimerSurvol'
 import { useT } from '@/components/i18n/I18nProvider'
 import type { Traducteur } from '@/lib/i18n/traduire'
+import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 /** Client masqué par le plafond de l'offre (rendu flouté en tête de liste). */
 export type ClientBloque = { id: string; scheduled_at: string }
 
-// Fichier clients du laveur, présentation v2 — réservée à la PWA installée en
-// mode standalone (voir ClientsView.tsx, le point de branchement ; décision
-// d'Alexandre, 2026-09-22 : le site reste v1 sans exception). Anciennement
+// Fichier clients du laveur, présentation v2. Anciennement
 // l'écran pilote de la refonte 2026 (passe 2), à l'intérieur d'un châssis
 // (DashboardShell) encore en v1 — voir le compte rendu de la passe pour ce
 // que ça donne et pourquoi ce n'est pas rattrapé ici. La logique
 // (listeClients, rechercherClients, buildClientProfile, le calcul de
 // `maintenant`, l'ouverture de la fiche) n'a pas bougé : seule la
-// présentation change, et elle n'est pas dupliquée avec ClientsViewV1.tsx.
+// présentation change.
 //
 // Onglet « À relancer » (2026-09-28, proposition de Yanis discutée avec Alexandre) : premier
 // morceau d'un vrai CRM, avant les prospects et les fiches entreprise (voir le compte rendu de
@@ -69,8 +68,7 @@ export type ClientBloque = { id: string; scheduled_at: string }
 // puisque c'est le premier écran de cette nouvelle passe et qu'il sert de modèle aux suivantes.
 // Pourquoi pas un troisième fichier (le schéma `EcranV1.tsx`/`EcranV2.tsx` de
 // `.claude/agents/refonte.md`) : ce schéma répond à un changement de FORME entre deux PUBLICS
-// différents (site vs PWA) qui n'ont presque rien en commun dans leur JSX (voir
-// ClientsViewV1.tsx vs ce fichier). Ici, c'est l'inverse : la même architecture
+// différents (site vs PWA) qui n'ont presque rien en commun dans leur JSX. Ici, c'est l'inverse : la même architecture
 // d'information (liste de clients, pastilles de filtre, fiche qui montre stats + historique)
 // s'affiche simplement avec plus de place — la liste ne change pas de contenu, la fiche ne
 // change pas de contenu (voir ClientProfileModalV2.tsx, qui garde CORPS FICHE identique et ne
@@ -81,22 +79,13 @@ export type ClientBloque = { id: string; scheduled_at: string }
 // la liste (vérifié en relisant le JSX avant de trancher, comme demandé) — exactement le risque
 // que `refonte.md` signale pour le schéma à trois fichiers.
 //
-// Qui voit cette disposition : UNIQUEMENT une largeur ≥ `SEUIL_GRAND_ECRAN_PX` (1024px,
-// `grandEcran.ts`) — `ClientsView.tsx` a déjà décidé plus haut si cet écran v2 se montre du
-// tout (PWA, ou site + grand écran + `washer.beta_refonte`) ; ici, la question est seulement
-// « ai-je la place ». Une PWA installée sur ordinateur, à cette même largeur, obtient donc
-// AUSSI le panneau à côté — cohérent, et pas testé par cette passe (voir le rapport). Le site
-// sur téléphone ne peut jamais atteindre ce palier (voir `grandEcran.ts`), donc rien ne change
-// pour lui ici — la vraie garde contre ce cas-là vit dans `ClientsView.tsx`.
+// Qui voit cette disposition : UNIQUEMENT une largeur ≥ `SEUIL_GRAND_ECRAN_PX` (880px,
+// `grandEcran.ts`) ; la question est seulement « ai-je la place ». Un téléphone ne peut jamais
+// atteindre ce palier (voir `grandEcran.ts`), donc rien ne change pour lui ici.
 
 // Rôle "corps" (14/450) et "corps fort" (15/550), largeur 100 — planche
 // Système. Les tailles en px viennent de `specs/03_Clients.txt` (position et
 // taille exactes de chaque ligne de texte de cet écran), pas d'une estimation.
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
-const titre = `${police} [font-weight:var(--v2-type-titre-poids)] [font-stretch:var(--v2-type-titre-largeur)] tracking-[var(--v2-type-titre-tracking)]`
 
 function dateCourte(iso: string, maintenant: number): string {
   const d = new Date(iso)
@@ -208,8 +197,8 @@ export default function ClientsViewV2({
   documents = [], reglages = [], reglagesMessages, entreprises = [], nomLaveur, automatismes, nbProspects = null, clientOuvert = null,
 }: {
   bookings: ClientBooking[]
-  /** Clients masqués par le plafond de l'offre (2026-09-28) — voir `ClientsViewV1.tsx`,
-   *  `ClientBloque` : même règle des deux côtés, une carte floutée plutôt qu'un encart à part
+  /** Clients masqués par le plafond de l'offre (2026-09-28) — voir `ClientBloque` :
+   *  une carte floutée plutôt qu'un encart à part
    *  (« se lisait comme une publicité et se sautait comme une publicité », retour de test). */
   bloques?: ClientBloque[]
   /** Nom de l'offre qui les débloque — « Starter », « Pro ». */
@@ -415,8 +404,7 @@ export default function ClientsViewV2({
     : etiquetteFiltre ? libelleFiltre(etiquetteFiltre, t)
     : t('Clients')
   // Les masqués disparaissent dès qu'une recherche est en cours (on n'a ni leur téléphone ni
-  // leur email, rien sur quoi chercher), et hors de l'onglet « Tous »/« Pros » — même règle
-  // que ClientsViewV1.tsx.
+  // leur email, rien sur quoi chercher), et hors de l'onglet « Tous »/« Pros ».
   const bloquesAffiches = filtre === 'relancer' || filtre === 'entreprises' || recherche.trim() || etiquetteFiltre ? [] : bloques
   const limite = visibles[filtre]
   const chargerPlus = () => setVisibles(v => ({ ...v, [filtre]: v[filtre] + pas }))
@@ -578,9 +566,8 @@ export default function ClientsViewV2({
       // marge (`-mx-3 sm:-mx-4 -mt-6`, qui annulait le padding de l'ancien `<main>` de
       // DashboardShell pour reposer le sien) n'ont de sens que sous CETTE largeur — c'est-à-dire
       // quand `grandEcran` est faux. Un `ClientsViewV2` qui s'affiche avec `grandEcran` vrai ne
-      // tourne JAMAIS dans ce `<main>`-là : `ClientsView.tsx` ne choisit ce composant que
-      // derrière `useDashboardV2()`, qui est vrai dans ce cas précisément parce que
-      // DashboardShell a basculé sur le rail (voir DashboardShell.tsx, `showRailBureau`) — un
+      // tourne JAMAIS dans ce `<main>`-là : DashboardShell a basculé sur le rail (voir
+      // DashboardShell.tsx, `showRailBureau`) — un
       // châssis qui ne pose ni padding ni marge à annuler, le contenu gère directement sa
       // propre largeur. Sans cette condition, le panneau de fiche posé à côté de la liste
       // (`modoBureauListe` plus bas) resterait écrasé dans cette même colonne de 768px : le

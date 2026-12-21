@@ -7,16 +7,12 @@ import type { ResumeClient } from '@/lib/listeClients'
 import { formatEuros } from '@/lib/plan'
 import { useT } from '@/components/i18n/I18nProvider'
 import { RangeeEtiquettes, libelleFiltre } from '@/components/dashboard/EtiquettesClientV2'
+import { corps, corpsFort, nom } from '@/components/dashboard/typographieV2'
 
 // Les trois morceaux qui évitent de faire défiler 500 clients : l'ACCUEIL (ce qu'il y a à faire,
 // puis des groupes avec leur nombre), les FILTRES d'un groupe (tri, dernière visite, montant,
 // prestation) et la liste de A à Z avec ses lettres. Le calcul est dans `lib/filtresListeClients.ts`
 // et `lib/etiquettesClient.ts` ; ici, seulement l'affichage.
-
-const police = '[font-family:var(--font-archivo)]'
-const corps = `${police} [font-weight:var(--v2-type-corps-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const corpsFort = `${police} [font-weight:var(--v2-type-corps-fort-poids)] [font-stretch:var(--v2-type-corps-largeur)]`
-const nom = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
 
 const COULEUR_GROUPE: Record<FiltreEtiquette, string> = {
   gros: 'var(--v2-color-accent)',

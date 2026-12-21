@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { acompteActif } from '@/lib/acompte'
+import { acompteActif } from '@/lib/acompteSchema'
 import { verdictAnnulation, situationAcompte } from '@/lib/annulationClient'
 import { libellePrestations } from '@/lib/detailRendezVous'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
