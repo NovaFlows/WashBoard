@@ -275,7 +275,7 @@ export async function PATCH(
 
     if (status === 'done' && booking.google_calendar_event_id && washer.google_refresh_token) {
       await patchCalendarEvent(washer.google_refresh_token, booking.google_calendar_event_id, {
-        summary: `✅ Terminé — ${eventTitle}`,
+        summary: `Terminé — ${eventTitle}`,
       })
     }
 

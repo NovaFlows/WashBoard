@@ -3,8 +3,8 @@ import { errorResponse } from '@/lib/apiError'
 import { createClient } from '@/lib/supabase/server'
 import { materializeRecurring } from '@/lib/materializeRecurring'
 import { logger } from '@/lib/logger'
-
 import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
+
 export async function GET(req: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

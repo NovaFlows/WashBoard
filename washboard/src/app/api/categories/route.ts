@@ -3,8 +3,8 @@ import { errorResponse } from '@/lib/apiError'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { sanitizeTypes } from '@/lib/categoryTypes'
 import { logger } from '@/lib/logger'
-
 import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
+
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
   const { data: { user } } = await supabase.auth.getUser()

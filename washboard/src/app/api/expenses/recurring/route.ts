@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
-
 import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
+
 export async function GET() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

@@ -45,7 +45,7 @@ export async function GET() {
     const res = await cal.events.insert({
       calendarId: 'primary',
       requestBody: {
-        summary: '✅ Test WashBoard (à ignorer)',
+        summary: 'Test WashBoard (à ignorer)',
         start: { dateTime: start.toISOString() },
         end:   { dateTime: end.toISOString() },
       },
