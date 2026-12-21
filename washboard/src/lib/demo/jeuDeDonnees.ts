@@ -1206,7 +1206,7 @@ export function jeuDeDonneesPlusDemo(): {
     listeBase,
     apparence: {
       logoUrl: null, couleur: brandColor, fond: null,
-      message: 'Bienvenue chez Éclat Mobile !', site: 'https://eclatmobile.fr', avisGoogle: null,
+      message: 'Bienvenue chez Éclat Mobile !', site: 'https://eclatmobile.fr', avisGoogle: null, pixel: null,
     },
     prestations: {
       services, categories, availabilities,

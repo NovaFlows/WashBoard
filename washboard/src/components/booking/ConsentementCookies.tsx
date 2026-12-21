@@ -86,8 +86,9 @@ export default function ConsentementCookies({ pixelId, slug }: {
   // refuser est aussi simple qu'accepter, et toute divergence future se verrait
   // ici, sur une seule ligne.
   //
-  // Le bandeau est volontairement minuscule — deux lignes et deux boutons, sous
-  // le pouce, sans défilement. Ce qu'on accélère, c'est la DÉCISION, pas
+  // En haut de l'écran : en bas, il cachait le prix et le bouton pour continuer.
+  // Le bandeau est volontairement minuscule — deux lignes et deux boutons, sans
+  // défilement. Ce qu'on accélère, c'est la DÉCISION, pas
   // l'acceptation : un bandeau qui enterre « Refuser » se fait sanctionner, et
   // c'est le laveur qui porte le risque, pas nous. Le détail complet est dans
   // la politique de confidentialité, à un clic.
@@ -98,11 +99,11 @@ export default function ConsentementCookies({ pixelId, slug }: {
       role="dialog"
       aria-modal="false"
       aria-labelledby="consentement-titre"
-      className="fixed inset-x-0 bottom-0 z-50 p-2 sm:p-3"
+      className="fixed inset-x-0 top-0 z-50 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-3"
     >
       <div className="mx-auto max-w-lg rounded-xl bg-white dark:bg-slate-900 shadow-xl ring-1 ring-slate-900/10 dark:ring-white/10 px-4 py-3 sm:flex sm:items-center sm:gap-4">
         <p id="consentement-titre" className="text-[13px] leading-snug text-slate-600 dark:text-slate-300 sm:flex-1">
-          {t('Ce prestataire mesure ses publicités avec le Pixel Meta.')}{' '}
+          {t('Ce prestataire utilise le Pixel Meta : Meta reçoit votre visite et les étapes de votre réservation, notamment pour des annonces ciblées.')}{' '}
           <Link href="/confidentialite" className="underline hover:text-slate-900 dark:hover:text-slate-100">
             {t('En savoir plus')}
           </Link>

@@ -18,6 +18,7 @@ import FeuilleFondV2 from '@/components/dashboard/FeuilleFondV2'
 import FeuilleMessageV2 from '@/components/dashboard/FeuilleMessageV2'
 import FeuilleSiteV2 from '@/components/dashboard/FeuilleSiteV2'
 import FeuilleAvisGoogleV2 from '@/components/dashboard/FeuilleAvisGoogleV2'
+import FeuillePixelV2 from '@/components/dashboard/FeuillePixelV2'
 import { COULEUR_PAR_DEFAUT, MESSAGE_PAR_DEFAUT, libelleFond } from '@/lib/apparence'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useApparenceCoteACote } from '@/hooks/useApparenceCoteACote'
@@ -73,7 +74,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 // (≥1280px), pas seulement `useGrandEcran()` ; entre 880 et 1280px, réglages et aperçu restent
 // empilés (aperçu d'abord, réglages ensuite, comme avant cette passe) — jamais la rangée serrée.
 
-type FeuilleOuverte = 'logo' | 'couleur' | 'fond' | 'message' | 'site' | 'avisGoogle' | null
+type FeuilleOuverte = 'logo' | 'couleur' | 'fond' | 'message' | 'site' | 'avisGoogle' | 'pixel' | null
 type Retrait = 'logo' | 'photo' | null
 
 /** Largeur fixe de la colonne de réglages côte à côte avec l'aperçu — voir le commentaire
@@ -222,13 +223,26 @@ export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, c
             </ul>
           </CarteListe>
         </div>
+
+        <div className="mt-[22px]">
+          <TitreSection>{t('Publicités')}</TitreSection>
+          <CarteListe>
+            <ul className="divide-y divide-[color:var(--v2-filet)]">
+              <Ligne
+                label={t('Pixel Meta')}
+                valeur={h.pixel ? t('Renseigné') : t('Pas encore ajouté')}
+                onClick={() => setFeuille('pixel')}
+              />
+            </ul>
+          </CarteListe>
+        </div>
       </section>
     </>
   )
 
   // L empreinte des reglages : des que l un d eux change (apres enregistrement), le cadre
   // se remonte tout seul. Sans ca, le laveur regle a gauche et ne voit rien bouger a droite.
-  const versionApercu = [pageMode, h.logoUrl, h.couleur, h.fond, h.message, h.site, h.avisGoogle, couleursEtat.actives, JSON.stringify(couleursEtat.couleurs)].join("|")
+  const versionApercu = [pageMode, h.logoUrl, h.couleur, h.fond, h.message, h.site, h.avisGoogle, h.pixel, couleursEtat.actives, JSON.stringify(couleursEtat.couleurs)].join("|")
   const blocApercu = <ApercuPageIframeV2 slug={slug} version={versionApercu} />
 
   // Retouche du 2026-10-07 (Alexandre : « je voudrais qu'il reste [...] pas qu'il s'affiche
@@ -282,6 +296,8 @@ export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, c
     <FeuilleSiteV2 site={h.site} onEnregistrer={h.enregistrerSite} onClose={fermer} panneau={panneauActif} />
   ) : feuille === 'avisGoogle' ? (
     <FeuilleAvisGoogleV2 avisGoogle={h.avisGoogle} onEnregistrer={h.enregistrerAvisGoogle} onClose={fermer} panneau={panneauActif} />
+  ) : feuille === 'pixel' ? (
+    <FeuillePixelV2 pixel={h.pixel} onEnregistrer={h.enregistrerPixel} onClose={fermer} panneau={panneauActif} />
   ) : null
 
   const contenu = (

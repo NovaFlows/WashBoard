@@ -27,7 +27,7 @@ import { couleursSiteOuvertes } from '@/lib/plan'
 // tableau de bord propose « Réessayer ». Un compte vide et une panne ne se
 // confondent donc pas.
 const COLONNES =
-  'id, name, slug, logo_url, brand_color, background_theme, couleurs_site, couleurs_site_actives, welcome_message, website_url, google_place_id, booking_page_mode, ' +
+  'id, name, slug, logo_url, brand_color, background_theme, couleurs_site, couleurs_site_actives, welcome_message, website_url, google_place_id, meta_pixel_id, booking_page_mode, ' +
   'trial_ends_at, subscription_status, plan, grandfathered, pro_offert_jusqu_au, stripe_subscription_id, cancels_at'
 
 export default async function ApparencePage() {
@@ -50,6 +50,7 @@ export default async function ApparencePage() {
           message: washer.welcome_message ?? null,
           site: washer.website_url ?? null,
           avisGoogle: washer.google_place_id ?? null,
+          pixel: washer.meta_pixel_id ?? null,
         }}
         // Liste « Plus », pour la colonne de gauche sur grand écran :
         // tout est déjà dans COLONNES ci-dessus, aucune lecture de plus. `servicesCount` et

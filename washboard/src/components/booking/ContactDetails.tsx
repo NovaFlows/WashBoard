@@ -9,6 +9,7 @@ import type { CodePaysChamp, Resultat } from '@/lib/phoneChamp'
 import ChampTelephone from '@/components/ui/ChampTelephone'
 import BookingAction from './BookingAction'
 import RecapReservation from './RecapReservation'
+import { useLeadPixel } from './useLeadPixel'
 import type { LigneRecap } from '@/lib/recapReservation'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -80,6 +81,8 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
   const input = 'w-full min-h-12 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-3 bg-white dark:bg-zinc-900 outline-none focus:border-zinc-500'
   const label = 'block text-sm font-medium mb-2'
 
+  const signalerLead = useLeadPixel()
+
   function voir(recapitulatif: boolean) {
     setRelecture(recapitulatif)
     requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'start' }))
@@ -87,8 +90,9 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
 
   return <form ref={ref} className="scroll-mt-4" onSubmit={e => {
     e.preventDefault()
-    if (enSaisie) { if (valid) voir(true); return }
+    if (enSaisie) { if (valid) { signalerLead(); voir(true) } return }
     if (!pret || !phoneNormalise || loading) return
+    signalerLead()
     onSubmit({ client_name: name.trim(), client_email: email.trim(), client_phone: phoneNormalise, notes: notes.trim() || undefined, hp,
       is_professional: pro, ...(pro ? { company_name: company.trim(), siret: siretEnvoye, billing_address: billing.trim() || undefined } : {}),
       ...(acompte ? { acompte_accepte: true } : {}),

@@ -7,6 +7,7 @@ import type { CodePaysChamp, Resultat } from '@/lib/phoneChamp'
 import ChampTelephone from '@/components/ui/ChampTelephone'
 import EncartAcompte from './EncartAcompte'
 import RecapReservation from './RecapReservation'
+import { useLeadPixel } from './useLeadPixel'
 import type { LigneRecap } from '@/lib/recapReservation'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -82,8 +83,11 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
   const inputClass = "w-full border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-shadow"
   const labelClass = "block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
 
+  const signalerLead = useLeadPixel()
+
   function handleSubmit() {
     if (!canSubmit || !phoneNormalise) return
+    signalerLead()
     if (enSaisie) { setRelecture(true); return }
     onSubmit({
       client_name:  name,
