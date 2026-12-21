@@ -33,7 +33,7 @@ export default function ConfirmationEnvoiV2() {
       role="status"
       aria-live="polite"
       onClick={fermerConfirmation}
-      className="wb-envoi-fond fixed inset-0 z-[70] flex items-center justify-center bg-[color:var(--v2-color-encre)]/25 px-8"
+      className="wb-envoi-fond fixed inset-0 z-[70] flex items-center justify-center bg-[color:var(--v2-color-encre)]/25 px-8 backdrop-blur-[2px]"
     >
       <div className="wb-envoi-carte flex w-full max-w-[280px] flex-col items-center rounded-[var(--v2-radius-feuille)] bg-[color:var(--v2-color-surface)] px-6 pb-6 pt-7 text-center text-[color:var(--v2-color-encre)] shadow-[0_18px_50px_rgba(0,0,0,.22)] [font-family:var(--font-archivo)]">
         <span

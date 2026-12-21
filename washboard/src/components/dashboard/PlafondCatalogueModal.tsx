@@ -77,7 +77,7 @@ export function PlafondCatalogueModal({ message, cible, actives, onEchanger, onF
     // `overflow-y-auto` sur le VOILE, pas sur la carte : si le contenu dépasse
     // sur un petit écran, c'est toute la fenêtre qui défile, d'un bloc.
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1828]/60"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#0B1828]/60 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="plafond-catalogue-titre"

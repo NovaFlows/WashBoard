@@ -663,7 +663,7 @@ export default function ClientProfileModalV2({
           aria-hidden
           tabIndex={-1}
           onClick={onClose}
-          className={`absolute inset-0 touch-none bg-[color:var(--v2-color-encre)]/40 transition-opacity motion-reduce:transition-none ${
+          className={`absolute inset-0 touch-none bg-[color:var(--v2-color-encre)]/40 backdrop-blur-[2px] transition-opacity motion-reduce:transition-none ${
             visible ? 'opacity-100' : 'opacity-0'
           }`}
           style={{ transitionDuration: 'var(--v2-duration-sheet)', transitionTimingFunction: 'var(--v2-ease-sheet)' }}

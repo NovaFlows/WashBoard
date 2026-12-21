@@ -175,7 +175,7 @@ export function ChoixVeilleModal({ actives, plafond, aRanger, offre }: {
   // Habillage de la refonte (jetons --v2-*).
   const POLICE = '[font-family:var(--font-archivo)]'
   const V: Habit = {
-        voile: 'fixed inset-0 z-50 overflow-y-auto bg-[color:var(--v2-color-encre)]/40',
+        voile: 'fixed inset-0 z-50 overflow-y-auto bg-[color:var(--v2-color-encre)]/40 backdrop-blur-[2px]',
         boite: `mx-auto max-w-md px-3 py-3 min-h-full flex flex-col justify-end sm:justify-center ${POLICE}`,
         carte: 'bg-[color:var(--v2-color-surface)] rounded-[var(--v2-radius-feuille)] border border-[color:var(--v2-filet)] p-5 text-[color:var(--v2-color-encre)]',
         accent: 'var(--v2-color-accent)',
