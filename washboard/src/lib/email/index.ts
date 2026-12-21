@@ -9,6 +9,7 @@ import { trustedOrigin } from '@/lib/appOrigin'
 import { assistanceThreadUrl } from '@/lib/supportMapping'
 import { PLAN_PRICES, BOOKING_QUOTA, PLAN_COULEURS, formatEuros } from '@/lib/plan'
 import { teintesCarte } from '@/lib/carteFidelite'
+import type { SituationAcompte } from '@/lib/annulationClient'
 import {
   COULEUR, POLICE, MONO, page, enteteWashBoard, enteteLaveur, iconeTitre, titre, paragraphe,
   bouton, boutonEnLigne, details, encadre, bloc, etiquette, type LigneDetail,
@@ -72,6 +73,13 @@ Libellé à indiquer : <strong style="font-family:${MONO};">${escapeHtml(a.virem
 ${a.liens.map(l => boutonEnLigne(`Payer avec ${escapeHtml(l.libelle)}`, escapeHtml(l.url))).join('')}`)
 }
 
+/** « Un empêchement ? » + lien d'annulation, au bas des emails de réservation. Le délai de 24 h est fixe
+ *  (lib/annulationClient.ts) ; vide sans lien. */
+function phraseLienAnnulation(lien: string | null | undefined): string {
+  if (!lien) return ''
+  return paragraphe(`Un empêchement ? Vous pouvez <a href="${escapeHtml(lien)}" style="color:${COULEUR.encre};font-weight:700;">annuler votre réservation</a> jusqu’à 24 h avant le rendez-vous.`, { ton: 'gris', marge: '18px 0 0' })
+}
+
 // ── Email 1 : accusé de réception (statut pending) ────────────────────────
 type SendRequestParams = {
   to: string
@@ -97,6 +105,8 @@ type SendRequestParams = {
   fidelite?: { url: string; progression: number; requis: number; phrase: string }
   /** Acompte demandé par le laveur, payé par SON lien (voir lib/acompte.ts). */
   acompte?: AcompteDu & { conditions: string[] }
+  /** Lien « Annuler ma réservation » (lib/bookingToken.ts) ; absent = pas de ligne d'annulation. */
+  lienAnnulation?: string | null
 }
 
 export async function sendBookingRequest(params: SendRequestParams) {
@@ -147,7 +157,8 @@ Vous recevrez un email avec votre reçu dès que c&apos;est accepté.`, { marge:
 ${details(lignes)}
 ${acompte}
 ${fidelite}
-${paragraphe(`Référence de votre demande : <strong style="font-family:${MONO};color:${COULEUR.encre};">${ref}</strong>`, { ton: 'gris', marge: '0' })}`,
+${paragraphe(`Référence de votre demande : <strong style="font-family:${MONO};color:${COULEUR.encre};">${ref}</strong>`, { ton: 'gris', marge: '0' })}
+${phraseLienAnnulation(params.lienAnnulation)}`,
       pied: 'Ce message est un accusé de réception automatique. Votre reçu vous sera envoyé à la confirmation.',
     }),
   })
@@ -179,6 +190,8 @@ type SendConfirmationParams = {
    *  est verrouillée — mieux vaut que ça ne compile pas. `null` seulement si la clé manque. */
   jeton: string | null
   appUrl?: string
+  /** Lien « Annuler ma réservation » (lib/bookingToken.ts) ; absent = pas de ligne d'annulation. */
+  lienAnnulation?: string | null
 }
 
 export async function sendBookingConfirmation(params: SendConfirmationParams) {
@@ -257,7 +270,8 @@ ${colonne('Date d&apos;émission', `<p style="margin:0;font-size:14px;font-weigh
 ${paragraphe('Mode de règlement : paiement comptant sur place', { ton: 'petit', marge: '10px 0 24px', style: 'text-align:right;' })}
 ${params.notes ? bloc(`${etiquette('Notes du client', '0 0 4px')}<p style="margin:0;font-size:14px;line-height:1.5;font-style:italic;color:${COULEUR.encre};">${escapeHtml(params.notes)}</p>`) : ''}
 ${encadre(`<strong>Justificatif de prestation — facture</strong><br><span style="font-weight:400;color:${COULEUR.gris};">Ce document fait office de reçu de prestation de service. Référence : <strong style="color:${COULEUR.encre};">${ref}</strong> · Émis le ${today}</span>`, 'neutre')}
-${bouton('Télécharger la confirmation PDF', pdfUrl, 'sombre', '0')}`
+${bouton('Télécharger la confirmation PDF', pdfUrl, 'sombre', '0')}
+${phraseLienAnnulation(params.lienAnnulation)}`
 
   return resend.emails.send({
     from: `WashBoard <noreply@washboard.fr>`,
@@ -1039,6 +1053,82 @@ l’acompte n’a pas été réglé dans le délai indiqué au moment de réserv
 ${paragraphe('Si vous souhaitez toujours ce lavage, vous pouvez réserver un nouveau créneau depuis la même page.', { marge: '0' })}
 ${lienReservation ? bouton('Réserver un nouveau créneau', escapeHtml(lienReservation), 'sombre', '22px 0 0') : ''}`,
       pied: `Message envoyé via WashBoard pour le compte de ${escapeHtml(washerName)}`,
+    }),
+  })
+}
+
+/** Phrase sur l'acompte quand le CLIENT annule (lib/annulationClient.ts) : aucune sans acompte. */
+function phraseAcompteAnnulation(a: SituationAcompte, washerName: string): string {
+  if (a.cas === 'perdu') return `L’acompte de ${formatEuros(a.montant)} € que vous avez versé ne sera pas remboursé.`
+  if (a.cas === 'rembourse') return `L’acompte de ${formatEuros(a.montant)} € que vous avez versé vous sera remboursé : ${washerName} vous recontactera pour cela.`
+  return ''
+}
+
+/** Confirmation au client qui vient d'annuler sa réservation depuis le lien de son email. */
+export async function sendAnnulationParClient({ to, clientName, washerName, washerPhone, serviceName, scheduledAt, fuseau, acompte, lienReservation }: {
+  to: string; clientName: string; washerName: string; washerPhone?: string | null; serviceName: string
+  scheduledAt: string; fuseau?: string; acompte: SituationAcompte; lienReservation?: string | null
+}) {
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const date = new Date(scheduledAt)
+  const jour = date.toLocaleDateString('fr-FR', { timeZone: fuseau ?? FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })
+  const heure = date.toLocaleTimeString('fr-FR', { timeZone: fuseau ?? FUSEAU, hour: '2-digit', minute: '2-digit' })
+  const phrase = phraseAcompteAnnulation(acompte, washerName)
+  return resend.emails.send({
+    from: `${escapeHtml(washerName)} via WashBoard <noreply@washboard.fr>`,
+    to,
+    subject: 'Votre réservation est annulée',
+    html: page({
+      titre: 'Réservation annulée',
+      entete: enteteLaveur(escapeHtml(washerName)),
+      contenu: `
+${titre({ texte: 'Réservation annulée' })}
+${paragraphe(`Bonjour <strong>${escapeHtml(clientName)}</strong>,`, { marge: '0 0 8px' })}
+${paragraphe(`Votre réservation <strong>${escapeHtml(serviceName)}</strong> avec <strong>${escapeHtml(washerName)}</strong> du ${jour} à ${heure} est bien annulée. ${escapeHtml(washerName)} en a été prévenu.`, { marge: '0 0 14px' })}
+${phrase ? encadre(escapeHtml(phrase), 'neutre') : ''}
+${paragraphe(`Une question ?${washerPhone?.trim() ? ` Appelez ${escapeHtml(washerName)} au <strong style="white-space:nowrap;">${escapeHtml(formatPhone(washerPhone))}</strong>.` : ` Répondez directement à ${escapeHtml(washerName)}.`}`, { ton: 'gris', marge: '14px 0 0' })}
+${lienReservation ? bouton('Réserver un autre créneau', escapeHtml(lienReservation), 'sombre', '22px 0 0') : ''}`,
+      pied: `Message envoyé via WashBoard pour le compte de ${escapeHtml(washerName)}`,
+    }),
+  })
+}
+
+/** Prévient le laveur qu'un client vient d'annuler (jamais pour une réservation masquée par le quota). */
+export async function sendLaveurAnnulationParClient({ to, washerName, clientName, clientPhone, serviceName, scheduledAt, fuseau, acompte }: {
+  to: string; washerName: string; clientName: string; clientPhone?: string | null; serviceName: string
+  scheduledAt: string; fuseau?: string; acompte: SituationAcompte
+}) {
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.washboard.fr'
+  const date = new Date(scheduledAt)
+  const jour = date.toLocaleDateString('fr-FR', { timeZone: fuseau ?? FUSEAU, weekday: 'long', day: 'numeric', month: 'long' })
+  const heure = date.toLocaleTimeString('fr-FR', { timeZone: fuseau ?? FUSEAU, hour: '2-digit', minute: '2-digit' })
+  const montant = acompte.cas === 'perdu' || acompte.cas === 'rembourse' ? formatEuros(acompte.montant) : ''
+  const lignes: LigneDetail[] = [
+    { libelle: 'Client', valeur: escapeHtml(clientName) },
+    ...(clientPhone ? [{ libelle: 'Téléphone', valeur: `<a href="tel:${escapeHtml(clientPhone)}" style="color:${COULEUR.accent};">${escapeHtml(clientPhone)}</a>` }] : []),
+    { libelle: 'Prestation', valeur: escapeHtml(serviceName) },
+    { libelle: 'Rendez-vous', valeur: `${jour} à ${heure}` },
+  ]
+  const acompteTexte = acompte.cas === 'perdu'
+    ? `Le client avait versé ${montant} € d’acompte : il est à conserver (non remboursable selon vos conditions).`
+    : acompte.cas === 'rembourse'
+      ? `Le client avait versé ${montant} € d’acompte : vos conditions prévoient de le lui rembourser.`
+      : ''
+  return resend.emails.send({
+    from: `WashBoard <noreply@washboard.fr>`,
+    to,
+    subject: `Réservation annulée par ${escapeHtml(clientName)}`,
+    html: page({
+      titre: 'Réservation annulée',
+      entete: enteteWashBoard(base),
+      contenu: `
+${titre({ icone: iconeTitre(base, 'calendrier'), texte: 'Un client a annulé', sousTitre: 'Le créneau est libre à nouveau' })}
+${paragraphe(`Bonjour <strong>${escapeHtml(washerName)}</strong>,`, { marge: '0 0 12px' })}
+${details(lignes)}
+${acompteTexte ? encadre(escapeHtml(acompteTexte), 'neutre') : ''}
+${bouton('Ouvrir mon agenda →', `${base}/dashboard/calendrier`, 'accent', '0')}`,
+      pied: QUESTIONS,
     }),
   })
 }

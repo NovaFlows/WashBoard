@@ -40,3 +40,31 @@ export function jetonValide(bookingId: string, jeton: string | null | undefined)
   // d'un jeton valide n'a rien de secret, la comparer d'abord ne livre rien.
   return recu.length === ref.length && timingSafeEqual(recu, ref)
 }
+
+// Clé du lien « Annuler ma réservation » des emails au client (2026-12-21).
+//
+// Distincte du jeton du PDF : ce dernier ouvre un document, celui-ci SUPPRIME un rendez-vous. Le mélanger
+// donnerait le droit d'annuler à qui n'a reçu qu'un lien de téléchargement transmis à un tiers (comptable,
+// proche). Le texte signé commence par « annuler: » : même id, signature autre.
+
+export function genererJetonAnnulation(bookingId: string): string | null {
+  const secret = cle()
+  if (!secret) return null
+  return createHmac('sha256', secret).update(`annuler:${bookingId}`).digest('base64url')
+}
+
+export function jetonAnnulationValide(bookingId: string, jeton: string | null | undefined): boolean {
+  if (!jeton) return false
+  const attendu = genererJetonAnnulation(bookingId)
+  if (!attendu) return false
+  const recu = Buffer.from(jeton)
+  const ref = Buffer.from(attendu)
+  return recu.length === ref.length && timingSafeEqual(recu, ref)
+}
+
+/** Adresse du lien d'annulation d'une réservation, ou `null` si la clé de signature manque (aucun lien n'est alors
+ *  mis dans l'email plutôt qu'un lien qui ne marchera pas). */
+export function lienAnnulation(bookingId: string, origine: string): string | null {
+  const jeton = genererJetonAnnulation(bookingId)
+  return jeton ? `${origine.replace(/\/$/, '')}/annuler/${bookingId}?j=${jeton}` : null
+}
