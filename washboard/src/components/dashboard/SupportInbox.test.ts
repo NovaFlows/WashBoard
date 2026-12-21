@@ -8,6 +8,7 @@ import type { SupportConversationEquipe } from '@/lib/support'
 
 function conv(partiel: Partial<SupportConversationEquipe> & { id: string }): SupportConversationEquipe {
   return {
+    washerId: 'w1',
     washerName: 'Kooki Clean',
     washerSlug: 'kooki-clean',
     status: 'ouverte',
