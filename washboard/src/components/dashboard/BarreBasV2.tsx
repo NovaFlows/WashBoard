@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useT } from '@/components/i18n/I18nProvider'
+import { useAttenteNavigation } from '@/lib/useAttenteNavigation'
 import ChoixNouveauV2, { HREF_NOUVEAU_DOCUMENT } from '@/components/dashboard/ChoixNouveauV2'
 
 // Barre du bas de la refonte 2026 (passe 4) — s'affiche sur téléphone (voir
@@ -306,11 +307,8 @@ export function BarreBasV2() {
   // Retour immédiat au toucher : les pages du tableau de bord sont rendues par
   // le serveur, il s'écoule un moment entre le tap et l'arrivée de la page.
   // Sans ceci, la barre restait sur l'ancien onglet et rien ne bougeait —
-  // exactement ce qui fait paraître une PWA lente. On garde la page de départ
-  // avec la destination : l'attente s'éteint d'elle-même dès que l'adresse
-  // change, sans effet ni état à resynchroniser.
-  const [attente, setAttente] = useState<{ href: string; depuis: string } | null>(null)
-  const enAttente = attente && attente.depuis === pathname ? attente.href : null
+  // exactement ce qui fait paraître une PWA lente.
+  const [enAttente, viser] = useAttenteNavigation()
 
   // Navigation lancée ailleurs dans la page (ligne ou tuile de « Plus ») : seul le contour tourne,
   // la pastille reste sur l'onglet affiché.
@@ -326,14 +324,6 @@ export function BarreBasV2() {
     const minuteur = setTimeout(() => setExterne(null), 15_000)
     return () => clearTimeout(minuteur)
   }, [navigationExterne])
-
-  // Filet de sécurité : si la navigation n'aboutit jamais (réseau coupé), la
-  // pastille revient sur l'onglet de la page réellement affichée.
-  useEffect(() => {
-    if (!enAttente) return
-    const minuteur = setTimeout(() => setAttente(null), 15_000)
-    return () => clearTimeout(minuteur)
-  }, [enAttente])
 
   const actifCourant = DESTINATIONS.find(dest =>
     enAttente ? dest.href === enAttente : dest.actif(pathname ?? ''),
@@ -384,13 +374,13 @@ export function BarreBasV2() {
             href={dest.href}
             aria-current={actif ? 'page' : undefined}
             data-visite-cible={dest.cibleVisite}
-            onClick={() => { if (!dest.actif(pathname ?? '')) setAttente({ href: dest.href, depuis: pathname ?? '' }) }}
+            onClick={() => { if (!dest.actif(pathname ?? '') || dest.href === pathname) viser(dest.href) }}
             // Colonne explicite : le bouton du milieu occupe la 3e, les onglets se rangent
             // autour de lui sans dépendre de leur ordre d'écriture.
             style={{ gridColumnStart: dest.colonne + 1 }}
             // Le fond de l'onglet actif est porté par la pastille qui glisse
             // (voir plus haut) ; l'onglet ne change que de couleur et de graisse.
-            className={`relative z-10 flex flex-col items-center justify-center gap-1 rounded-[28px] text-[10.5px] select-none ${
+            className={`relative z-10 flex flex-col items-center justify-center gap-1 rounded-[28px] text-[10.5px] select-none transition-transform duration-[var(--v2-duration-press)] active:scale-[.94] motion-reduce:active:scale-100 ${
               actif
                 ? 'text-[color:var(--v2-color-encre)] font-semibold'
                 : 'text-[color:var(--v2-color-gris)] font-normal'
@@ -428,10 +418,7 @@ export function BarreBasV2() {
       <ChoixNouveauV2
         onClose={() => setChoixOuvert(false)}
         // Le rendez-vous s'écrit dans l'agenda : son onglet s'allume pendant le chargement.
-        onNaviguer={href => setAttente({
-          href: href === HREF_NOUVEAU_DOCUMENT ? href : href.split('?')[0],
-          depuis: pathname ?? '',
-        })}
+        onNaviguer={href => viser(href === HREF_NOUVEAU_DOCUMENT ? href : href.split('?')[0])}
       />
     )}
     </>

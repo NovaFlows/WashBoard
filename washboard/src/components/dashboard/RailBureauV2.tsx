@@ -7,6 +7,7 @@ import ChoixNouveauV2 from '@/components/dashboard/ChoixNouveauV2'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { LogOut } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
+import { useAttenteNavigation } from '@/lib/useAttenteNavigation'
 import SelecteurLangue from '@/components/i18n/SelecteurLangue'
 import { police, nom, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
@@ -128,15 +129,17 @@ function destinationDocuments(): Destination {
 // apparaissent au survol (`title`).
 const COMPACT_MASQUE = 'max-[1023px]:sr-only'
 
-function LigneRail({ item, actif }: { item: Destination; actif: boolean }) {
+function LigneRail({ item, actif, onViser }: { item: Destination; actif: boolean; onViser: (href: string) => void }) {
   const t = useT()
   return (
     <Link
       href={item.href}
+      // `onNavigate` et non `onClick` : un clic qui ouvre un nouvel onglet n'allume rien ici.
+      onNavigate={() => onViser(item.href)}
       title={t(item.label)}
       data-visite-cible={item.cibleVisite}
       aria-current={actif ? 'page' : undefined}
-      className={`flex h-[42px] items-center gap-[11px] rounded-[var(--v2-radius-bouton)] px-3 max-[1023px]:justify-center max-[1023px]:px-0 text-[13.5px] ${corpsFort} transition-colors ${
+      className={`flex h-[42px] items-center gap-[11px] rounded-[var(--v2-radius-bouton)] px-3 max-[1023px]:justify-center max-[1023px]:px-0 text-[13.5px] ${corpsFort} transition-[color,background-color,box-shadow,scale] duration-[var(--v2-duration-press)] active:scale-[.98] motion-reduce:active:scale-100 ${
         actif
           ? 'bg-[color:var(--v2-color-surface)] text-[color:var(--v2-color-encre)] shadow-[0_1px_3px_rgba(22,22,26,.08)] dark:shadow-[0_1px_3px_rgba(0,0,0,.4)]'
           : 'text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]'
@@ -168,6 +171,9 @@ type Props = {
 export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, employe = false }: Props) {
   const t = useT()
   const pathname = usePathname() ?? ''
+  const [enAttente, viser] = useAttenteNavigation()
+  // La ligne touchée s'allume tout de suite, sans attendre que sa page soit prête.
+  const adresse = enAttente ?? pathname
   const items = destinations(employe)
   const docs = destinationDocuments()
   const [choixOuvert, setChoixOuvert] = useState(false)
@@ -215,7 +221,7 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
       {/* Les 5 destinations */}
       <div className="flex flex-1 flex-col gap-0.5">
         {items.map(item => (
-          <LigneRail key={item.label} item={item} actif={item.actif(pathname)} />
+          <LigneRail key={item.label} item={item} actif={item.actif(adresse)} onViser={viser} />
         ))}
       </div>
 
@@ -223,7 +229,7 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
           (Alexandre, 2026-10-03). */}
       {!employe && (
         <div className="mt-2.5 border-t border-[color:var(--v2-filet)] pt-2.5">
-          <LigneRail item={docs} actif={docs.actif(pathname)} />
+          <LigneRail item={docs} actif={docs.actif(adresse)} onViser={viser} />
         </div>
       )}
 
@@ -266,7 +272,7 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
       </div>
     </nav>
     {/* Hors du rail : son effet de verre enfermerait la fenêtre dans sa largeur. */}
-    {choixOuvert && <ChoixNouveauV2 onClose={() => setChoixOuvert(false)} />}
+    {choixOuvert && <ChoixNouveauV2 onClose={() => setChoixOuvert(false)} onNaviguer={href => viser(href.split('?')[0])} />}
     </>
   )
 }

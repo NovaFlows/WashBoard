@@ -19,7 +19,7 @@ import { RangeeEtiquettes, libelleFiltre } from '@/components/dashboard/Etiquett
 import { AccueilClientsV2, FiltresListeClientsV2, GroupesBureauV2, ListeAZV2 } from '@/components/dashboard/AccueilClientsV2'
 import { OPTIONS_PAR_DEFAUT, filtrerClients, prestationsPresentes, trierClients, type OptionsListe } from '@/lib/filtresListeClients'
 import type { RdvMessage } from '@/lib/messagesAutomatiques'
-import { FUSEAU } from '@/lib/dateUtils'
+import { FUSEAU, formaterDate } from '@/lib/dateUtils'
 import { formatEuros } from '@/lib/plan'
 import { LigneClientVerrouilleeV2 } from '@/components/dashboard/ReservationVerrouilleeV2'
 import AutomatismesClientsV2, { type AutomatismesClients } from '@/components/dashboard/AutomatismesClientsV2'
@@ -90,7 +90,7 @@ export type ClientBloque = { id: string; scheduled_at: string }
 function dateCourte(iso: string, maintenant: number): string {
   const d = new Date(iso)
   const memeAnnee = d.getFullYear() === new Date(maintenant).getFullYear()
-  return d.toLocaleDateString('fr-FR', {
+  return formaterDate(d, 'fr-FR', {
     day: 'numeric', month: 'short', ...(memeAnnee ? {} : { year: 'numeric' }), timeZone: FUSEAU,
   })
 }
@@ -101,7 +101,7 @@ function dateCourte(iso: string, maintenant: number): string {
 function jourCourt(iso: string, maintenant: number): string {
   const diffJours = Math.round((new Date(iso).getTime() - maintenant) / 86_400_000)
   if (diffJours >= 0 && diffJours < 7) {
-    return new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', timeZone: FUSEAU })
+    return formaterDate(iso, 'fr-FR', { weekday: 'long', timeZone: FUSEAU })
   }
   return dateCourte(iso, maintenant)
 }

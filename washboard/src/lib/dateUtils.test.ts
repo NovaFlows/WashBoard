@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toDateStr, getMondayOf, formatHeure, formatHeureCompacte, minuitParisUTC, dateStrParis, FUSEAU } from './dateUtils'
+import { toDateStr, getMondayOf, formaterDate, formatHeure, formatHeureCompacte, minuitParisUTC, dateStrParis, FUSEAU } from './dateUtils'
 
 describe('toDateStr', () => {
   it('formate en YYYY-MM-DD (timezone locale)', () => {
@@ -130,5 +130,30 @@ describe('dateStrParis', () => {
     const d = new Date('pas une date')
     expect(dateStrParis(d)).toBe(ancien(d, 'Europe/Paris'))
     expect(dateStrParis(d, 'America/Cayenne')).toBe(ancien(d, 'America/Cayenne'))
+  })
+})
+
+describe('formaterDate', () => {
+  // Une année de visites, au pas de 21 h 07 : traverse les deux changements d'heure et tous les minuits.
+  const instants = Array.from({ length: 420 }, (_, i) => new Date(Date.UTC(2026, 0, 1) + i * (21 * 60 + 7) * 60_000))
+
+  it('écrit exactement ce que toLocaleDateString / toLocaleTimeString écrivaient', () => {
+    for (const timeZone of ['Europe/Paris', 'America/Cayenne', 'Pacific/Noumea', 'UTC']) {
+      for (const d of instants) {
+        expect(formaterDate(d, 'fr-CA', { timeZone })).toBe(d.toLocaleDateString('fr-CA', { timeZone }))
+        expect(dateStrParis(d, timeZone)).toBe(d.toLocaleDateString('en-CA', { timeZone }))
+        expect(formatHeure(d, timeZone)).toBe(d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone }))
+      }
+    }
+    for (const loc of ['fr-FR', 'en-GB', 'es-ES', 'de-DE']) {
+      const options = { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' } as const
+      for (const d of instants.slice(0, 300)) expect(formaterDate(d, loc, options)).toBe(d.toLocaleDateString(loc, options))
+    }
+  })
+
+  it('garde le texte « Invalid Date » au lieu de lever une erreur', () => {
+    expect(formaterDate('pas une date', 'fr-FR', { timeZone: 'UTC' })).toBe('Invalid Date')
+    expect(formatHeure(new Date(NaN))).toBe('Invalid Date')
+    expect(dateStrParis(new Date(NaN))).toBe('Invalid Date')
   })
 })

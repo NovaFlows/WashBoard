@@ -4,7 +4,7 @@ import {
   ResponsiveContainer, ScatterChart, Scatter, XAxis, YAxis, ZAxis, CartesianGrid, Tooltip, ReferenceLine,
 } from 'recharts'
 import type { PointDelai } from '@/lib/graphiquesCrm'
-import { FUSEAU } from '@/lib/dateUtils'
+import { FUSEAU, formaterDate } from '@/lib/dateUtils'
 import { useT } from '@/components/i18n/I18nProvider'
 import { trans } from '@/lib/i18n/trans'
 
@@ -13,7 +13,7 @@ import { trans } from '@/lib/i18n/trans'
 // abscisse, son avance en ordonnée. Dit au laveur jusqu'où ouvrir son agenda.
 
 const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
-const dateCourte = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: FUSEAU })
+const dateCourte = (t: number) => formaterDate(t, 'fr-FR', { day: 'numeric', month: 'short', timeZone: FUSEAU })
 
 function avance(jours: number): string {
   if (jours < 1) return 'moins d’un jour'

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { RailBureauV2 } from '@/components/dashboard/RailBureauV2'
 import { useEcranRail } from '@/hooks/useEcranRail'
 import { useT } from '@/components/i18n/I18nProvider'
+import { useAttenteNavigation } from '@/lib/useAttenteNavigation'
 import { police, corpsFort, corps } from '@/components/dashboard/typographieV2'
 
 // Châssis de l'espace employé (offre Business) : deux écrans seulement, « Aujourd'hui » et « Agenda ».
@@ -32,6 +33,7 @@ export function EmployeShell({
 }) {
   const t = useT()
   const chemin = usePathname()
+  const [enAttente, viser] = useAttenteNavigation()
   const ecranRail = useEcranRail()
 
   // Mêmes repères que DashboardShell : le papier de la refonte couvre tout l'écran, le rail est à l'écran.
@@ -73,11 +75,12 @@ export function EmployeShell({
           {onglets && (
             <nav aria-label={t('Navigation')} className="flex items-center gap-1 rounded-[var(--v2-radius-pilule)] border border-[color:var(--v2-filet-fort)] p-1">
               {ONGLETS.map(o => {
-                const actif = o.actif(chemin)
+                const actif = o.actif(enAttente ?? chemin)
                 return (
                   <Link
                     key={o.href}
                     href={o.href}
+                    onNavigate={() => viser(o.href)}
                     aria-current={actif ? 'page' : undefined}
                     className={`flex h-9 items-center rounded-[var(--v2-radius-pilule)] px-3.5 text-[13px] ${corpsFort} transition-colors ${
                       actif ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]' : 'text-[color:var(--v2-color-gris)]'

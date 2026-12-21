@@ -6,7 +6,7 @@
 // de 23 h 30 changerait de jour selon la machine qui fait le calcul.
 
 import { normalizeHost } from './funnelStats'
-import { FUSEAU, getMondayOf } from './dateUtils'
+import { FUSEAU, formaterDate, getMondayOf } from './dateUtils'
 import { comptePourLeCA, effectivePrice, type RevenueBooking } from './crmStats'
 
 type Evenement = { step: string; session_id: string; created_at: string; referrer_host?: string | null }
@@ -15,7 +15,7 @@ const JOUR_MS = 86_400_000
 
 /** Jour d'un instant, à l'heure de Paris, au format AAAA-MM-JJ. */
 export const jourParis = (d: string | number | Date): string =>
-  new Date(d).toLocaleDateString('fr-CA', { timeZone: FUSEAU })
+  formaterDate(d, 'fr-CA', { timeZone: FUSEAU })
 
 const dateLocale = (jour: string): Date => {
   const [a, m, j] = jour.split('-').map(Number)
