@@ -99,7 +99,7 @@ describe('relances par SMS : plafond mensuel', () => {
   })
 
   it('plafond atteint : aucun SMS, aucun marquage, la relance reste en attente', async () => {
-    plan.dejaEnvoyes = 30
+    plan.dejaEnvoyes = 45
     const res = await (await lancer()).json()
     expect(sms).toHaveLength(0)
     expect(emails).toHaveLength(0)
@@ -108,7 +108,7 @@ describe('relances par SMS : plafond mensuel', () => {
   })
 
   it("s'arrête pile au plafond au milieu du lot", async () => {
-    plan.dejaEnvoyes = 28
+    plan.dejaEnvoyes = 43
     const res = await (await lancer()).json()
     expect(sms).toHaveLength(2)
     expect(res.sautesPlafond).toBe(1)

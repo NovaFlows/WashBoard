@@ -38,7 +38,7 @@ import { alt as altImage } from '@/app/logiciel-nettoyage-canape/opengraph-image
 //   de 1 à 730) : src/lib/relances.ts, src/types/index.ts
 //   (followup_delay_days), src/app/api/washer/route.ts (bornes), ouverte dès
 //   la formule Starter : src/lib/plan.ts (MIN_PLAN.followup)
-// - avis Google (email et SMS : 30/mois en Starter, 150 en Pro) dès Starter :
+// - avis Google (email et SMS : 45/mois en Starter, 300 en Pro) dès Starter :
 //   src/lib/plan.ts (MIN_PLAN, SMS_QUOTA), src/lib/email/index.ts (demande
 //   d'avis après « Terminé »)
 // - créneaux intelligents réservés à la formule Pro, frais de déplacement

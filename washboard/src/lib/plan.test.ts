@@ -243,15 +243,15 @@ describe('quotaDepasse — où tombe exactement la limite', () => {
 describe('SMS d’avis inclus', () => {
   it('n’en donne aucun à l’offre gratuite, 30 au Starter', () => {
     expect(SMS_QUOTA.decouverte).toBe(0)
-    expect(SMS_QUOTA.starter).toBe(30)
+    expect(SMS_QUOTA.starter).toBe(45)
   })
 
   it('se dit en clair, palier par palier', () => {
-    expect(quotaSmsEnClair()).toBe('30 SMS par mois en Starter, 150 dès le Pro')
+    expect(quotaSmsEnClair()).toBe('45 SMS par mois en Starter, 300 dès le Pro')
   })
 
   it('en donne 150 au Pro et au Business', () => {
-    expect(SMS_QUOTA.pro).toBe(150)
+    expect(SMS_QUOTA.pro).toBe(300)
     expect(SMS_QUOTA.business).toBe(SMS_ILLIMITES)
   })
 
