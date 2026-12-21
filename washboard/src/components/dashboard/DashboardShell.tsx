@@ -19,6 +19,8 @@ import { useSupportUnreadTeamBadge } from '@/lib/useSupportUnreadTeamBadge'
 import { useEstEquipeSupport } from '@/lib/useEstEquipeSupport'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
 import { usePwaStandalone } from '@/hooks/usePwaStandalone'
+import { useNotificationsPush } from '@/hooks/useNotificationsPush'
+import { isPwaStandalone } from '@/lib/pwaStandalone'
 import { useEcranRail } from '@/hooks/useEcranRail'
 import { useDesignMobile } from '@/hooks/useDesignMobile'
 import SuiviPwa from '@/components/dashboard/SuiviPwa'
@@ -94,12 +96,14 @@ function PastilleEtiquette({ couleur = 'var(--v2-color-accent)', children }: { c
   )
 }
 
-function BandeauV2({ etiquette, ton, children, lien, libelleLien, onDismiss }: {
+function BandeauV2({ etiquette, ton, children, lien, libelleLien, action, onDismiss }: {
   etiquette?: string
   ton: TonBandeau
   children: React.ReactNode
   lien?: string
   libelleLien?: string
+  /** Une action à la place d'un lien (ex. demander l'autorisation des notifications, qui exige un geste du laveur). */
+  action?: () => void
   onDismiss?: () => void
 }) {
   const t = useT()
@@ -127,6 +131,16 @@ function BandeauV2({ etiquette, ton, children, lien, libelleLien, onDismiss }: {
             >
               {libelleLien} →
             </Link>
+          )}
+          {action && libelleLien && (
+            <button
+              type="button"
+              onClick={action}
+              className={`mt-1 inline-block text-left text-[12.5px] ${V2_FORT}`}
+              style={{ color: couleur }}
+            >
+              {libelleLien} →
+            </button>
           )}
         </span>
         {onDismiss && (
@@ -156,11 +170,12 @@ function BandeauV2({ etiquette, ton, children, lien, libelleLien, onDismiss }: {
 // le texte s'aligne avec le contenu qu'il surplombe, au lieu de partir du bord de l'écran.
 //
 // Le téléphone garde BandeauV2 — ce composant n'est utilisé QUE derrière `showRailBureau`.
-function BandeauBureauV2({ etiquette, children, lien, libelleLien, onDismiss }: {
+function BandeauBureauV2({ etiquette, children, lien, libelleLien, action, onDismiss }: {
   etiquette?: string
   children: React.ReactNode
   lien?: string
   libelleLien?: string
+  action?: () => void
   onDismiss?: () => void
 }) {
   const t = useT()
@@ -179,6 +194,16 @@ function BandeauBureauV2({ etiquette, children, lien, libelleLien, onDismiss }: 
           >
             {libelleLien}
           </Link>
+        )}
+        {action && libelleLien && (
+          <button
+            type="button"
+            onClick={action}
+            className={`shrink-0 rounded-[var(--v2-radius-bouton)] border px-3 py-1.5 text-[13px] ${V2_FORT} transition-opacity hover:opacity-80`}
+            style={{ color: 'var(--v2-color-accent)', borderColor: 'color-mix(in srgb, var(--v2-color-accent) 30%, transparent)' }}
+          >
+            {libelleLien}
+          </button>
         )}
         {onDismiss && (
           <button
@@ -280,6 +305,64 @@ function AvancementLaveursBanner({ bureau, actif }: { bureau: boolean; actif: bo
   )
 }
 
+// Invitation à activer les notifications, une seule fois (Alexandre, 2026-12-20), pour qui a installé l'application
+// mais n'a pas encore autorisé les notifications. Toucher le bandeau lance l'activation elle-même (c'est le geste du
+// laveur qui permet au navigateur de demander l'autorisation) : pas de détour par un réglage.
+//
+// « Une seule fois » : le bandeau reste jusqu'à ce que le laveur l'ait fermé OU touché, puis ne revient plus — même
+// si l'autorisation est refusée (alors seuls les réglages du téléphone peuvent la rendre : inutile d'insister).
+// Il ne s'affiche que dans l'application installée, et jamais à qui a déjà les notifications.
+const CLE_VU_NOTIFICATIONS_PWA = 'wb_invite_notifications_pwa_vue'
+const JOURS_AVANT_INVITATION = 5
+
+function NotificationsPwaBanner({ bureau, actif, onDisponibiliteChange, createdAt }: PropsBandeau & { createdAt?: string | null }) {
+  const t = useT()
+  const { etat, activer } = useNotificationsPush()
+  const [vu, setVu] = useState(true) // masqué tant qu'on n'a pas lu le stockage du navigateur
+  const [installee, setInstallee] = useState(false)
+  const [assezAncien, setAssezAncien] = useState(false)
+
+  useEffect(() => {
+    // Un nouvel inscrit a ses premiers jours pour activer les notifications de lui-même : le bandeau n'arrive qu'au
+    // bout de JOURS_AVANT_INVITATION jours (les clients actuels, tous plus anciens, le voient tout de suite).
+    const inscrit = createdAt ? new Date(createdAt).getTime() : NaN
+    setAssezAncien(Number.isFinite(inscrit) && Date.now() - inscrit >= JOURS_AVANT_INVITATION * 86_400_000)
+    let dejaVu = false
+    try { dejaVu = !!localStorage.getItem(CLE_VU_NOTIFICATIONS_PWA) } catch { /* affichée quand même */ }
+    setInstallee(isPwaStandalone())
+    setVu(dejaVu)
+  }, [createdAt])
+
+  const visible = installee && assezAncien && !vu && etat === 'inactif'
+  useEffect(() => { onDisponibiliteChange(visible) }, [visible, onDisponibiliteChange])
+
+  if (!visible || !actif) return null
+
+  function marquerVu() {
+    setVu(true)
+    try { localStorage.setItem(CLE_VU_NOTIFICATIONS_PWA, '1') } catch { /* rien à faire */ }
+  }
+  function activerEtOublier() {
+    marquerVu()
+    void activer()
+  }
+
+  const texte = t('Activez vos notifications pour être prévenu dès qu’un client réserve.')
+  const libelle = t('Activer les notifications')
+  if (bureau) {
+    return (
+      <BandeauBureauV2 etiquette={t('Notifications')} libelleLien={libelle} action={activerEtOublier} onDismiss={marquerVu}>
+        {texte}
+      </BandeauBureauV2>
+    )
+  }
+  return (
+    <BandeauV2 etiquette={t('Notifications')} ton="accent" libelleLien={libelle} action={activerEtOublier} onDismiss={marquerVu}>
+      {texte}
+    </BandeauV2>
+  )
+}
+
 // Annonce de l'application mobile, en bêta.
 //
 // Deux règles pour qu'un bandeau d'annonce ne devienne pas un meuble qu'on ne
@@ -319,6 +402,9 @@ function AppBetaBanner({ bureau, actif, onDisponibiliteChange }: PropsBandeau) {
   useEffect(() => {
     let annule = false
     ;(async () => {
+      // Dans l'application installée, l'annonce n'a plus de sens (elle y est déjà) : l'invitation à activer
+      // les notifications la remplace.
+      if (isPwaStandalone()) return
       try {
         if (localStorage.getItem(CLE_FERME)) return
       } catch {
@@ -677,13 +763,14 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // `estBandeauActif` ci-dessous ne laisse passer que le premier disponible dans cet ordre.
   // Priorité : l'essai/la facturation (ça touche à l'argent) d'abord, puis les annonces
   // produit, dans l'ordre où elles apparaissaient déjà.
-  const ORDRE_BANDEAUX = ['trial', 'offres2026', 'rappelsRdv', 'appBeta'] as const
+  const ORDRE_BANDEAUX = ['trial', 'notifPwa', 'offres2026', 'rappelsRdv', 'appBeta'] as const
   const [dispoBandeaux, setDispoBandeaux] = useState<Record<(typeof ORDRE_BANDEAUX)[number], boolean>>({
-    trial: false, offres2026: false, rappelsRdv: false, appBeta: false,
+    trial: false, notifPwa: false, offres2026: false, rappelsRdv: false, appBeta: false,
   })
   // Identité stable (deps vides) : sans ça, chaque bandeau recevrait une fonction différente à
   // chaque rendu de DashboardShell et redéclencherait son effet de signalement en boucle.
   const rapporterTrial = useCallback((d: boolean) => setDispoBandeaux(s => (s.trial === d ? s : { ...s, trial: d })), [])
+  const rapporterNotifPwa = useCallback((d: boolean) => setDispoBandeaux(s => (s.notifPwa === d ? s : { ...s, notifPwa: d })), [])
   const rapporterOffres2026 = useCallback((d: boolean) => setDispoBandeaux(s => (s.offres2026 === d ? s : { ...s, offres2026: d })), [])
   const rapporterRappelsRdv = useCallback((d: boolean) => setDispoBandeaux(s => (s.rappelsRdv === d ? s : { ...s, rappelsRdv: d })), [])
   const rapporterAppBeta = useCallback((d: boolean) => setDispoBandeaux(s => (s.appBeta === d ? s : { ...s, appBeta: d })), [])
@@ -702,6 +789,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
         cancelsAt={cancelsAt} choisirFormule={choisirFormule} grandfathered={grandfathered} subscriptionEndsAt={subscriptionEndsAt}
         bureau={showRailBureau} actif={estBandeauActif('trial')} onDisponibiliteChange={rapporterTrial}
       />
+      <NotificationsPwaBanner bureau={showRailBureau} actif={estBandeauActif('notifPwa')} onDisponibiliteChange={rapporterNotifPwa} createdAt={createdAt} />
       <AnnonceFermable
         cle={CLE_FERMEE_OFFRES_2026} etiquette={t('Nouveau')} lien="/dashboard/abonnement" libelleLien={t('Voir les offres')}
         texte={t('WashBoard passe à 4 offres — Découverte, Starter, Pro, Business.')}

@@ -40,7 +40,7 @@ import { refusCompteurs, messageCompteur } from '@/lib/antiRobotCompteurs'
 import { graceEnded, quotaReservations, quotaDepasse, debutPeriodeQuota, debutSoumisAuPlafond, suitRetourGratuit } from '@/lib/plan'
 import { withErrorHandling, errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
-import { genererJetonReservation } from '@/lib/bookingToken'
+import { genererJetonReservation, lienAnnulation } from '@/lib/bookingToken'
 import { remiseALaSaisie } from '@/lib/remiseLaveur'
 import { randomUUID } from 'crypto'
 import { z } from 'zod'
@@ -989,6 +989,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
         scheduledAt: bookingData.scheduled_at,
         fuseau,
         bookingId: id,
+        lienAnnulation: lienAnnulation(id, SITE_URL_FALLBACK),
         vehicleType: vehicle_type ?? undefined,
         vehicleCount: vehicle_count ?? undefined,
         vehiclesDetail: vehicles_detail ?? undefined,

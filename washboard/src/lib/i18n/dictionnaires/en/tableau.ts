@@ -3,6 +3,7 @@ import type { Dictionnaire } from '../../traduire'
 export const tableau: Dictionnaire = {
   'Bêta': 'Beta',
   'Recevez vos réservations en notification sur votre téléphone.': 'Get your bookings as notifications on your phone.',
+  'Activez vos notifications pour être prévenu dès qu’un client réserve.': 'Turn on notifications to know as soon as a client books.',
   'En savoir plus': 'Learn more',
   'Voir les offres': 'See the plans',
   'WashBoard passe à 4 offres — Découverte, Starter, Pro, Business.': 'WashBoard now has 4 plans — Discovery, Starter, Pro, Business.',
@@ -80,4 +81,20 @@ export const tableau: Dictionnaire = {
   '+{n} cette semaine': '+{n} this week',
   '{n} · {taux} ont réservé': '{n} · {taux} booked',
   'Accès complet': 'Full access',
+  // Annulation par le client (lien de l'e-mail), 2026-12-21
+  'Annuler ma réservation': 'Cancel my booking',
+  'Ce lien n’est pas valide. Utilisez le lien de votre e-mail de réservation.': 'This link is not valid. Use the link in your booking email.',
+  'Contactez {name} au {phone}.': 'Contact {name} on {phone}.',
+  'Contactez directement {name}.': 'Contact {name} directly.',
+  'L’acompte de {montant} € que vous avez versé ne sera pas remboursé.': 'The €{montant} deposit you paid will not be refunded.',
+  'L’acompte de {montant} € que vous avez versé vous sera remboursé : {name} vous recontactera pour cela.': 'The €{montant} deposit you paid will be refunded: {name} will get back to you about it.',
+  'Cette réservation est déjà annulée.': 'This booking is already cancelled.',
+  'Ce rendez-vous est déjà passé ou terminé : il ne peut plus être annulé.': 'This appointment has already taken place or is finished: it can no longer be cancelled.',
+  'Il reste moins de 24 h avant votre rendez-vous : il ne peut plus être annulé ici. {contact}': 'There are less than 24 hours left before your appointment: it can no longer be cancelled here. {contact}',
+  'Réservation annulée': 'Booking cancelled',
+  'Votre réservation est annulée. {name} en a été prévenu.': 'Your booking is cancelled. {name} has been notified.',
+  'Réserver un autre créneau': 'Book another time slot',
+  'Vous pouvez annuler jusqu’à 24 h avant le rendez-vous. Le créneau sera libéré.': 'You can cancel up to 24 hours before the appointment. The time slot will be released.',
+  'Oui, annuler ma réservation': 'Yes, cancel my booking',
+  'Impossible d’annuler pour le moment. Réessayez dans un instant. {contact}': 'Unable to cancel right now. Try again in a moment. {contact}',
 }

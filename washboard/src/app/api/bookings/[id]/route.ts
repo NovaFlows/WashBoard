@@ -8,9 +8,9 @@ import { logger } from '@/lib/logger'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { emettreFacture } from '@/lib/emettreFacture'
 import { doitEnvoyerFactureAuClient } from '@/lib/facture'
-import { quotaReservations } from '@/lib/plan'
+import { quotaReservations, SITE_URL_FALLBACK } from '@/lib/plan'
 import { estVerrouillee, seuilsVerrouillage } from '@/lib/reservationsVerrouillees'
-import { genererJetonReservation } from '@/lib/bookingToken'
+import { genererJetonReservation, lienAnnulation } from '@/lib/bookingToken'
 import { colonnesMontantEncaisse, lireMontant, montantPrevu } from '@/lib/cloture'
 import { prevenirTampon } from '@/lib/fideliteServeur'
 import { avisJoignable } from '@/lib/messagesAutomatiques'
@@ -267,6 +267,7 @@ export async function PATCH(
         fuseau:        await lireFuseauLaveur(admin, washer.id),
         bookingId:     booking.id,
         jeton:         genererJetonReservation(booking.id),
+        lienAnnulation: lienAnnulation(booking.id, SITE_URL_FALLBACK),
       }).catch(e => logger.error('bookings.update.email_failed', { bookingId: id }, e))
     }
 

@@ -3,6 +3,7 @@ import type { Dictionnaire } from '../../traduire'
 export const tableau: Dictionnaire = {
   'Bêta': 'Beta',
   'Recevez vos réservations en notification sur votre téléphone.': 'Reciba sus reservas como notificaciones en su móvil.',
+  'Activez vos notifications pour être prévenu dès qu’un client réserve.': 'Active las notificaciones para saber en cuanto un cliente reserve.',
   'En savoir plus': 'Saber más',
   'Voir les offres': 'Ver los planes',
   'WashBoard passe à 4 offres — Découverte, Starter, Pro, Business.': 'WashBoard pasa a 4 planes — Descubrimiento, Starter, Pro, Business.',
@@ -80,4 +81,20 @@ export const tableau: Dictionnaire = {
   '+{n} cette semaine': '+{n} esta semana',
   '{n} · {taux} ont réservé': '{n} · {taux} reservaron',
   'Accès complet': 'Acceso completo',
+  // Annulation par le client (lien de l'e-mail), 2026-12-21
+  'Annuler ma réservation': 'Cancelar mi reserva',
+  'Ce lien n’est pas valide. Utilisez le lien de votre e-mail de réservation.': 'Este enlace no es válido. Use el enlace de su correo de reserva.',
+  'Contactez {name} au {phone}.': 'Contacte con {name} en el {phone}.',
+  'Contactez directement {name}.': 'Contacte directamente con {name}.',
+  'L’acompte de {montant} € que vous avez versé ne sera pas remboursé.': 'El anticipo de {montant} € que ha pagado no será reembolsado.',
+  'L’acompte de {montant} € que vous avez versé vous sera remboursé : {name} vous recontactera pour cela.': 'El anticipo de {montant} € que ha pagado le será reembolsado: {name} se pondrá en contacto con usted.',
+  'Cette réservation est déjà annulée.': 'Esta reserva ya está cancelada.',
+  'Ce rendez-vous est déjà passé ou terminé : il ne peut plus être annulé.': 'Esta cita ya ha pasado o ha terminado: ya no se puede cancelar.',
+  'Il reste moins de 24 h avant votre rendez-vous : il ne peut plus être annulé ici. {contact}': 'Faltan menos de 24 horas para su cita: ya no se puede cancelar aquí. {contact}',
+  'Réservation annulée': 'Reserva cancelada',
+  'Votre réservation est annulée. {name} en a été prévenu.': 'Su reserva está cancelada. {name} ha sido avisado.',
+  'Réserver un autre créneau': 'Reservar otro horario',
+  'Vous pouvez annuler jusqu’à 24 h avant le rendez-vous. Le créneau sera libéré.': 'Puede cancelar hasta 24 horas antes de la cita. El horario quedará libre.',
+  'Oui, annuler ma réservation': 'Sí, cancelar mi reserva',
+  'Impossible d’annuler pour le moment. Réessayez dans un instant. {contact}': 'No se puede cancelar en este momento. Inténtelo de nuevo en un momento. {contact}',
 }
