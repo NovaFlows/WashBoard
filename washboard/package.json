@@ -63,6 +63,7 @@
     },
     "@imgly/background-removal": {
       "zod": "^4.6.7"
-    }
+    },
+    "unzipper": "0.12.5"
   }
 }

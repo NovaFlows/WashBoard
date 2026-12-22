@@ -70,9 +70,7 @@ externe, et demande-toi : *que se passe-t-il si cet appel échoue ?*
 ## Ta méthode
 
 1. **`npm audit --omit=dev`** régulièrement — les dépendances dérivent en silence comme
-   le reste. **État constaté le 2026-08-27, à revérifier** : 9 vulnérabilités (3
-   modérées, 6 hautes), dont une divulgation non authentifiée de endpoints Server
-   Function dans Next.js (corrigée en 16.3.3, le projet est en 16.2.6). Ne lance jamais
+   le reste. **État au 2026-12-22 : 0 vulnérabilité** (`npm audit`, production comprise). Les 2 « high » unzipper/exceljs (Zip Slip) sont CORRIGÉES : `overrides` unzipper 0.12.5 dans package.json, commit 4874d0f1, export Excel du CRM vérifié ; ne les resignale plus. Ne signale qu'une vulnérabilité NOUVELLE, après avoir relancé `npm audit --omit=dev` toi-même. Ne lance jamais
    `npm audit fix --force` sans évaluer l'impact d'un changement de version majeure —
    surtout ici, où Next.js est modifié par rapport à la version standard.
 2. **Sur chaque route API** : qui peut l'appeler ? Qu'est-ce qui est vérifié avant
