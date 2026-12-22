@@ -51,4 +51,25 @@ describe('metaPixel', () => {
     expect(avant).toHaveLength(taille)
     expect(scripts).toEqual([])
   })
+
+  it('ne transmet rien au serveur sans pixel, ni sans accord sur les coordonnées, ni après un retrait', async () => {
+    const m = await import('./metaPixel')
+    vi.stubGlobal('window', { location: { search: '?fbclid=abc' } })
+    m.accepterCoordonnees(true)
+    expect(m.accordPourServeur()).toBeUndefined()
+    m.accepterCoordonnees(false)
+    m.chargerPixel(ID)
+    expect(m.accordPourServeur()).toBeUndefined()
+    m.accepterCoordonnees(true)
+    expect(m.accordPourServeur()).toMatchObject({ evenement: expect.stringMatching(/^[0-9a-f-]{36}$/), fbc: expect.stringMatching(/^fb\.1\.\d+\.abc$/) })
+    m.retirerPixel()
+    expect(m.accordPourServeur()).toBeUndefined()
+  })
+
+  it('donne au pixel le même numéro qu’au serveur', async () => {
+    const m = await import('./metaPixel')
+    m.chargerPixel(ID)
+    m.evenementPixel('Purchase', { value: 30, currency: 'EUR' }, 'numero-1')
+    expect(file().at(-1)).toEqual(['track', 'Purchase', { value: 30, currency: 'EUR' }, { eventID: 'numero-1' }])
+  })
 })
