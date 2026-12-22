@@ -639,9 +639,23 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   const router = useRouter()
   const pathname = usePathname() ?? ''
   const [visite, setVisite] = useState<SignalDeVisite | null>(null)
-  // Ordinateur : c'est `<main>` qui défile, et il reste en place d'un écran à l'autre. Un nouvel écran s'ouvre en haut.
+  // Le cadre reste en place d'un écran à l'autre : c'est à lui d'ouvrir le nouvel écran en haut. Sur ordinateur, c'est
+  // `<main>` qui défile ; sur téléphone, la fenêtre — sauf bouton Précédent (le navigateur rend la position) ou ancre.
   const zoneContenu = useRef<HTMLElement>(null)
-  useLayoutEffect(() => { if (zoneContenu.current) zoneContenu.current.scrollTop = 0 }, [pathname])
+  const ecranAffiche = useRef(pathname)
+  const retourArriere = useRef(false)
+  useEffect(() => {
+    const surRetour = () => { retourArriere.current = true }
+    window.addEventListener('popstate', surRetour)
+    return () => window.removeEventListener('popstate', surRetour)
+  }, [])
+  useLayoutEffect(() => {
+    if (ecranAffiche.current === pathname) return
+    ecranAffiche.current = pathname
+    if (zoneContenu.current) zoneContenu.current.scrollTop = 0
+    if (!retourArriere.current && !window.location.hash) window.scrollTo({ top: 0, behavior: 'instant' })
+    retourArriere.current = false
+  }, [pathname])
   // Le cadre n'est pas recalculé quand on change d'écran : au bout d'un quart d'heure, l'offre et les bandeaux sont relus.
   const cadreLuLe = useRef(0)
   useEffect(() => {
