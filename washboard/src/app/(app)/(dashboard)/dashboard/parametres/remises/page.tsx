@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import RemisesV2 from '@/components/dashboard/RemisesV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { minVehiclePrice } from '@/lib/pricing'
@@ -32,7 +31,7 @@ export default async function RemisesPage() {
   if (error) logger.warn('remises.services.fetch_failed', { washerId: washer.id }, error)
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} createdAt={washer.created_at} slug={washer.slug} subscriptionEndsAt={washer.subscription_ends_at ?? null} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <RemisesV2
         creneauxInitiaux={{
           actif: !!washer.smart_slot_enabled,
@@ -43,6 +42,6 @@ export default async function RemisesPage() {
         prestationsPrix={(services ?? []).map(s => ({ nom: s.name as string, prix: minVehiclePrice(s) }))}
         liste={{ nom: washer.name, slug: washer.slug, plan: washer.plan, grandfathered: washer.grandfathered }}
       />
-    </DashboardShell>
+    </>
   )
 }

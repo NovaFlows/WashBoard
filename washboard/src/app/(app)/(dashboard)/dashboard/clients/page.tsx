@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import ClientsViewV2 from '@/components/dashboard/ClientsViewV2'
 import { logger } from '@/lib/logger'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
@@ -166,7 +165,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   }))
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <ClientsViewV2
         nomLaveur={washer.name}
         bookings={lignes}
@@ -209,6 +208,6 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           libellePlanPublicites: requiredPlanLabel('campagnes'),
         }}
       />
-    </DashboardShell>
+    </>
   )
 }

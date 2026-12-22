@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 
 // Note que le laveur utilise WashBoard (`washers.derniere_connexion_le`, voir
 // `api/washer/connexion`), pour que l'équipe sache quand il est venu pour la dernière fois
@@ -12,6 +13,8 @@ const CLE = 'wb-connexion-signalee-a'
 const INTERVALLE_MS = 30 * 60 * 1000
 
 export default function SuiviConnexion() {
+  // Le cadre reste en place : l'écran suivant se reconnaît à son adresse.
+  const pathname = usePathname()
   useEffect(() => {
     const maintenant = Date.now()
     try {
@@ -24,6 +27,6 @@ export default function SuiviConnexion() {
         try { window.localStorage.setItem(CLE, String(maintenant)) } catch { /* rien */ }
       })
       .catch(() => { /* hors ligne : retenté à la prochaine page */ })
-  }, [])
+  }, [pathname])
   return null
 }

@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import { Suspense } from 'react'
 import AssistanceV2 from '@/components/dashboard/AssistanceV2'
 import { estEmploye } from '@/lib/membres'
@@ -23,15 +22,7 @@ export default async function AssistancePage() {
   if (!washer) redirect((await estEmploye(user.id)) ? '/employe' : '/login')
 
   return (
-    <DashboardShell
-      washerName={washer.name}
-      trialEndsAt={washer.trial_ends_at}
-      subscriptionStatus={washer.subscription_status}
-      plan={washer.plan}
-      grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug}
-      abonnementStripe={!!washer.stripe_subscription_id}
-      cancelsAt={washer.cancels_at ?? null}
-    >
+    <>
       {/* useSearchParams (lecture de ?fil=) exige une limite Suspense. */}
       <Suspense fallback={null}>
         <AssistanceV2
@@ -44,6 +35,6 @@ export default async function AssistancePage() {
           }}
         />
       </Suspense>
-    </DashboardShell>
+    </>
   )
 }

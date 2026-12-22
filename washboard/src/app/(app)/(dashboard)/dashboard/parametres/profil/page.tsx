@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import ProfilV2 from '@/components/dashboard/ProfilV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { aComptesEmployes, hasFeature } from '@/lib/plan'
@@ -43,7 +42,7 @@ export default async function ProfilPage() {
   const laveursActifs = aComptesEmployes(washer) ? await employesActifs(createAdminClient(), washer.id) : 0
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} createdAt={washer.created_at} slug={washer.slug} subscriptionEndsAt={washer.subscription_ends_at ?? null} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <ProfilV2
         washer={pourLeNavigateur(washer as Washer)}
         email={user.email ?? ''}
@@ -54,6 +53,6 @@ export default async function ProfilPage() {
         laveursActifs={laveursActifs}
         centreAuto={(ficheCentre as { centre_auto?: unknown } | null)?.centre_auto ?? null}
       />
-    </DashboardShell>
+    </>
   )
 }

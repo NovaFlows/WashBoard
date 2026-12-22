@@ -1,15 +1,17 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from 'react'
 import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import { BarreBasV2 } from './BarreBasV2'
 import { RailBureauV2 } from './RailBureauV2'
 import ConfirmationEnvoiV2 from './ConfirmationEnvoiV2'
 import RetourGesteV2 from './RetourGesteV2'
 import VisiteGuidee from './VisiteGuidee'
 import NouveauLienCourtV2 from './NouveauLienCourtV2'
-import type { VisitesAFaire } from '@/lib/visiteGuidee'
 import { SupportBadgesContext } from './SupportBadgesContext'
+import { VisiteContext, type SignalDeVisite } from './VisiteContext'
+import { FicheListeContext } from './FicheListeContext'
 import { OffreContext } from './OffreContext'
 import { useProOffert } from './ProOffertContext'
 import { PLAN_LABELS, PLAN_COULEURS, planEffectif, doitChoisirFormule, accesComplet, hasFeature, type Plan, type Feature } from '@/lib/plan'
@@ -50,19 +52,8 @@ type Props = {
   slug?: string | null
   /** Fin de la période payée (colonne écrite par le webhook Stripe) : décide du délai de grâce avant le retour sur Découverte. */
   subscriptionEndsAt?: string | null
-  /** Seule `/dashboard` le renseigne : c'est la seule page qui déclenche les tutos. Un par
-   *  design (mobile, ordinateur) ; le tuto choisit celui du design affiché. */
-  visiteGuidee?: VisitesAFaire
-  /** Signaux des arrêts `interactif` de la visite (voir visiteGuidee.ts) : seules
-   *  Prestations et Horaires le renseignent — chacune avec son seul champ,
-   *  l'autre `undefined`. Sert à avancer la visite toute seule quand le
-   *  laveur vient de faire l'action réelle, pas à son arrivée sur la page.
-   *  (`baseAddressRempli`/`phoneRempli`/`logoRempli` sont partis le
-   *  2026-10-11 avec les arrêts correspondants, déplacés vers l'onboarding.) */
-  avancementVisite?: {
-    servicesCount?: number
-    availabilitiesCount?: number
-  }
+  /** Couleur de la marque, pour la liste « Plus » montrée pendant un chargement. */
+  brandColor?: string | null
 }
 
 // ── Bandeaux d'information : une forme par version ─────────────────────────
@@ -641,8 +632,28 @@ function TrialBanner({ trialEndsAt, subscriptionStatus, abonnementStripe, cancel
   return actif ? contenu : null
 }
 
-export function DashboardShell({ washerName, children, trialEndsAt, subscriptionStatus, plan, grandfathered, abonnementStripe, cancelsAt, createdAt, slug, subscriptionEndsAt, visiteGuidee, avancementVisite }: Props) {
+const RELECTURE_CADRE_MS = 15 * 60_000
+
+export function DashboardShell({ washerName, children, trialEndsAt, subscriptionStatus, plan, grandfathered, abonnementStripe, cancelsAt, createdAt, slug, subscriptionEndsAt, brandColor }: Props) {
   const t = useT()
+  const router = useRouter()
+  const pathname = usePathname() ?? ''
+  const [visite, setVisite] = useState<SignalDeVisite | null>(null)
+  // Ordinateur : c'est `<main>` qui défile, et il reste en place d'un écran à l'autre. Un nouvel écran s'ouvre en haut.
+  const zoneContenu = useRef<HTMLElement>(null)
+  useLayoutEffect(() => { if (zoneContenu.current) zoneContenu.current.scrollTop = 0 }, [pathname])
+  // Le cadre n'est pas recalculé quand on change d'écran : au bout d'un quart d'heure, l'offre et les bandeaux sont relus.
+  const cadreLuLe = useRef(0)
+  useEffect(() => {
+    const maintenant = Date.now()
+    if (cadreLuLe.current && maintenant - cadreLuLe.current > RELECTURE_CADRE_MS) router.refresh()
+    else if (cadreLuLe.current) return
+    cadreLuLe.current = maintenant
+  }, [pathname, router])
+  const ficheListe = useMemo(
+    () => (washerName && plan ? { nom: washerName, slug, brandColor, plan, grandfathered } : null),
+    [washerName, slug, brandColor, plan, grandfathered],
+  )
   // Reconstitué ici plutôt que calculé dans chacune des douze pages : une
   // règle recopiée douze fois est une règle qui finit par diverger.
   const proOffertJusquAu = useProOffert()
@@ -752,7 +763,9 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
       <SuiviConnexion />
       <SupportBadgesContext.Provider value={supportBadges}>
         <OffreContext.Provider value={offreCourante}>
-          {children}
+          <VisiteContext.Provider value={setVisite}>
+            <FicheListeContext.Provider value={ficheListe}>{children}</FicheListeContext.Provider>
+          </VisiteContext.Provider>
         </OffreContext.Provider>
       </SupportBadgesContext.Provider>
     </>
@@ -852,7 +865,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
                 contenu la largeur restante, en particulier au panneau de fiche de Clients
                 (ClientsViewV2.tsx, qui perd ici son propre plafond interne pour en profiter
                 réellement — voir son en-tête). */}
-            <main id="main-content" className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[34px] pt-[26px] pb-10">
+            <main ref={zoneContenu} id="main-content" className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-[34px] pt-[26px] pb-10">
               {pageContent}
             </main>
           </div>
@@ -883,9 +896,9 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
           de gauche, tuto refait le 2026-10-12 — mêmes arrêts que le téléphone, disposition
           adaptée). L'ancien site n'en a plus : son tuto visait des chemins qui n'existent plus. */}
       {(isPwa || showRailBureau) && (
-        <VisiteGuidee aFaire={visiteGuidee} avancement={avancementVisite} bureau={showRailBureau} />
+        <VisiteGuidee aFaire={visite?.aFaire} avancement={visite?.avancement} bureau={showRailBureau} />
       )}
-      {(isPwa || showRailBureau) && slug && <NouveauLienCourtV2 slug={slug} masquer={!!visiteGuidee?.[showRailBureau ? 'ordinateur' : 'mobile']} />}
+      {(isPwa || showRailBureau) && slug && <NouveauLienCourtV2 slug={slug} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
 
     </div>
   )

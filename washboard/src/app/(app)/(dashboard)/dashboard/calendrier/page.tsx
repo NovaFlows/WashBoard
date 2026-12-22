@@ -1,7 +1,6 @@
 import { Suspense } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import AgendaClient from '@/components/dashboard/AgendaClient'
 import CalendrierDashboardV2 from '@/components/dashboard/CalendrierDashboardV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
@@ -24,12 +23,12 @@ export default async function CalendrierPage() {
   const donnees = rapide ? null : await chargerAgenda(supabase, createAdminClient(), washer)
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       {/* useSearchParams (lecture de ?rdv=, quand on arrive depuis une notification) exige une limite Suspense,
           sinon le build échoue. Les données de l'agenda ne sont plus lues ici : voir AgendaClient. */}
       <Suspense fallback={null}>
         {donnees ? <CalendrierDashboardV2 {...donnees} /> : <AgendaClient washerId={washer.id} />}
       </Suspense>
-    </DashboardShell>
+    </>
   )
 }

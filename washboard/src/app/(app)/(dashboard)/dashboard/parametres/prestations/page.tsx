@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
+import { SignalVisite } from '@/components/dashboard/VisiteContext'
 import PrestationsV2 from '@/components/dashboard/PrestationsV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { logger } from '@/lib/logger'
@@ -103,7 +103,8 @@ export default async function PrestationsPage() {
   }
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} createdAt={washer.created_at} slug={washer.slug} subscriptionEndsAt={washer.subscription_ends_at ?? null} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null} avancementVisite={{ servicesCount: services?.length ?? 0 }}>
+    <>
+      <SignalVisite avancement={{ servicesCount: services?.length ?? 0 }} />
       {/* useSearchParams (lecture de ?vue=) exige une limite Suspense. */}
       <Suspense fallback={null}>
         <PrestationsV2
@@ -137,6 +138,6 @@ export default async function PrestationsPage() {
           }}
         />
       </Suspense>
-    </DashboardShell>
+    </>
   )
 }

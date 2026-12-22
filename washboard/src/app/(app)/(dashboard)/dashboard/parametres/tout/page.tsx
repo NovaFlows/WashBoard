@@ -3,7 +3,6 @@ import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { pourLeNavigateur } from '@/lib/washerNavigateur'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import ParametresFormV1 from '@/components/dashboard/ParametresFormV1'
 import ToutLesReglages from '@/components/dashboard/ToutLesReglages'
 import { getT } from '@/lib/i18n/serveur'
@@ -24,7 +23,7 @@ export default async function TousLesReglagesPage() {
   const washer = await washerDuUtilisateur(supabase, user.id, 'parametres-tout')
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} createdAt={washer.created_at} slug={washer.slug} subscriptionEndsAt={washer.subscription_ends_at ?? null} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <ToutLesReglages>
       <div className="mb-6">
         <Link
@@ -41,6 +40,6 @@ export default async function TousLesReglagesPage() {
       </div>
       <ParametresFormV1 washer={pourLeNavigateur(washer)} email={user.email ?? ''} />
       </ToutLesReglages>
-    </DashboardShell>
+    </>
   )
 }

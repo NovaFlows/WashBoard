@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import ReglagesV2 from '@/components/dashboard/ReglagesV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { computeSetupProgress } from '@/lib/setupProgress'
@@ -54,7 +53,7 @@ export default async function ReglagesPage() {
   })
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} createdAt={washer.created_at} slug={washer.slug} subscriptionEndsAt={washer.subscription_ends_at ?? null} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <ReglagesV2
         liste={{
           nom: washer.name,
@@ -65,6 +64,6 @@ export default async function ReglagesPage() {
         }}
         progress={progress}
       />
-    </DashboardShell>
+    </>
   )
 }

@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import ComptaDashboard from '@/components/dashboard/ComptaDashboard'
 import { UpgradePrompt } from '@/components/dashboard/UpgradePrompt'
 import { ApercuCompta } from '@/components/dashboard/ApercusVerrouilles'
@@ -23,7 +22,7 @@ export default async function ComptaPage() {
   // La comptabilité fait partie du plan Pro (et au-dessus)
   if (!hasFeature(washer, 'compta')) {
     return (
-      <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+      <>
         <div className="p-4">
           <div className="mb-6">
             <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">{t('Comptabilité')}</h1>
@@ -35,7 +34,7 @@ export default async function ComptaPage() {
             apercu={<ApercuCompta />}
           />
         </div>
-      </DashboardShell>
+      </>
     )
   }
 
@@ -66,7 +65,7 @@ export default async function ComptaPage() {
   const initialRevenue = revenuNet(bookings ?? [])
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <div className="p-4 max-w-2xl mx-auto">
         <div className="mb-5">
           <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">{t('Comptabilité')}</h1>
@@ -74,6 +73,6 @@ export default async function ComptaPage() {
         </div>
         <ComptaDashboard initialRevenue={initialRevenue} washerId={washer.id} />
       </div>
-    </DashboardShell>
+    </>
   )
 }

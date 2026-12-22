@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import PublicitesV2 from '@/components/dashboard/PublicitesV2'
 import { UpgradePrompt } from '@/components/dashboard/UpgradePrompt'
 import { ApercuCampagnes } from '@/components/dashboard/ApercusVerrouilles'
@@ -31,9 +30,9 @@ export default async function PublicitesPage() {
   const washer = await washerDuUtilisateur(supabase, user.id, 'publicites')
 
   const coque = (contenu: React.ReactNode) => (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       {contenu}
-    </DashboardShell>
+    </>
   )
 
   // Le verrou est posé AVANT la lecture : inutile de parcourir les visites et

@@ -123,11 +123,8 @@ const REGLAGES_CONTOUR: Record<Exclude<PhaseContour, 'fin' | 'depart'>, { decala
   avance: { decalage: 8, duree: 5000, courbe: 'cubic-bezier(.25, .4, .35, 1)', opacite: 1 },
 }
 
-// Chaque page rend SA PROPRE barre (DashboardShell est dans chaque page, pas dans une mise en
-// page commune) : à l'arrivée de la page, la barre qui dessinait le contour disparaît avec
-// l'ancienne page, et une neuve apparaît. Le chargement en cours est donc tenu ICI, hors de
-// React, pour que la nouvelle barre reprenne le trait là où l'ancienne l'a laissé et le mène
-// jusqu'au bout du tour.
+// La barre peut être remplacée en plein chargement (passage vers un écran sans cadre et retour) : le chargement en cours
+// est tenu ICI, hors de React, pour que la nouvelle reprenne le trait là où l'ancienne l'a laissé.
 let chargement: { debut: number; progres: number } | null = null
 const PEREMPTION_MS = 20_000
 
@@ -278,31 +275,9 @@ export function BarreBasV2() {
   const pathname = usePathname()
   const router = useRouter()
 
-  // « Chauffe » des cinq onglets, une fois par session, pendant que l'écran de lancement est
-  // encore là (demande d'Alexandre, 2026-09-26 : le logo laisse aux pages le temps de charger,
-  // pour que changer d'onglet soit plus rapide ensuite). Les pages sont rendues par le serveur :
-  // les demander une fois réveille leurs fonctions (départ à froid) et prépare leur code côté
-  // navigateur. Rien n'est GARDÉ : chaque navigation relit des données fraîches, un planning
-  // périmé serait pire qu'un onglet un peu plus lent.
-  useEffect(() => {
-    let dejaFait = false
-    try {
-      dejaFait = window.sessionStorage.getItem('wb-chauffe') === '1'
-      window.sessionStorage.setItem('wb-chauffe', '1')
-    } catch { /* stockage refusé : on chauffe, sans mémoire */ }
-    if (dejaFait) return
-    let vivant = true
-    const cibles = [...DESTINATIONS.map(d => d.href), HREF_NOUVEAU_DOCUMENT].filter(h => h !== pathname)
-    const timer = setTimeout(async () => {
-      for (const href of cibles) {
-        if (!vivant) return
-        try { router.prefetch(href) } catch { /* rien */ }
-        try { await fetch(href, { headers: { RSC: '1' }, credentials: 'same-origin', cache: 'no-store' }) } catch { /* hors ligne : tant pis */ }
-      }
-    }, 400)
-    return () => { vivant = false; clearTimeout(timer) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule fois, au démarrage
-  }, [])
+  // Les onglets se préparent d'eux-mêmes (`<Link>` + `loading.tsx`) : leur silhouette est déjà là au toucher, et leurs
+  // fonctions serveur sont réveillées. Le devis n'a pas de lien à l'écran, on le prépare ici.
+  useEffect(() => { router.prefetch(HREF_NOUVEAU_DOCUMENT) }, [router])
 
   // Retour immédiat au toucher : les pages du tableau de bord sont rendues par
   // le serveur, il s'écoule un moment entre le tap et l'arrivée de la page.
