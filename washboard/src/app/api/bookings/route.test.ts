@@ -93,6 +93,15 @@ vi.mock('@/lib/email', () => ({
   sendWasherBookingLocked: vi.fn(async () => {}),
 }))
 vi.mock('@/lib/push', () => ({ notifierLaveur: vi.fn(async () => {}) }))
+// Tâches d'après réponse : exécutées tout de suite, sauf quand un test les met de côté.
+const differees: { taches: (() => Promise<unknown>)[] | null } = { taches: null }
+vi.mock('@/lib/apresReponse', async (original) => ({
+  ...(await original<typeof import('@/lib/apresReponse')>()),
+  apresReponse: async (_evenement: string, tache: () => Promise<unknown>) => {
+    if (differees.taches) differees.taches.push(tache)
+    else await tache()
+  },
+}))
 vi.mock('@/lib/travelFee', () => ({ computeTravelFee: vi.fn(async () => 0) }))
 vi.mock('@/lib/googleMaps', () => ({ getMapsApiKey: () => 'cle-test' }))
 // Créneau avantageux : analyse de la journée remplacée, le calcul lui-même est testé à part
@@ -1610,5 +1619,49 @@ describe('POST /api/bookings — lectures de la fiche laveur lancées ensemble',
     expect(res.status).toBe(201)
     expect((rpcAppels[0].args.p_booking as Record<string, unknown>).lieu).toBe('centre')
     expect(evenements()).toContain('bookings.acompte.read_failed')
+  })
+})
+
+// Emails, notification et écritures annexes partent une fois la réponse rendue.
+describe('POST /api/bookings — ce qui part après la réponse', () => {
+  afterEach(() => { differees.taches = null })
+  const prestationsLimites = ['services:lieu_restreint', 'services:heures_debut']
+
+  it('le client a sa réponse alors qu’aucun email n’est encore parti, puis tout part', async () => {
+    const taches: (() => Promise<unknown>)[] = differees.taches = []
+    const { res, body } = await poster({ utm_campaign: 'ete' })
+    expect(res.status).toBe(201)
+    expect(body.data.id).toBeTruthy()
+    expect(sendBookingRequest).not.toHaveBeenCalled()
+    expect(notifierLaveur).not.toHaveBeenCalled()
+    expect(majAppels).toHaveLength(0)
+    await Promise.all(taches.map(t => t()))
+    expect(sendBookingRequest).toHaveBeenCalledOnce()
+    expect(sendWasherNotification).toHaveBeenCalledOnce()
+    expect(notifierLaveur).toHaveBeenCalledOnce()
+    expect(majAppels).toEqual([{ table: 'bookings', valeurs: { utm_campaign: 'ete' } }])
+  })
+
+  it('un créneau pris entre-temps ne prévient personne', async () => {
+    plan.rpc = { data: null, error: { message: 'SLOT_TAKEN' } }
+    const { res } = await poster()
+    expect(res.status).toBe(409)
+    expect(sendBookingRequest).not.toHaveBeenCalled()
+    expect(notifierLaveur).not.toHaveBeenCalled()
+  })
+
+  it('rendez-vous saisi par le laveur : marqué avant la réponse, pas après', async () => {
+    differees.taches = []
+    plan.session = { id: 'user-1' }
+    const { res } = await poster({ saisie_par_laveur: true })
+    expect(res.status).toBe(201)
+    expect(majAppels).toEqual([{ table: 'bookings', valeurs: { saisie_par_laveur: true } }])
+  })
+
+  it('un robot refusé ne coûte aucune des lectures lancées ensemble', async () => {
+    const { res } = await poster({ preuve_ouverture: undefined })
+    expect(res.status).toBe(403)
+    expect(lectures).toHaveLength(2)
+    expect(lectures.filter(l => prestationsLimites.includes(l))).toEqual([])
   })
 })

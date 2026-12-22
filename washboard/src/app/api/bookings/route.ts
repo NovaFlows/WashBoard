@@ -40,6 +40,7 @@ import { refusCompteurs, messageCompteur } from '@/lib/antiRobotCompteurs'
 import { graceEnded, quotaReservations, quotaDepasse, debutPeriodeQuota, debutSoumisAuPlafond, suitRetourGratuit } from '@/lib/plan'
 import { withErrorHandling, errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
+import { apresReponse, lancer } from '@/lib/apresReponse'
 import { genererJetonReservation, lienAnnulation } from '@/lib/bookingToken'
 import { remiseALaSaisie } from '@/lib/remiseLaveur'
 import { randomUUID } from 'crypto'
@@ -221,12 +222,12 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // refuser un créneau hors de ses horaires, un jour de congé ou une date passée — sur son
   // planning à lui (signalé par Alexandre, 2026-09-26). Les contrôles restent entiers pour
   // tous les autres : c'est bien la session du propriétaire de la fiche qui les lève.
-  const authUser = await utilisateurConnecte()
-
-  // Récupérer washer + service pour l'email et le calcul du prix
-  const [{ data: washer }, { data: service }] = await Promise.all([
+  //
+  // Session, fiche et prestation (email, calcul du prix) lues ensemble.
+  const [{ data: washer }, { data: service }, authUser] = await Promise.all([
     supabase.from('washers').select('name, phone, user_id, google_refresh_token, team_size, plan, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, grandfathered, zone_config, is_preview, reservation_jour_meme').eq('id', bookingData.washer_id).single(),
     supabase.from('services').select('name, price, vehicle_price_overrides, duration_minutes, addons, washer_id').eq('id', bookingData.service_id).single(),
+    utilisateurConnecte(),
   ])
 
   // Le client envoie déjà un numéro sans ambiguïté (champ indicatif + numéro) : on le lit sans indice de
@@ -379,11 +380,48 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // gestion d'erreur, là où le résultat sert (lieu, fidélité, acompte). Fidélité et acompte ne valent que pour un
   // client : le laveur qui saisit lui-même ne les lisait pas, il ne les lit toujours pas.
   const lectureNonFaite = { data: null, error: null }
-  const [{ data: ficheCentre, error: errCentre }, lectureFidelite, lectureAcompte] = await Promise.all([
+  const ficheEnCours = lancer(Promise.all([
     supabase.from('washers').select('centre_auto').eq('id', bookingData.washer_id).maybeSingle(),
     isOwner ? lectureNonFaite : supabase.from('washers').select('fidelite, brand_color, logo_url, profile_updated_at').eq('id', bookingData.washer_id).maybeSingle(),
     isOwner ? lectureNonFaite : supabase.from('washers').select('acompte').eq('id', bookingData.washer_id).maybeSingle(),
-  ])
+  ]))
+  // Les autres lectures indépendantes partent en même temps. Chacune est attendue plus bas, à sa place : l'ordre des
+  // refus, leurs messages et la gestion d'erreur de chaque lecture ne changent pas.
+  const maintenantIso = new Date().toISOString()
+  const plafondMensuel = quotaReservations(washer)
+  const lieuEnCours = isOwner ? null : lancer(lireLimite('lieu_restreint'))
+  const centresEnCours = isOwner || lieu !== 'centre' ? null : lancer(lireLimite('centres_ids'))
+  const heuresEnCours = isOwner ? null : lancer(lireLimite('heures_debut'))
+  const blocagesEnCours = lancer(lireBlocages(admin, bookingData.washer_id))
+  const fuseauEnCours = lancer(lireFuseauLaveur(admin, bookingData.washer_id))
+  // Offre Business : les employés actifs font monter la capacité (lib/capaciteEquipe.ts) ; sinon, le réglage manuel.
+  const capaciteEnCours = washer ? lancer(capaciteEquipe(admin, { ...washer, id: bookingData.washer_id })) : null
+  const plagesEnCours = isOwner ? null : lancer(admin
+    .from('availabilities')
+    .select('day_of_week, start_time, end_time')
+    .eq('washer_id', bookingData.washer_id))
+  const promotionEnCours = lancer(supabase
+    .from('promotions')
+    .select('id, nom, type_remise, valeur, service_ids')
+    .eq('washer_id', bookingData.washer_id)
+    .lte('debut', maintenantIso)
+    .gt('fin', maintenantIso)
+    .order('debut', { ascending: false })
+    .limit(1)
+    .maybeSingle())
+  const moisEnCours = plafondMensuel === null ? null : lancer(admin
+    .from('bookings')
+    .select('id', { count: 'exact', head: true })
+    .eq('washer_id', bookingData.washer_id)
+    // Une annulation faite par le client ne compte pas ; celle du laveur, si.
+    .or('status.neq.cancelled,annulee_par.eq.laveur')
+    // Les rendez-vous que le laveur a saisis lui-même ne comptent pas : ce ne sont pas des
+    // clients venus par WashBoard.
+    .eq('saisie_par_laveur', false)
+    // Jamais avant l'entrée en vigueur du plafond : sinon l'historique d'un
+    // laveur remplirait sa toute première période avant qu'elle commence.
+    .gte('created_at', debutSoumisAuPlafond(debutPeriodeQuota(washer?.created_at)).toISOString()))
+  const [{ data: ficheCentre, error: errCentre }, lectureFidelite, lectureAcompte] = await ficheEnCours
 
   // ── Lieu : à domicile ou au centre auto (lib/centreAuto.ts) ───────────────
   //
@@ -408,8 +446,8 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // envoyée retombe sur le premier centre, on ne garde jamais une adresse libre.
   // Prestation limitée à un lieu (`services.lieu_restreint`), lue à part : sans la colonne,
   // aucune restriction et les réservations continuent. Le laveur qui saisit lui-même garde la main.
-  if (!isOwner) {
-    const { error: errRestriction, valeurs: valeursLieu } = await lireLimite('lieu_restreint')
+  if (lieuEnCours) {
+    const { error: errRestriction, valeurs: valeursLieu } = await lieuEnCours
     if (errRestriction && !migrationEnAttente(errRestriction)) logger.error('bookings.lieu_restreint.read_failed', { washerId: bookingData.washer_id }, errRestriction)
     const limitesLieu = errRestriction ? null : limitesCombinees(valeursLieu.map(v => ({ lieu_restreint: lieuRestreintValide(v) })))
     if (!errRestriction && !limitesLieu) return prestationsIncompatibles()
@@ -428,8 +466,8 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     // Plusieurs centres : la prestation peut n'être faite que dans certains (`services.centres_ids`,
     // lu à part : sans la colonne, tous les centres). Le laveur qui saisit lui-même garde la main.
     let centreService = centre
-    if (!isOwner && centresDe(centre).length > 1) {
-      const { error: errCentres, valeurs: valeursCentres } = await lireLimite('centres_ids')
+    if (centresEnCours && centresDe(centre).length > 1) {
+      const { error: errCentres, valeurs: valeursCentres } = await centresEnCours
       if (errCentres && !migrationEnAttente(errCentres)) logger.error('bookings.centres_ids.read_failed', { washerId: bookingData.washer_id }, errCentres)
       const limitesCentres = errCentres ? null : limitesCombinees(valeursCentres.map(v => ({ centres_ids: identifiantsCentresValides(v) })))
       if (!errCentres && !limitesCentres) return prestationsIncompatibles()
@@ -483,21 +521,9 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // Le compte porte sur le mois civil parisien de CRÉATION, pas sur la date du
   // rendez-vous : c'est l'usage du logiciel qui est plafonné, pas le
   // remplissage de l'agenda. Les rendez-vous annulés par le client ne comptent pas, ceux annulés par le laveur si.
-  const plafondMensuel = quotaReservations(washer)
   let auDelaDuQuota = false
-  if (plafondMensuel !== null) {
-    const { count: moisCount, error: errMois } = await admin
-      .from('bookings')
-      .select('id', { count: 'exact', head: true })
-      .eq('washer_id', bookingData.washer_id)
-      // Une annulation faite par le client ne compte pas ; celle du laveur, si.
-      .or('status.neq.cancelled,annulee_par.eq.laveur')
-      // Les rendez-vous que le laveur a saisis lui-même ne comptent pas : ce ne sont pas des
-      // clients venus par WashBoard.
-      .eq('saisie_par_laveur', false)
-      // Jamais avant l'entrée en vigueur du plafond : sinon l'historique d'un
-      // laveur remplirait sa toute première période avant qu'elle commence.
-      .gte('created_at', debutSoumisAuPlafond(debutPeriodeQuota(washer?.created_at)).toISOString())
+  if (plafondMensuel !== null && moisEnCours) {
+    const { count: moisCount, error: errMois } = await moisEnCours
 
     // Un comptage illisible ne bloque plus rien — il n'y a plus rien à
     // bloquer. Au pire, la réservation s'affiche en clair chez un laveur qui
@@ -537,7 +563,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // Capacité du jour : nombre de laveurs, moins les absences. Nécessaire même
   // pour une réservation saisie par le laveur, car c'est elle que la fonction
   // de réservation atomique compare au nombre de rendez-vous qui se chevauchent.
-  const { data: unavs, error: unavsErr } = await lireBlocages(admin, bookingData.washer_id)
+  const { data: unavs, error: unavsErr } = await blocagesEnCours
 
   // Une lecture en echec donnerait `unavs = null`, donc « aucun conge », donc
   // une capacite pleine : on accepterait des RDV pendant les absences du laveur.
@@ -553,11 +579,10 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   }
 
   // Jour et heure lus dans le fuseau du laveur (Paris sauf adresse ou numéro d'outre-mer, lib/fuseaux.ts).
-  const fuseau = await lireFuseauLaveur(admin, bookingData.washer_id)
+  const fuseau = await fuseauEnCours
   const dateStr  = dateStrParis(new Date(bookingData.scheduled_at), fuseau)
   const heureStr = new Date(bookingData.scheduled_at).toLocaleTimeString('en-GB', { timeZone: fuseau, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-  // Offre Business : les employés actifs font monter la capacité (lib/capaciteEquipe.ts) ; sinon, le réglage manuel.
-  const laveursDispo = washer ? await capaciteEquipe(admin, { ...washer, id: bookingData.washer_id }) : 1
+  const laveursDispo = capaciteEnCours ? await capaciteEnCours : 1
   const capaciteJour = effectiveTeamSize(laveursDispo, unavs ?? [], dateStr)
   // Plage horaire bloquée par le laveur (8h-12h « Autre activité »…) : comptée sur toute la durée du rendez-vous.
   const capacite = capaciteCreneau(laveursDispo, unavs ?? [], dateStr, heureStr, dureeMinutes)
@@ -571,7 +596,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   //
   // Le laveur qui saisit lui-même un rendez-vous depuis son tableau de bord
   // reste libre de forcer : c'est son métier, pas une anomalie.
-  if (!isOwner) {
+  if (plagesEnCours && heuresEnCours) {
     // La réservation le jour même n'existe, pour le formulaire public, que si
     // le laveur l'a explicitement activée (`reservation_jour_meme`) — sans ce
     // verrou, un appel direct à cette route glisserait un rendez-vous pour
@@ -621,10 +646,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
       )
     }
 
-    const { data: plages, error: plagesErr } = await admin
-      .from('availabilities')
-      .select('day_of_week, start_time, end_time')
-      .eq('washer_id', bookingData.washer_id)
+    const { data: plages, error: plagesErr } = await plagesEnCours
 
     // Même raisonnement que pour les congés : sans les horaires, on ne sait
     // pas si le créneau est ouvert. Accepter reviendrait à ne rien vérifier.
@@ -649,7 +671,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
 
     // Heures de début limitées pour cette prestation (`services.heures_debut`), lues à part :
     // sans la colonne, aucune restriction et les réservations continuent.
-    const { error: errHeures, valeurs: valeursHeures } = await lireLimite('heures_debut')
+    const { error: errHeures, valeurs: valeursHeures } = await heuresEnCours
     if (errHeures && !migrationEnAttente(errHeures)) logger.error('bookings.heures_debut.read_failed', { washerId: bookingData.washer_id }, errHeures)
     const limitesHeures = errHeures ? null : limitesCombinees(valeursHeures.map(v => ({ heures_debut: heuresDebutValides(v) })))
     if (!errHeures && !limitesHeures) return prestationsIncompatibles()
@@ -662,6 +684,16 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
       )
     }
 
+  }
+
+  // Trajet facturé, journée du laveur (créneau avantageux) et zone desservie : calculés ensemble.
+  const fraisEnCours = !auCentre && bookingData.address
+    ? lancer(computeTravelFee(admin, bookingData.washer_id, bookingData.address, bookingData.scheduled_at))
+    : null
+  const journeeEnCours = smartDemande && !auCentre && !isOwner
+    ? lancer(analyserJournee(admin, bookingData.washer_id, bookingData.address, dateStr, fuseau, { pourRemise: true }))
+    : null
+  if (!isOwner) {
     const zone = auCentre ? { allowed: true as const } : await verdictZone(
       washer?.zone_config as ZoneConfig | null,
       bookingData.address,
@@ -679,23 +711,8 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     }
   }
 
-  // Récupérer l'email du laveur via le service role (auth.users)
-  let washerEmail: string | null = null
-  if (washer?.user_id) {
-    try {
-      const { data: { user: washerUser } } = await admin.auth.admin.getUserById(washer.user_id)
-      washerEmail = washerUser?.email ?? null
-    } catch (e) {
-      // Non bloquant pour le client, mais le laveur ne sera pas prevenu de sa
-      // reservation : ca doit se voir.
-      logger.error('bookings.washer_email.lookup_failed', { washerUserId: washer.user_id }, e)
-    }
-  }
-
   // Calcul des frais de déplacement (mode base ou RDV précédent)
-  const computed_travel_fee = auCentre ? 0 : bookingData.address
-    ? await computeTravelFee(admin, bookingData.washer_id, bookingData.address, bookingData.scheduled_at)
-    : (travel_fee ?? 0)
+  const computed_travel_fee = auCentre ? 0 : fraisEnCours ? await fraisEnCours : (travel_fee ?? 0)
 
   // ── Prix : recalculé intégralement côté serveur ────────────────────────
   //
@@ -746,9 +763,9 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // vérifie avec le même calcul que la page (un rendez-vous tout proche ce jour-là) et fixe
   // lui-même la remise, d'après les réglages du laveur, bornée au prix. Une remise envoyée
   // par le navigateur faisait tomber le prix à 0 € et sautait l'acompte (F2 et F5).
-  if (smartDemande && !auCentre && !isOwner) {
+  if (journeeEnCours) {
     try {
-      const analyse = await analyserJournee(admin, bookingData.washer_id, bookingData.address, dateStr, fuseau, { pourRemise: true })
+      const analyse = await journeeEnCours
       const { avantageux } = verdictsCreneaux(analyse, dateDuJour(dateStr), [heureStr], dureeMinutes, fuseau)
       const base = prix_vehicules + prix_options
       if (avantageux.includes(heureStr) && analyse.remise.value > 0 && base > 0) {
@@ -770,16 +787,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // Table absente ou lecture en échec : pas de remise, la réservation passe quand même.
   let promotion: { id: string; nom: string; remise: number } | null = null
   {
-    const maintenant = new Date().toISOString()
-    const { data: promo, error: errPromo } = await supabase
-      .from('promotions')
-      .select('id, nom, type_remise, valeur, service_ids')
-      .eq('washer_id', bookingData.washer_id)
-      .lte('debut', maintenant)
-      .gt('fin', maintenant)
-      .order('debut', { ascending: false })
-      .limit(1)
-      .maybeSingle()
+    const { data: promo, error: errPromo } = await promotionEnCours
     if (errPromo) {
       if (!migrationEnAttente(errPromo)) logger.error('bookings.promotion.read_failed', { washerId: bookingData.washer_id }, errPromo)
     } else if (promo) {
@@ -936,31 +944,6 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     return errorResponse('bookings.insert.db', error, { washerId: bookingData.washer_id })
   }
 
-  // ── Attribution publicitaire ────────────────────────────────────────────
-  // Posée à part, et après coup. Un échec ici ne doit RIEN casser : le client
-  // a réservé, c'est ce qui compte. On perd une ligne de statistique, pas un
-  // rendez-vous — et c'est le bon sens de l'erreur.
-  if (utm_campaign) {
-    let { error: errAttribution } = await admin
-      .from('bookings')
-      .update({ utm_campaign, ...(utm_content ? { utm_content } : {}) })
-      .eq('id', id)
-
-    // Colonne `utm_content` absente (migration 008 non exécutée) : on réécrit
-    // la campagne seule. Sans ce repli, un déploiement en avance sur la
-    // migration perdrait l'attribution ENTIÈRE de la réservation — donc son
-    // chiffre d'affaires dans le bilan — pour une colonne de précision.
-    if (errAttribution && utm_content) {
-      const seconde = await admin.from('bookings').update({ utm_campaign }).eq('id', id)
-      errAttribution = seconde.error
-    }
-
-    if (errAttribution) {
-      logger.warn('bookings.attribution.write_failed',
-        { bookingId: id, washerId: bookingData.washer_id }, errAttribution)
-    }
-  }
-
   // Un rendez-vous saisi par le laveur dans son agenda est SON client : marqué, il n'est jamais
   // masqué ni compté dans le quota. Posé après l'enregistrement plutôt que dans la fonction
   // atomique, qui ne connaît pas cette colonne.
@@ -969,133 +952,176 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     if (errMarque) logger.error('bookings.saisie_par_laveur.mark_failed', { bookingId: id }, errMarque)
   }
 
-  // Envoi emails (awaités — Vercel coupe les fire-and-forget avant qu'ils partent).
+  // ── Après la réponse ────────────────────────────────────────────────────
+  //
+  // Le rendez-vous est enregistré : le client n'attend ni les emails, ni la notification, ni les écritures annexes.
   // Réservation des tests de bout en bout (`[E2E]` sur un serveur de test, lib/e2e.ts) :
   // ni email ni notification — le compte de test est celui de l'équipe.
-  if (washer && service && !estReservationDeTest(bookingData.client_name)) {
-    // Plusieurs prestations : toutes nommées, « Lavage extérieur + Lavage complet » (e-mails, notification).
-    const nomPrestations = nomsPrestations({ services: service, vehicles_detail, selected_addons }).join(' + ')
-    const emailJobs: Promise<unknown>[] = []
-    // Pas d'adresse (rendez-vous pris par téléphone) : rien à envoyer au client.
-    if (bookingData.client_email) emailJobs.push(
-      sendBookingRequest({
-        to: bookingData.client_email,
-        clientName: bookingData.client_name,
-        washerName: washer.name,
-        serviceName: nomPrestations,
-        servicePrice: booked_price,
-        isSmartSlot: is_smart_slot,
-        smartDiscount: smart_discount,
-        address: bookingData.address,
-        lieu: auCentre ? 'centre' : 'domicile',
-        scheduledAt: bookingData.scheduled_at,
-        fuseau,
-        bookingId: id,
-        lienAnnulation: lienAnnulation(id, SITE_URL_FALLBACK),
-        vehicleType: vehicle_type ?? undefined,
-        vehicleCount: vehicle_count ?? undefined,
-        vehiclesDetail: vehicles_detail ?? undefined,
-        notes: bookingData.notes ?? undefined,
-        selectedAddons: selected_addons ?? undefined,
-        fidelite: fidelite ? (() => {
-          const e = etatCarte([...fidelite.reservations, { status: 'pending', fidelite_remise: fidelite.remise }], fidelite.carte.ajustement, fidelite.reglages.tampons, fidelite.reglages.tampon_par_vehicule)
-          return { url: `${SITE_URL_FALLBACK}/fidelite/${fidelite.carte.jeton}`, progression: e.progression, requis: e.requis, phrase: phraseCarte(e, fidelite.reglages, tCarte) }
-        })() : undefined,
-        acompte: acompte ? { montant: acompte.montant, liens: liensDePaiement(acompte.reglages.liens, acompte.montant), virement: virementPour(acompte.reglages, id), wero: weroPour(acompte.reglages), conditions: conditionsAcompte(acompte.reglages) } : undefined,
-      }).catch(err => logger.error('bookings.email.client_failed', { bookingId: id }, err)),
-    )
+  const prevenir = async () => {
+    if (washer && service && !estReservationDeTest(bookingData.client_name)) {
+      // Récupérer l'email du laveur via le service role (auth.users)
+      let washerEmail: string | null = null
+      if (washer?.user_id) {
+        try {
+          const { data: { user: washerUser } } = await admin.auth.admin.getUserById(washer.user_id)
+          washerEmail = washerUser?.email ?? null
+        } catch (e) {
+          // Non bloquant pour le client, mais le laveur ne sera pas prevenu de sa
+          // reservation : ca doit se voir.
+          logger.error('bookings.washer_email.lookup_failed', { washerUserId: washer.user_id }, e)
+        }
+      }
 
-    // Au-dela du quota, le laveur est PREVENU sans rien apprendre : lui envoyer
-    // le nom et le telephone par email viderait le masquage de son sens, il
-    // suffirait d'ouvrir sa boite mail. Le nom n'est meme pas transmis au
-    // gabarit : ce qui n'y entre pas ne peut pas en ressortir.
-    if (washerEmail && auDelaDuQuota) {
-      emailJobs.push(
-        sendWasherBookingLocked({
-          to: washerEmail,
+      // Plusieurs prestations : toutes nommées, « Lavage extérieur + Lavage complet » (e-mails, notification).
+      const nomPrestations = nomsPrestations({ services: service, vehicles_detail, selected_addons }).join(' + ')
+      const emailJobs: Promise<unknown>[] = []
+      // Pas d'adresse (rendez-vous pris par téléphone) : rien à envoyer au client.
+      if (bookingData.client_email) emailJobs.push(
+        sendBookingRequest({
+          to: bookingData.client_email,
+          clientName: bookingData.client_name,
           washerName: washer.name,
+          serviceName: nomPrestations,
+          servicePrice: booked_price,
+          isSmartSlot: is_smart_slot,
+          smartDiscount: smart_discount,
+          address: bookingData.address,
+          lieu: auCentre ? 'centre' : 'domicile',
           scheduledAt: bookingData.scheduled_at,
           fuseau,
-        }).catch(err => logger.error('bookings.email.washer_failed', { bookingId: id }, err))
-      )
-    } else if (washerEmail) {
-      emailJobs.push(
-        sendWasherNotification({
-          to: washerEmail,
-          washerName: washer.name,
-          clientName: bookingData.client_name,
-          clientEmail: bookingData.client_email,
-          clientPhone: bookingData.client_phone,
-          serviceName: nomPrestations,
+          bookingId: id,
+          lienAnnulation: lienAnnulation(id, SITE_URL_FALLBACK),
           vehicleType: vehicle_type ?? undefined,
           vehicleCount: vehicle_count ?? undefined,
           vehiclesDetail: vehicles_detail ?? undefined,
           notes: bookingData.notes ?? undefined,
           selectedAddons: selected_addons ?? undefined,
-          address: bookingData.address,
-          lieu: auCentre ? 'centre' : 'domicile',
-          scheduledAt: bookingData.scheduled_at,
-          fuseau,
-          bookedPrice: booked_price,
-          bookingId: id,
-        }).catch(err => logger.error('bookings.email.washer_failed', { bookingId: id }, err))
+          fidelite: fidelite ? (() => {
+            const e = etatCarte([...fidelite.reservations, { status: 'pending', fidelite_remise: fidelite.remise }], fidelite.carte.ajustement, fidelite.reglages.tampons, fidelite.reglages.tampon_par_vehicule)
+            return { url: `${SITE_URL_FALLBACK}/fidelite/${fidelite.carte.jeton}`, progression: e.progression, requis: e.requis, phrase: phraseCarte(e, fidelite.reglages, tCarte) }
+          })() : undefined,
+          acompte: acompte ? { montant: acompte.montant, liens: liensDePaiement(acompte.reglages.liens, acompte.montant), virement: virementPour(acompte.reglages, id), wero: weroPour(acompte.reglages), conditions: conditionsAcompte(acompte.reglages) } : undefined,
+        }).catch(err => logger.error('bookings.email.client_failed', { bookingId: id }, err)),
       )
-    } else {
-      logger.warn('bookings.email.washer_missing', { bookingId: id, washerUserId: washer?.user_id })
+
+      // Au-dela du quota, le laveur est PREVENU sans rien apprendre : lui envoyer
+      // le nom et le telephone par email viderait le masquage de son sens, il
+      // suffirait d'ouvrir sa boite mail. Le nom n'est meme pas transmis au
+      // gabarit : ce qui n'y entre pas ne peut pas en ressortir.
+      if (washerEmail && auDelaDuQuota) {
+        emailJobs.push(
+          sendWasherBookingLocked({
+            to: washerEmail,
+            washerName: washer.name,
+            scheduledAt: bookingData.scheduled_at,
+            fuseau,
+          }).catch(err => logger.error('bookings.email.washer_failed', { bookingId: id }, err))
+        )
+      } else if (washerEmail) {
+        emailJobs.push(
+          sendWasherNotification({
+            to: washerEmail,
+            washerName: washer.name,
+            clientName: bookingData.client_name,
+            clientEmail: bookingData.client_email,
+            clientPhone: bookingData.client_phone,
+            serviceName: nomPrestations,
+            vehicleType: vehicle_type ?? undefined,
+            vehicleCount: vehicle_count ?? undefined,
+            vehiclesDetail: vehicles_detail ?? undefined,
+            notes: bookingData.notes ?? undefined,
+            selectedAddons: selected_addons ?? undefined,
+            address: bookingData.address,
+            lieu: auCentre ? 'centre' : 'domicile',
+            scheduledAt: bookingData.scheduled_at,
+            fuseau,
+            bookedPrice: booked_price,
+            bookingId: id,
+          }).catch(err => logger.error('bookings.email.washer_failed', { bookingId: id }, err))
+        )
+      } else {
+        logger.warn('bookings.email.washer_missing', { bookingId: id, washerUserId: washer?.user_id })
+      }
+
+      // Notification sur le téléphone, en PLUS de l'email et jamais à sa place :
+      // le laveur peut l'avoir refusée, avoir changé de téléphone, ou être sur un
+      // iPhone sans l'application installée. L'email reste le canal fiable.
+      const quand = new Date(bookingData.scheduled_at)
+      emailJobs.push(
+        notifierLaveur(bookingData.washer_id, auDelaDuQuota ? {
+          // Meme regle que l'email : on annonce, on ne raconte pas.
+          // Le jour, rien de plus. Le nom, le telephone, l'adresse et l'heure
+          // restent masques : c'est ce qu'on vend. Le nom surtout, qui
+          // s'affiche sur l'ecran verrouille du telephone sans meme ouvrir
+          // l'application.
+          title: '🔒 Nouvelle réservation',
+          body: [
+            `📅 ${quand.toLocaleDateString('fr-FR', { timeZone: fuseau, weekday: 'long', day: 'numeric', month: 'long' })}`,
+            'Changez d’offre pour voir le nom, l’heure et les coordonnées.',
+          ].join('\n'),
+          url: '/dashboard/abonnement',
+          tag: `booking-${id}`,
+          bookingId: id,
+        } : {
+          // Les emoji servent de repères : le laveur retrouve la ligne qu'il
+          // cherche (qui ? quoi ? quand ?) sans lire la notification en entier,
+          // souvent d'un coup d'œil entre deux voitures. Un seul par ligne,
+          // toujours le même sens — s'ils changent d'une notification à l'autre,
+          // ils ne sont plus qu'une décoration.
+          title: '🚗 Nouvelle réservation',
+          body: [
+            `👤 ${bookingData.client_name}`,
+            // Le montant sur la MÊME ligne que la prestation, et pas sur une
+            // quatrième : au repos, un iPhone ne montre que les deux premières
+            // lignes du corps. C'est le prix réellement encaissé — options,
+            // véhicules et frais de déplacement compris (`booked_price` est
+            // calculé par le serveur), moins la remise d'un créneau groupé.
+            `✨ ${nomPrestations} · ${formatPrice(finalDisplayPrice(booked_price, is_smart_slot ?? false, smart_discount ?? 0))}`,
+            `📅 ${quand.toLocaleDateString('fr-FR', { timeZone: fuseau, weekday: 'long', day: 'numeric', month: 'long' })} à ${formatHeure(quand, fuseau)}`,
+          ].join('\n'),
+          // Directement SUR la fiche, pas sur le mois en cours : le laveur qui
+          // touche la notification veut voir ce rendez-vous-là, pas le chercher
+          // dans une grille entre deux voitures.
+          url: `/dashboard/calendrier?rdv=${id}`,
+          tag: `booking-${id}`,
+          bookingId: id,
+        }).catch(err => logger.error('bookings.push.failed', { bookingId: id }, err))
+      )
+
+      await Promise.all(emailJobs)
     }
-
-    // Notification sur le téléphone, en PLUS de l'email et jamais à sa place :
-    // le laveur peut l'avoir refusée, avoir changé de téléphone, ou être sur un
-    // iPhone sans l'application installée. L'email reste le canal fiable.
-    const quand = new Date(bookingData.scheduled_at)
-    emailJobs.push(
-      notifierLaveur(bookingData.washer_id, auDelaDuQuota ? {
-        // Meme regle que l'email : on annonce, on ne raconte pas.
-        // Le jour, rien de plus. Le nom, le telephone, l'adresse et l'heure
-        // restent masques : c'est ce qu'on vend. Le nom surtout, qui
-        // s'affiche sur l'ecran verrouille du telephone sans meme ouvrir
-        // l'application.
-        title: '🔒 Nouvelle réservation',
-        body: [
-          `📅 ${quand.toLocaleDateString('fr-FR', { timeZone: fuseau, weekday: 'long', day: 'numeric', month: 'long' })}`,
-          'Changez d’offre pour voir le nom, l’heure et les coordonnées.',
-        ].join('\n'),
-        url: '/dashboard/abonnement',
-        tag: `booking-${id}`,
-        bookingId: id,
-      } : {
-        // Les emoji servent de repères : le laveur retrouve la ligne qu'il
-        // cherche (qui ? quoi ? quand ?) sans lire la notification en entier,
-        // souvent d'un coup d'œil entre deux voitures. Un seul par ligne,
-        // toujours le même sens — s'ils changent d'une notification à l'autre,
-        // ils ne sont plus qu'une décoration.
-        title: '🚗 Nouvelle réservation',
-        body: [
-          `👤 ${bookingData.client_name}`,
-          // Le montant sur la MÊME ligne que la prestation, et pas sur une
-          // quatrième : au repos, un iPhone ne montre que les deux premières
-          // lignes du corps. C'est le prix réellement encaissé — options,
-          // véhicules et frais de déplacement compris (`booked_price` est
-          // calculé par le serveur), moins la remise d'un créneau groupé.
-          `✨ ${nomPrestations} · ${formatPrice(finalDisplayPrice(booked_price, is_smart_slot ?? false, smart_discount ?? 0))}`,
-          `📅 ${quand.toLocaleDateString('fr-FR', { timeZone: fuseau, weekday: 'long', day: 'numeric', month: 'long' })} à ${formatHeure(quand, fuseau)}`,
-        ].join('\n'),
-        // Directement SUR la fiche, pas sur le mois en cours : le laveur qui
-        // touche la notification veut voir ce rendez-vous-là, pas le chercher
-        // dans une grille entre deux voitures.
-        url: `/dashboard/calendrier?rdv=${id}`,
-        tag: `booking-${id}`,
-        bookingId: id,
-      }).catch(err => logger.error('bookings.push.failed', { bookingId: id }, err))
-    )
-
-    await Promise.all(emailJobs)
   }
+  const attribuer = async () => {
+    // ── Attribution publicitaire ────────────────────────────────────────────
+    // Posée à part, et après coup. Un échec ici ne doit RIEN casser : le client
+    // a réservé, c'est ce qui compte. On perd une ligne de statistique, pas un
+    // rendez-vous — et c'est le bon sens de l'erreur.
+    if (utm_campaign) {
+      let { error: errAttribution } = await admin
+        .from('bookings')
+        .update({ utm_campaign, ...(utm_content ? { utm_content } : {}) })
+        .eq('id', id)
+
+      // Colonne `utm_content` absente (migration 008 non exécutée) : on réécrit
+      // la campagne seule. Sans ce repli, un déploiement en avance sur la
+      // migration perdrait l'attribution ENTIÈRE de la réservation — donc son
+      // chiffre d'affaires dans le bilan — pour une colonne de précision.
+      if (errAttribution && utm_content) {
+        const seconde = await admin.from('bookings').update({ utm_campaign }).eq('id', id)
+        errAttribution = seconde.error
+      }
+
+      if (errAttribution) {
+        logger.warn('bookings.attribution.write_failed',
+          { bookingId: id, washerId: bookingData.washer_id }, errAttribution)
+      }
+    }
+  }
+  await apresReponse('bookings.prevenir.failed', prevenir)
+  if (utm_campaign) await apresReponse('bookings.attribution.failed', attribuer)
+  if (!isOwner) await apresReponse('bookings.demandes.failed', () => supprimerDemandesDuClient(admin, bookingData.washer_id, bookingData.client_phone, bookingData.client_email))
 
   logger.info('bookings.created', { bookingId: id, washerId: bookingData.washer_id, bookedPrice: booked_price })
-  // Le visiteur a réservé : sa demande non terminée (lib/demandesAbandonnees.ts) n'a plus lieu d'être. Au mieux : un
-  // échec (ou la table pas encore créée) ne doit jamais défaire une réservation réussie.
-  if (!isOwner) await supprimerDemandesDuClient(admin, bookingData.washer_id, bookingData.client_phone, bookingData.client_email)
   // Le montant RETENU par le serveur, renvoyé au client. Il en a besoin pour
   // signaler la conversion au Pixel Meta du laveur : le prix envoyé par le
   // formulaire est délibérément ignoré à l'enregistrement (voir plus haut), et

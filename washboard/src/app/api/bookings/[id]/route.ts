@@ -5,6 +5,7 @@ import { createCalendarEvent, patchCalendarEvent, deleteCalendarEvent } from '@/
 import { evenementApresConfirmation, evenementApresAnnulation, evenementApresDeplacement } from '@/lib/agendaEmploye'
 import { sendBookingConfirmation, sendFacture } from '@/lib/email'
 import { logger } from '@/lib/logger'
+import { apresReponse } from '@/lib/apresReponse'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { emettreFacture } from '@/lib/emettreFacture'
 import { doitEnvoyerFactureAuClient } from '@/lib/facture'
@@ -251,7 +252,7 @@ export async function PATCH(
       }
 
       // 2. Email reçu professionnel — sans adresse (rendez-vous pris par téléphone), rien à envoyer.
-      if (booking.client_email?.trim()) sendBookingConfirmation({
+      if (booking.client_email?.trim()) await apresReponse('bookings.update.email_failed', async () => sendBookingConfirmation({
         to:            booking.client_email,
         clientName:    booking.client_name,
         clientEmail:   booking.client_email,
@@ -272,7 +273,7 @@ export async function PATCH(
         bookingId:     booking.id,
         jeton:         genererJetonReservation(booking.id),
         lienAnnulation: lienAnnulation(booking.id, SITE_URL_FALLBACK),
-      }).catch(e => logger.error('bookings.update.email_failed', { bookingId: id }, e))
+      }).catch(e => logger.error('bookings.update.email_failed', { bookingId: id }, e)))
     }
 
     if (status === 'done' && booking.google_calendar_event_id && washer.google_refresh_token) {
