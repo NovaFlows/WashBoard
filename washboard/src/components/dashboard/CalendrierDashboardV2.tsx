@@ -412,7 +412,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
   const {
     selected, setSelected, openBooking,
     updating, majPrix, majAcompte, majPrestations,
-    editNotes, setEditNotes, notesSaving, saveNotes,
+    editNotes, setEditNotes, saveNotes,
     rescheduling, setRescheduling, startReschedule, deplacerRendezVous,
     editDate, setEditDate, editTime, setEditTime, rescheduleSaving, rescheduleErr, saveReschedule,
     updateStatus,
@@ -806,7 +806,6 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
                     updating={updating}
                     editNotes={editNotes}
                     setEditNotes={setEditNotes}
-                    notesSaving={notesSaving}
                     saveNotes={saveNotes}
                     rescheduling={rescheduling}
                     setRescheduling={setRescheduling}
@@ -1398,7 +1397,6 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
           updating={updating}
           editNotes={editNotes}
           setEditNotes={setEditNotes}
-          notesSaving={notesSaving}
           saveNotes={saveNotes}
           rescheduling={rescheduling}
           setRescheduling={setRescheduling}
@@ -1533,7 +1531,7 @@ function DetailRendezVous({
   booking: b,
   onClose,
   updating,
-  editNotes, setEditNotes, notesSaving, saveNotes,
+  editNotes, setEditNotes, saveNotes,
   rescheduling, setRescheduling, startReschedule,
   editDate, setEditDate, editTime, setEditTime, rescheduleSaving, rescheduleErr, saveReschedule,
   updateStatus,
@@ -1549,7 +1547,6 @@ function DetailRendezVous({
   updating: boolean
   editNotes: string
   setEditNotes: (v: string) => void
-  notesSaving: boolean
   saveNotes: () => void
   rescheduling: boolean
   setRescheduling: (v: boolean) => void
@@ -1827,9 +1824,6 @@ function DetailRendezVous({
               rows={2}
               className={`w-full rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] px-3.5 py-2.5 text-[15px] ${corps} text-[color:var(--v2-color-encre)] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40 resize-none`}
             />
-            {notesSaving && (
-              <p className={`mt-1 text-[11.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Enregistrement…')}</p>
-            )}
           </div>
           )}
 
@@ -2085,7 +2079,7 @@ function FicheRdvBureauV2({
   booking: b,
   onRetourJour,
   updating,
-  editNotes, setEditNotes, notesSaving, saveNotes,
+  editNotes, setEditNotes, saveNotes,
   rescheduling, setRescheduling, startReschedule,
   editDate, setEditDate, editTime, setEditTime, rescheduleSaving, rescheduleErr, saveReschedule,
   updateStatus,
@@ -2102,7 +2096,6 @@ function FicheRdvBureauV2({
   updating: boolean
   editNotes: string
   setEditNotes: (v: string) => void
-  notesSaving: boolean
   saveNotes: () => void
   rescheduling: boolean
   setRescheduling: (v: boolean) => void
@@ -2380,9 +2373,6 @@ function FicheRdvBureauV2({
             rows={3}
             className={`w-full resize-none rounded-[var(--v2-radius-carte)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] px-3.5 py-2.5 text-[14px] ${corps} text-[color:var(--v2-color-encre)] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40`}
           />
-          {notesSaving && (
-            <p className={`mt-1 text-[11.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Enregistrement…')}</p>
-          )}
         </div>
         )}
 
