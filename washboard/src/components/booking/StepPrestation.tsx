@@ -13,6 +13,7 @@ import MentionLieuAdapte from './MentionLieuAdapte'
 import OptionsEnRubriques from './OptionsEnRubriques'
 import ChoixVoiture from './ChoixVoiture'
 import { listeUtile } from '@/lib/voitures'
+import { objetDeCategorie, PHRASES_OBJET } from '@/lib/objetReservation'
 import SilhouetteVehicule3D, { ApparitionVehicule, prechargerSilhouettes } from './SilhouetteVehicule3D'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -55,6 +56,8 @@ export default function StepPrestation({ services, categories, category, onCateg
   const typesCategorie = [...new Set(catalogue.flatMap(s => s.vehicle_types))]
   const service = services.find(s => s.id === form.service_id)
   const label = (type: string) => categories.find(c => c.id === category)?.types.find(t => t.id === type)?.name ?? VEHICLE_LABELS[type] ?? type
+  const objet = objetDeCategorie(categories.find(c => c.id === category)?.name, typesCategorie.map(id => ({ id, nom: label(id) })))
+  const estVehicule = objet === 'vehicule'
   // La prestation se choisit d'abord (demande d'Alexandre, 2026-12-11 : des clients butaient sur
   // le choix du véhicule en premier) ; le véhicule vient ensuite, parmi les types que la ou les
   // prestations choisies proposent.
@@ -130,7 +133,8 @@ export default function StepPrestation({ services, categories, category, onCateg
     <div className="flex items-baseline justify-between gap-3 mt-2 mb-2">
       <h3 className="font-semibold">{plusieurs ? tr('Les prestations') : tr('La prestation')}</h3>
       <span className="text-xs text-zinc-500">{sansVehicule
-        ? tr('Prix selon votre véhicule')
+        ? tr(PHRASES_OBJET[objet].prix)
+        : !estVehicule ? tr('Prix pour votre sélection')
         : sansChoixDeType(types) ? <>{tr('Prix pour {nombreDeVehicules}', { nombreDeVehicules: nombreDeVehicules(vehicles.length) })}</>
         : <>{tr('Prix pour {length} {v1}', { length: vehicles.length, v1: activeTypes.length === 1 ? label(activeTypes[0]).toLowerCase() : tr('véhicules') })}</>}</span>
     </div>
@@ -166,7 +170,7 @@ export default function StepPrestation({ services, categories, category, onCateg
     {!catalogue.length && <p className="text-sm text-zinc-500 py-4">{tr('Aucune prestation dans cette catégorie.')}</p>}
     {/* Le véhicule vient après la prestation : ses types sont ceux que la prestation choisie propose. */}
     {ordreActuel.length > 0 && <div className="mt-6">
-      {!sansChoixDeType(types) && <h3 className="font-semibold mb-2">{tr('Votre véhicule')}</h3>}
+      {!sansChoixDeType(types) && <h3 className="font-semibold mb-2">{tr(PHRASES_OBJET[objet].titre)}</h3>}
       {/* Raccourci : marque puis modèle choisissent le type. Un seul véhicule à la fois, et seulement
           si les types du laveur correspondent à des voitures. */}
       {rechercheVoiture && !sansChoixDeType(types) && vehicles.length <= 1 && !mixed && listeUtile(types.map(id => ({ id, nom: label(id) }))) && <ChoixVoiture
@@ -183,14 +187,14 @@ export default function StepPrestation({ services, categories, category, onCateg
         }}>{label(type)}</button>)}
       </div>}
       {activeTypes.map(type => <div key={type} className="flex items-center justify-between gap-3 my-3">
-        <span className="text-sm font-medium">{mixed ? label(type) : tr('Nombre de véhicules')}</span>
+        <span className="text-sm font-medium">{mixed ? label(type) : estVehicule ? tr('Nombre de véhicules') : tr('Quantité')}</span>
         <div className="wb-booking-counter">
           <button type="button" aria-label={tr('Retirer un véhicule ({type})', { type })} disabled={vehicles.length <= 1} onClick={() => count(type, vehicles.filter(v => v.type === type).length - 1)}>−</button>
           <span aria-live="polite">{vehicles.filter(v => v.type === type).length}</span>
           <button type="button" aria-label={tr('Ajouter un véhicule ({type})', { type })} disabled={vehicles.length >= 99} onClick={() => count(type, vehicles.filter(v => v.type === type).length + 1)}>+</button>
         </div>
       </div>)}
-      {vehicles.length > 1 && !mixed && types.length > 1 && <button type="button" className="text-xs underline mb-3" onClick={() => setMixed(true)}>{tr('Mes véhicules sont de types différents')}</button>}
+      {vehicles.length > 1 && !mixed && types.length > 1 && <button type="button" className="text-xs underline mb-3" onClick={() => setMixed(true)}>{estVehicule ? tr('Mes véhicules sont de types différents') : tr('Mélanger plusieurs types')}</button>}
       {service && service.addons.length > 0 && vehicles.length > 0 && <div className="mt-5">
         <p className="text-xs text-zinc-500 mb-2">{tr('En plus, si besoin')}</p>
         {vehicles.map((v, i) => <div key={`${v.type}-${i}`}>

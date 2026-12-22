@@ -11,6 +11,7 @@ import type { FideliteDue } from './CarteApresReservation'
 import EncartFidelite, { useApercuFidelite } from './EncartFidelite'
 import { trackFunnelStep, type FunnelStep, resolveCampagne, resolveCreation } from '@/lib/funnelTracking'
 import { evenementPixel } from '@/lib/metaPixel'
+import { objetDeCategorie } from '@/lib/objetReservation'
 import StepPrestation from './StepPrestation'
 import { estAuCentre } from '@/lib/lieuAdapte'
 import type { CodePaysChamp } from '@/lib/phoneChamp'
@@ -303,6 +304,11 @@ export default function BookingForm({ washer, services, categories, availabiliti
   // Prestation choisie mais pas encore le véhicule : le prix n'est pas connu, on affiche le départ
   // de la prestation (son type le moins cher, sans option).
   const sansVehicule = !!form.service_id && !form.vehicle_count
+  const typesDeLaCategorie = categories.find(c => c.id === categorie)?.types ?? []
+  const objetCategorie = objetDeCategorie(
+    categories.find(c => c.id === categorie)?.name,
+    [...new Set(services.filter(s => s.category_id === categorie).flatMap(s => s.vehicle_types))].map(id => ({ id, nom: typesDeLaCategorie.find(x => x.id === id)?.name ?? id })),
+  )
   const barLabel = !form.service_id || sansVehicule
     ? 'À partir de'
     : (form.address && form.travel_fee !== undefined ? t('Total, à régler sur place') : t('Total estimé, à régler sur place'))
@@ -386,7 +392,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
               plusieurs={washer.plusieurs_prestations === true} couleurSilhouette={washer.silhouettes_couleur === true} rechercheVoiture={washer.recherche_voiture === true} />
             <BookingAction target={section === 1 ? actionTarget : null} accent={accent} disabled={!form.service_id || !form.vehicle_count}
               onClick={() => { setPrestationComplete(true); reouvrir(2) }}>
-              {!form.service_id ? t('Choisissez une prestation') : sansVehicule ? t('Choisissez un véhicule') : t('Choisir le créneau')}
+              {!form.service_id ? t('Choisissez une prestation') : sansVehicule ? (objetCategorie === 'vehicule' ? t('Choisissez un véhicule') : t('Choisissez un type')) : t('Choisir le créneau')}
             </BookingAction>
           </SectionCard>
 
