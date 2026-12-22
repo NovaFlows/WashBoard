@@ -14,7 +14,7 @@ export const pixelMeta: Dictionnaire = {
   'Meta refuse cette clé. Créez-en une nouvelle et collez-la ici.': 'Meta lehnt diesen Schlüssel ab. Erstellen Sie einen neuen und fügen Sie ihn hier ein.',
   'Elle compte aussi les réservations des clients qui ont un bloqueur de publicité.': 'Damit zählen auch Buchungen von Kunden mit Werbeblocker.',
   'Dans le Gestionnaire d’événements : votre pixel, Paramètres, API Conversions, « Générer un token d’accès ». Copiez-le tout de suite, Meta ne le montre qu’une fois.': 'Im Events Manager: Ihr Pixel, Einstellungen, Conversions API, „Zugriffstoken generieren“. Kopieren Sie ihn sofort, Meta zeigt ihn nur einmal.',
-  'Avec cette clé, Meta reçoit aussi l’email et le téléphone du client, sous forme codée, seulement s’il a accepté.': 'Mit diesem Schlüssel erhält Meta auch E-Mail und Telefonnummer des Kunden in gehashter Form, nur bei Zustimmung.',
+  'Avec cette clé, Meta reçoit aussi une empreinte de l’email et du téléphone du client, seulement s’il a accepté.': 'Mit diesem Schlüssel erhält Meta auch einen Fingerabdruck von E-Mail und Telefonnummer des Kunden, nur bei Zustimmung.',
   'Débrancher l’API Conversions': 'Conversions API trennen',
   'Cette clé n’est pas complète. Copiez-la en entier depuis Meta.': 'Dieser Schlüssel ist unvollständig. Kopieren Sie ihn vollständig aus Meta.',
   'Enregistrez d’abord l’identifiant de votre pixel.': 'Speichern Sie zuerst Ihre Pixel-ID.',

@@ -45,7 +45,7 @@ export const tb0: Dictionnaire = {
   'Récompense fidélité appliquée : −': 'Loyalty reward applied: −',
   'Carte de fidélité :': 'Loyalty card:',
   'Voir ma carte': 'See my card',
-  'Ce prestataire mesure ses publicités avec Meta : Meta reçoit votre visite, les étapes de votre réservation et, sous forme codée, votre email et votre téléphone, notamment pour des annonces ciblées.': 'This provider measures its ads with Meta: Meta receives your visit, the steps of your booking and, in hashed form, your email and phone number, including for targeted ads.',
+  'Ce prestataire mesure ses publicités avec Meta : Meta reçoit votre visite et votre réservation, votre adresse IP, et une empreinte de votre email et de votre téléphone qui lui permet de retrouver votre compte, notamment pour des annonces ciblées.': 'This provider measures its ads with Meta: Meta receives your visit and your booking, your IP address, and a fingerprint of your email and phone number that lets it find your account, including for targeted ads.',
   'Ce prestataire utilise le Pixel Meta : Meta reçoit votre visite et les étapes de votre réservation, notamment pour des annonces ciblées.': 'This provider uses the Meta Pixel: Meta receives your visit and the steps of your booking, including for targeted ads.',
   'Refuser': 'Decline',
   'Accepter': 'Accept',

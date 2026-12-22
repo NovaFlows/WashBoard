@@ -45,7 +45,8 @@ export async function PUT(request: NextRequest) {
     .upsert({ washer_id: laveur.id, jeton: cle, etat: 'ok', maj_le: new Date().toISOString() }, { onConflict: 'washer_id' })
   if (error) {
     if (migrationEnAttente(error)) return NextResponse.json({ error: 'Cette option n’est pas encore activée sur WashBoard. Réessayez plus tard.' }, { status: 503 })
-    return errorResponse('meta.conversions.put', error, { washerId: laveur.id })
+    // Le code seul : un message de la base peut citer la ligne refusée, donc la clé.
+    return errorResponse('meta.conversions.put', new Error('Écriture refusée'), { washerId: laveur.id, codeBase: error.code })
   }
   return NextResponse.json({ etat: 'ok' })
 }

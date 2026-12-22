@@ -109,7 +109,7 @@ export default function ConsentementCookies({ pixelId, slug, conversions = false
       <div className="mx-auto max-w-lg rounded-xl bg-white dark:bg-slate-900 shadow-xl ring-1 ring-slate-900/10 dark:ring-white/10 px-4 py-3 sm:flex sm:items-center sm:gap-4">
         <p id="consentement-titre" className="text-[13px] leading-snug text-slate-600 dark:text-slate-300 sm:flex-1">
           {conversions
-            ? t('Ce prestataire mesure ses publicités avec Meta : Meta reçoit votre visite, les étapes de votre réservation et, sous forme codée, votre email et votre téléphone, notamment pour des annonces ciblées.')
+            ? t('Ce prestataire mesure ses publicités avec Meta : Meta reçoit votre visite et votre réservation, votre adresse IP, et une empreinte de votre email et de votre téléphone qui lui permet de retrouver votre compte, notamment pour des annonces ciblées.')
             : t('Ce prestataire utilise le Pixel Meta : Meta reçoit votre visite et les étapes de votre réservation, notamment pour des annonces ciblées.')}{' '}
           <Link href="/confidentialite" className="underline hover:text-slate-900 dark:hover:text-slate-100">
             {t('En savoir plus')}

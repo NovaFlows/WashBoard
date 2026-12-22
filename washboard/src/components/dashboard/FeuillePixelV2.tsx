@@ -108,7 +108,7 @@ export default function FeuillePixelV2({ pixel, onEnregistrer, conversions, onEn
             <div id="apparence-conversions-aide" className={`mt-2 space-y-2 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
               <p>{t('Elle compte aussi les réservations des clients qui ont un bloqueur de publicité.')}</p>
               <p>{t('Dans le Gestionnaire d’événements : votre pixel, Paramètres, API Conversions, « Générer un token d’accès ». Copiez-le tout de suite, Meta ne le montre qu’une fois.')}</p>
-              <p>{t('Avec cette clé, Meta reçoit aussi l’email et le téléphone du client, sous forme codée, seulement s’il a accepté.')}</p>
+              <p>{t('Avec cette clé, Meta reçoit aussi une empreinte de l’email et du téléphone du client, seulement s’il a accepté.')}</p>
               {conversions && (
                 <button type="button" onClick={debrancher} disabled={enCours} className="min-h-11 underline text-[color:var(--v2-color-encre)] disabled:opacity-50">
                   {t('Débrancher l’API Conversions')}

@@ -136,6 +136,7 @@ export default function Confidentialite() {
               ['Brevo SAS', 'Envoi des SMS (numéro de téléphone du destinataire et contenu du message)', 'France (UE)'],
               ['Google LLC', 'Geocoding / Maps (calcul des zones)', 'USA'],
               ['Stripe Inc.', 'Paiement en ligne sécurisé', 'USA'],
+              ['Meta Platforms Ireland Ltd', 'Mesure publicitaire, seulement si le prestataire l’a activée et si vous l’avez acceptée (voir §7.2). Meta est responsable de traitement, pas sous-traitant', 'UE / USA'],
               ['Cloudflare Inc.', 'Vérification anti-robots des formulaires de réservation (Turnstile)', 'USA / CDN mondial'],
             ].map(([p, r, l]) => (
               <tr key={p}>
@@ -226,7 +227,13 @@ export default function Confidentialite() {
           votre compte si vous lui avez donné le même email ou le même numéro. Votre nom, votre
           adresse et le détail de la prestation ne sont jamais transmis. Si vous refusez, rien
           n&apos;est envoyé. Si vous changez d&apos;avis ensuite, plus rien ne part pour vos
-          réservations suivantes ; pour les données déjà reçues, adressez-vous à Meta.
+          réservations suivantes ; pour les données déjà reçues, adressez-vous à Meta depuis sa
+          politique de confidentialité (lien ci-dessous).
+        </p>
+        <p>
+          Cet envoi est effectué par WashBoard sur instruction du prestataire, qui en est
+          responsable avec Meta. Meta peut transférer ces données vers les États-Unis, dans le
+          cadre des garanties décrites dans sa politique de confidentialité.
         </p>
         <ul>
           <li>
