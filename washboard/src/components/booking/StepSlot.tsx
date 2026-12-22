@@ -1,7 +1,7 @@
 'use client'
 
 import ConditionsSurPlace from './ConditionsSurPlace'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useLayoutEffect, useRef } from 'react'
 import { BOOKING_HORIZON_DAYS } from '@/lib/bookingWindow'
 import type { Availability } from '@/types'
 import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
@@ -276,8 +276,25 @@ export default function StepSlot({
       is_smart_slot: addressReady && isSmart, smart_discount: addressReady ? discount : 0 })
   }, [active, adresseEnvoyee, auCentre, addressReady, scheduledAt, canContinue, fee, isSmart, discount, onDraft])
 
+  // Sous le champ d'adresse, le contenu change à chaque pause de saisie (consigne, vérification, jours) : la hauteur
+  // affichée est gardée tant que l'adresse n'est pas vérifiée, sinon la page descend et remonte pendant la frappe.
+  const suiteRef = useRef<HTMLDivElement>(null)
+  const hauteurs = useRef({ consigne: 0, derniere: 0 })
+  const enSaisie = !addressReady || (!auCentre && fetchingZone)
+  useLayoutEffect(() => {
+    const cadre = suiteRef.current
+    const contenu = cadre?.firstElementChild as HTMLElement | null
+    if (!cadre || !contenu) return
+    const h = hauteurs.current
+    if (!addressReady) h.consigne = contenu.offsetHeight
+    if (!enSaisie) h.derniere = contenu.offsetHeight
+    const reservee = enSaisie ? Math.max(h.consigne, address.trim() ? h.derniere : 0) : zoneOk ? 0 : h.consigne
+    cadre.style.minHeight = reservee ? reservee + 'px' : ''
+  })
+
   function choisirLieu(l: Lieu) {
     if (l === lieu) return
+    hauteurs.current.derniere = 0
     setLieu(l)
     setSelectedTime(null)
   }
@@ -315,8 +332,9 @@ export default function StepSlot({
       placeholder={tr('Numéro, rue, ville')} allowGeolocation
       className="w-full min-h-12 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-3 bg-white dark:bg-zinc-900 outline-none focus:border-zinc-500" />
     <ConditionsSurPlace prise={besoinPrise} eau={besoinEau} />
-    {!addressReady && <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed mt-6 mb-3">{tr('Les créneaux et le prix exact s’affichent dès que l’adresse est indiquée : les frais de déplacement en dépendent.')}</p>}
     </>}
+    <div ref={suiteRef}><div className="flow-root">
+    {!addressReady && <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed mt-6 mb-3">{tr('Les créneaux et le prix exact s’affichent dès que l’adresse est indiquée : les frais de déplacement en dépendent.')}</p>}
     {addressReady && <>
       {!auCentre && (fetchingZone ? <p role="status" className="text-sm text-zinc-500 mt-3">{tr('Vérification de votre adresse…')}</p>
         : zoneMessage ? <p role="alert" className="text-sm text-red-600 mt-3">{zoneMessage} <button type="button" className="underline" onClick={() => setRetry(v => v + 1)}>{tr('Réessayer')}</button></p>
@@ -356,6 +374,7 @@ export default function StepSlot({
         </div>}
       </>}
     </>}
+    </div></div>
     <BookingAction target={actionTarget} accent={accent} disabled={!canContinue} onClick={() => { if (canContinue && scheduledAt) onNext({ scheduled_at: scheduledAt, address: adresseEnvoyee, lieu: auCentre ? 'centre' : 'domicile', is_smart_slot: isSmart, smart_discount: discount, travel_fee: fee }) }}>{actionLabel}</BookingAction>
   </div>
 }
