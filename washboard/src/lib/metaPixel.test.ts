@@ -11,6 +11,7 @@ describe('metaPixel', () => {
     scripts = []
     vi.stubGlobal('window', {})
     vi.stubGlobal('document', {
+      cookie: '',
       getElementById: (id: string) => scripts.find(s => s.id === id) ?? null,
       createElement: () => ({ remove() { scripts = scripts.filter(s => s !== (this as unknown)) } }),
       head: { appendChild: (s: { id: string; src: string }) => { scripts.push(s) } },
