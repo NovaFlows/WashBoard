@@ -96,7 +96,7 @@ async function lireLiees(admin: Admin, ids: string[], depuis: string | null, com
     toutLire<{ washer_id: string; day_of_week: number }>((de, a) =>
       admin.from('availabilities').select('washer_id, day_of_week').in('washer_id', ids).range(de, a), 'availabilities'),
     toutLire<DonneesLaveur['reservations'][number] & { washer_id: string }>((de, a) =>
-      admin.from('bookings').select((ids.length === 1 ? 'washer_id, status, created_at, scheduled_at, booked_price, saisie_par_laveur, review_sms_sent_at, client_name, client_email' : 'washer_id, status, created_at, scheduled_at, booked_price, saisie_par_laveur, review_sms_sent_at') as 'washer_id, status, created_at, scheduled_at, booked_price, saisie_par_laveur, review_sms_sent_at, client_name, client_email').in('washer_id', ids).range(de, a), 'bookings'),
+      admin.from('bookings').select((ids.length === 1 ? 'washer_id, status, created_at, scheduled_at, booked_price, saisie_par_laveur, review_sms_sent_at, annulee_par, client_name, client_email' : 'washer_id, status, created_at, scheduled_at, booked_price, saisie_par_laveur, review_sms_sent_at, annulee_par') as 'washer_id, status, created_at, scheduled_at, booked_price, saisie_par_laveur, review_sms_sent_at, annulee_par, client_name, client_email').in('washer_id', ids).range(de, a), 'bookings'),
     toutLire<{ washer_id: string }>((de, a) =>
       admin.from('push_subscriptions').select('washer_id').in('washer_id', ids).range(de, a), 'push_subscriptions'),
   ])

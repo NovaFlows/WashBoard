@@ -124,6 +124,8 @@ export async function PATCH(
     if (Number(booking.remise_laveur ?? 0) > 0) updates.remise_laveur = 0
   }
   if (status       !== undefined) updates.status       = status
+  // Une annulation faite par le laveur compte dans son quota ; celle du client, non (voir /annuler).
+  if (status === 'cancelled' && booking.status !== 'cancelled') updates.annulee_par = 'laveur'
   if (notes        !== undefined) updates.notes        = notes
   if (closed_late  !== undefined) updates.closed_late  = closed_late
   if (scheduled_at !== undefined) {

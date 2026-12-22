@@ -27,7 +27,8 @@ export default async function AbonnementPage() {
       .from('bookings')
       .select('id', { count: 'exact', head: true })
       .eq('washer_id', washer.id)
-      .neq('status', 'cancelled')
+      // Annulée par le client : ne compte pas ; annulée par le laveur : compte.
+      .or('status.neq.cancelled,annulee_par.eq.laveur')
       // MÊME borne que partout ailleurs : le début de la période, mais jamais
       // avant l'entrée en vigueur du plafond. Sans `debutSoumisAuPlafond`,
       // cette page annonçait 18 / 5 pendant que la jauge de l'accueil disait

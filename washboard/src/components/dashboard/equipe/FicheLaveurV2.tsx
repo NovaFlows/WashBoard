@@ -581,7 +581,7 @@ export default function FicheLaveurV2({ donnees, topo, appels, suiviActif, respo
             <span className={corpsFort}>Lien dans ses réseaux ?</span> {a.lienReseaux}
           </p>
           <p className={`mt-2 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
-            {a.reservations} réservation{a.reservations > 1 ? 's' : ''} au total{a.reservations ? `, dont ${a.reservationsEnLigne} en ligne` : ''}{a.reservationsTest ? `, dont probablement ${a.reservationsTest} de test` : ''}{a.reservationsAnnulees ? ` (${a.reservationsAnnulees} annulée${a.reservationsAnnulees > 1 ? 's' : ''} non comptée${a.reservationsAnnulees > 1 ? 's' : ''})` : ''}
+            {a.reservations} réservation{a.reservations > 1 ? 's' : ''} au total{a.reservations ? `, dont ${a.reservationsEnLigne} en ligne` : ''}{a.reservationsTest ? `, dont probablement ${a.reservationsTest} de test` : ''}{a.reservationsAnnulees ? ` (${a.reservationsAnnulees} annulée${a.reservationsAnnulees > 1 ? 's' : ''} non comptée${a.reservationsAnnulees > 1 ? 's' : ''}${a.annuleesParLaveur ? `, dont ${a.annuleesParLaveur} par le laveur` : ''})` : ''}
             {a.chiffre30 ? ` · ${a.chiffre30} € sur 30 j` : ''}{a.smsAvis ? ` · ${a.smsAvis} demande${a.smsAvis > 1 ? 's' : ''} d’avis` : ''}
           </p>
           {demandes && (

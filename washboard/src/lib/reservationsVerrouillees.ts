@@ -250,7 +250,8 @@ export async function seuilsVerrouillage(
     .from('bookings')
     .select('created_at')
     .eq('washer_id', laveur.id)
-    .neq('status', 'cancelled')
+    // Une annulation faite par le client ne compte pas ; celle du laveur, si.
+    .or('status.neq.cancelled,annulee_par.eq.laveur')
     .eq('saisie_par_laveur', false)
     .gte('created_at', depart.toISOString())
     .order('created_at', { ascending: true })
@@ -320,7 +321,8 @@ export async function compterReservationsDeLaPeriode(
     .from('bookings')
     .select('id', { count: 'exact', head: true })
     .eq('washer_id', laveur.id)
-    .neq('status', 'cancelled')
+    // Une annulation faite par le client ne compte pas ; celle du laveur, si.
+    .or('status.neq.cancelled,annulee_par.eq.laveur')
     .eq('saisie_par_laveur', false)
     .gte('created_at', debutSoumisAuPlafond(debutPeriodeQuota(laveur.created_at, now)).toISOString())
 

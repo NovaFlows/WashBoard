@@ -45,7 +45,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // Le statut est redit à l'écriture : deux clics, ou un laveur qui annule au même instant, ne comptent qu'une fois.
   const { data: maj, error } = await admin
     .from('bookings')
-    .update({ status: 'cancelled' })
+    .update({ status: 'cancelled', annulee_par: 'client' })
     .eq('id', id)
     .in('status', ['pending', 'confirmed'])
     .select('id')

@@ -482,7 +482,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   //
   // Le compte porte sur le mois civil parisien de CRÉATION, pas sur la date du
   // rendez-vous : c'est l'usage du logiciel qui est plafonné, pas le
-  // remplissage de l'agenda. Les rendez-vous annulés ne comptent pas.
+  // remplissage de l'agenda. Les rendez-vous annulés par le client ne comptent pas, ceux annulés par le laveur si.
   const plafondMensuel = quotaReservations(washer)
   let auDelaDuQuota = false
   if (plafondMensuel !== null) {
@@ -490,7 +490,8 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
       .from('bookings')
       .select('id', { count: 'exact', head: true })
       .eq('washer_id', bookingData.washer_id)
-      .neq('status', 'cancelled')
+      // Une annulation faite par le client ne compte pas ; celle du laveur, si.
+      .or('status.neq.cancelled,annulee_par.eq.laveur')
       // Les rendez-vous que le laveur a saisis lui-même ne comptent pas : ce ne sont pas des
       // clients venus par WashBoard.
       .eq('saisie_par_laveur', false)

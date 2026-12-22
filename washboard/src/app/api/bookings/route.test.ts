@@ -38,8 +38,8 @@ let plan: {
 function nouveauBuilder(table: string) {
   let head = false
   // Les deux comptages de cette route portent sur la même table. Celui du
-  // quota mensuel se distingue par son `.neq('status', 'cancelled')` : un
-  // rendez-vous annulé ne consomme pas le quota du laveur, alors que le
+  // quota mensuel se distingue par son filtre d'annulation : un
+  // rendez-vous annulé par le client ne consomme pas le quota du laveur, alors que le
   // plafond anti-spam du jour compte tout.
   let mensuel = false
   let parListe = false
@@ -49,7 +49,9 @@ function nouveauBuilder(table: string) {
   Object.assign(b, {
     select: (cols?: string, opts?: { head?: boolean }) => { head = !!opts?.head; colonnes = cols ?? ''; lectures.push(`${table}:${colonnes}`); return b },
     update: (valeurs: Record<string, unknown>) => { majAppels.push({ table, valeurs }); return b },
-    eq: self, gte: self, gt: self, lte: self, in: () => { parListe = true; return b }, order: self, limit: self, or: self, ilike: self,
+    eq: self, gte: self, gt: self, lte: self, in: () => { parListe = true; return b }, order: self, limit: self, ilike: self,
+    // Le comptage du quota mensuel se reconnaît à son filtre d'annulation : annulée par le client = ne compte pas.
+    or: (filtre?: string) => { if (typeof filtre === 'string' && filtre.includes('annulee_par')) mensuel = true; return b },
     upsert: () => Promise.resolve({ error: null }),
     insert: (valeurs: Record<string, unknown>) => { insertions.push({ table, valeurs }); return Promise.resolve({ error: null }) },
     neq: () => { mensuel = true; return b },

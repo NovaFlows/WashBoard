@@ -398,7 +398,8 @@ function fauxClient(reponse: Reponse) {
       const b: Record<string, unknown> = {}
       const self = () => b
       Object.assign(b, {
-        select: self, neq: self, gte: self, order: self, limit: self,
+        select: self, neq: self, gte: self,
+        or: (filtre: string) => { filtres.or = filtre; return b }, order: self, limit: self,
         eq: (colonne: string, valeur: unknown) => { filtres[colonne] = valeur; return b },
         then: (ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) => Promise.resolve(reponse).then(ok, ko),
       })
@@ -448,6 +449,8 @@ describe('compterReservationsDeLaPeriode', () => {
     const { client, filtres } = fauxClient({ count: 7, error: null })
     expect(await compterReservationsDeLaPeriode(client, LAVEUR, MAINTENANT)).toBe(7)
     expect(filtres).toMatchObject({ washer_id: 'washer-1', saisie_par_laveur: false })
+    // Annulée par le client : ne compte pas. Annulée par le laveur : compte.
+    expect(filtres.or).toBe('status.neq.cancelled,annulee_par.eq.laveur')
   })
 
   it('rend null, jamais zéro, sur une lecture en échec — et le trace', async () => {

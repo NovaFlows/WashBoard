@@ -58,7 +58,7 @@ export type DonneesLaveur = {
   derniereConnexionAuth: string | null
   prestations: { name: string; price: number | null; en_veille: boolean | null }[]
   joursOuverts: number[]
-  reservations: { status: string; created_at: string; scheduled_at: string | null; booked_price: number | null; saisie_par_laveur: boolean | null; review_sms_sent_at: string | null; client_name?: string | null; client_email?: string | null }[]
+  reservations: { status: string; created_at: string; scheduled_at: string | null; booked_price: number | null; saisie_par_laveur: boolean | null; review_sms_sent_at: string | null; annulee_par?: string | null; client_name?: string | null; client_email?: string | null }[]
   evenements: { session_id: string; step: string; referrer_host: string | null; created_at: string }[]
   /** Les visites déjà comptées par la base (liste des laveurs, 30 jours) : quand elles sont
    *  là, `evenements` est vide et c'est elles qui font foi. */
@@ -110,6 +110,8 @@ export type Topo = {
     /** Parmi `reservations` (hors annulées) : celles qui ressemblent à un essai du laveur lui-même. */
     reservationsTest: number
     reservationsAnnulees: number
+    /** Parmi les annulées : celles que le laveur a annulées lui-même (elles comptent dans son quota). */
+    annuleesParLaveur: number
     reservationsEnLigne: number
     reservations30: number
     derniereReservation: string | null
@@ -293,6 +295,7 @@ export function analyserLaveur(d: DonneesLaveur, now: Date = new Date()): Topo {
       reservations: resa.length,
       reservationsTest: resa.filter(r => ressembleAUnTest(r, d.email)).length,
       reservationsAnnulees: d.reservations.length - resa.length,
+      annuleesParLaveur: d.reservations.filter(r => r.status === 'cancelled' && r.annulee_par === 'laveur').length,
       reservationsEnLigne: resa.filter(r => !r.saisie_par_laveur).length,
       reservations30: resa30.length,
       derniereReservation: resa.map(r => r.created_at).sort().at(-1) ?? null,
