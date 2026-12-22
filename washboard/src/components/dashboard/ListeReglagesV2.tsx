@@ -5,6 +5,7 @@ import { useNotificationsPush } from '@/hooks/useNotificationsPush'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
 import { CLE_CARTE_CACHEE } from '@/lib/reglagesMasques'
 import { CarteListe, Chevron, LIGNE_SELECTIONNEE, Ligne, NonLus, TitreSection } from '@/components/dashboard/ListeV2'
+import { IconeAide } from '@/components/dashboard/IconeAide'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
 import Link from 'next/link'
@@ -106,10 +107,10 @@ function Tuile({ href, icone, titre, detail, pastille, cibleVisite, ouvert, onOu
 }
 
 /** Ligne de liste avec icône, pour les réglages du compte. */
-function LigneIcone({ href, icone, label, valeur, signal, ouvert, onOuvrir }: { href: string; icone: string; label: string; valeur?: string; signal?: React.ReactNode; ouvert: boolean; onOuvrir: (href: string) => void }) {
+function LigneIcone({ href, icone, label, valeur, signal, ouvert, onOuvrir }: { href: string; icone: string | React.ReactNode; label: string; valeur?: string; signal?: React.ReactNode; ouvert: boolean; onOuvrir: (href: string) => void }) {
   return (
     <Link href={href} onClick={() => onOuvrir(href)} aria-busy={ouvert || undefined} className={`-mx-2 flex min-h-[52px] items-center gap-3 rounded-[12px] px-2 py-1.5 transition-colors duration-100 active:bg-[color:var(--v2-filet)] ${ouvert ? 'bg-[color:var(--v2-filet)]' : ''}`}>
-      <Icone d={icone} className="text-[color:var(--v2-color-gris)]" />
+      {typeof icone === 'string' ? <Icone d={icone} className="text-[color:var(--v2-color-gris)]" /> : icone}
       <span className={`shrink-0 text-[15px] ${corps}`}>{label}</span>
       {valeur ? <span className={`min-w-0 flex-1 truncate text-right text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{valeur}</span> : <span className="flex-1" />}
       {signal}
@@ -207,9 +208,15 @@ export default function ListeReglagesV2({
           <LigneIcone
             ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
             href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
-            signal={notifications.ton === 'ambre' || unreadSupportCount
+            signal={notifications.ton === 'ambre'
               ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden />
               : undefined}
+          />
+          <LigneIcone
+            ouvert={ouvert === '/dashboard/assistance'} onOuvrir={naviguer}
+            href="/dashboard/assistance" icone={<IconeAide className="shrink-0 text-[color:var(--v2-color-gris)]" />} label={t('Aide et assistance')}
+            valeur={unreadSupportCount ? undefined : t('Écrire à l’équipe')}
+            signal={<NonLus count={unreadSupportCount} />}
           />
         </CarteListe>
 
@@ -351,7 +358,7 @@ export default function ListeReglagesV2({
           />
           <Ligne
             label={t('Réglages')}
-            signal={notifications.ton === 'ambre' || unreadSupportCount
+            signal={notifications.ton === 'ambre'
               ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden />
               : undefined}
             href="/dashboard/parametres/reglages"

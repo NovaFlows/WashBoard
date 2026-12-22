@@ -228,6 +228,8 @@ export default function AssistanceV2({ liste }: Props) {
   const grandEcran = useGrandEcran()
   const searchParams = useSearchParams()
   const filParam = searchParams.get('fil')
+  // Ouverte depuis l'accueil : la flèche y ramène, au lieu de passer par « Plus ».
+  const depuisAccueil = searchParams.get('de') === 'accueil'
   const { threads, loaded, sendError, envoyerQuestion, ouvrirFil, dismissSendError, masquerFil } = useSupportThreads()
 
   const [feuille, setFeuille] = useState<Feuille>(null)
@@ -409,8 +411,8 @@ export default function AssistanceV2({ liste }: Props) {
     <div className="max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]">
       <div className="flex items-center gap-1 pb-2">
         <Link
-          href="/dashboard/parametres"
-          aria-label={tr('Retour à Plus')}
+          href={depuisAccueil ? '/dashboard' : '/dashboard/parametres'}
+          aria-label={depuisAccueil ? tr('Retour à l’accueil') : tr('Retour à Plus')}
           className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
         >
           <ChevronLeft size={22} strokeWidth={2} />

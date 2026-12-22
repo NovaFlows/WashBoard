@@ -7,6 +7,7 @@ import ChoixNouveauV2 from '@/components/dashboard/ChoixNouveauV2'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { LogOut } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
+import { IconeAide, PointNonLu } from '@/components/dashboard/IconeAide'
 import { useAttenteNavigation } from '@/lib/useAttenteNavigation'
 import SelecteurLangue from '@/components/i18n/SelecteurLangue'
 import { police, nom, corps, corpsFort } from '@/components/dashboard/typographieV2'
@@ -122,6 +123,13 @@ function destinationDocuments(): Destination {
   }
 }
 
+const AIDE: Destination = {
+  href: '/dashboard/assistance',
+  label: 'Aide et assistance',
+  actif: p => p.startsWith('/dashboard/assistance'),
+  icone: <IconeAide taille={19} trait={1.8} />,
+}
+
 // Rail RÉDUIT sous 1024px (audit du 2026-10-10) : entre 880 et 1023px de fenêtre — un écran de
 // 1366px affiché à 150 % dans Windows n'en donne que ~910 au navigateur — le rail ne garde que ses
 // icônes (`--bureau-rail-largeur` passe à 76px, globals.css) pour laisser aux écrans la place de
@@ -129,7 +137,7 @@ function destinationDocuments(): Destination {
 // apparaissent au survol (`title`).
 const COMPACT_MASQUE = 'max-[1023px]:sr-only'
 
-function LigneRail({ item, actif, onViser }: { item: Destination; actif: boolean; onViser: (href: string) => void }) {
+function LigneRail({ item, actif, onViser, nonLus = 0 }: { item: Destination; actif: boolean; onViser: (href: string) => void; nonLus?: number }) {
   const t = useT()
   return (
     <Link
@@ -139,14 +147,24 @@ function LigneRail({ item, actif, onViser }: { item: Destination; actif: boolean
       title={t(item.label)}
       data-visite-cible={item.cibleVisite}
       aria-current={actif ? 'page' : undefined}
-      className={`flex h-[42px] items-center gap-[11px] rounded-[var(--v2-radius-bouton)] px-3 max-[1023px]:justify-center max-[1023px]:px-0 text-[13.5px] ${corpsFort} transition-[color,background-color,box-shadow,scale] duration-[var(--v2-duration-press)] active:scale-[.98] motion-reduce:active:scale-100 ${
+      // Fenêtre basse (portable, zoom Windows) : lignes resserrées, tout le menu tient sans défiler.
+      className={`flex h-[42px] shrink-0 items-center gap-[11px] [@media(max-height:680px)]:h-9 rounded-[var(--v2-radius-bouton)] px-3 max-[1023px]:justify-center max-[1023px]:px-0 text-[13.5px] ${corpsFort} transition-[color,background-color,box-shadow,scale] duration-[var(--v2-duration-press)] active:scale-[.98] motion-reduce:active:scale-100 ${
         actif
           ? 'bg-[color:var(--v2-color-surface)] text-[color:var(--v2-color-encre)] shadow-[0_1px_3px_rgba(22,22,26,.08)] dark:shadow-[0_1px_3px_rgba(0,0,0,.4)]'
           : 'text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]'
       }`}
     >
-      <span className="shrink-0 [&>svg]:block [&>svg]:h-[19px] [&>svg]:w-[19px]">{item.icone}</span>
+      <span className="relative shrink-0 [&>svg]:block [&>svg]:h-[19px] [&>svg]:w-[19px]">
+        {item.icone}
+        {nonLus > 0 && <PointNonLu className="-right-[6px] -top-[6px] min-[1024px]:hidden" fond="var(--v2-color-surface)" />}
+      </span>
       <span className={COMPACT_MASQUE}>{t(item.label)}</span>
+      {nonLus > 0 && (
+        <span className="ml-auto flex items-center gap-1.5 text-[12.5px] text-[color:var(--v2-color-accent)] max-[1023px]:sr-only">
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[color:var(--v2-color-accent)]" />
+          {nonLus > 9 ? '9+' : nonLus}<span className="sr-only"> {t('non lu')}{nonLus > 1 ? 's' : ''}</span>
+        </span>
+      )}
     </Link>
   )
 }
@@ -166,9 +184,11 @@ type Props = {
   offreCouleur: string | null
   /** Rail d'un employé : deux destinations, sans « Nouveau », sans Documents, sans offre ; déconnexion toujours visible. */
   employe?: boolean
+  /** Réponses de l'équipe pas encore lues. Reçu en prop : le rail est hors de `SupportBadgesContext`. */
+  nonLus?: number | null
 }
 
-export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, employe = false }: Props) {
+export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, employe = false, nonLus }: Props) {
   const t = useT()
   const pathname = usePathname() ?? ''
   const [enAttente, viser] = useAttenteNavigation()
@@ -209,7 +229,7 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
         aria-haspopup="dialog"
         data-visite-cible="rail-nouveau"
         onClick={() => setChoixOuvert(true)}
-        className={`mx-0.5 mb-[18px] flex h-11 items-center justify-center gap-2 rounded-[var(--v2-radius-pilule)] text-[13.5px] ${corpsFort} shadow-[0_4px_14px_rgba(48,96,144,.35)] dark:shadow-[0_4px_14px_rgba(110,159,208,.35)]`}
+        className={`mx-0.5 mb-[18px] flex h-11 shrink-0 items-center justify-center gap-2 rounded-[var(--v2-radius-pilule)] text-[13.5px] ${corpsFort} shadow-[0_4px_14px_rgba(48,96,144,.35)] dark:shadow-[0_4px_14px_rgba(110,159,208,.35)]`}
         style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)' }}
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden>
@@ -228,8 +248,9 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
       {/* Documents, épinglé à part — un filet au-dessus, pas fondu dans la liste
           (Alexandre, 2026-10-03). */}
       {!employe && (
-        <div className="mt-2.5 border-t border-[color:var(--v2-filet)] pt-2.5">
+        <div className="mt-2.5 flex flex-col gap-0.5 border-t border-[color:var(--v2-filet)] pt-2.5">
           <LigneRail item={docs} actif={docs.actif(adresse)} onViser={viser} />
+          <LigneRail item={AIDE} actif={AIDE.actif(adresse)} onViser={viser} nonLus={nonLus ?? 0} />
         </div>
       )}
 
