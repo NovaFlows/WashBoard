@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { use, useMemo } from 'react'
 import {
   buildFunnelSummary, countDistinctSessions, buildDeviceBreakdown, buildReferrerBreakdown,
   buildVisitTimingBreakdown, restrictToSessionsReaching, comparePeriods, formatConversionRate,
@@ -8,7 +8,7 @@ import {
 import { deplacer, formaterJour, libelleComparaison, plageDe, type PeriodeChiffres, type PeriodType } from '@/lib/chiffresPeriode'
 import { couvertureEvenements, evenementsDansLaPeriode, serieVisites } from '@/lib/chiffresAcquisition'
 import GraphiqueBarres, { type PointBarre } from '@/components/dashboard/GraphiqueBarres'
-import type { ChiffresEvent } from '@/components/dashboard/ChiffresV2'
+import { lireVisites, type LectureVisites } from '@/lib/visitesCompactes'
 import { useT } from '@/components/i18n/I18nProvider'
 import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
@@ -52,15 +52,14 @@ function titreVisites(type: PeriodType): string {
 }
 
 export default function ChiffresAcquisition({
-  events, websiteHost, periode, maintenant, evenementsDepuis, evenementsIncomplets, grandEcran,
+  visites, websiteHost, periode, maintenant, evenementsDepuis, grandEcran,
 }: {
-  events: ChiffresEvent[]
+  visites: LectureVisites | Promise<LectureVisites>
   websiteHost?: string
   periode: PeriodeChiffres
   maintenant: number
   /** Début (ISO) de la fenêtre de visites chargée par la page. */
   evenementsDepuis?: string | null
-  evenementsIncomplets?: boolean
   /** `useGrandEcran()`, lu une seule fois par ChiffresV2 et partagé entre les trois onglets.
    *  Bascule entre la pile mobile (inchangée) et les deux colonnes de l'écran 8 de la
    *  maquette (260px héros + détail à gauche, graphique + entonnoir + sources à droite). */
@@ -70,6 +69,8 @@ export default function ChiffresAcquisition({
   const couverture = couvertureEvenements(periode, evenementsDepuis ?? null)
   const plage = plageDe(periode)
 
+  const { visites: compactes, incompletes: evenementsIncomplets } = 'then' in visites ? use(visites) : visites
+  const events = useMemo(() => lireVisites(compactes), [compactes])
   const stats = useMemo(() => {
     const precedente = deplacer({ type: periode.type, ref: periode.ref }, -1, periode.ref)
     const dansLaPeriode = evenementsDansLaPeriode(events, periode)

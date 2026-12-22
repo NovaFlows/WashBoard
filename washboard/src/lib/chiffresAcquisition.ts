@@ -11,7 +11,7 @@ import {
   type Creneau, type PeriodeChiffres,
 } from './chiffresPeriode'
 
-export type EvenementVisite = { session_id: string; created_at: string }
+export type EvenementVisite = { session_id: string; created_at: string | number }
 
 export type PointVisites = Creneau & {
   visiteurs: number
@@ -20,7 +20,7 @@ export type PointVisites = Creneau & {
 }
 
 /** Événements dont l'instant tombe dans la période (bornes de Paris). */
-export function evenementsDansLaPeriode<T extends { created_at: string }>(events: T[], p: PeriodeChiffres): T[] {
+export function evenementsDansLaPeriode<T extends { created_at: string | number }>(events: T[], p: PeriodeChiffres): T[] {
   const { debut, fin } = bornesInstants(p)
   return events.filter(e => {
     const t = new Date(e.created_at).getTime()

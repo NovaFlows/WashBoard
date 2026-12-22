@@ -1,8 +1,8 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import type { LectureVisites } from '@/lib/visitesCompactes'
+import { Suspense, useMemo, useState } from 'react'
 import type { ClientBooking } from '@/lib/clientProfile'
-import type { Device } from '@/lib/funnelTracking'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ChiffresArgent from '@/components/dashboard/ChiffresArgent'
 import ChiffresAcquisition from '@/components/dashboard/ChiffresAcquisition'
@@ -43,14 +43,6 @@ export type ChiffresBooking = ClientBooking & {
   smart_discount?: number | null
   is_smart_slot?: boolean | null
 }
-export type ChiffresEvent = {
-  step: 'prestation' | 'options' | 'creneau' | 'coordonnees' | 'confirmation'
-  session_id: string
-  created_at: string
-  referrer_host?: string | null
-  device?: Device | null
-}
-
 type Onglet = 'argent' | 'acquisition' | 'clients'
 
 const ONGLETS: { cle: Onglet; libelle: string }[] = [
@@ -64,7 +56,8 @@ export type ChiffresProps = {
   /** Factures écrites à la main et marquées payées : elles complètent l'encaissé de l'onglet
    *  Argent, et n'entrent nulle part ailleurs (l'onglet Clients compte les réservations). */
   facturesManuelles?: FactureManuelle[]
-  events: ChiffresEvent[]
+  /** Promesse depuis la page : l'écran s'ouvre sans attendre les visites, seul l'onglet Acquisition les attend. */
+  visites: LectureVisites | Promise<LectureVisites>
   websiteHost?: string
   /** Acquisition et Clients (Starter et au-dessus). */
   hasCrm: boolean
@@ -81,12 +74,22 @@ export type ChiffresProps = {
   evenementsDepuis?: string | null
   /** La lecture des réservations / des visites a échoué en cours de route. */
   reservationsIncompletes?: boolean
-  evenementsIncomplets?: boolean
+}
+
+function AttenteVisites() {
+  const t = useT()
+  return (
+    <div className="space-y-5 animate-pulse motion-reduce:animate-none" aria-busy>
+      <span role="status" className="sr-only">{t('Chargement…')}</span>
+      <div className="h-24 rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-filet)]" />
+      <div className="h-60 rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-filet)]" />
+    </div>
+  )
 }
 
 export default function ChiffresV2({
-  bookings, facturesManuelles, events, websiteHost, hasCrm, hasCa, hasCompta, facturesCount,
-  facturesImpayees, evenementsDepuis, reservationsIncompletes, evenementsIncomplets,
+  bookings, facturesManuelles, visites, websiteHost, hasCrm, hasCa, hasCompta, facturesCount,
+  facturesImpayees, evenementsDepuis, reservationsIncompletes,
 }: ChiffresProps) {
   const t = useT()
   const [onglet, setOnglet] = useState<Onglet>('argent')
@@ -181,15 +184,16 @@ export default function ChiffresV2({
         />
       )}
       {onglet === 'acquisition' && hasCrm && (
-        <ChiffresAcquisition
-          events={events}
-          websiteHost={websiteHost}
-          periode={periode}
-          maintenant={maintenant}
-          evenementsDepuis={evenementsDepuis}
-          evenementsIncomplets={evenementsIncomplets}
-          grandEcran={grandEcran}
-        />
+        <Suspense fallback={<AttenteVisites />}>
+          <ChiffresAcquisition
+            visites={visites}
+            websiteHost={websiteHost}
+            periode={periode}
+            maintenant={maintenant}
+            evenementsDepuis={evenementsDepuis}
+            grandEcran={grandEcran}
+          />
+        </Suspense>
       )}
       {onglet === 'clients' && hasCrm && (
         <ChiffresClients

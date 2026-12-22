@@ -411,7 +411,7 @@ export default function DemoDashboard({ donnees, accueil, agenda, messages, publ
         <ChiffresV2
           bookings={donnees.bookings}
           facturesManuelles={chiffres.facturesManuelles}
-          events={chiffres.events}
+          visites={chiffres.visites}
           websiteHost={chiffres.websiteHost}
           hasCrm={chiffres.hasCrm}
           hasCa={chiffres.hasCa}

@@ -44,4 +44,37 @@ describe('toutesLesLignes', () => {
     expect(r.error).toEqual({ message: 'panne' })
     expect(r.tronque).toBe(true)
   })
+
+  describe('avec le nombre de lignes', () => {
+    it('ne lit aucune page pour rien, et lit le reste d’un coup', async () => {
+      const { lirePage, appels } = table(95)
+      const r = await toutesLesLignes(lirePage, 10, async () => ({ count: 95 }))
+      expect(r.data).toEqual(Array.from({ length: 95 }, (_, i) => i))
+      expect(appels).toHaveLength(10)
+      expect(r.tronque).toBe(false)
+    })
+
+    it('s’arrête à la première page quand tout y tient', async () => {
+      const { lirePage, appels } = table(7)
+      expect((await toutesLesLignes(lirePage, 10, async () => ({ count: 7 }))).data).toHaveLength(7)
+      expect(appels).toHaveLength(1)
+    })
+
+    it('ne perd aucune ligne si le compte est trop petit, trop grand, absent ou en échec', async () => {
+      const comptes = [async () => ({ count: 12 }), async () => ({ count: 400 }), async () => ({ count: null }), async () => { throw new Error('panne') }]
+      for (const compter of comptes) {
+        for (const total of [0, 9, 10, 11, 60, 137]) {
+          const r = await toutesLesLignes(table(total).lirePage, 10, compter)
+          expect(r.data).toEqual(Array.from({ length: total }, (_, i) => i))
+          expect(r.tronque).toBe(false)
+        }
+      }
+    })
+
+    it('signale une panne comme sans le compte', async () => {
+      const r = await toutesLesLignes(table(50, 3).lirePage, 10, async () => ({ count: 50 }))
+      expect(r.data).toHaveLength(20)
+      expect(r.tronque).toBe(true)
+    })
+  })
 })
