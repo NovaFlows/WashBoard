@@ -18,6 +18,7 @@ import { BookingPageModeSchema } from '@/lib/bookingPageModeSchema'
 import { lireCouleursSite } from '@/lib/couleursSiteSchema'
 import { RAPPEL_HEURES_MAX, normaliserHeures } from '@/lib/rappelsRdv'
 import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
+import { TABLE_CLES } from '@/lib/metaConversions'
 
 export async function PATCH(request: NextRequest) {
   const supabase = await createServerClient()
@@ -462,6 +463,10 @@ export async function PATCH(request: NextRequest) {
     updates.profile_updated_at = new Date().toISOString()
   }
 
+  const { data: avantPixel } = meta_pixel_id !== undefined
+    ? await supabase.from('washers').select('id, meta_pixel_id').eq('user_id', user.id).maybeSingle()
+    : { data: null }
+
   const { error } = await supabase
     .from('washers')
     .update(updates)
@@ -480,6 +485,11 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Cette option n’est pas encore activée sur WashBoard. Réessayez plus tard.' }, { status: 503 })
     }
     return errorResponse('washer.patch.db', error)
+  }
+  // La clé de l'API Conversions est liée à un pixel : elle part avec lui.
+  if (avantPixel && avantPixel.meta_pixel_id !== pixelNettoye) {
+    const { error: errCle } = await createAdminClient().from(TABLE_CLES).delete().eq('washer_id', avantPixel.id)
+    if (errCle && !migrationEnAttente(errCle)) logger.error('washer.patch.meta_conversions.delete_failed', { washerId: avantPixel.id }, errCle)
   }
   if (updates.sms_sender_statut === 'en_attente') {
     await notifierEquipe({

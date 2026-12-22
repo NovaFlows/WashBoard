@@ -55,3 +55,17 @@ export async function envoyerImage(cible: 'logo' | 'background', fichier: File):
   if (res.status === 413) return { ok: false, message: PHRASE_IMAGE_TROP_LOURDE }
   return echecDepuisReponse('envoyer', res.status, json)
 }
+
+/** Clé de l'API Conversions de Meta : l'enregistre, ou la retire avec `null`. */
+export async function enregistrerCleMeta(cle: string | null): Promise<ResultatApi<null>> {
+  let res: Response
+  try {
+    res = await fetch('/api/washer/meta-conversions', cle === null
+      ? { method: 'DELETE' }
+      : { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cle }) })
+  } catch {
+    return { ok: false, message: phraseReseau('enregistrer') }
+  }
+  if (res.ok) return { ok: true, data: null }
+  return echecDepuisReponse('enregistrer', res.status, await res.json().catch(() => ({})))
+}

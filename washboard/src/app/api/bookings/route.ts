@@ -41,6 +41,7 @@ import { graceEnded, quotaReservations, quotaDepasse, debutPeriodeQuota, debutSo
 import { withErrorHandling, errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
 import { apresReponse, lancer } from '@/lib/apresReponse'
+import { AccordMetaSchema, signalerReservation } from '@/lib/metaConversions'
 import { genererJetonReservation, lienAnnulation } from '@/lib/bookingToken'
 import { remiseALaSaisie } from '@/lib/remiseLaveur'
 import { randomUUID } from 'crypto'
@@ -57,6 +58,8 @@ const BookingSchema = z.object({
   // Preuves anti-robots du formulaire public (lib/antiRobot.ts), jamais enregistrées.
   preuve_ouverture: z.string().max(200).optional(),
   preuve_humain:   z.string().max(4096).optional(),
+  // Accord du visiteur pour l'API Conversions de Meta (lib/metaConversions.ts), jamais enregistré.
+  meta_accord:     AccordMetaSchema,
   washer_id:       z.string().uuid(),
   // Campagne publicitaire d'origine (voir campagne.ts). Facultative, bornée,
   // et nettoyée côté client — mais la valeur vient d'une URL publique, donc
@@ -204,6 +207,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     acompte_accepte,
     // Contrôlé contre la table `codes_promo` plus bas, jamais recopié tel quel dans la réservation.
     code_promo: codeSaisi,
+    meta_accord,
     ...bookingData
   } = cleanData
   const id = randomUUID()
@@ -1118,6 +1122,12 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     }
   }
   await apresReponse('bookings.prevenir.failed', prevenir)
+  if (meta_accord && !isOwner && washer && !estReservationDeTest(bookingData.client_name)) {
+    await apresReponse('meta.conversions.failed', () => signalerReservation(admin, bookingData.washer_id, {
+      accord: meta_accord, email: bookingData.client_email, telephone: bookingData.client_phone, montant: booked_price,
+      page: `${SITE_URL_FALLBACK}/book/${washer.slug}`, ip, navigateur: req.headers.get('user-agent'),
+    }))
+  }
   if (utm_campaign) await apresReponse('bookings.attribution.failed', attribuer)
   if (!isOwner) await apresReponse('bookings.demandes.failed', () => supprimerDemandesDuClient(admin, bookingData.washer_id, bookingData.client_phone, bookingData.client_email))
 

@@ -21,7 +21,11 @@
 export type Choix = 'accepte' | 'refuse'
 
 /** Un choix, et la date à laquelle il a été fait. */
-export type Consentement = { choix: Choix; le: number }
+export type Consentement = {
+  choix: Choix; le: number
+  /** L'accord portait aussi sur l'email et le téléphone (bandeau de l'API Conversions, lib/metaConversions.ts). */
+  coordonnees?: true
+}
 
 const CLE_STOCKAGE = 'wb_consentement'
 
@@ -66,7 +70,7 @@ export function relireRegistre(brut: string | null | undefined, maintenant: numb
       // fabriquée : on repose la question plutôt que de faire confiance.
       if (c.le > maintenant + 60_000) continue
       if (maintenant - c.le > VALIDITE_MS) continue
-      propre[slug] = { choix: c.choix, le: c.le }
+      propre[slug] = { choix: c.choix, le: c.le, ...(c.coordonnees === true && c.choix === 'accepte' ? { coordonnees: true as const } : {}) }
     }
     return propre
   } catch {
@@ -88,9 +92,17 @@ export function choixPour(registre: Registre, slug: string): Choix | null {
  *
  *  Un bandeau affiché sans Pixel serait une nuisance pure : il coûterait des
  *  réservations au laveur pour protéger de quelque chose qui n'existe pas. */
-export function doitDemander(pixelId: string | null | undefined, registre: Registre, slug: string): boolean {
+export function doitDemander(pixelId: string | null | undefined, registre: Registre, slug: string, conversions = false): boolean {
   if (!pixelId) return false
+  // Un accord donné avant l'API Conversions ne couvrait ni l'email ni le téléphone : on repose la question.
+  if (conversions && choixPour(registre, slug) === 'accepte' && !accordCoordonnees(registre, slug)) return true
   return choixPour(registre, slug) === null
+}
+
+/** L'email et le téléphone, brouillés, peuvent-ils partir avec la réservation ? */
+export function accordCoordonnees(registre: Registre, slug: string): boolean {
+  const c = registre[slug]
+  return c?.choix === 'accepte' && c.coordonnees === true
 }
 
 /** Le Pixel peut-il être chargé ?
@@ -157,8 +169,8 @@ export function lireRegistre(maintenant: number = Date.now()): Registre {
   }
 }
 
-export function enregistrerChoix(slug: string, choix: Choix, maintenant: number = Date.now()): Registre {
-  const registre = { ...lireRegistre(maintenant), [slug]: { choix, le: maintenant } }
+export function enregistrerChoix(slug: string, choix: Choix, maintenant: number = Date.now(), coordonnees = false): Registre {
+  const registre: Registre = { ...lireRegistre(maintenant), [slug]: { choix, le: maintenant, ...(coordonnees && choix === 'accepte' ? { coordonnees: true as const } : {}) } }
   if (typeof window !== 'undefined') {
     try { window.localStorage.setItem(CLE_STOCKAGE, JSON.stringify(registre)) } catch { /* sans effet */ }
   }

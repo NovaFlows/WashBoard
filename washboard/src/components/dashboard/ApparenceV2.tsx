@@ -297,7 +297,7 @@ export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, c
   ) : feuille === 'avisGoogle' ? (
     <FeuilleAvisGoogleV2 avisGoogle={h.avisGoogle} onEnregistrer={h.enregistrerAvisGoogle} onClose={fermer} panneau={panneauActif} />
   ) : feuille === 'pixel' ? (
-    <FeuillePixelV2 pixel={h.pixel} onEnregistrer={h.enregistrerPixel} onClose={fermer} panneau={panneauActif} />
+    <FeuillePixelV2 pixel={h.pixel} onEnregistrer={h.enregistrerPixel} conversions={h.conversions} onEnregistrerCle={h.enregistrerCleConversions} onClose={fermer} panneau={panneauActif} />
   ) : null
 
   const contenu = (
