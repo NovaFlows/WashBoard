@@ -841,6 +841,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
             isPwa={isPwa}
             offreLabel={complet ? t('Accès complet') : PLAN_LABELS[offreEffective]}
             offreCouleur={complet ? null : PLAN_COULEURS[offreEffective]}
+            nonLus={unreadSupportCount}
           />
           {/* `min-w-0`/`min-h-0` : sans eux, un enfant flex refuse de rétrécir sous la taille
               de son contenu (ex. une ligne de tableau large, ou le panneau de fiche) et

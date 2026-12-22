@@ -5,6 +5,9 @@ import Link from 'next/link'
 import { Check, Lock, MapPin, MoreHorizontal, Navigation, Phone, Store } from 'lucide-react'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { dateStrParis, formatHeure } from '@/lib/dateUtils'
+import { annoncerNavigation } from '@/components/dashboard/BarreBasV2'
+import { IconeAide, PointNonLu } from '@/components/dashboard/IconeAide'
+import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { useFuseau } from '@/components/FuseauContext'
 import { formatPrice, finalDisplayPrice } from '@/lib/pricing'
 import { effectivePrice } from '@/lib/crmStats'
@@ -353,6 +356,7 @@ function AccueilInterne({
   const t = useT()
   const loc = useLocale()
   const employe = useContext(EmployeCtx)
+  const nonLus = useSupportBadges().unreadSupportCount ?? 0
   const [personnaliser, setPersonnaliser] = useState(false)
   // « Bonjour » le jour, « Bonsoir » à partir de 18 h : lu dans le navigateur après l'hydratation (le
   // serveur ne connaît pas l'heure de la personne), « Bonjour » d'ici là.
@@ -544,6 +548,18 @@ function AccueilInterne({
           <p className={`mt-1.5 text-[15px] ${corps} first-letter:uppercase`}>{titreJour}</p>
           <p className={`text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)] mt-0.5 tabular-nums`}>{sousTitre}</p>
         </div>
+        {/* Sur ordinateur, l'entrée est dans le menu de gauche. */}
+        {!employe && !grandEcran && (
+          <Link
+            href="/dashboard/assistance?de=accueil"
+            onClick={annoncerNavigation}
+            aria-label={`${t('Aide et assistance')}${nonLus > 0 ? ` (${nonLus} ${t('non lu')}${nonLus > 1 ? 's' : ''})` : ''}`}
+            className="relative -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[color:var(--v2-color-encre)] transition-transform duration-[var(--v2-duration-press)] active:scale-[.94] motion-reduce:active:scale-100"
+          >
+            <IconeAide />
+            {nonLus > 0 && <PointNonLu className="right-[7px] top-[7px]" fond="var(--v2-color-fond)" />}
+          </Link>
+        )}
         {!employe && (
           <button
             type="button"

@@ -8,4 +8,5 @@ export const plusTuiles: Dictionnaire = {
   'Logo, couleur': 'Logo, color',
   'Argent, clients': 'Dinero, clientes',
   'Copie impossible': 'No se pudo copiar',
+  'Retour à l’accueil': 'Volver al inicio',
 }
