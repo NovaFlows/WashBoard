@@ -1,8 +1,8 @@
 'use client'
 
+import type { VisitesCompactes } from '@/lib/visitesCompactes'
 import { useMemo, useState } from 'react'
 import type { ClientBooking } from '@/lib/clientProfile'
-import type { Device } from '@/lib/funnelTracking'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ChiffresArgent from '@/components/dashboard/ChiffresArgent'
 import ChiffresAcquisition from '@/components/dashboard/ChiffresAcquisition'
@@ -43,14 +43,6 @@ export type ChiffresBooking = ClientBooking & {
   smart_discount?: number | null
   is_smart_slot?: boolean | null
 }
-export type ChiffresEvent = {
-  step: 'prestation' | 'options' | 'creneau' | 'coordonnees' | 'confirmation'
-  session_id: string
-  created_at: string
-  referrer_host?: string | null
-  device?: Device | null
-}
-
 type Onglet = 'argent' | 'acquisition' | 'clients'
 
 const ONGLETS: { cle: Onglet; libelle: string }[] = [
@@ -64,7 +56,7 @@ export type ChiffresProps = {
   /** Factures écrites à la main et marquées payées : elles complètent l'encaissé de l'onglet
    *  Argent, et n'entrent nulle part ailleurs (l'onglet Clients compte les réservations). */
   facturesManuelles?: FactureManuelle[]
-  events: ChiffresEvent[]
+  visites: VisitesCompactes
   websiteHost?: string
   /** Acquisition et Clients (Starter et au-dessus). */
   hasCrm: boolean
@@ -85,7 +77,7 @@ export type ChiffresProps = {
 }
 
 export default function ChiffresV2({
-  bookings, facturesManuelles, events, websiteHost, hasCrm, hasCa, hasCompta, facturesCount,
+  bookings, facturesManuelles, visites, websiteHost, hasCrm, hasCa, hasCompta, facturesCount,
   facturesImpayees, evenementsDepuis, reservationsIncompletes, evenementsIncomplets,
 }: ChiffresProps) {
   const t = useT()
@@ -182,7 +174,7 @@ export default function ChiffresV2({
       )}
       {onglet === 'acquisition' && hasCrm && (
         <ChiffresAcquisition
-          events={events}
+          visites={visites}
           websiteHost={websiteHost}
           periode={periode}
           maintenant={maintenant}

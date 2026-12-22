@@ -9,7 +9,7 @@ import { normalizeHost } from './funnelStats'
 import { FUSEAU, formaterDate, getMondayOf } from './dateUtils'
 import { comptePourLeCA, effectivePrice, type RevenueBooking } from './crmStats'
 
-type Evenement = { step: string; session_id: string; created_at: string; referrer_host?: string | null }
+type Evenement = { step: string; session_id: string; created_at: string | number; referrer_host?: string | null }
 
 const JOUR_MS = 86_400_000
 

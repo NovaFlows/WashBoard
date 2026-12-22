@@ -210,7 +210,7 @@ export type VisitTimingBreakdown = {
  *  avec le reste du code qui affiche des horaires client (voir
  *  api/bookings/route.ts). Une session qui revient sur plusieurs jours n'est
  *  comptée qu'une fois, sur son premier événement. */
-export function buildVisitTimingBreakdown(events: { session_id: string; created_at: string }[]): VisitTimingBreakdown {
+export function buildVisitTimingBreakdown(events: { session_id: string; created_at: string | number }[]): VisitTimingBreakdown {
   const firstSeenBySession = new Map<string, number>()
   for (const { session_id, created_at } of events) {
     const t = new Date(created_at).getTime()

@@ -5,6 +5,7 @@ import ChiffresV2 from '@/components/dashboard/ChiffresV2'
 import { hasFeature, quotaReservations } from '@/lib/plan'
 import { seuilsVerrouillage, masquerVerrouillees } from '@/lib/reservationsVerrouillees'
 import { normalizeHost } from '@/lib/funnelStats'
+import { compacterVisites } from '@/lib/visitesCompactes'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { logger } from '@/lib/logger'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
@@ -88,6 +89,12 @@ export default async function ChiffresPage() {
         .order('created_at')
         .order('id')
         .range(debut, fin),
+      undefined,
+      () => supabase
+        .from('booking_funnel_events')
+        .select('id', { count: 'exact', head: true })
+        .eq('washer_id', washer.id)
+        .gte('created_at', since.toISOString()),
     ),
     // Compte léger, pour la ligne « Factures · N émises » de l'onglet Argent — même filtre que
     // /dashboard/factures (`facture_numero` non nul), sans recharger la liste complète.
@@ -124,7 +131,7 @@ export default async function ChiffresPage() {
       <ChiffresV2
         bookings={bookingsVisibles}
         facturesManuelles={(facturesManuelles ?? []) as unknown as FactureManuelle[]}
-        events={funnelEvents ?? []}
+        visites={compacterVisites(funnelEvents ?? [])}
         websiteHost={websiteHost}
         hasCrm={hasFeature(washer, 'crm')}
         hasCa={hasFeature(washer, 'ca_simple')}

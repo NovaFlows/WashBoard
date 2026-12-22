@@ -13,7 +13,7 @@ import {
   comparePeriods,
 } from '@/lib/funnelStats'
 import { getCrmPeriodBounds, crmPeriodLabel, type CrmPeriodState } from '@/lib/crmPeriod'
-import type { Device } from '@/lib/funnelTracking'
+import { lireVisites, type VisitesCompactes } from '@/lib/visitesCompactes'
 import { getMondayOf } from '@/lib/dateUtils'
 import { CrmPeriodFilter } from '@/components/dashboard/CrmPeriodFilter'
 import FunnelInsights from '@/components/dashboard/FunnelInsights'
@@ -34,23 +34,12 @@ import { traficDansLeTemps, sourcesVolumeConversion } from '@/lib/graphiquesCrm'
 // sont les mêmes fonctions pures que côté serveur, et changer de période
 // n'oblige pas à recharger la page.
 
-/** Evenement brut tel que charge par la page : l'etape et la session pour
- *  l'entonnoir, la date pour le filtrage, l'appareil et la source pour les
- *  repartitions. */
-export type CrmEvent = {
-  step: 'prestation' | 'options' | 'creneau' | 'coordonnees' | 'confirmation'
-  session_id: string
-  created_at: string
-  referrer_host?: string | null
-  device?: Device | null
-}
-
 /** Les reservations telles que CrmDashboard les attend : on derive son type
  *  plutot que d'en redeclarer un second, qui finirait par diverger. */
 type BookingRow = ComponentProps<typeof CrmDashboard>['bookings'][number]
 
 type Props = {
-  events: CrmEvent[]
+  visites: VisitesCompactes
   bookings: BookingRow[]
   websiteHost?: string
   accent?: string
@@ -60,7 +49,7 @@ type Props = {
  *  borne quand la période est « Tout ». */
 const DEBUT_DES_TEMPS = new Date(2000, 0, 1)
 
-export default function CrmView({ events, bookings, websiteHost, accent }: Props) {
+export default function CrmView({ visites, bookings, websiteHost, accent }: Props) {
   const [periode, setPeriode] = useState<CrmPeriodState>(() => {
     const now = new Date()
     return {
@@ -89,6 +78,7 @@ export default function CrmView({ events, bookings, websiteHost, accent }: Props
     return [...ans].sort((a, b) => b - a)
   }, [bookings])
 
+  const events = useMemo(() => lireVisites(visites), [visites])
   const stats = useMemo(() => {
     const bornes = getCrmPeriodBounds(periode)
     const debut = bornes?.start ?? DEBUT_DES_TEMPS

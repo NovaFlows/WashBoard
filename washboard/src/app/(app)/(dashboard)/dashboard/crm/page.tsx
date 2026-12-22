@@ -11,6 +11,7 @@ import {
 } from '@/lib/plan'
 import { seuilsVerrouillage, masquerVerrouillees } from '@/lib/reservationsVerrouillees'
 import { normalizeHost } from '@/lib/funnelStats'
+import { compacterVisites } from '@/lib/visitesCompactes'
 import { FUSEAU } from '@/lib/dateUtils'
 import { logger } from '@/lib/logger'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
@@ -169,6 +170,12 @@ export default async function CrmPage({ searchParams }: {
       .order('created_at')
       .order('id')
       .range(debut, fin),
+    undefined,
+    () => supabase
+      .from('booking_funnel_events')
+      .select('id', { count: 'exact', head: true })
+      .eq('washer_id', washer.id)
+      .gte('created_at', since.toISOString()),
   )
 
   // Sans trace ici, un `?? []` silencieux ferait apparaître un entonnoir vide
@@ -185,7 +192,7 @@ export default async function CrmPage({ searchParams }: {
           des événements bruts : changer de période ne recharge pas la page, et
           les visites comme les réservations portent sur la même sélection. */}
       <CrmView
-        events={funnelEvents ?? []}
+        visites={compacterVisites(funnelEvents ?? [])}
         bookings={bookingsVisibles}
         websiteHost={websiteHost}
         accent={washer.brand_color ?? undefined}

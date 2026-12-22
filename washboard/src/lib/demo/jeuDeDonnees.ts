@@ -28,7 +28,7 @@ import type { RdvAccueil } from '@/components/dashboard/AccueilV2'
 import type { ReservationMasquee } from '@/components/dashboard/ReservationVerrouilleeV2'
 import type { MessagesAutomatiquesProps } from '@/components/dashboard/MessagesAutomatiquesV2'
 import type { RdvMessage } from '@/lib/messagesAutomatiques'
-import type { ChiffresEvent } from '@/components/dashboard/ChiffresV2'
+import { compacterVisites, type VisitesCompactes } from '@/lib/visitesCompactes'
 import type { FactureManuelle } from '@/lib/chiffresArgent'
 import type { Device } from '@/lib/funnelTracking'
 import type { Depense, DepenseRecurrente } from '@/lib/depenses'
@@ -932,8 +932,10 @@ export function jeuDeDonneesPublicitesDemo(): { campagnes: CampagneAffichee[] } 
 // Volontairement laissé à Pro (`hasCrm`/`hasCa`/`hasCompta` tous vrais) : cohérent avec le
 // reste de `/demo` (`plan="pro"` dans DashboardShell) et avec le README de la maquette bureau
 // (Julien Roussel est en Pro sur la plupart des écrans).
-function genererEvenementsDemo(): ChiffresEvent[] {
-  const events: ChiffresEvent[] = []
+type EvenementDemo = Parameters<typeof compacterVisites>[0][number]
+
+function genererEvenementsDemo(): EvenementDemo[] {
+  const events: EvenementDemo[] = []
   // `undefined` → « direct » (voir `funnelStats.ts`, `buildReferrerBreakdown`).
   const referrers: (string | undefined)[] = ['google.com', 'instagram.com', undefined, 'facebook.com', 'google.com']
   const devices: Device[] = ['mobile', 'mobile', 'desktop', 'mobile', 'tablet']
@@ -1000,7 +1002,7 @@ export function jeuDeDonneesDepensesDemo(): { depenses: Depense[]; recurrents: D
 }
 
 export function jeuDeDonneesChiffresDemo(): {
-  events: ChiffresEvent[]
+  visites: VisitesCompactes
   facturesManuelles: FactureManuelle[]
   facturesCount: number
   facturesImpayees: number
@@ -1011,7 +1013,7 @@ export function jeuDeDonneesChiffresDemo(): {
   hasCompta: boolean
 } {
   return {
-    events: genererEvenementsDemo(),
+    visites: compacterVisites(genererEvenementsDemo()),
     // Aucune facture écrite à la main dans ce jeu de données : `encaissementsDesFactures([])`
     // reste un no-op, l'« Encaissé » ne dépend que des réservations déjà fabriquées pour
     // ClientsViewV2 — un seul jeu de vérité plutôt que deux listes à faire concorder à la main.

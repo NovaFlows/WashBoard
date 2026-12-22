@@ -8,7 +8,7 @@ import {
 import { deplacer, formaterJour, libelleComparaison, plageDe, type PeriodeChiffres, type PeriodType } from '@/lib/chiffresPeriode'
 import { couvertureEvenements, evenementsDansLaPeriode, serieVisites } from '@/lib/chiffresAcquisition'
 import GraphiqueBarres, { type PointBarre } from '@/components/dashboard/GraphiqueBarres'
-import type { ChiffresEvent } from '@/components/dashboard/ChiffresV2'
+import { lireVisites, type VisitesCompactes } from '@/lib/visitesCompactes'
 import { useT } from '@/components/i18n/I18nProvider'
 import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
@@ -52,9 +52,9 @@ function titreVisites(type: PeriodType): string {
 }
 
 export default function ChiffresAcquisition({
-  events, websiteHost, periode, maintenant, evenementsDepuis, evenementsIncomplets, grandEcran,
+  visites, websiteHost, periode, maintenant, evenementsDepuis, evenementsIncomplets, grandEcran,
 }: {
-  events: ChiffresEvent[]
+  visites: VisitesCompactes
   websiteHost?: string
   periode: PeriodeChiffres
   maintenant: number
@@ -70,6 +70,7 @@ export default function ChiffresAcquisition({
   const couverture = couvertureEvenements(periode, evenementsDepuis ?? null)
   const plage = plageDe(periode)
 
+  const events = useMemo(() => lireVisites(visites), [visites])
   const stats = useMemo(() => {
     const precedente = deplacer({ type: periode.type, ref: periode.ref }, -1, periode.ref)
     const dansLaPeriode = evenementsDansLaPeriode(events, periode)
