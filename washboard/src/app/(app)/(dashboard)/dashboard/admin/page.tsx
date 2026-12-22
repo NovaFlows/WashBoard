@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import AdminTabs from '@/components/dashboard/admin/AdminTabs'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { pourLeNavigateur } from '@/lib/washerNavigateur'
@@ -37,7 +36,7 @@ export default async function AdminPage() {
   }
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <div className="mb-6">
         <Link
           href="/dashboard/parametres"
@@ -54,6 +53,6 @@ export default async function AdminPage() {
         </p>
       </div>
       <AdminTabs washer={pourLeNavigateur(washer)} services={services ?? []} categories={categories ?? []} availabilities={availabilities ?? []} unavailabilities={unavailabilities ?? []} />
-    </DashboardShell>
+    </>
   )
 }

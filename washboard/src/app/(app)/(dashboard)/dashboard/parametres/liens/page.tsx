@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import MesLiensV2 from '@/components/dashboard/MesLiensV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 
@@ -25,7 +24,7 @@ export default async function MesLiensPage() {
   const washer = await washerDuUtilisateur(supabase, user.id, 'liens', COLONNES)
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} createdAt={washer.created_at} slug={washer.slug} subscriptionEndsAt={washer.subscription_ends_at ?? null} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <MesLiensV2
         slug={washer.slug}
         liste={{
@@ -35,6 +34,6 @@ export default async function MesLiensPage() {
           grandfathered: washer.grandfathered,
         }}
       />
-    </DashboardShell>
+    </>
   )
 }

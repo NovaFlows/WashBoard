@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import ApparenceV2 from '@/components/dashboard/ApparenceV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { lireCouleursSite } from '@/lib/couleursSiteSchema'
@@ -38,7 +37,7 @@ export default async function ApparencePage() {
   const washer = await washerDuUtilisateur(supabase, user.id, 'apparence', COLONNES)
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} createdAt={washer.created_at} slug={washer.slug} subscriptionEndsAt={washer.subscription_ends_at ?? null} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <ApparenceV2
         nom={washer.name}
         slug={washer.slug}
@@ -66,6 +65,6 @@ export default async function ApparencePage() {
           grandfathered: washer.grandfathered,
         }}
       />
-    </DashboardShell>
+    </>
   )
 }

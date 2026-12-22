@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import EquipeLaveursV2 from '@/components/dashboard/EquipeLaveursV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { aComptesEmployes } from '@/lib/plan'
@@ -18,8 +17,8 @@ export default async function EquipePage() {
   if (!aComptesEmployes(washer)) redirect('/dashboard/abonnement')
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered}>
+    <>
       <EquipeLaveursV2 />
-    </DashboardShell>
+    </>
   )
 }

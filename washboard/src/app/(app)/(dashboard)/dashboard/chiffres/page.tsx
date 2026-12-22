@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import ChiffresV2 from '@/components/dashboard/ChiffresV2'
 import { hasFeature, quotaReservations } from '@/lib/plan'
 import { seuilsVerrouillage, masquerVerrouillees } from '@/lib/reservationsVerrouillees'
@@ -121,7 +120,7 @@ export default async function ChiffresPage() {
   const websiteHost = washer.website_url ? normalizeHost(washer.website_url) : undefined
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <ChiffresV2
         bookings={bookingsVisibles}
         facturesManuelles={(facturesManuelles ?? []) as unknown as FactureManuelle[]}
@@ -136,6 +135,6 @@ export default async function ChiffresPage() {
         reservationsIncompletes={!!bookingsError}
         evenementsIncomplets={!!funnelError}
       />
-    </DashboardShell>
+    </>
   )
 }

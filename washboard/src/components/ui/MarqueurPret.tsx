@@ -26,6 +26,8 @@ const AVANCE_ATTERRISSAGE_MS = 600
 // Fin de la cascade : 520 ms de départ + 4 × 90 ms de décalage + 520 ms d'animation.
 const DUREE_ATTERRISSAGE_MS = 1450
 const BLOCS_MAX = 5
+// Au lancement, l'écran attend le vrai contenu plutôt que de faire atterrir sa silhouette (SqueletteEcran), au plus :
+const ATTENTE_CONTENU_MS = 4000
 const TAILLE_LOGO_PX = 88
 
 /** Blocs visibles de la page, dans l'ordre : bandeaux, puis contenu de `<main>`. */
@@ -89,7 +91,11 @@ export default function MarqueurPret() {
 
     const timers: ReturnType<typeof setTimeout>[] = []
     let remettre: (() => void) | null = null
-    timers.push(setTimeout(() => {
+    const sortir = () => {
+      if (pwa && lancement && document.querySelector('[data-squelette]') && performance.now() < DUREE_LANCEMENT_MS + ATTENTE_CONTENU_MS) {
+        timers.push(setTimeout(sortir, 50))
+        return
+      }
       // Mesuré au dernier moment : la barre du bas n'existe qu'après le premier rendu client.
       remettre = pwa && lancement ? preparerAtterrissage(html) : null
       // Sans atterrissage, le fondu garde l'échéance des 3 secondes.
@@ -101,7 +107,8 @@ export default function MarqueurPret() {
           remettre?.()
         }, remettre ? DUREE_ATTERRISSAGE_MS : DUREE_FONDU_MS))
       }, reste))
-    }, attente))
+    }
+    timers.push(setTimeout(sortir, attente))
     return () => { timers.forEach(clearTimeout); remettre?.() }
   }, [])
   return null

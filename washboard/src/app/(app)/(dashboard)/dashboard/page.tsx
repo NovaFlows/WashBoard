@@ -2,7 +2,7 @@ import { estEmploye } from '@/lib/membres'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
+import { SignalVisite } from '@/components/dashboard/VisiteContext'
 import { logger } from '@/lib/logger'
 import { computeSetupProgress, etapeDemarrage } from '@/lib/setupProgress'
 import { visitesAFaire } from '@/lib/visiteGuidee'
@@ -362,7 +362,8 @@ export default async function DashboardPage() {
   const demarrage = <DemarrageCard progress={progress} />
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null} visiteGuidee={visitesAFaire(washer)}>
+    <>
+      <SignalVisite aFaire={visitesAFaire(washer)} />
       {/* Les valeurs des widgets restent à `null` quand le widget est masqué (donnée jamais lue). */}
       <AccueilV2
         demarrage={demarrage}
@@ -397,6 +398,6 @@ export default async function DashboardPage() {
         configurationIncomplete={etapeDemarrage(progress) !== null}
         prospectsARappeler={prospectsARappeler}
       />
-    </DashboardShell>
+    </>
   )
 }

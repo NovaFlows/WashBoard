@@ -22,11 +22,14 @@
 // deux fenêtres/onglets côte à côte, suffisent à garder le nombre à jour.
 
 import { useCallback, useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { pastilleEnMemoire, retenirPastille } from '@/lib/memoirePastilles'
 
 /** `null` : rien à afficher (pas encore chargé, pas membre de l'équipe, ou
  *  aucun appel réussi jusqu'ici). */
 export function useSupportUnreadTeamBadge(actif: boolean, slug?: string | null): number | null {
+  // Le cadre reste en place d'un écran à l'autre : c'est l'adresse qui dit qu'on a changé d'écran.
+  const pathname = usePathname()
   const [count, setCount] = useState<number | null>(() => pastilleEnMemoire<number>('non-lues-equipe', slug))
 
   const rafraichir = useCallback(() => {
@@ -48,7 +51,7 @@ export function useSupportUnreadTeamBadge(actif: boolean, slug?: string | null):
     rafraichir()
     window.addEventListener('focus', rafraichir)
     return () => window.removeEventListener('focus', rafraichir)
-  }, [actif, rafraichir])
+  }, [actif, rafraichir, pathname])
 
   return count
 }

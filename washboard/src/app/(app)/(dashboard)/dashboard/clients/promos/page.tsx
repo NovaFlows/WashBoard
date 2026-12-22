@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import PromosV2, { type CodeLigne, type PromoHistorique } from '@/components/dashboard/PromosV2'
 import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
@@ -42,7 +41,7 @@ export default async function PromosPage() {
   }
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       {autorise ? (
         <PromosV2 historique={historique} codes={codes} promotionEnCours={promotionEnCours} fuseau={fuseauDuLaveur(washer)} />
       ) : (
@@ -52,6 +51,6 @@ export default async function PromosPage() {
           description="Envoyez une offre par e-mail à vos clients : une remise, une période creuse, une nouvelle prestation."
         />
       )}
-    </DashboardShell>
+    </>
   )
 }

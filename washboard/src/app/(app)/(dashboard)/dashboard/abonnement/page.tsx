@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import AbonnementV2 from '@/components/dashboard/AbonnementV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { planEffectif, planPaye, proOffertEnCours, doitChoisirFormule, accesComplet, quotaReservations, quotaPrestations, debutPeriodeQuota, debutSoumisAuPlafond, libelleRemiseAZero } from '@/lib/plan'
@@ -46,15 +45,7 @@ export default async function AbonnementPage() {
   if (prestations?.error) logger.warn('abonnement.prestations.read_failed', { washerId: washer.id }, prestations.error)
 
   return (
-    <DashboardShell
-      washerName={washer.name}
-      trialEndsAt={washer.trial_ends_at}
-      subscriptionStatus={washer.subscription_status}
-      plan={washer.plan}
-      grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug}
-      abonnementStripe={!!washer.stripe_subscription_id}
-      cancelsAt={washer.cancels_at ?? null}
-    >
+    <>
       <AbonnementV2
         subscriptionStatus={washer.subscription_status ?? 'trial'}
         trialEndsAt={washer.trial_ends_at ?? null}
@@ -80,6 +71,6 @@ export default async function AbonnementPage() {
           facturationIncomplete: infosFacturationManquantes(washer).length > 0,
         }}
       />
-    </DashboardShell>
+    </>
   )
 }

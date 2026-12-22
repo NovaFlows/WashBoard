@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import MessagesAutomatiquesV2 from '@/components/dashboard/MessagesAutomatiquesV2'
 import { hasFeature, requiredPlanLabel, quotaReservations } from '@/lib/plan'
 import { seuilsVerrouillage, masquerVerrouillees } from '@/lib/reservationsVerrouillees'
@@ -76,7 +75,7 @@ export default async function MessagesAutomatiquesPage() {
   // Seuls les réglages utiles passent au navigateur : la fiche laveur porte
   // aussi des jetons (Google) qui n'ont rien à y faire.
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} createdAt={washer.created_at} slug={washer.slug} subscriptionEndsAt={washer.subscription_ends_at ?? null} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <MessagesAutomatiquesV2
         reglages={{
           review_enabled: !!washer.review_enabled,
@@ -103,6 +102,6 @@ export default async function MessagesAutomatiquesPage() {
         clesSansContact={(refus ?? []).map(r => r.cle as string)}
         lectureIncomplete={!!error || tronque}
       />
-    </DashboardShell>
+    </>
   )
 }

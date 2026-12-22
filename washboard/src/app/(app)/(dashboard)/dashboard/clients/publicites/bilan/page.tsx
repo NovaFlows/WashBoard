@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
-import { DashboardShell } from '@/components/dashboard/DashboardShell'
 import BilanPublicitesV2 from '@/components/dashboard/BilanPublicitesV2'
 import { hasFeature } from '@/lib/plan'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
@@ -28,8 +27,8 @@ export default async function BilanPublicitesPage() {
   if (indisponible || campagnes.length === 0) redirect('/dashboard/clients/publicites')
 
   return (
-    <DashboardShell washerName={washer.name} trialEndsAt={washer.trial_ends_at} subscriptionStatus={washer.subscription_status} plan={washer.plan} grandfathered={washer.grandfathered} subscriptionEndsAt={washer.subscription_ends_at ?? null} createdAt={washer.created_at} slug={washer.slug} abonnementStripe={!!washer.stripe_subscription_id} cancelsAt={washer.cancels_at ?? null}>
+    <>
       <BilanPublicitesV2 campagnes={campagnes} />
-    </DashboardShell>
+    </>
   )
 }

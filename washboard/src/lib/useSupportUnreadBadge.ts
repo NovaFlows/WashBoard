@@ -13,11 +13,14 @@
 // aucun recalcul ici.
 
 import { useCallback, useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { FRAICHEUR_NON_LUES_MS, pastilleEnMemoire, pastilleFraiche, retenirPastille } from '@/lib/memoirePastilles'
 import { SUPPORT_THREAD_READ_EVENT } from '@/lib/supportUnread'
 
 /** `null` : rien à afficher (pas encore chargé, ou aucun appel réussi jusqu'ici). */
 export function useSupportUnreadBadge(slug?: string | null): number | null {
+  // Le cadre reste en place d'un écran à l'autre : c'est l'adresse qui dit qu'on a changé d'écran.
+  const pathname = usePathname()
   const [count, setCount] = useState<number | null>(() => pastilleEnMemoire<number>('non-lues', slug))
 
   const rafraichir = useCallback(() => {
@@ -44,7 +47,7 @@ export function useSupportUnreadBadge(slug?: string | null): number | null {
       window.removeEventListener(SUPPORT_THREAD_READ_EVENT, rafraichir)
       window.removeEventListener('focus', rafraichir)
     }
-  }, [rafraichir, slug])
+  }, [rafraichir, slug, pathname])
 
   return count
 }

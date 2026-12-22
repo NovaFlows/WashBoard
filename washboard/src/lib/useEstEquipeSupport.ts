@@ -13,11 +13,14 @@
 // refaire le même appel.
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { FRAICHEUR_EQUIPE_MS, pastilleEnMemoire, pastilleFraiche, retenirPastille } from '@/lib/memoirePastilles'
 
 export type ReponseEstEquipe = { membre: boolean; compte: string | null; listeConfiguree: boolean }
 
 export function useEstEquipeSupport(slug?: string | null): { estEquipe: boolean; reponse: ReponseEstEquipe | null } {
+  // Le cadre reste en place d'un écran à l'autre : c'est l'adresse qui dit qu'on a changé d'écran.
+  const pathname = usePathname()
   const [reponse, setReponse] = useState<ReponseEstEquipe | null>(() => pastilleEnMemoire<ReponseEstEquipe>('est-equipe', slug))
 
   useEffect(() => {
@@ -33,7 +36,7 @@ export function useEstEquipeSupport(slug?: string | null): { estEquipe: boolean;
       })
       .catch(() => { /* silencieux : jamais d'entrée affichée par erreur */ })
     return () => { annule = true }
-  }, [slug])
+  }, [slug, pathname])
 
   return { estEquipe: reponse?.membre === true, reponse }
 }

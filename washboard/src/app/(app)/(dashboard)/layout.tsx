@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
+import { lireFicheCoque } from '@/lib/ficheCoque'
 import { quotaPrestations, planEffectif } from '@/lib/plan'
 import { aMettreEnVeille, estVisibleParLesClients } from '@/lib/prestation'
 import { COOKIE_REPORT } from '@/lib/veilleReport'
@@ -50,16 +51,12 @@ function reglagesDe(washer: SourceFuseau | null): { fuseau: string; indicatif: C
  *  et il pose un cookie, sans quoi la fenêtre resurgirait au premier clic dans
  *  le menu.
  *
- *  Coût : une lecture de la fiche laveur par page, sur un index (`user_id`).
- *  Les offres sans plafond — Pro, Business, clients historiques — s'arrêtent
- *  là ; seules celles qui en ont un lisent le catalogue. La fiche est certes
- *  déjà lue par chaque page, mais la mutualiser demanderait de faire descendre
- *  le résultat du layout vers les pages, ce que Next ne permet pas sans
- *  contexte : une requête indexée de plus coûte moins cher que cette plomberie.
+ *  Coût : une lecture de la fiche laveur, partagée avec le cadre (`dashboard/layout.tsx`, voir
+ *  `lireFicheCoque`). Les offres sans plafond — Pro, Business, clients historiques — s'arrêtent là ;
+ *  seules celles qui en ont un lisent le catalogue.
  */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { user, washer, error } = await lireFicheCoque()
 
   // Pas de session : les pages elles-mêmes redirigent vers la connexion.
   if (!user) return avecReglages(<>{children}</>, null)
@@ -69,11 +66,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Une seule lecture de la fiche pour le contenu (offre, téléphone vérifié) et pour les réglages
   // (fuseau, indicatif). Les `redirect()` ci-dessous restent hors de tout try/catch : Next les
   // implémente par une exception, un catch les avalerait et le laveur ne serait plus renvoyé.
-  const { data: washer, error } = await supabase
-    .from('washers')
-    .select('id, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, telephone_verifie_le, base_address, phone')
-    .eq('user_id', user.id)
-    .maybeSingle()
   // Lecture ratée : fuseau de Paris et indicatif de la France, comme avant, mais la panne est tracée.
   if (error) logger.warn('dashboard.layout.reglages_laveur_read_failed', { userId: user.id }, error)
 
@@ -97,6 +89,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // 005 n'a pas tourné, cette lecture échoue, on n'a rien, et on ne redirige
   // nulle part. L'écran ne peut donc pas proposer une action que le serveur
   // refuserait. Voir `compterPrestations` pour le même raisonnement côté API.
+  const supabase = await createClient()
   const { data: services, error: errServices } = await supabase
     .from('services')
     .select('id, name, price, duration_minutes, vehicle_types, en_veille')
