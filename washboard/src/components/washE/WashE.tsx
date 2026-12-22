@@ -18,19 +18,22 @@ import WashEIntro from './WashEIntro'
 // le bon écran. Si ce n'est pas ça, ou si le sujet est sensible, une demande de fonction ou un bug, il propose d'envoyer la question à l'équipe : elle part dans les
 // questions au support (`POST /api/support/questions`), comme celles de l'écran « Aide et assistance ».
 //
-// Première version SANS IA : le moteur de réponse est une recherche dans le guide. L'IA (Claude Haiku) viendra remplacer `repondre`, sans toucher à l'écran.
+// Le moteur de réponse : Claude Haiku (`POST /api/wash-e/repondre`, lib/washE/consignes.ts) pour les questions ordinaires. Si l'IA n'est pas disponible (pas de clé,
+// erreur, trop de questions), il retombe sans bruit sur la recherche dans le guide (lib/washE/chercher.ts), qui marche seule et sans frais.
 // Ouvert à AutoNett seulement (lib/washE/ouverture.ts) tant qu'Alexandre n'a pas donné le signal.
 
 const CLE_INTRO_VUE = 'wb-wash-e-intro-vue'
 const SCORE_FORT = 15
 
 type EtatEnvoi = 'a_envoyer' | 'envoi' | 'envoye' | 'erreur'
-type Motif = 'sensible' | 'idee' | 'bug' | 'connu' | 'aucune' | 'non'
+type Motif = 'sensible' | 'idee' | 'bug' | 'connu' | 'aucune' | 'non' | 'ia'
 
 type Msg =
   | { id: number; type: 'moi'; texte: string }
   | { id: number; type: 'texte'; texte: string }
   | { id: number; type: 'reponse'; reponse: Reponse; autres: Reponse[]; avis: boolean }
+  | { id: number; type: 'ecrit' }
+  | { id: number; type: 'ia'; texte: string; avis: boolean }
   | { id: number; type: 'equipe'; question: string; motif: Motif; propose: string[]; etat: EtatEnvoi; erreur?: string }
 
 function TexteAvecLiens({ texte, onLien }: { texte: string; onLien: () => void }) {
@@ -40,6 +43,7 @@ function TexteAvecLiens({ texte, onLien }: { texte: string; onLien: () => void }
   let m: RegExpExecArray | null
   while ((m = motif.exec(texte)) !== null) {
     if (m.index > dernier) morceaux.push(texte.slice(dernier, m.index))
+    if (!m[2].startsWith('/dashboard')) { morceaux.push(m[1]); dernier = m.index + m[0].length; continue }
     morceaux.push(
       <Link key={`${m.index}-${m[2]}`} href={lienV2(m[2])} onClick={onLien} className={corpsFort} style={{ color: 'var(--v2-color-accent)' }}>
         {m[1]}
@@ -83,6 +87,7 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
   const [saisie, setSaisie] = useState('')
   const [lanceur, setLanceur] = useState(false)
   const compteur = useRef(0)
+  const iaIndisponible = useRef(false)
   const bas = useRef<HTMLDivElement>(null)
   const champ = useRef<HTMLInputElement>(null)
   const nextId = () => (compteur.current += 1)
@@ -139,8 +144,48 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
       }
       return ajouter(moi, equipe('bug'))
     }
-    if (trouvees.length === 0) return ajouter(moi, equipe('aucune'))
-    ajouter(moi, { id: nextId(), type: 'reponse', reponse: trouvees[0], autres: trouvees.slice(1), avis: true })
+
+    // Question ordinaire : l'IA d'abord ; la recherche dans le guide si elle n'est pas disponible.
+    const repliLocal = () => {
+      if (trouvees.length === 0) return [equipe('aucune')]
+      return [{ id: nextId(), type: 'reponse', reponse: trouvees[0], autres: trouvees.slice(1), avis: true } as Msg]
+    }
+    if (iaIndisponible.current) return ajouter(moi, ...repliLocal())
+    const idEcrit = nextId()
+    const historique = msgs.flatMap(m => {
+      if (m.type === 'moi') return [{ de: 'moi', texte: m.texte }]
+      if (m.type === 'ia') return [{ de: 'wash', texte: m.texte }]
+      if (m.type === 'reponse') return [{ de: 'wash', texte: t(m.reponse.entry.question) }]
+      return []
+    })
+    ajouter(moi, { id: idEcrit, type: 'ecrit' })
+    void demanderALIA(question, historique).then(rep => {
+      const remplacement: Msg[] = rep
+        ? rep.decision === 'equipe'
+          ? [{ id: nextId(), type: 'texte', texte: rep.reponse }, equipe('ia')]
+          : [{ id: nextId(), type: 'ia', texte: rep.reponse, avis: true }]
+        : repliLocal()
+      setMsgs(l => l.flatMap(m => (m.id === idEcrit ? remplacement : [m])))
+    })
+  }
+
+  async function demanderALIA(question: string, historique: { de: string; texte: string }[]): Promise<{ decision: 'repondre' | 'equipe'; reponse: string } | null> {
+    try {
+      const res = await fetch('/api/wash-e/repondre', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, historique, page: pathname ?? '', offre }),
+      })
+      if (!res.ok) {
+        // Clé absente, compte pas ouvert : inutile de réessayer à chaque question. Une erreur passagère (502) ou trop de questions (429) n'éteint pas l'IA.
+        if (res.status === 503 || res.status === 403) iaIndisponible.current = true
+        return null
+      }
+      const donnees = await res.json()
+      return (donnees?.decision === 'repondre' || donnees?.decision === 'equipe') && typeof donnees.reponse === 'string' ? donnees : null
+    } catch {
+      return null
+    }
   }
 
   function voirAussi(r: Reponse) {
@@ -148,14 +193,14 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
   }
 
   function avisOui() {
-    setMsgs(l => [...l.map(m => (m.type === 'reponse' ? { ...m, avis: false } : m)), { id: nextId(), type: 'texte', texte: t('Content d’avoir pu t’aider. Je reste là si tu as autre chose.') }])
+    setMsgs(l => [...l.map(m => (m.type === 'reponse' || m.type === 'ia' ? { ...m, avis: false } : m)), { id: nextId(), type: 'texte', texte: t('Content d’avoir pu t’aider. Je reste là si tu as autre chose.') }])
   }
 
   function avisNon() {
     const derniereQuestion = [...msgs].reverse().find(m => m.type === 'moi')
     const question = derniereQuestion?.type === 'moi' ? derniereQuestion.texte : ''
-    const propose = msgs.flatMap(m => (m.type === 'reponse' ? [m.reponse.entry.question] : []))
-    setMsgs(l => [...l.map(m => (m.type === 'reponse' ? { ...m, avis: false } : m)),
+    const propose = msgs.flatMap(m => (m.type === 'reponse' ? [m.reponse.entry.question] : m.type === 'ia' ? [m.texte.slice(0, 160)] : []))
+    setMsgs(l => [...l.map(m => (m.type === 'reponse' || m.type === 'ia' ? { ...m, avis: false } : m)),
       { id: nextId(), type: 'equipe', question, motif: 'non', propose, etat: 'a_envoyer' }])
   }
 
@@ -191,6 +236,7 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
     switch (motif) {
       case 'sensible': return t('Ça, je ne peux pas le régler moi-même. Je passe ta demande à l’équipe, qui te répondra ici.')
       case 'idee': return t('Bonne idée ! Je la transmets à l’équipe. Je ne peux pas te promettre de date.')
+      case 'ia': return t('Je passe ta question à l’équipe pour que tu aies une vraie réponse.')
       case 'bug': return t('On dirait que quelque chose ne marche pas comme prévu. Je préviens l’équipe pour qu’elle regarde.')
       case 'connu': return t('Je préviens l’équipe pour que tu aies une réponse.')
       case 'non': return t('Pas de souci, je passe ta question à l’équipe.')
@@ -204,6 +250,27 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
       {msgs.map(m => {
         if (m.type === 'moi') return <Bulle key={m.id} de="moi">{m.texte}</Bulle>
         if (m.type === 'texte') return <Bulle key={m.id} de="wash">{m.texte}</Bulle>
+        if (m.type === 'ecrit') return <Bulle key={m.id} de="wash"><span className="text-[color:var(--v2-color-gris)]">{t('Wash-E réfléchit…')}</span></Bulle>
+        if (m.type === 'ia') {
+          return (
+            <div key={m.id} className="flex flex-col gap-2">
+              <Bulle de="wash">
+                <span className="block text-[14px] leading-relaxed whitespace-pre-line">
+                  <TexteAvecLiens texte={m.texte} onLien={() => { if (!bureau) fermer() }} />
+                </span>
+              </Bulle>
+              {m.avis && derniere?.id === m.id && (
+                <div className="flex flex-col gap-2 pl-9">
+                  <span className={`text-[13px] text-[color:var(--v2-color-gris)] ${corps}`}>{t('Ça répond à ta question ?')}</span>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={avisOui} className={PUCE} style={{ borderColor: 'var(--v2-color-accent)', color: 'var(--v2-color-accent)', background: 'var(--v2-color-surface)' }}>{t('Oui, merci')}</button>
+                    <button type="button" onClick={avisNon} className={`${PUCE} text-[color:var(--v2-color-sur-accent)]`} style={{ borderColor: 'var(--v2-color-accent)', background: 'var(--v2-color-accent)' }}>{t('Non, ce n’est pas ça')}</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        }
         if (m.type === 'reponse') {
           return (
             <div key={m.id} className="flex flex-col gap-2">
