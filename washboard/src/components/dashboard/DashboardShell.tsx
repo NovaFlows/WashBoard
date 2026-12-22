@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { BarreBasV2 } from './BarreBasV2'
 import { RailBureauV2 } from './RailBureauV2'
 import ConfirmationEnvoiV2 from './ConfirmationEnvoiV2'
+import GesteRefuseV2 from './GesteRefuseV2'
 import RetourGesteV2 from './RetourGesteV2'
 import VisiteGuidee from './VisiteGuidee'
 import NouveauLienCourtV2 from './NouveauLienCourtV2'
@@ -845,6 +846,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
     >
       {showBarreBas && <BarreBasV2 />}
       <ConfirmationEnvoiV2 />
+      <GesteRefuseV2 />
       {showBarreBas && <RetourGesteV2 />}
 
       {showRailBureau ? (

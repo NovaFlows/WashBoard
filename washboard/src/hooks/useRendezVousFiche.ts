@@ -1,12 +1,40 @@
 'use client'
 
-import { type Dispatch, type SetStateAction, useState } from 'react'
+import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { instantSaisi, saisieDe } from '@/lib/dateUtils'
 import { useFuseau } from '@/components/FuseauContext'
+import { useT } from '@/components/i18n/I18nProvider'
+import { creerFileParId, creerSuiviGestes, signalerGesteRefuse } from '@/lib/gestesImmediats'
 import { capaciteCreneau, effectiveTeamSize } from '@/lib/slots'
 import { effectiveDuration, addonsDuration } from '@/lib/pricing'
 import type { Booking, Unavailability } from '@/components/dashboard/calendrierTypes'
+
+// Hors du composant : les demandes en cours et leur ordre survivent à un aller-retour vers un autre écran.
+const suivi = creerSuiviGestes<Booking>()
+const enFile = creerFileParId()
+
+/** Un geste isolé recharge l'écran peu après, plusieurs à la suite une seule fois. */
+const DELAI_RELECTURE_MS = 1200
+
+type ReponseModification = { ok: true; maj: Partial<Booking> | null } | { ok: false; raison: string | null }
+
+async function envoyerModification(id: string, corps: Record<string, unknown>): Promise<ReponseModification> {
+  try {
+    const res = await fetch(`/api/bookings/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps),
+      // L'écran montre déjà le résultat : la demande doit aboutir même si la page est fermée aussitôt.
+      keepalive: true,
+    })
+    const json = await res.json().catch(() => null)
+    if (res.ok) return { ok: true, maj: json }
+    return { ok: false, raison: typeof json?.error === 'string' ? json.error : null }
+  } catch {
+    return { ok: false, raison: null }
+  }
+}
 
 export type FactureMessage = { id: string; texte: string; completer: boolean }
 
@@ -37,11 +65,49 @@ export function useRendezVousFiche({
 }) {
   const fuseau = useFuseau()
   const router = useRouter()
+  const t = useT()
+  const affiche = useRef(true)
+  useEffect(() => { affiche.current = true; return () => { affiche.current = false } }, [])
+  const relecture = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  /** Les autres écrans relisent la base. Si on a déjà quitté l'agenda, tout de suite : l'écran suivant a pu être lu avant
+   *  que la modification soit enregistrée. */
+  function relireBientot() {
+    if (relecture.current) clearTimeout(relecture.current)
+    relecture.current = setTimeout(() => router.refresh(), affiche.current ? DELAI_RELECTURE_MS : 0)
+  }
+
+  function afficher(id: string, champs: Partial<Booking>) {
+    setBookings(prev => {
+      const suite = prev.map(b => (b.id === id ? { ...b, ...champs } : b))
+      return champs.scheduled_at ? suite.sort((x, y) => x.scheduled_at.localeCompare(y.scheduled_at)) : suite
+    })
+    setSelected(prev => (prev?.id === id ? { ...prev, ...champs } : prev))
+  }
+
+  /** Affiche `champs` tout de suite, enregistre derrière, et revient en arrière avec un message si le serveur refuse. */
+  function gesteImmediat(b: Booking, champs: Partial<Booking>, corps: Record<string, unknown>, titreEchec: string) {
+    const geste = suivi.commencer(b, champs)
+    afficher(b.id, champs)
+    void enFile(b.id, () => envoyerModification(b.id, corps)).then(r => {
+      if (r.ok) {
+        suivi.reussir(geste)
+        // La fin est recalculée par le serveur.
+        if (champs.scheduled_at && r.maj?.scheduled_at && r.maj.ends_at) {
+          const { ends_at } = r.maj
+          setBookings(prev => prev.map(x => (x.id === b.id && x.scheduled_at === champs.scheduled_at ? { ...x, ends_at } : x)))
+        }
+        relireBientot()
+        return
+      }
+      afficher(b.id, suivi.echouer(geste))
+      signalerGesteRefuse({ titre: titreEchec, detail: `${b.client_name} · ${r.raison ?? t('Vérifiez votre connexion, puis réessayez.')}` })
+    })
+  }
 
   const [selected, setSelected] = useState<Booking | null>(null)
   const [updating, setUpdating] = useState(false)
   const [editNotes, setEditNotes] = useState('')
-  const [notesSaving, setNotesSaving] = useState(false)
 
   // Reprogrammation (modifier date/heure d'un RDV existant)
   const [rescheduling, setRescheduling] = useState(false)
@@ -74,7 +140,7 @@ export function useRendezVousFiche({
   /**
    * Déplace un rendez-vous à un nouveau début (même durée), avec les vérifications de la fiche : congés, plage
    * bloquée, capacité de l'équipe, et, pour un rendez-vous attribué, laveur déjà pris sur ce créneau.
-   * Rend `null` si c'est fait, sinon le message à montrer. Partagée par le formulaire « Modifier l'heure » et par le
+   * Rend `null` si le déplacement est affiché (il s'enregistre derrière), sinon le message à montrer. Partagée par le formulaire « Modifier l'heure » et par le
    * glisser-déposer de l'agenda : une seule règle.
    */
   async function deplacerRendezVous(b: Booking, newStart: Date): Promise<string | null> {
@@ -106,18 +172,13 @@ export function useRendezVousFiche({
     }
 
     const scheduled_at = newStart.toISOString()
-    const res = await fetch(`/api/bookings/${b.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scheduled_at }),
-    })
-    if (!res.ok) {
-      const json = await res.json().catch(() => ({}))
-      return json.error ?? 'Erreur lors de la modification'
-    }
-    setBookings(prev => prev.map(x => x.id === b.id ? { ...x, scheduled_at } : x)
-      .sort((x, y) => x.scheduled_at.localeCompare(y.scheduled_at)))
-    setSelected(prev => prev && prev.id === b.id ? { ...prev, scheduled_at } : prev)
+    const decalage = newStart.getTime() - new Date(b.scheduled_at).getTime()
+    gesteImmediat(
+      bookings.find(x => x.id === b.id) ?? b,
+      { scheduled_at, ...(b.ends_at ? { ends_at: new Date(new Date(b.ends_at).getTime() + decalage).toISOString() } : {}) },
+      { scheduled_at },
+      t('Rendez-vous non déplacé'),
+    )
     return null
   }
 
@@ -138,22 +199,31 @@ export function useRendezVousFiche({
   // `closedLate` : clôturé après coup, comme sur l'accueil — le rendez-vous
   // porte alors « Délai dépassé » plutôt que « Terminé ».
   // `montantEncaisse` : ce que le client a payé, donné à la clôture (ConfirmerClotureV2).
+  //
+  // « Confirmé » s'affiche tout de suite. « Terminé » (facture) et « Annulé » (définitif, vu par le client) attendent
+  // la réponse du serveur.
   async function updateStatus(id: string, status: string, closedLate?: boolean, montantEncaisse?: number) {
+    const courant = bookings.find(b => b.id === id)
+    if (status === 'confirmed' && courant) {
+      gesteImmediat(courant, { status: 'confirmed' }, { status }, t('Rendez-vous non confirmé'))
+      return
+    }
     setUpdating(true)
     try {
-      const res = await fetch(`/api/bookings/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          status,
-          ...(closedLate !== undefined ? { closed_late: closedLate } : {}),
-          ...(montantEncaisse !== undefined ? { montant_encaisse: montantEncaisse } : {}),
-        }),
-      })
-      if (res.ok) {
+      const r = await enFile(id, () => envoyerModification(id, {
+        status,
+        ...(closedLate !== undefined ? { closed_late: closedLate } : {}),
+        ...(montantEncaisse !== undefined ? { montant_encaisse: montantEncaisse } : {}),
+      }))
+      if (!r.ok) {
+        signalerGesteRefuse({
+          titre: status === 'cancelled' ? t('Rendez-vous non annulé') : t('Rendez-vous non terminé'),
+          detail: `${courant?.client_name ? `${courant.client_name} · ` : ''}${r.raison ?? t('Vérifiez votre connexion, puis réessayez.')}`,
+        })
+      } else {
         // Passer en « Terminé » émet la facture : on récupère son numéro pour
         // proposer le téléchargement sans recharger la page.
-        const maj = await res.json().catch(() => null) as { facture_numero?: string | null; booked_price?: number | null; smart_discount?: number | null } | null
+        const maj = r.maj as { facture_numero?: string | null; booked_price?: number | null; smart_discount?: number | null } | null
         const facture = maj?.facture_numero ? { facture_numero: maj.facture_numero } : {}
         // `closed_late` suit le statut en mémoire : sans lui, le badge
         // « Délai dépassé » n'apparaissait qu'après rechargement de la page.
@@ -168,13 +238,8 @@ export function useRendezVousFiche({
           ...prix,
           ...(closedLate !== undefined ? { closed_late: closedLate } : {}),
         }
-        setBookings(prev => prev.map(b => b.id === id ? { ...b, ...champs } : b))
-        setSelected(prev => prev?.id === id ? { ...prev, ...champs } : prev)
-        // La grille/liste de CET écran est déjà à jour via `setBookings`, mais
-        // sans ceci l'accueil, lui, resterait périmé tant qu'on ne le
-        // rechargerait pas — les deux écrans ont chacun leur propre état,
-        // `router.refresh()` invalide le cache pour la suite.
-        router.refresh()
+        afficher(id, champs)
+        relireBientot()
       }
     } finally {
       setUpdating(false)
@@ -201,22 +266,9 @@ export function useRendezVousFiche({
     }
   }
 
-  async function saveNotes() {
-    if (!selected) return
-    setNotesSaving(true)
-    try {
-      const res = await fetch(`/api/bookings/${selected.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notes: editNotes }),
-      })
-      if (res.ok) {
-        setBookings(prev => prev.map(b => b.id === selected.id ? { ...b, notes: editNotes } : b))
-        setSelected(prev => prev ? { ...prev, notes: editNotes } : prev)
-      }
-    } finally {
-      setNotesSaving(false)
-    }
+  function saveNotes() {
+    if (!selected || editNotes === (selected.notes ?? '')) return
+    gesteImmediat(bookings.find(b => b.id === selected.id) ?? selected, { notes: editNotes }, { notes: editNotes }, t('Note non enregistrée'))
   }
 
   /** Prix changé par une remise du laveur (LigneRemiseV2) : la liste et la fiche suivent. */
@@ -240,7 +292,7 @@ export function useRendezVousFiche({
   return {
     selected, setSelected, openBooking,
     updating, majPrix, majAcompte, majPrestations,
-    editNotes, setEditNotes, notesSaving, saveNotes,
+    editNotes, setEditNotes, saveNotes,
     rescheduling, setRescheduling, startReschedule, deplacerRendezVous,
     editDate, setEditDate, editTime, setEditTime, rescheduleSaving, rescheduleErr, saveReschedule,
     updateStatus,
