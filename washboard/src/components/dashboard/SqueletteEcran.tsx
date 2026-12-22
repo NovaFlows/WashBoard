@@ -4,6 +4,8 @@ import { useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import ListeReglagesV2, { type ClePlus } from '@/components/dashboard/ListeReglagesV2'
+import AuraAccueil from '@/components/dashboard/AuraAccueil'
+import { EnteteParametres } from '@/components/dashboard/EnteteParametres'
 import { useFicheListe } from '@/components/dashboard/FicheListeContext'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
@@ -20,7 +22,7 @@ const PULSE = 'animate-pulse motion-reduce:animate-none'
 
 /** Bloc gris. `carte` : la surface blanche d'une vraie carte, avec ses barres dedans. */
 function Barre({ className = '' }: { className?: string }) {
-  return <div className={`rounded-full bg-[color:var(--v2-filet)] ${className}`} />
+  return <div className={`${className.includes('rounded') ? '' : 'rounded-full'} bg-[color:var(--v2-filet)] ${className}`} />
 }
 function Carte({ className = '', children }: { className?: string; children?: React.ReactNode }) {
   return <div className={`rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4 ${className}`}>{children}</div>
@@ -61,8 +63,10 @@ function Accueil({ grandEcran }: { grandEcran: boolean }) {
     </div>
   )
   return (
-    <div className={`${grandEcran ? '' : `${TELEPHONE} pt-6`} ${ENVELOPPE} ${police}`}>
-      <h1 className={`text-[27px] leading-[1.1] ${titre} break-words`}>{soir ? t('Bonsoir') : t('Bonjour')}{nom ? ` ${nom}` : ''}</h1>
+    <div className={`relative isolate ${grandEcran ? '' : `${TELEPHONE} pt-6`} ${ENVELOPPE} ${police}`}>
+      <AuraAccueil />
+      {/* Marge à droite : la place des boutons du vrai en-tête, pour que le nom passe à la ligne au même endroit. */}
+      <h1 className={`${grandEcran ? 'pr-11' : 'pr-[84px]'} text-[27px] leading-[1.1] ${titre} break-words`}>{soir ? t('Bonsoir') : t('Bonjour')}{nom ? ` ${nom}` : ''}</h1>
       <div className={PULSE}><Barre className="mt-3 h-3.5 w-36" /><Barre className="mt-2.5 h-3 w-28" /></div>
       {grandEcran
         ? <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-[26px]">{gauche}<div className={`space-y-4 pt-6 ${PULSE}`}><Carte className="h-[76px]" /><Lignes nombre={4} /></div></div>
@@ -100,7 +104,11 @@ function Clients({ grandEcran }: { grandEcran: boolean }) {
       <div><h1 className={`text-[21px] ${titre}`}>{t('Clients')}</h1><Barre className={`mt-2 h-3 w-20 ${PULSE}`} /></div>
       <Barre className={`h-11 ${PULSE}`} />
       {grandEcran
-        ? <div className={PULSE}><Lignes nombre={9} /></div>
+        ? (
+          <div className={`grid grid-cols-[180px_minmax(0,1fr)_minmax(0,1.9fr)] items-start gap-5 ${PULSE}`}>
+            <Lignes nombre={5} /><div className="space-y-3">{Array.from({ length: 6 }, (_, i) => <Carte key={i} className="h-[62px]"><Barre className="h-3.5 w-1/2" /></Carte>)}</div><Carte className="h-[420px]" />
+          </div>
+        )
         : (
           <div className={`space-y-5 ${PULSE}`}>
             <div className="h-[108px] rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-filet-fort)]" />
@@ -120,9 +128,11 @@ function Chiffres({ grandEcran }: { grandEcran: boolean }) {
         <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Argent, acquisition et clients — au même endroit')}</p>
       </div>
       <div className={`space-y-5 ${PULSE}`}>
-        <Barre className="h-11" />
-        <Carte className="space-y-4"><Barre className="h-3 w-24" /><Barre className="h-9 w-40" /><Barre className="h-[180px] rounded-2xl" /></Carte>
-        <Lignes nombre={3} />
+        <Barre className={`h-11 ${grandEcran ? 'w-72' : ''}`} />
+        <div className={grandEcran ? 'grid grid-cols-[260px_minmax(0,1fr)] items-start gap-5' : 'space-y-5'}>
+          <div className="space-y-4"><Barre className="h-3 w-24" /><Barre className="h-9 w-40" /><Lignes nombre={3} /></div>
+          <Carte><Barre className="h-[200px] rounded-2xl" /></Carte>
+        </div>
       </div>
     </div>
   )
@@ -159,12 +169,15 @@ function SousEcran({ grandEcran, chemin }: { grandEcran: boolean; chemin: string
 function Plus({ grandEcran }: { grandEcran: boolean }) {
   const fiche = useFicheListe()
   if (!fiche) return <SousEcran grandEcran={grandEcran} chemin="" />
-  if (!grandEcran) return <div className={`${TELEPHONE} ${ENVELOPPE} ${police}`}><ListeReglagesV2 {...fiche} selection={null} /></div>
+  if (!grandEcran) return <><EnteteParametres /><div className={`max-w-3xl mx-auto space-y-6 ${police}`}><ListeReglagesV2 {...fiche} selection={null} /></div></>
   return (
+    <>
+    <EnteteParametres />
     <div className={`flex items-start gap-5 ${ENVELOPPE} ${police}`}>
       <div className="w-[320px] shrink-0 min-[1320px]:w-[660px]"><ListeReglagesV2 {...fiche} selection={null} deuxColonnes /></div>
       <div className={`w-full max-w-[380px] space-y-5 ${PULSE}`}><Barre className="h-[190px] rounded-[var(--v2-radius-surface)]" /><Lignes nombre={2} /></div>
     </div>
+    </>
   )
 }
 

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Check, Lock, MapPin, MoreHorizontal, Navigation, Phone, Store } from 'lucide-react'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { dateStrParis, formatHeure } from '@/lib/dateUtils'
+import AuraAccueil from '@/components/dashboard/AuraAccueil'
 import { annoncerNavigation } from '@/components/dashboard/BarreBasV2'
 import { IconeAide, PointNonLu } from '@/components/dashboard/IconeAide'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
@@ -513,24 +514,7 @@ function AccueilInterne({
     <div
       className={`relative isolate ${grandEcran ? '' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-6'} pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}
     >
-      {/* L'aura : un fond doux, chaud et bleuté, derrière l'en-tête et le premier rendez-vous. Ce qui
-          rend l'accueil « cocooning », et ce que le verre de la carte vient flouter sur téléphone. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -inset-x-8 -top-8 -z-10 h-[560px]"
-        style={{
-          background: [
-            'radial-gradient(60% 46% at 12% 6%, color-mix(in srgb, var(--v2-color-accent) 26%, transparent), transparent 72%)',
-            'radial-gradient(52% 40% at 92% 22%, color-mix(in srgb, var(--v2-color-ambre) 24%, transparent), transparent 72%)',
-            'radial-gradient(70% 38% at 40% 58%, color-mix(in srgb, var(--v2-color-vert) 14%, transparent), transparent 74%)',
-          ].join(','),
-          // Fondu sur les quatre bords : l'aura ne doit jamais dessiner de rectangle.
-          maskImage: 'linear-gradient(to bottom, transparent, #000 12%, #000 55%, transparent), linear-gradient(to right, transparent, #000 14%, #000 86%, transparent)',
-          maskComposite: 'intersect',
-          WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 12%, #000 55%, transparent), linear-gradient(to right, transparent, #000 14%, #000 86%, transparent)',
-          WebkitMaskComposite: 'source-in',
-        }}
-      />
+      <AuraAccueil />
       {!employe && <JaugeReservationsV2 {...jauge} />}
       {/* En écran 45 (bureau, premier jour), la carte de configuration se pose dans la colonne de
           gauche, à la place du héros — pas ICI en plus, par-dessus (voir plus bas). */}
