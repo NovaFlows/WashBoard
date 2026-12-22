@@ -62,6 +62,9 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_BUILD_SHA: (process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7),
   },
   serverExternalPackages: ['@react-pdf/renderer'],
+  // L'export Excel ne tourne que dans le navigateur (CrmDashboard) : sa version serveur, jamais exécutée, réclame via
+  // unzipper 0.12 un module Amazon absent et faisait échouer le build.
+  turbopack: { resolveAlias: { exceljs: 'exceljs/dist/exceljs.min.js' } },
 
   // Logos et fonds de page envoyés par les laveurs (bucket Supabase Storage)
   // et photos des thèmes prédéfinis (Unsplash) : optimisés et mis en cache
