@@ -11,8 +11,14 @@ describe('coordonnées brouillées', () => {
     expect(emailBrouille(' John_Smith@Gmail.com ')).toBe('62a14e44f765419d10fea99367361a727c12365e2520f32218d505ed9aa0f62f')
     expect(telephoneBrouille('+33 6 12 34 56 78')).toBe(h('33612345678'))
   })
-  it('n’envoie pas un téléphone sans indicatif, ni un champ vide', () => {
-    expect(telephoneBrouille('0612345678')).toBeNull()
+  it('remet l’indicatif du pays ou de l’outre-mer', () => {
+    expect(telephoneBrouille('0612345678')).toBe(h('33612345678'))
+    expect(telephoneBrouille('0692123456')).toBe(h('262692123456'))
+    expect(telephoneBrouille('+32470123456')).toBe(h('32470123456'))
+  })
+  it('n’envoie ni un numéro illisible, ni un champ vide', () => {
+    expect(telephoneBrouille('abc')).toBeNull()
+    expect(telephoneBrouille(null)).toBeNull()
     expect(emailBrouille('')).toBeNull()
   })
 })

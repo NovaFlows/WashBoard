@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { logger } from './logger'
 import { migrationEnAttente } from './migrationEnAttente'
+import { chiffresInternationaux, normalizePhone } from './phone'
 
 // API Conversions de Meta : le serveur signale lui-même la réservation, un bloqueur de publicité ne peut pas l'arrêter.
 //
@@ -36,10 +37,9 @@ export const emailBrouille = (email: string | null | undefined) => {
   return v ? empreinte(v) : null
 }
 export const telephoneBrouille = (telephone: string | null | undefined) => {
-  // Sans indicatif, le numéro ne peut pas être reconnu : on ne l'envoie pas.
-  if (!telephone?.trim().startsWith('+')) return null
-  const v = telephone.replace(/\D/g, '')
-  return v ? empreinte(v) : null
+  // Un numéro français est gardé en 06… : l'indicatif du pays (ou de l'outre-mer) est remis ici.
+  const canonique = normalizePhone(telephone)
+  return canonique ? empreinte(chiffresInternationaux(canonique)) : null
 }
 
 export type ReservationMeta = {
