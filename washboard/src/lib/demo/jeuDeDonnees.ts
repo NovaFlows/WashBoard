@@ -28,7 +28,7 @@ import type { RdvAccueil } from '@/components/dashboard/AccueilV2'
 import type { ReservationMasquee } from '@/components/dashboard/ReservationVerrouilleeV2'
 import type { MessagesAutomatiquesProps } from '@/components/dashboard/MessagesAutomatiquesV2'
 import type { RdvMessage } from '@/lib/messagesAutomatiques'
-import { compacterVisites, type VisitesCompactes } from '@/lib/visitesCompactes'
+import { compacterVisites, type LectureVisites } from '@/lib/visitesCompactes'
 import type { FactureManuelle } from '@/lib/chiffresArgent'
 import type { Device } from '@/lib/funnelTracking'
 import type { Depense, DepenseRecurrente } from '@/lib/depenses'
@@ -1002,7 +1002,7 @@ export function jeuDeDonneesDepensesDemo(): { depenses: Depense[]; recurrents: D
 }
 
 export function jeuDeDonneesChiffresDemo(): {
-  visites: VisitesCompactes
+  visites: LectureVisites
   facturesManuelles: FactureManuelle[]
   facturesCount: number
   facturesImpayees: number
@@ -1013,7 +1013,7 @@ export function jeuDeDonneesChiffresDemo(): {
   hasCompta: boolean
 } {
   return {
-    visites: compacterVisites(genererEvenementsDemo()),
+    visites: { visites: compacterVisites(genererEvenementsDemo()), incompletes: false },
     // Aucune facture écrite à la main dans ce jeu de données : `encaissementsDesFactures([])`
     // reste un no-op, l'« Encaissé » ne dépend que des réservations déjà fabriquées pour
     // ClientsViewV2 — un seul jeu de vérité plutôt que deux listes à faire concorder à la main.

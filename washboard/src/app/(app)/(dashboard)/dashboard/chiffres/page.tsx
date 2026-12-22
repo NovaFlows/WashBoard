@@ -5,7 +5,7 @@ import ChiffresV2 from '@/components/dashboard/ChiffresV2'
 import { hasFeature, quotaReservations } from '@/lib/plan'
 import { seuilsVerrouillage, masquerVerrouillees } from '@/lib/reservationsVerrouillees'
 import { normalizeHost } from '@/lib/funnelStats'
-import { compacterVisites } from '@/lib/visitesCompactes'
+import { compacterVisites, type LectureVisites } from '@/lib/visitesCompactes'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { logger } from '@/lib/logger'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
@@ -22,6 +22,35 @@ import type { FactureManuelle } from '@/lib/chiffresArgent'
 // visite n'existent pas.
 const FUNNEL_HISTORY_DAYS = 365
 
+/** Ne lève jamais : la promesse part vers le navigateur, un rejet emporterait tout l'écran. */
+async function lireLesVisites(supabase: Awaited<ReturnType<typeof createClient>>, washer: { id: string } & Parameters<typeof hasFeature>[0], since: Date): Promise<LectureVisites> {
+  // Onglet fermé par l'offre : rien à lire.
+  if (!hasFeature(washer, 'crm')) return { visites: compacterVisites([]), incompletes: false }
+  try {
+    const { data, error } = await toutesLesLignes(
+      (debut, fin) => supabase
+        .from('booking_funnel_events')
+        .select('step, session_id, created_at, referrer_host, device')
+        .eq('washer_id', washer.id)
+        .gte('created_at', since.toISOString())
+        .order('created_at')
+        .order('id')
+        .range(debut, fin),
+      undefined,
+      () => supabase
+        .from('booking_funnel_events')
+        .select('id', { count: 'exact', head: true })
+        .eq('washer_id', washer.id)
+        .gte('created_at', since.toISOString()),
+    )
+    if (error) logger.warn('chiffres.funnel_events.fetch_failed', { washerId: washer.id }, error)
+    return { visites: compacterVisites(data), incompletes: !!error }
+  } catch (e) {
+    logger.warn('chiffres.funnel_events.fetch_failed', { washerId: washer.id }, e)
+    return { visites: compacterVisites([]), incompletes: true }
+  }
+}
+
 export default async function ChiffresPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -36,13 +65,17 @@ export default async function ChiffresPage() {
   const since = new Date()
   since.setDate(since.getDate() - FUNNEL_HISTORY_DAYS)
 
+  // Les visites (jusqu'à 33 000 lignes) ne servent qu'à l'onglet Acquisition : elles partent en même temps que le reste,
+  // mais l'écran ne les attend pas pour s'ouvrir. L'onglet, lui, attend leur arrivée (ChiffresV2).
+  // Un échec est tracé et dit à l'écran : un `?? []` silencieux ferait apparaître un entonnoir vide.
+  const visites = lireLesVisites(supabase, washer, since)
+
   // Toutes ces lectures sont indépendantes : elles partent ENSEMBLE (2026-12-21, mesure à 1-1,5 s de
   // chargement). Avant, elles s'enchaînaient une à une — sept attentes réseau l'une derrière l'autre.
   const [
     { data: bookings, error: bookingsError },
     seuilsVerrou,
     { data: facturesManuelles, error: facturesManuellesError },
-    { data: funnelEvents, error: funnelError },
     { count: facturesCount, error: facturesError },
     { count: facturesImpayeesCount, error: facturesImpayeesError },
   ] = await Promise.all([
@@ -77,25 +110,6 @@ export default async function ChiffresPage() {
       .not('paye_le', 'is', null)
       .order('paye_le', { ascending: false })
       .limit(2000),
-    // Sert à l'onglet Acquisition. Sans trace ici, un `?? []` silencieux ferait apparaître un
-    // entonnoir vide sans que personne ne remarque que la lecture a échoué (RLS, GRANT...) —
-    // même risque que sur /dashboard/crm.
-    toutesLesLignes(
-      (debut, fin) => supabase
-        .from('booking_funnel_events')
-        .select('step, session_id, created_at, referrer_host, device')
-        .eq('washer_id', washer.id)
-        .gte('created_at', since.toISOString())
-        .order('created_at')
-        .order('id')
-        .range(debut, fin),
-      undefined,
-      () => supabase
-        .from('booking_funnel_events')
-        .select('id', { count: 'exact', head: true })
-        .eq('washer_id', washer.id)
-        .gte('created_at', since.toISOString()),
-    ),
     // Compte léger, pour la ligne « Factures · N émises » de l'onglet Argent — même filtre que
     // /dashboard/factures (`facture_numero` non nul), sans recharger la liste complète.
     admin
@@ -118,7 +132,6 @@ export default async function ChiffresPage() {
   if (facturesManuellesError) {
     logger.warn('chiffres.documents.fetch_failed', { washerId: washer.id }, facturesManuellesError)
   }
-  if (funnelError) logger.warn('chiffres.funnel_events.fetch_failed', { washerId: washer.id }, funnelError)
   if (facturesError) logger.warn('chiffres.factures_count.fetch_failed', { washerId: washer.id }, facturesError)
   if (facturesImpayeesError) {
     logger.warn('chiffres.factures_impayees.fetch_failed', { washerId: washer.id }, facturesImpayeesError)
@@ -131,7 +144,7 @@ export default async function ChiffresPage() {
       <ChiffresV2
         bookings={bookingsVisibles}
         facturesManuelles={(facturesManuelles ?? []) as unknown as FactureManuelle[]}
-        visites={compacterVisites(funnelEvents ?? [])}
+        visites={visites}
         websiteHost={websiteHost}
         hasCrm={hasFeature(washer, 'crm')}
         hasCa={hasFeature(washer, 'ca_simple')}
@@ -140,7 +153,6 @@ export default async function ChiffresPage() {
         facturesImpayees={facturesImpayeesCount ?? 0}
         evenementsDepuis={since.toISOString()}
         reservationsIncompletes={!!bookingsError}
-        evenementsIncomplets={!!funnelError}
       />
     </>
   )

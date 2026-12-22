@@ -38,6 +38,9 @@ export type VisitesCompactes = {
   listeSources: (string | null)[]
 }
 
+/** Ce que la page a lu. `incompletes` : la lecture s'est arrêtée en route, l'écran le dit. */
+export type LectureVisites = { visites: VisitesCompactes; incompletes: boolean }
+
 function rangs<T>() {
   const liste: T[] = []
   const connus = new Map<T, number>()
