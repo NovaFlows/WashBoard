@@ -25,6 +25,20 @@ export const COMPLEMENTS_WASH_E: GuideSection = {
       keywords: ['offre', 'offres', 'tarif', 'tarifs', 'prix', 'combien', 'cout', 'starter', 'pro', 'business', 'decouverte', 'gratuit', 'sms', 'quota', 'limite'],
     },
     {
+      id: 'jour-meme',
+      question: 'Les clients peuvent-ils réserver pour le jour même ?',
+      answer:
+        'Oui, si vous l’activez dans [vos horaires](/dashboard/parametres/horaires), au réglage « Les clients peuvent réserver le jour même ». Le premier créneau proposé tient alors compte du temps de route depuis votre position ; sans adresse de départ, le trajet n’est vérifié que si vous avez déjà un rendez-vous dans la journée. Désactivé, vos clients réservent à partir de demain.',
+      keywords: ['jour meme', 'aujourd hui', 'meme jour', 'urgence', 'demain', 'reserver', 'creneau', 'delai'],
+    },
+    {
+      id: 'annulation-quota',
+      question: 'Une réservation annulée compte-t-elle dans mon quota mensuel ?',
+      answer:
+        'Cela dépend de qui annule. Si c’est le client qui annule (par le lien dans son e-mail), la réservation ne compte plus dans votre quota du mois. Si c’est vous qui annulez, elle continue de compter. Le quota se remet à zéro chaque mois ; Pro n’en a pas.',
+      keywords: ['annule', 'annulation', 'annuler', 'quota', 'compte', 'decompte', 'reservations', 'mois', 'limite'],
+    },
+    {
       id: 'pixel-meta',
       question: 'Comment installer mon pixel Meta (Facebook et Instagram) ?',
       answer:

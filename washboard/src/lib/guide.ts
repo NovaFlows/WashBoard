@@ -68,7 +68,7 @@ export const GUIDE: GuideSection[] = [
         id: 'liens-reseaux',
         question: 'Comment partager mon lien sur Instagram, TikTok ou ma fiche Google ?',
         answer:
-          "Toujours dans [vos liens](/dashboard/parametres#lien-reservation), un peu plus bas : une version de votre lien par réseau — Instagram, TikTok, Facebook, fiche Google. C'est le même lien de réservation à chaque fois, seule la fin change, pour que vous sachiez d'où vient chaque client une fois la réservation faite.",
+          "Il n'y a qu'un seul lien : mettez le même [lien de réservation](/dashboard/parametres#lien-reservation) partout, sur Instagram, TikTok, Facebook et votre fiche Google. WashBoard reconnaît tout seul d'où vient chaque client, vous n'avez rien à changer.",
         keywords: ['instagram', 'tiktok', 'facebook', 'google', 'reseau', 'reseaux', 'bio'],
       },
       {

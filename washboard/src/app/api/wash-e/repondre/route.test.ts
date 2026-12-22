@@ -36,12 +36,13 @@ describe('POST /api/wash-e/repondre', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ decision: 'repondre', reponse: 'Voici [vos horaires](/dashboard/parametres/horaires).' })
   })
-  it('appelle Haiku, guide en cache, sans réflexion longue, sortie structurée', async () => {
+  it('appelle Haiku, guide en cache, réflexion adaptative, sortie structurée', async () => {
     let args: Record<string, unknown> = {}
     appel = a => { args = a; return modele('repondre', 'ok') }
     await POST(requete({ question: 'bonjour' }))
     expect(args.model).toBe('claude-haiku-5-5')
-    expect(args.thinking).toEqual({ type: 'disabled' })
+    expect(args.thinking).toBeUndefined()
+    expect(JSON.stringify(args.output_config)).toContain('medium')
     expect(JSON.stringify(args.system)).toContain('"cache_control":{"type":"ephemeral"}')
     expect(JSON.stringify(args.output_config)).toContain('json_schema')
   })

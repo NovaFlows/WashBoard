@@ -12,3 +12,8 @@ export function washEOuvert(slug: string | null | undefined, maintenant: number 
   if (WASH_E_OUVERT_A_TOUS_A !== null && maintenant >= WASH_E_OUVERT_A_TOUS_A) return true
   return WASH_E_COMPTES_TEST.includes(slug)
 }
+
+/** Clé de l'appareil : la présentation animée de Wash-E a été vue. */
+export const CLE_INTRO_WASH_E = 'wb-wash-e-intro-vue'
+/** Événement lancé quand la présentation se termine, pour que les autres fiches d'accueil passent après. */
+export const EVENEMENT_FIN_INTRO_WASH_E = 'wash-e:intro-finie'

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Feuille, BOUTON, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { lienCourtOuvert } from '@/lib/lienCourt'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
+import { washEOuvert, CLE_INTRO_WASH_E, EVENEMENT_FIN_INTRO_WASH_E } from '@/lib/washE/ouverture'
 import { useT } from '@/components/i18n/I18nProvider'
 
 const CLE_VUE = 'wb-nouveaute-lien-court'
@@ -21,8 +22,15 @@ export default function NouveauLienCourtV2({ slug, masquer = false }: { slug: st
     let vue = false
     try { vue = !!localStorage.getItem(CLE_VUE) } catch { /* affichée quand même */ }
     if (vue) return
-    const id = setTimeout(() => setOuverte(true), 1200)
-    return () => clearTimeout(id)
+    // Une seule nouveauté à la fois : si Wash-E doit encore se présenter, cette fiche attend la fin de sa présentation.
+    let introVue = true
+    try { introVue = !washEOuvert(slug) || !!localStorage.getItem(CLE_INTRO_WASH_E) } catch { /* pas d'attente */ }
+    let id: ReturnType<typeof setTimeout> | undefined
+    const ouvrir = (delai: number) => { id = setTimeout(() => setOuverte(true), delai) }
+    const surFinIntro = () => ouvrir(900)
+    if (introVue) ouvrir(1200)
+    else window.addEventListener(EVENEMENT_FIN_INTRO_WASH_E, surFinIntro, { once: true })
+    return () => { clearTimeout(id); window.removeEventListener(EVENEMENT_FIN_INTRO_WASH_E, surFinIntro) }
   }, [slug, masquer])
 
   function fermer() {

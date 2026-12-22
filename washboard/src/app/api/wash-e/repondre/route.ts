@@ -54,13 +54,12 @@ export async function POST(request: NextRequest) {
     const client = new Anthropic({ apiKey: cle })
     const reponse = await client.messages.create({
       model: MODELE_WASH_E,
-      max_tokens: 700,
+      max_tokens: 3000,
       // Le guide est le même à chaque question : mis en cache, il n'est facturé plein tarif que la première fois.
       system: [{ type: 'text', text: consignes(), cache_control: { type: 'ephemeral' } }],
       messages,
-      // Pas de réflexion longue pour de l'aide : une réponse courte et rapide.
-      thinking: { type: 'disabled' },
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA_REPONSE as unknown as Record<string, unknown> } },
+      // Réflexion adaptative (le défaut) et effort moyen : sans elle, Haiku se réfugiait dans « je passe à l'équipe » dès qu'il fallait relier deux passages du guide.
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA_REPONSE as unknown as Record<string, unknown> } },
     })
 
     logger.info('wash_e.repondu', {

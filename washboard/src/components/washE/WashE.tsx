@@ -9,7 +9,7 @@ import { corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { lienV2 } from '@/lib/lienV2'
 import { chercherReponses, type Reponse } from '@/lib/washE/chercher'
 import { orienter, problemeConnu } from '@/lib/washE/orienter'
-import { washEOuvert } from '@/lib/washE/ouverture'
+import { washEOuvert, CLE_INTRO_WASH_E, EVENEMENT_FIN_INTRO_WASH_E } from '@/lib/washE/ouverture'
 import { RobotWashE, WashEStyles } from './RobotWashE'
 import WashEIntro from './WashEIntro'
 
@@ -22,7 +22,7 @@ import WashEIntro from './WashEIntro'
 // erreur, trop de questions), il retombe sans bruit sur la recherche dans le guide (lib/washE/chercher.ts), qui marche seule et sans frais.
 // Ouvert à AutoNett seulement (lib/washE/ouverture.ts) tant qu'Alexandre n'a pas donné le signal.
 
-const CLE_INTRO_VUE = 'wb-wash-e-intro-vue'
+const CLE_INTRO_VUE = CLE_INTRO_WASH_E
 const SCORE_FORT = 15
 
 type EtatEnvoi = 'a_envoyer' | 'envoi' | 'envoye' | 'erreur'
@@ -107,6 +107,7 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
     try { localStorage.setItem(CLE_INTRO_VUE, '1') } catch { /* rien à faire */ }
     setIntro(false)
     setLanceur(true)
+    window.dispatchEvent(new Event(EVENEMENT_FIN_INTRO_WASH_E))
   }, [])
 
   const fermer = useCallback(() => setPanneau(false), [])
@@ -156,14 +157,18 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
       if (m.type === 'moi') return [{ de: 'moi', texte: m.texte }]
       if (m.type === 'ia') return [{ de: 'wash', texte: m.texte }]
       if (m.type === 'reponse') return [{ de: 'wash', texte: t(m.reponse.entry.question) }]
+      if (m.type === 'texte') return [{ de: 'wash', texte: m.texte }]
+      if (m.type === 'equipe') return [{ de: 'wash', texte: 'Je passe ta question à l’équipe.' }]
       return []
     })
     ajouter(moi, { id: idEcrit, type: 'ecrit' })
     void demanderALIA(question, historique).then(rep => {
       const remplacement: Msg[] = rep
         ? rep.decision === 'equipe'
-          ? [{ id: nextId(), type: 'texte', texte: rep.reponse }, equipe('ia')]
-          : [{ id: nextId(), type: 'ia', texte: rep.reponse, avis: true }]
+          ? [equipe('ia')]
+          : /(passe|transmets?|envoie)\s.{0,25}l[’']équipe/i.test(rep.reponse)
+            ? [{ id: nextId(), type: 'ia', texte: rep.reponse, avis: false }, equipe('ia')]
+            : [{ id: nextId(), type: 'ia', texte: rep.reponse, avis: true }]
         : repliLocal()
       setMsgs(l => l.flatMap(m => (m.id === idEcrit ? remplacement : [m])))
     })

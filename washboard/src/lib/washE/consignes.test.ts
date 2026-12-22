@@ -48,3 +48,11 @@ describe('construireMessages', () => {
     expect(construireMessages([], 'x'.repeat(MAX_QUESTION + 100), {})[0].content.length).toBe(MAX_QUESTION)
   })
 })
+
+describe('fiche produit', () => {
+  it('est dans les consignes, et ses liens sont autorisés', async () => {
+    const { consignes, liensAutorises } = await import('./consignes')
+    expect(consignes()).toContain('Rappel de rendez-vous par e-mail')
+    expect(liensAutorises().has('/dashboard/clients/messages')).toBe(true)
+  })
+})
