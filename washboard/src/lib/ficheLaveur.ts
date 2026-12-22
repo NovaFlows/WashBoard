@@ -42,6 +42,15 @@ export type WasherFiche = {
   is_preview: boolean | null
 }
 
+/** Une réservation qui a toutes les chances d'être un essai du laveur : le client a la même adresse email que lui,
+ *  ou un mot d'essai dans son nom ou son email. Une estimation, pas une certitude : elle sert à ne pas prendre un
+ *  test pour un vrai client (relevé le 2026-12-22 : un laveur « actif » n'avait que ses propres essais, annulés). */
+export function ressembleAUnTest(r: { client_name?: string | null; client_email?: string | null }, emailLaveur: string | null): boolean {
+  const email = (r.client_email ?? '').trim().toLowerCase()
+  if (email && emailLaveur && email === emailLaveur.trim().toLowerCase()) return true
+  return /\b(test|essai|demo|démo|bidon|azerty)/i.test(`${r.client_name ?? ''} ${email}`)
+}
+
 export type DonneesLaveur = {
   washer: WasherFiche
   email: string | null
@@ -49,7 +58,7 @@ export type DonneesLaveur = {
   derniereConnexionAuth: string | null
   prestations: { name: string; price: number | null; en_veille: boolean | null }[]
   joursOuverts: number[]
-  reservations: { status: string; created_at: string; scheduled_at: string | null; booked_price: number | null; saisie_par_laveur: boolean | null; review_sms_sent_at: string | null }[]
+  reservations: { status: string; created_at: string; scheduled_at: string | null; booked_price: number | null; saisie_par_laveur: boolean | null; review_sms_sent_at: string | null; client_name?: string | null; client_email?: string | null }[]
   evenements: { session_id: string; step: string; referrer_host: string | null; created_at: string }[]
   /** Les visites déjà comptées par la base (liste des laveurs, 30 jours) : quand elles sont
    *  là, `evenements` est vide et c'est elles qui font foi. */
@@ -98,6 +107,9 @@ export type Topo = {
     provenance: { source: string; visites: number }[]
     lienReseaux: string
     reservations: number
+    /** Parmi `reservations` (hors annulées) : celles qui ressemblent à un essai du laveur lui-même. */
+    reservationsTest: number
+    reservationsAnnulees: number
     reservationsEnLigne: number
     reservations30: number
     derniereReservation: string | null
@@ -279,6 +291,8 @@ export function analyserLaveur(d: DonneesLaveur, now: Date = new Date()): Topo {
     activite: {
       derniereConnexion, visites30, parcours, provenance: agr ? provenanceAgregee(agr.parHote) : provenance(ev30), lienReseaux,
       reservations: resa.length,
+      reservationsTest: resa.filter(r => ressembleAUnTest(r, d.email)).length,
+      reservationsAnnulees: d.reservations.length - resa.length,
       reservationsEnLigne: resa.filter(r => !r.saisie_par_laveur).length,
       reservations30: resa30.length,
       derniereReservation: resa.map(r => r.created_at).sort().at(-1) ?? null,

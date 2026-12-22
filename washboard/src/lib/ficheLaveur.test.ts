@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { analyserLaveur, sourceVisite, ilYa, dateHeure, visitesParLaveur, type DonneesLaveur, type WasherFiche } from './ficheLaveur'
+import { analyserLaveur, ressembleAUnTest, sourceVisite, ilYa, dateHeure, visitesParLaveur, type DonneesLaveur, type WasherFiche } from './ficheLaveur'
 
 const NOW = new Date('2026-11-05T12:00:00Z')
 const ilYaJours = (j: number) => new Date(NOW.getTime() - j * 864e5).toISOString()
@@ -164,5 +164,22 @@ describe('visites comptées par la base', () => {
     const t = analyserLaveur(laveur({}, { ...base, visitesAgregees: { total: 0, parEtape: {}, parHote: [] } }), NOW)
     expect(t.activite.visites30).toBe(0)
     expect(t.activite.lienReseaux).toMatch(/jamais été ouverte/)
+  })
+})
+
+describe('ressembleAUnTest', () => {
+  it('même email que le laveur, sans tenir compte des majuscules', () => {
+    expect(ressembleAUnTest({ client_name: 'Paul', client_email: 'Moi@Gmail.com' }, 'moi@gmail.com')).toBe(true)
+  })
+  it('un mot d’essai dans le nom ou l’email', () => {
+    expect(ressembleAUnTest({ client_name: 'Test', client_email: 'a@b.fr' }, null)).toBe(true)
+    expect(ressembleAUnTest({ client_name: 'Paul', client_email: 'essai.paul@b.fr' }, null)).toBe(true)
+  })
+  it('un vrai client n’est pas pris pour un test', () => {
+    expect(ressembleAUnTest({ client_name: 'Paul Durand', client_email: 'paul@b.fr' }, 'moi@gmail.com')).toBe(false)
+    expect(ressembleAUnTest({ client_name: 'Contesto', client_email: null }, 'moi@gmail.com')).toBe(false)
+  })
+  it('sans email ni nom : pas de test supposé', () => {
+    expect(ressembleAUnTest({}, 'moi@gmail.com')).toBe(false)
   })
 })
