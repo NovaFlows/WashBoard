@@ -7,6 +7,8 @@ import { capaciteEquipe } from '@/lib/capaciteEquipe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logger } from '@/lib/logger'
 import type { Availability, Unavailability } from '@/types'
+import { ReglagesCentreAutoSchema } from '@/lib/centreAutoSchema'
+import { centresDeReglages } from '@/lib/centreAuto'
 
 // Refonte 2026 — « Horaires » : les plages d'ouverture de la semaine (ce que le
 // client final voit sur la page de réservation, `StepSlot`) et les congés.
@@ -42,11 +44,22 @@ export default async function HorairesPage() {
     if (erreur) logger.error('horaires.read_failed', { washerId: washer.id, table }, erreur)
   }
 
+  // Horaires propres à un centre : seulement à partir de deux centres, et seulement ceux qui ont un
+  // identifiant (posé à l'enregistrement des réglages ; un centre plus ancien en reçoit un au prochain).
+  const reglagesCentre = ReglagesCentreAutoSchema.safeParse(washer.centre_auto)
+  const centres = reglagesCentre.success && reglagesCentre.data.actif && reglagesCentre.data.lieux !== 'domicile'
+    ? centresDeReglages(reglagesCentre.data)
+    : []
+  const centresAvecId = centres.length > 1
+    ? centres.flatMap(c => (c.id ? [{ id: c.id, nom: c.nom, adresse: c.adresse }] : []))
+    : []
+
   return (
     <>
       <SignalVisite avancement={{ availabilitiesCount: availabilities?.length ?? 0 }} />
       <HorairesV2
         availabilities={(availabilities ?? []) as Availability[]}
+        centres={centresAvecId}
         unavailabilities={(unavailabilities ?? []) as Unavailability[]}
         teamSize={await capaciteEquipe(createAdminClient(), washer)}
         jourMemeAutorise={!!washer.reservation_jour_meme}

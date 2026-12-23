@@ -109,6 +109,14 @@ export function ComposerReponseV2({ texte, onChange, onEnvoyer }: {
   onEnvoyer: () => void
 }) {
   const tr = useT()
+  const champ = useRef<HTMLTextAreaElement>(null)
+  // Grandit avec le texte (deux lignes au départ, environ huit au plus, puis défile) : on relit ce qu'on écrit.
+  useEffect(() => {
+    const c = champ.current
+    if (!c) return
+    c.style.height = 'auto'
+    c.style.height = `${Math.min(c.scrollHeight + 2, 200)}px`
+  }, [texte])
   function auTouche(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (!shouldSendOnEnter(e, estClavierTactile())) return
     e.preventDefault()
@@ -118,6 +126,7 @@ export function ComposerReponseV2({ texte, onChange, onEnvoyer }: {
     <form onSubmit={e => { e.preventDefault(); onEnvoyer() }} className="flex items-end gap-2.5">
       <label htmlFor="assistance-reponse" className="sr-only">{tr('Votre message')}</label>
       <textarea
+        ref={champ}
         id="assistance-reponse"
         value={texte}
         onChange={e => onChange(e.target.value)}

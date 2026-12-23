@@ -16,6 +16,7 @@
     "e2e:headed": "playwright test --headed"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@googleapis/calendar": "16.0.0",
     "@imgly/background-removal": "^1.7.0",
     "@react-pdf/renderer": "^4.5.1",

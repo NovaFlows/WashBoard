@@ -10,6 +10,7 @@ import GesteRefuseV2 from './GesteRefuseV2'
 import RetourGesteV2 from './RetourGesteV2'
 import VisiteGuidee from './VisiteGuidee'
 import NouveauLienCourtV2 from './NouveauLienCourtV2'
+import WashE from '@/components/washE/WashE'
 import { SupportBadgesContext } from './SupportBadgesContext'
 import { VisiteContext, type SignalDeVisite } from './VisiteContext'
 import { FicheListeContext } from './FicheListeContext'
@@ -915,6 +916,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
         <VisiteGuidee aFaire={visite?.aFaire} avancement={visite?.avancement} bureau={showRailBureau} />
       )}
       {(isPwa || showRailBureau) && slug && <NouveauLienCourtV2 slug={slug} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
+      {(isPwa || showRailBureau) && <WashE slug={slug ?? null} bureau={showRailBureau} offre={complet ? t('Accès complet') : PLAN_LABELS[offreEffective]} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
 
     </div>
   )

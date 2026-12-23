@@ -13,7 +13,10 @@ let plan: {
   utilisateur: unknown
   washer: Reponse
   insert: Reponse
+  /** Réglages du centre auto lus pour vérifier `centre_id`. */
+  centres: Reponse
 }
+let inseres: Record<string, unknown>[] = []
 
 function nouveauBuilder(table: string) {
   const b: Record<string, unknown> = {}
@@ -21,7 +24,8 @@ function nouveauBuilder(table: string) {
   Object.assign(b, {
     select: self,
     eq: self,
-    insert: self,
+    insert: (ligne: Record<string, unknown>) => { inseres.push(ligne); return b },
+    maybeSingle: () => Promise.resolve(plan.centres),
     single: () => Promise.resolve(table === 'washers' ? plan.washer : plan.insert),
   })
   return b
@@ -49,7 +53,9 @@ beforeEach(() => {
     utilisateur: { id: 'user-1' },
     washer: { data: { id: 'washer-1' }, error: null },
     insert: { data: { id: 'slot-1', day_of_week: 5, start_time: '09:00', end_time: '18:00' }, error: null },
+    centres: { data: { centre_auto: { actif: true, lieux: 'les_deux', adresse: '1 rue A, Lyon', centres: [{ id: 'nord', nom: 'Nord', adresse: '1 rue A, Lyon' }, { id: 'sud', nom: 'Sud', adresse: '2 rue B, Lyon' }] } }, error: null },
   }
+  inseres = []
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -59,6 +65,25 @@ describe('POST /api/availabilities — chemin nominal', () => {
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.data.id).toBe('slot-1')
+  })
+})
+
+describe('POST /api/availabilities — horaires propres à un centre', () => {
+  it('rattache la plage au centre demandé quand il appartient au laveur', async () => {
+    const res = await POST(requete({ day_of_week: 6, start_time: '09:00', end_time: '12:00', centre_id: 'nord' }))
+    expect(res.status).toBe(200)
+    expect(inseres[0]).toMatchObject({ washer_id: 'washer-1', centre_id: 'nord' })
+  })
+
+  it('refuse un centre qui n’est pas à ce laveur', async () => {
+    const res = await POST(requete({ day_of_week: 6, start_time: '09:00', end_time: '12:00', centre_id: 'ailleurs' }))
+    expect(res.status).toBe(400)
+    expect(inseres).toHaveLength(0)
+  })
+
+  it('sans centre_id, n’envoie pas la colonne (qui peut ne pas exister encore)', async () => {
+    await POST(requete({ day_of_week: 5, start_time: '09:00', end_time: '18:00' }))
+    expect(inseres[0]).not.toHaveProperty('centre_id')
   })
 })
 

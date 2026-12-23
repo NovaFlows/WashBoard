@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { GUIDE_WASH_E } from './complements'
+import { MAX_HISTORIQUE, MAX_QUESTION, consignes, construireMessages, liensAutorises, nettoyerLiens } from './consignes'
+
+describe('consignes', () => {
+  it('contiennent les règles et tout le guide, et ne changent pas d’une question à l’autre (cache)', () => {
+    const texte = consignes()
+    expect(texte).toContain('Tu es Wash-E')
+    expect(texte).toContain('"equipe"')
+    for (const s of GUIDE_WASH_E) for (const e of s.entries) expect(texte).toContain(e.question)
+    expect(consignes()).toBe(texte)
+  })
+  it('donnent les vrais chiffres des offres', () => {
+    expect(consignes()).toContain('Starter : 19 € par mois')
+  })
+})
+
+describe('liens', () => {
+  it('seuls les liens du guide sont gardés', () => {
+    const ok = liensAutorises()
+    expect(ok.has('/dashboard/parametres/horaires')).toBe(true)
+    expect(nettoyerLiens('Voir [vos horaires](/dashboard/parametres/horaires).')).toBe('Voir [vos horaires](/dashboard/parametres/horaires).')
+    expect(nettoyerLiens('Allez sur [ce site](https://pirate.example) puis [ici](javascript:void).')).toBe('Allez sur ce site puis ici.')
+  })
+})
+
+describe('construireMessages', () => {
+  it('une seule question : un message utilisateur, avec la page et l’offre en tête', () => {
+    expect(construireMessages([], 'Bonjour ?', { page: '/dashboard', offre: 'Pro' })).toEqual([
+      { role: 'user', content: '[Page : /dashboard · Offre : Pro]\nBonjour ?' },
+    ])
+  })
+  it('les rôles alternent et commencent par l’utilisateur', () => {
+    const m = construireMessages([
+      { de: 'wash', texte: 'Salut' }, { de: 'moi', texte: 'a' }, { de: 'moi', texte: 'b' }, { de: 'wash', texte: 'c' },
+    ], 'd', {})
+    expect(m.map(x => x.role)).toEqual(['user', 'assistant', 'user'])
+    expect(m[0].content).toBe('a\nb')
+    expect(m[2].content).toBe('d')
+  })
+  it('la question du moment ne s’accole pas à une réponse de Wash-E', () => {
+    const m = construireMessages([{ de: 'moi', texte: 'a' }, { de: 'wash', texte: 'r' }], 'b', {})
+    expect(m.at(-1)).toEqual({ role: 'user', content: 'b' })
+  })
+  it('borne l’historique et la question', () => {
+    const long = Array.from({ length: 20 }, (_, i) => ({ de: (i % 2 ? 'wash' : 'moi') as 'moi' | 'wash', texte: `t${i}` }))
+    expect(construireMessages(long, 'x'.repeat(MAX_QUESTION + 100), {}).flatMap(m => m.content.split('\n')).length).toBeLessThanOrEqual(MAX_HISTORIQUE + 2)
+    expect(construireMessages([], 'x'.repeat(MAX_QUESTION + 100), {})[0].content.length).toBe(MAX_QUESTION)
+  })
+})
+
+describe('fiche produit', () => {
+  it('est dans les consignes, et ses liens sont autorisés', async () => {
+    const { consignes, liensAutorises } = await import('./consignes')
+    expect(consignes()).toContain('Rappel de rendez-vous par e-mail')
+    expect(liensAutorises().has('/dashboard/clients/messages')).toBe(true)
+  })
+})

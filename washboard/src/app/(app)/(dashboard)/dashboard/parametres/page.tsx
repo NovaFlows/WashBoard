@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import ParametresFormV2 from '@/components/dashboard/ParametresFormV2'
 import { EnteteParametres } from '@/components/dashboard/EnteteParametres'
 import { resumeHorairesCourt } from '@/lib/horaires'
+import { plagesGenerales } from '@/lib/horairesCentre'
 import { logger } from '@/lib/logger'
 import { getT } from '@/lib/i18n/serveur'
 
@@ -20,7 +21,7 @@ export default async function ParametresPage() {
   // lues pour la phrase de résumé de la ligne « Horaires ».
   const [services, availabilities] = await Promise.all([
     supabase.from('services').select('id', { count: 'exact', head: true }).eq('washer_id', washer.id),
-    supabase.from('availabilities').select('day_of_week, start_time, end_time').eq('washer_id', washer.id),
+    supabase.from('availabilities').select('*').eq('washer_id', washer.id),
   ])
 
   if (services.error) logger.warn('parametres.services_count_failed', { washerId: washer.id }, services.error)
@@ -33,7 +34,7 @@ export default async function ParametresPage() {
       <ParametresFormV2
         washer={pourLeNavigateur(washer)}
         servicesCount={services.error ? undefined : (services.count ?? 0)}
-        resumeHoraires={availabilities.error ? undefined : resumeHorairesCourt(availabilities.data ?? [], await getT())}
+        resumeHoraires={availabilities.error ? undefined : resumeHorairesCourt(plagesGenerales(availabilities.data ?? []), await getT())}
       />
     </>
   )

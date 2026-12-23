@@ -23,6 +23,7 @@ import {
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { useT } from '@/components/i18n/I18nProvider'
+import { plagesGenerales, plagesPropres } from '@/lib/horairesCentre'
 
 // « Horaires » — refonte 2026, destination NEUVE de « Plus » (la maquette n'a
 // aucun écran pour gérer les horaires ; Alexandre, 2026-09-24 : « avec le même
@@ -47,8 +48,14 @@ type FeuilleOuverte =
   | { quoi: 'ajout'; jours: number[] }
   | null
 
+/** Un centre auto du laveur, avec son identifiant (les centres sans identifiant ne peuvent pas avoir d'horaires propres). */
+export type CentreHoraires = { id: string; nom: string; adresse: string }
+
 type Props = {
+  /** Toutes les plages : les générales et celles rattachées à un centre (`centre_id`). */
   availabilities: Availability[]
+  /** Centres auto du laveur, à partir de deux : sans eux, l'écran reste celui d'avant. */
+  centres?: CentreHoraires[]
   unavailabilities: Unavailability[]
   teamSize: number
   /** Réglage `reservation_jour_meme` (éteint par défaut, comme sur le site). */
@@ -63,11 +70,21 @@ type Props = {
   liste: ReglagesListeProps
 }
 
-export default function HorairesV2({ availabilities, unavailabilities, teamSize, jourMemeAutorise, adresseDepart, lectureIncomplete, liste }: Props) {
+export default function HorairesV2({ availabilities, centres = [], unavailabilities, teamSize, jourMemeAutorise, adresseDepart, lectureIncomplete, liste }: Props) {
   const t = useT()
   const h = useHorairesV2(availabilities)
   const grandEcran = useGrandEcran()
-  const { plages } = h
+  const { plages: toutesPlages } = h
+
+  // Horaires par centre (lib/horairesCentre.ts) : « portée » = null pour les horaires généraux, sinon
+  // l'identifiant du centre dont on règle les horaires. Un centre sans plage à lui suit les généraux.
+  const [portee, setPortee] = useState<string | null>(null)
+  const centreActif = centres.find(c => c.id === portee) ?? null
+  const generales = useMemo(() => plagesGenerales(toutesPlages), [toutesPlages])
+  const propres = useMemo(() => (centreActif ? plagesPropres(toutesPlages, centreActif.id) : []), [toutesPlages, centreActif])
+  const suitGeneral = centreActif !== null && propres.length === 0
+  // Ce que l'écran montre et modifie : les plages du centre choisi, sinon les générales.
+  const plages = centreActif && !suitGeneral ? propres : generales
   const {
     unavails, addModal, setAddModal, delModal, setDelModal, uSaving, uErreur,
     openAddModal, isFullyUnavailable, saveUnavail, deleteUnavail,
@@ -80,6 +97,10 @@ export default function HorairesV2({ availabilities, unavailabilities, teamSize,
   // Échec partiel d'un raccourci de l'état vide : la liste n'est plus vide (des
   // jours ont été créés), le message ne peut donc plus vivre dans l'état vide.
   const [banniere, setBanniere] = useState<string | null>(null)
+  const [copieEnCours, setCopieEnCours] = useState(false)
+  const [retourOuvert, setRetourOuvert] = useState(false)
+  const [retourEnCours, setRetourEnCours] = useState(false)
+  const [retourErreur, setRetourErreur] = useState<string | null>(null)
 
   const [jourMeme, setJourMeme] = useState(jourMemeAutorise)
   const [jourMemeEnCours, setJourMemeEnCours] = useState(false)
@@ -99,7 +120,8 @@ export default function HorairesV2({ availabilities, unavailabilities, teamSize,
   // Déduit de l'adresse et du téléphone (lib/fuseaux.ts), jamais choisi ici.
   const fuseau = useFuseau()
 
-  const vide = plages.length === 0
+  // L'état vide (raccourcis « Lun–Ven 8h–18h ») ne vaut que pour les horaires généraux.
+  const vide = !centreActif && generales.length === 0
   const [aujourdhui] = useState(() => toDateStr(new Date()))
   const conges = useMemo(() => congesAVenir(unavails, aujourdhui), [unavails, aujourdhui])
 
@@ -107,9 +129,29 @@ export default function HorairesV2({ availabilities, unavailabilities, teamSize,
   const fermerFeuille = () => setFeuille(null)
 
   async function ajouterDepuisFeuille(jours: number[], debut: string, fin: string) {
-    const resultats = await h.ajouter(jours, debut, fin)
+    const resultats = await h.ajouter(jours, debut, fin, centreActif?.id)
     if (resultats && !phraseEchecAjout(resultats)) setBanniere(null)
     return resultats
+  }
+
+  // Premier réglage propre à un centre : on copie les horaires généraux, le laveur les retouche ensuite.
+  async function reglerCentre() {
+    if (!centreActif || copieEnCours) return
+    setCopieEnCours(true)
+    setBanniere(null)
+    const message = await h.copierVers(centreActif.id, generales)
+    setCopieEnCours(false)
+    if (message) setBanniere(message)
+  }
+
+  async function revenirAuxGeneraux() {
+    if (!centreActif || retourEnCours) return
+    setRetourEnCours(true)
+    setRetourErreur(null)
+    const message = await h.retirerPlusieurs(propres.map(p => p.id))
+    setRetourEnCours(false)
+    if (message) { setRetourErreur(message); return }
+    setRetourOuvert(false)
   }
 
   // Raccourci de l'état vide, un tap (voir HorairesEtatVideV2 — retirable). Si
@@ -168,7 +210,7 @@ export default function HorairesV2({ availabilities, unavailabilities, teamSize,
             </p>
           )}
         </div>
-        {!lectureIncomplete && !vide && (
+        {!lectureIncomplete && !vide && !suitGeneral && (
           <button
             type="button"
             onClick={() => ouvrirAjout([])}
@@ -179,6 +221,56 @@ export default function HorairesV2({ availabilities, unavailabilities, teamSize,
           </button>
         )}
       </div>
+
+      {!lectureIncomplete && centres.length > 0 && (
+        <div className="mb-3">
+          <div role="radiogroup" aria-label={t('Horaires de')} className="flex flex-wrap gap-2">
+            {[{ id: null as string | null, libelle: t('Horaires généraux') }, ...centres.map(c => ({ id: c.id as string | null, libelle: c.nom || c.adresse }))].map(choix => {
+              const actif = choix.id === portee
+              return (
+                <button
+                  key={choix.id ?? 'general'}
+                  type="button"
+                  role="radio"
+                  aria-checked={actif}
+                  onClick={() => setPortee(choix.id)}
+                  className={`min-h-11 max-w-full truncate rounded-full border px-4 text-[14px] ${actif ? corpsFort : corps} ${actif ? 'border-transparent text-white' : 'border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-encre)]'}`}
+                  style={actif ? { background: 'var(--v2-color-accent)' } : undefined}
+                >
+                  {choix.libelle}
+                </button>
+              )
+            })}
+          </div>
+          <p className={`mt-2 text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
+            {!centreActif
+              ? t('Ces horaires valent pour vos déplacements à domicile et pour tout centre qui n’a pas les siens.')
+              : suitGeneral
+                ? t('Ce centre suit vos horaires généraux. Réglez-lui des horaires à part si ses jours ou ses heures sont différents.')
+                : t('Horaires propres à ce centre : seuls ces jours et ces heures sont proposés quand le client choisit ce centre.')}
+          </p>
+          {centreActif && suitGeneral && generales.length > 0 && (
+            <button
+              type="button"
+              onClick={reglerCentre}
+              disabled={copieEnCours}
+              className={`${BOUTON} mt-3 w-full border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-encre)] disabled:opacity-60`}
+              style={PRESSION}
+            >
+              {copieEnCours ? t('Copie…') : t('Régler des horaires propres à ce centre')}
+            </button>
+          )}
+          {centreActif && !suitGeneral && (
+            <button
+              type="button"
+              onClick={() => { setRetourErreur(null); setRetourOuvert(true) }}
+              className={`mt-2 min-h-11 text-[14px] underline underline-offset-2 ${corpsFort} text-[color:var(--v2-color-encre)]`}
+            >
+              {t('Revenir aux horaires généraux')}
+            </button>
+          )}
+        </div>
+      )}
 
       {lectureIncomplete ? (
         <div className="mt-4 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-4">
@@ -214,7 +306,8 @@ export default function HorairesV2({ availabilities, unavailabilities, teamSize,
                       <button
                         type="button"
                         onClick={() => setFeuille({ quoi: 'jour', jour })}
-                        className="flex min-h-[52px] w-full items-center gap-3 py-2.5 text-left"
+                        disabled={suitGeneral}
+                        className="flex min-h-[52px] w-full items-center gap-3 py-2.5 text-left disabled:cursor-default"
                       >
                         <span className={`w-[92px] shrink-0 text-[15.5px] ${nom}`}>{t(NOMS_JOURS[jour])}</span>
                         <span
@@ -222,7 +315,7 @@ export default function HorairesV2({ availabilities, unavailabilities, teamSize,
                         >
                           {texte}
                         </span>
-                        <Chevron />
+                        {!suitGeneral && <Chevron />}
                       </button>
                     </li>
                   )
@@ -322,6 +415,20 @@ export default function HorairesV2({ availabilities, unavailabilities, teamSize,
         />
       )}
 
+      {retourOuvert && (
+        <ConfirmationSuppression
+          titre={t('Revenir aux horaires généraux ?')}
+          texte={t('Les horaires de ce centre sont retirés : il suit de nouveau vos horaires généraux.')}
+          remarque={t('Les rendez-vous déjà pris ne sont pas touchés.')}
+          enCours={retourEnCours}
+          erreur={retourErreur}
+          libelleAction={t('Revenir')}
+          libelleEnCours={t('Retour…')}
+          onConfirmer={revenirAuxGeneraux}
+          onClose={() => setRetourOuvert(false)}
+        />
+      )}
+
       {retrait && (
         <ConfirmationSuppression
           titre={t('Retirer {libellePlage} le {v1} ?', { libellePlage: libellePlage(retrait), v1: t(NOMS_JOURS[retrait.day_of_week]).toLowerCase() })}
@@ -363,7 +470,7 @@ export default function HorairesV2({ availabilities, unavailabilities, teamSize,
 
   if (!grandEcran) return contenu
 
-  const resumeHorairesActuel = vide ? undefined : resumeHoraires(plages, t)
+  const resumeHorairesActuel = generales.length === 0 ? undefined : resumeHoraires(generales, t)
 
   return (
     <div className="flex items-start gap-5">

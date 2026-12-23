@@ -10,6 +10,7 @@ import { filtrerHeures } from '@/lib/heuresPrestation'
 import { generateSlots, countOverlaps, effectiveTeamSize as computeEffectiveTeamSize, capaciteCreneau, dureeIncompatible, slotEstPasse, debutCreneauIso } from '@/lib/slots'
 import { effectiveDuration, addonsDuration, smartPrice as computeSmartPrice, smartDiscountAmount, formatDureeFr } from '@/lib/pricing'
 import { toDateStr, aujourdhuiParis, FUSEAU } from '@/lib/dateUtils'
+import { plagesPourLieu } from '@/lib/horairesCentre'
 import { useT } from '@/components/i18n/I18nProvider'
 import { ENTETES_SEMAINE, MONTH_NAMES, MOIS_LONGS, embedDuration, grilleDuMois, memeJour, type ExistingBooking, type UnavailabilityItem } from './creneauxCommuns'
 
@@ -49,7 +50,7 @@ type Props = {
 const DAY_NAMES   = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
 export default function LegacyStepSlot({
   besoinPrise = false, besoinEau = false,
-  availabilities, existingBookings, unavailabilities, teamSize, serviceDuration, servicePrice, washerId,
+  availabilities: toutesPlages, existingBookings, unavailabilities, teamSize, serviceDuration, servicePrice, washerId,
   hasTravelFee = false, travelFeeMode = 'base', reservationJourMeme = false, fuseau = FUSEAU, centre: centreComplet = null, lieuPrestation = null, heuresPrestation = null, centresPrestation = null, onNext, onBack, accent = '#2563eb',
 }: Props) {
   const tr = useT()
@@ -66,6 +67,8 @@ export default function LegacyStepSlot({
   const [centreAdresse, setCentreAdresse] = useState(() => (centre ? centreParAdresse(centre, null).adresse : ''))
   const centres = centre ? centresDe(centre) : []
   const adresseCentre = centre ? centreParAdresse(centre, centreAdresse).adresse : ''
+  // Horaires propres au centre choisi (lib/horairesCentre.ts) ; à défaut, les horaires généraux.
+  const availabilities = useMemo(() => plagesPourLieu(toutesPlages, auCentre && centre ? centreParAdresse(centre, centreAdresse).id : null), [toutesPlages, auCentre, centre, centreAdresse])
   const [selectedTime,      setSelectedTime]      = useState<string | null>(null)
   const [address,           setAddress]           = useState('')
   const [debouncedAddress,  setDebouncedAddress]  = useState('')

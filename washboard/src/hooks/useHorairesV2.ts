@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import type { Availability } from '@/types'
-import { ajouterPlages, retirerPlage } from '@/lib/horairesApi'
+import { ajouterPlages, creerPlage, retirerPlage } from '@/lib/horairesApi'
 import { unSeulALaFois, type ResultatJour } from '@/lib/horaires'
 import { signalerAvancement } from '@/lib/visiteGuidee'
 
@@ -23,8 +23,8 @@ export function useHorairesV2(plagesInitiales: Availability[]) {
   // Créé une seule fois : le verrou doit survivre aux rendus. L'action n'utilise
   // que `setPlages` (stable) et des fonctions de module.
   const ajouter = useMemo(
-    () => unSeulALaFois(async (jours: number[], debut: string, fin: string): Promise<ResultatJour[]> => {
-      const resultats = await ajouterPlages(jours, debut, fin)
+    () => unSeulALaFois(async (jours: number[], debut: string, fin: string, centreId?: string | null): Promise<ResultatJour[]> => {
+      const resultats = await ajouterPlages(jours, debut, fin, centreId)
       const creees = resultats.flatMap(r => (r.ok ? [r.plage] : []))
       if (creees.length > 0) { setPlages(p => [...p, ...creees]); signalerAvancement('availabilities') }
       return resultats
@@ -40,5 +40,27 @@ export function useHorairesV2(plagesInitiales: Availability[]) {
     return null
   }
 
-  return { plages, ajouter, retirer }
+  // Horaires propres à un centre : on part d'une COPIE des horaires généraux, que le laveur
+  // retouche ensuite. Rend la phrase d'erreur (ou `null`) ; `undefined` si un appel était déjà en cours.
+  const copierVers = useMemo(
+    () => unSeulALaFois(async (centreId: string, modeles: Availability[]): Promise<string | null> => {
+      const resultats = await Promise.all(modeles.map(m => creerPlage(m.day_of_week, m.start_time, m.end_time, centreId)))
+      const creees = resultats.flatMap(r => (r.ok ? [r.data] : []))
+      if (creees.length > 0) setPlages(p => [...p, ...creees])
+      const echec = resultats.find(r => !r.ok)
+      return echec && !echec.ok ? echec.message : null
+    }),
+    [],
+  )
+
+  /** Retire toutes les plages données (retour aux horaires généraux d'un centre). `null` si tout est retiré. */
+  async function retirerPlusieurs(ids: string[]): Promise<string | null> {
+    const resultats = await Promise.all(ids.map(async id => ({ id, r: await retirerPlage(id) })))
+    const retirees = new Set(resultats.filter(x => x.r.ok).map(x => x.id))
+    if (retirees.size > 0) setPlages(p => p.filter(x => !retirees.has(x.id)))
+    const echec = resultats.find(x => !x.r.ok)
+    return echec && !echec.r.ok ? echec.r.message : null
+  }
+
+  return { plages, ajouter, retirer, copierVers, retirerPlusieurs }
 }
