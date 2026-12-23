@@ -1,9 +1,17 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { e2eLabel, expectNoAppError, hasWasherCredentials, cleanupE2eObjects } from './helpers'
 
 // Comptabilité : dépenses ponctuelles, dépenses récurrentes, périodes.
 // C'est l'écran qui manipule de l'argent — une dépense fantôme ou un total
 // faux se voit directement dans le résultat du laveur.
+
+// Depuis `loading.tsx` (2026-12-22), la page arrive en deux temps : un court instant, une copie cachée du contenu
+// coexiste avec la vraie. On attend qu'il n'en reste qu'une (un vrai doublon, lui, ferait toujours échouer le test).
+async function titrePret(page: Page, texte: string) {
+  const titre = page.locator('h2', { hasText: texte })
+  await expect(titre).toHaveCount(1, { timeout: 15_000 })
+  await expect(titre).toBeVisible()
+}
 
 test.beforeEach(async ({}, testInfo) => {
   testInfo.skip(!hasWasherCredentials, 'TEST_WASHER_EMAIL absent — tests laveur ignorés')
@@ -36,7 +44,7 @@ test.describe('Compta — affichage', () => {
 
   test('le formulaire d’ajout de frais est complet', async ({ page }) => {
     await page.goto('/dashboard/compta')
-    await expect(page.locator('text=Ajouter un frais')).toBeVisible({ timeout: 15_000 })
+    await titrePret(page, 'Ajouter un frais')
     await expect(page.locator('input[placeholder="ex: Plein essence"]')).toBeVisible()
     await expect(page.locator('input[placeholder="0.00"]')).toBeVisible()
     await expect(page.locator('input[type="date"]').first()).toBeVisible()
@@ -44,7 +52,7 @@ test.describe('Compta — affichage', () => {
 
   test('la section des frais récurrents est présente', async ({ page }) => {
     await page.goto('/dashboard/compta')
-    await expect(page.locator('text=Frais récurrents')).toBeVisible({ timeout: 15_000 })
+    await titrePret(page, 'Frais récurrents')
   })
 })
 
@@ -57,7 +65,7 @@ test.describe('Compta — cycle de vie d’une dépense', () => {
     const libellé = e2eLabel('Depense')
 
     await page.goto('/dashboard/compta')
-    await expect(page.locator('text=Ajouter un frais')).toBeVisible({ timeout: 15_000 })
+    await titrePret(page, 'Ajouter un frais')
 
     await page.locator('input[placeholder="ex: Plein essence"]').fill(libellé)
     await page.locator('input[placeholder="0.00"]').fill('12.34')
@@ -82,7 +90,7 @@ test.describe('Compta — cycle de vie d’une dépense', () => {
     const libellé = e2eLabel('Recurrent')
 
     await page.goto('/dashboard/compta')
-    await expect(page.locator('text=Frais récurrents')).toBeVisible({ timeout: 15_000 })
+    await titrePret(page, 'Frais récurrents')
 
     const champLabel = page.locator('input[placeholder="ex: WashBoard abonnement"]')
     if (!(await champLabel.isVisible().catch(() => false))) {
