@@ -86,7 +86,12 @@ function LigneFil({
         <Trash2 size={20} strokeWidth={2} aria-hidden />
         {tr('Supprimer')}
       </button>
-      <div {...poignee} style={styleContenu} className={`group relative motion-reduce:!transition-none ${selectionnee ? 'bg-[color:var(--v2-filet)]' : 'bg-[color:var(--v2-color-surface)]'}`}>
+      {/* Fond toujours opaque : le filet seul est translucide, et le bouton rouge « Supprimer » posé derrière se voyait à travers la ligne choisie. */}
+      <div
+        {...poignee}
+        style={selectionnee ? { ...styleContenu, backgroundImage: 'linear-gradient(var(--v2-filet), var(--v2-filet))' } : styleContenu}
+        className="group relative bg-[color:var(--v2-color-surface)] motion-reduce:!transition-none"
+      >
         <button
           type="button"
           onClick={() => { if (!clicAbsorbe()) onOuvrir() }}
