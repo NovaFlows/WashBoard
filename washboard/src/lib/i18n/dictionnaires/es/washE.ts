@@ -53,4 +53,11 @@ export const washE: Dictionnaire = {
   'Envoyer à {prenom}': 'Enviar a {prenom}',
   'Je passe ta question à {prenom} pour que tu aies une vraie réponse.': 'Paso tu pregunta a {prenom} para que tengas una respuesta de verdad.',
   'Peux-tu préciser ? Dis-moi ce qui ne va pas (ou ce que tu veux changer), et sur quel écran.': '¿Puedes concretar? Dime qué no va bien (o qué quieres cambiar), y en qué pantalla.',
+  'Parler à l’équipe': 'Hablar con el equipo',
+  'Retour à Wash-E': 'Volver a Wash-E',
+  'Message direct à l’équipe': 'Mensaje directo al equipo',
+  'Écris ton message à l’équipe…': 'Escribe tu mensaje al equipo…',
+  'D’accord, tu écris directement à l’équipe, sans passer par moi. Dis-nous ce qui se passe, on te répond dans « Aide et assistance » et tu auras une notification.': 'De acuerdo, escribes directamente al equipo, sin pasar por mí. Cuéntanos qué pasa; te respondemos en «Ayuda y asistencia» y recibirás una notificación.',
+  'Me revoilà ! Pose-moi ta question.': '¡Aquí estoy de nuevo! Hazme tu pregunta.',
+  'J’envoie ton message à l’équipe.': 'Envío tu mensaje al equipo.',
 }

@@ -22,6 +22,7 @@ import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { ajouterJours, bornesInstants, jourParisDe } from '@/lib/chiffresPeriode'
 import { semaineAccueil } from '@/lib/semaineAccueil'
 import AccueilV2 from '@/components/dashboard/AccueilV2'
+import { washEOuvert } from '@/lib/washE/ouverture'
 
 /** Derniers rendez-vous clôturés lus : servent à savoir si la journée a commencé. */
 const HISTORIQUE_AFFICHE = 5
@@ -379,6 +380,7 @@ export default async function DashboardPage() {
         prestationTop={visibles.has('services') ? (prestationsComptees[0] ?? null) : null}
         zone={washer.zone_config}
         nomLaveur={washer.name}
+        aideParWashE={washEOuvert(washer.slug)}
         jauge={{
           utilisees: utiliseesCeMois ?? 0,
           quota: utiliseesCeMois === null ? null : plafondMensuel,

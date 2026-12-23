@@ -308,6 +308,8 @@ type Props = {
   configurationIncomplete: boolean
   /** Nom du laveur, pour le « Bonjour » de l'en-tête. */
   nomLaveur?: string
+  /** Wash-E est ouvert à ce laveur : il remplace le « ? » d'aide de l'en-tête (téléphone). */
+  aideParWashE?: boolean
   /** Prospects (visiteurs partis sans réserver) encore à rappeler ; 0 ou absent = rien à montrer. */
   prospectsARappeler?: number
   /** Accueil d'un employé (offre Business) : ses seuls rendez-vous, sans prix ni chiffres de l'entreprise,
@@ -352,6 +354,7 @@ function AccueilInterne({
   demainStr,
   configurationIncomplete,
   nomLaveur,
+  aideParWashE = false,
   prospectsARappeler = 0,
 }: Props) {
   const t = useT()
@@ -533,7 +536,7 @@ function AccueilInterne({
           <p className={`text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)] mt-0.5 tabular-nums`}>{sousTitre}</p>
         </div>
         {/* Sur ordinateur, l'entrée est dans le menu de gauche. */}
-        {!employe && !grandEcran && (
+        {!employe && !grandEcran && !aideParWashE && (
           <Link
             href="/dashboard/assistance?de=accueil"
             onClick={annoncerNavigation}

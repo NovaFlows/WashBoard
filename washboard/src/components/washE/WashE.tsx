@@ -30,7 +30,7 @@ const CLE_INTRO_VUE = CLE_INTRO_WASH_E
 const SCORE_FORT = 15
 
 type EtatEnvoi = 'a_envoyer' | 'envoi' | 'envoye' | 'erreur'
-type Motif = 'sensible' | 'idee' | 'bug' | 'connu' | 'aucune' | 'non' | 'ia'
+type Motif = 'sensible' | 'idee' | 'bug' | 'connu' | 'aucune' | 'non' | 'ia' | 'direct'
 
 type Msg =
   | { id: number; type: 'moi'; texte: string }
@@ -89,6 +89,8 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
   const [panneau, setPanneau] = useState(false)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [saisie, setSaisie] = useState('')
+  // Mode « parler à l'équipe » : le message part tel quel au support, sans passer par l'IA.
+  const [direct, setDirect] = useState(false)
   const [lanceur, setLanceur] = useState(false)
   const compteur = useRef(0)
   const iaIndisponible = useRef(false)
@@ -136,6 +138,12 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
     if (!question) return
     setSaisie('')
     const moi: Msg = { id: nextId(), type: 'moi', texte: question }
+    if (direct) {
+      const msg: Extract<Msg, { type: 'equipe' }> = { id: nextId(), type: 'equipe', question, motif: 'direct', prenom: prenomAuHasard(), propose: [], etat: 'envoi' }
+      ajouter(moi, msg)
+      void envoyer(msg)
+      return
+    }
     const connu = problemeConnu(question)
     const o = orienter(question)
     const trouvees = chercherReponses(question, t)
@@ -226,8 +234,9 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
       '— Envoyé depuis Wash-E',
       `Page : ${pathname ?? ''}`,
       `Offre : ${offre}`,
-      `Wash-E a annoncé au laveur que c’est ${msg.prenom} qui répond`,
-      `Wash-E a proposé : ${msg.propose.length ? msg.propose.join(' | ') : 'rien'}`,
+      ...(msg.motif === 'direct'
+        ? ['Message direct : le laveur a choisi de parler à l’équipe, sans passer par l’IA']
+        : [`Wash-E a annoncé au laveur que c’est ${msg.prenom} qui répond`, `Wash-E a proposé : ${msg.propose.length ? msg.propose.join(' | ') : 'rien'}`]),
     ].join('\n')
     try {
       const res = await fetch('/api/support/questions', {
@@ -251,6 +260,7 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
       case 'ia': return t('Je passe ta question à {prenom} pour que tu aies une vraie réponse.', { prenom })
       case 'bug': return t('On dirait que quelque chose ne marche pas comme prévu. Je préviens {prenom} pour qu’il regarde.', { prenom })
       case 'connu': return t('Je préviens {prenom} pour que tu aies une réponse.', { prenom })
+      case 'direct': return t('J’envoie ton message à l’équipe.')
       case 'non': return t('Pas de souci, je passe ta question à {prenom}.', { prenom })
       default: return t('Je n’ai rien trouvé qui corresponde. Je peux passer ta question à {prenom}.', { prenom })
     }
@@ -345,13 +355,26 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
     </>
   )
 
+  function basculerDirect() {
+    const vers = !direct
+    setDirect(vers)
+    ajouter({ id: nextId(), type: 'texte', texte: vers
+      ? t('D’accord, tu écris directement à l’équipe, sans passer par moi. Dis-nous ce qui se passe, on te répond dans « Aide et assistance » et tu auras une notification.')
+      : t('Me revoilà ! Pose-moi ta question.') })
+    champ.current?.focus()
+  }
+
   const entete = (
     <div className="flex shrink-0 items-center gap-3 px-4 py-3.5 text-[color:var(--v2-color-sur-accent)]" style={{ background: 'var(--v2-color-accent)', paddingTop: bureau ? undefined : 'calc(14px + env(safe-area-inset-top, 0px))' }}>
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white"><RobotWashE size={36} /></span>
       <div className="min-w-0 flex-1">
         <div className={`text-[16px] leading-tight ${corpsFort}`}>Wash-E</div>
-        <div className={`text-[12px] leading-tight opacity-85 ${corps}`}>{t('Assistant WashBoard')}</div>
+        <div className={`text-[12px] leading-tight opacity-85 ${corps}`}>{direct ? t('Message direct à l’équipe') : t('Assistant WashBoard')}</div>
       </div>
+      <button type="button" onClick={basculerDirect}
+        className={`min-h-9 shrink-0 rounded-full border border-white/60 px-3 text-[12.5px] leading-tight ${corpsFort}`}>
+        {direct ? t('Retour à Wash-E') : t('Parler à l’équipe')}
+      </button>
       <button type="button" onClick={fermer} aria-label={t('Fermer')} className="flex h-11 w-11 items-center justify-center rounded-full">
         <X size={20} aria-hidden />
       </button>
@@ -371,7 +394,7 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
           onChange={e => setSaisie(e.target.value)}
           maxLength={500}
           aria-label={t('Ta question')}
-          placeholder={t('Écris ta question…')}
+          placeholder={direct ? t('Écris ton message à l’équipe…') : t('Écris ta question…')}
           className={`h-11 min-w-0 flex-1 rounded-full border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-fond)] px-4 text-[16px] text-[color:var(--v2-color-encre)] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40 ${corps}`}
         />
         <button type="submit" disabled={!saisie.trim()} aria-label={t('Envoyer')}
