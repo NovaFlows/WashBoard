@@ -7,7 +7,7 @@ import { resumeCreneau, resumePrestation } from '@/lib/bookingSummary'
 import type { CodePaysChamp } from '@/lib/phoneChamp'
 import { limitesCombinees, prestationsChoisies } from '@/lib/plusieursPrestations'
 import { trackFunnelStep, type FunnelStep, resolveCampagne, resolveCreation } from '@/lib/funnelTracking'
-import { evenementPixel } from '@/lib/metaPixel'
+import { accordPourServeur, evenementPixel } from '@/lib/metaPixel'
 import StepService from './StepService'
 import { estAuCentre } from '@/lib/lieuAdapte'
 import StepOptions from './StepOptions'
@@ -270,7 +270,9 @@ export default function LegacyBookingForm({ washer, services, categories, availa
       utm_content:    resolveCreation(typeof window === 'undefined' ? '' : window.location.search),
     }
     try {
-      Object.assign(payload, await robot.preuves())
+      // API Conversions de Meta : seulement si le visiteur l'a accepté. Même numéro côté pixel, plus bas.
+      const accordMeta = accordPourServeur()
+      Object.assign(payload, await robot.preuves(), accordMeta ? { meta_accord: accordMeta } : {})
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -296,11 +298,11 @@ export default function LegacyBookingForm({ washer, services, categories, availa
       // Appelé APRÈS l'affichage de la confirmation : un échec de mesure ne
       // doit jamais retarder ce que le client attend.
       const montant = Number(json.data?.booked_price)
-      evenementPixel('Schedule')
+      evenementPixel('Schedule', undefined, accordMeta?.evenement)
       evenementPixel('Purchase', {
         currency: 'EUR',
         value: Number.isFinite(montant) && montant > 0 ? montant : undefined,
-      })
+      }, accordMeta?.evenement)
     } catch (e) {
       setError(e instanceof Error ? e.message : tr('Une erreur est survenue'))
     } finally {

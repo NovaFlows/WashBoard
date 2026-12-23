@@ -10,7 +10,7 @@ import type { AcompteDu } from './EncartAcompte'
 import type { FideliteDue } from './CarteApresReservation'
 import EncartFidelite, { useApercuFidelite } from './EncartFidelite'
 import { trackFunnelStep, type FunnelStep, resolveCampagne, resolveCreation } from '@/lib/funnelTracking'
-import { evenementPixel } from '@/lib/metaPixel'
+import { accordPourServeur, evenementPixel } from '@/lib/metaPixel'
 import { objetDeCategorie } from '@/lib/objetReservation'
 import StepPrestation from './StepPrestation'
 import { estAuCentre } from '@/lib/lieuAdapte'
@@ -258,7 +258,9 @@ export default function BookingForm({ washer, services, categories, availabiliti
       utm_content:    resolveCreation(typeof window === 'undefined' ? '' : window.location.search),
     }
     try {
-      Object.assign(payload, await robot.preuves())
+      // API Conversions de Meta : seulement si le visiteur l'a accepté. Même numéro côté pixel, plus bas.
+      const accordMeta = accordPourServeur()
+      Object.assign(payload, await robot.preuves(), accordMeta ? { meta_accord: accordMeta } : {})
       const res = await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -285,11 +287,11 @@ export default function BookingForm({ washer, services, categories, availabiliti
       // Appelé APRÈS l'affichage de la confirmation : un échec de mesure ne
       // doit jamais retarder ce que le client attend.
       const montant = Number(json.data?.booked_price)
-      evenementPixel('Schedule')
+      evenementPixel('Schedule', undefined, accordMeta?.evenement)
       evenementPixel('Purchase', {
         currency: 'EUR',
         value: Number.isFinite(montant) && montant > 0 ? montant : undefined,
-      })
+      }, accordMeta?.evenement)
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Une erreur est survenue'))
     } finally {

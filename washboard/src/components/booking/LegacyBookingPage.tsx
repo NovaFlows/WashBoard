@@ -24,6 +24,7 @@ type Props = {
  washer: Pick<Washer, 'id' | 'name' | 'slug' | 'phone' | 'logo_url' | 'welcome_message' | 'brand_color' | 'background_theme' | 'website_url' | 'google_place_id' | 'base_address' | 'team_size' | 'travel_fee_mode' | 'travel_fee_tiers' | 'reservation_jour_meme' | 'silhouettes_vehicules' | 'demander_type_vehicule'> & AbonnementInfo & { profile_updated_at?: string | null; is_preview?: boolean; codes_promo?: boolean }
  services: Service[]; categories: ServiceCategory[]; availabilities: Availability[]
  plafondAtteint: boolean; facturationPrete: boolean; pixelId: string | null
+ conversions?: boolean
  promotion?: PromotionPublique | null
  acompte?: AcomptePublic | null
  fideliteProposee?: boolean
@@ -39,7 +40,7 @@ type Props = {
  fuseau?: string
 }
 /** Présentation classique : les lectures et contrôles restent dans la route publique. */
-export default async function LegacyBookingPage({washer, services, categories, availabilities, plafondAtteint, facturationPrete, pixelId, promotion = null, acompte = null, fideliteProposee = false, centreAuto = null, plusieursPrestations = false, silhouettesCouleur = false, rechercheVoiture = false, besoinPrise = false, besoinEau = false, fuseau}: Props) {
+export default async function LegacyBookingPage({washer, services, categories, availabilities, plafondAtteint, facturationPrete, pixelId, conversions = false, promotion = null, acompte = null, fideliteProposee = false, centreAuto = null, plusieursPrestations = false, silhouettesCouleur = false, rechercheVoiture = false, besoinPrise = false, besoinEau = false, fuseau}: Props) {
   const t = await getT()
   const personnalisee = hasFeature(washer, 'page_personnalisee')
   const logoUrl       = personnalisee ? washer.logo_url : null
@@ -272,7 +273,7 @@ export default async function LegacyBookingPage({washer, services, categories, a
 
       {/* Le bandeau, et le chargement du Pixel qu'il commande. Sans Pixel
           déclaré, ce composant ne rend rien et n'injecte rien. */}
-      <ConsentementCookies pixelId={pixelId} slug={washer.slug} />
+      <ConsentementCookies pixelId={pixelId} slug={washer.slug} conversions={conversions} />
     </div>
     </>
   )

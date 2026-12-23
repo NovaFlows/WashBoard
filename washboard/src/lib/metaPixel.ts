@@ -25,6 +25,29 @@ const ID_SCRIPT = 'wb-meta-pixel'
  *  événement et donc chaque conversion remontée à Meta. */
 let pixelActif: string | null = null
 
+/** Le visiteur a accepté que son email et son téléphone partent, brouillés, par le serveur (API Conversions). */
+let coordonneesAcceptees = false
+
+export function accepterCoordonnees(oui: boolean): void {
+  coordonneesAcceptees = oui
+}
+
+/** Ce que la réservation transmet au serveur pour l'API Conversions, ou `undefined` sans accord. Le numéro tiré ici est
+ *  aussi donné au pixel : Meta reçoit deux fois la même réservation et n'en compte qu'une. */
+export function accordPourServeur(): { evenement: string; fbp?: string; fbc?: string } | undefined {
+  if (typeof window === 'undefined' || !pixelActif || !coordonneesAcceptees) return undefined
+  try {
+    const cookie = (nom: string) => document.cookie.split('; ').find(c => c.startsWith(nom + '='))?.slice(nom.length + 1)
+    // Avec un bloqueur, le cookie `_fbc` n'existe pas : le clic sur la publicité se lit encore dans l'adresse.
+    const clic = new URLSearchParams(window.location.search).get('fbclid')
+    const fbp = cookie('_fbp')
+    const fbc = cookie('_fbc') ?? (clic ? `fb.1.${Date.now()}.${clic}` : undefined)
+    return { evenement: crypto.randomUUID(), ...(fbp ? { fbp } : {}), ...(fbc ? { fbc } : {}) }
+  } catch {
+    return undefined
+  }
+}
+
 export function pixelCharge(): boolean {
   return pixelActif !== null
 }
@@ -82,6 +105,7 @@ export function chargerPixel(pixelId: string): void {
 export function retirerPixel(): void {
   if (typeof window === 'undefined') return
   pixelActif = null
+  coordonneesAcceptees = false
   document.getElementById(ID_SCRIPT)?.remove()
   // On neutralise la fonction plutôt que de la supprimer : du code déjà en vol
   // peut encore l'appeler, et la supprimer lèverait une exception dans la page
@@ -105,10 +129,11 @@ export type EvenementPixel = 'PageView' | 'InitiateCheckout' | 'Lead' | 'Schedul
  *  fonction sans condition : le cas « pas de Pixel » et le cas « refusé » se
  *  traitent tout seuls, au même endroit, et un composant ne peut pas oublier
  *  de vérifier. */
-export function evenementPixel(nom: EvenementPixel, params?: Record<string, unknown>): void {
+export function evenementPixel(nom: EvenementPixel, params?: Record<string, unknown>, numero?: string): void {
   if (typeof window === 'undefined' || !pixelActif) return
   try {
-    window.fbq?.('track', nom, params)
+    if (numero) window.fbq?.('track', nom, params ?? {}, { eventID: numero })
+    else window.fbq?.('track', nom, params)
   } catch {
     // La mesure ne doit jamais casser une réservation. Un bloqueur de
     // publicité, une extension, un réseau coupé : rien de tout cela ne

@@ -238,6 +238,13 @@ export default function CGV() {
           supprime ou restitue les données à la fin du contrat.
         </p>
         <p>
+          <strong>Mesure publicitaire Meta.</strong> Le Client peut activer le Pixel Meta ou l&apos;API Conversions sur
+          sa page de réservation. WashBoard transmet alors à Meta Platforms Ireland Limited, sur instruction du Client
+          et seulement si le visiteur a accepté, les données décrites au §7.2 de la politique de confidentialité. Meta
+          les reçoit en tant que responsable de traitement. WashBoard fournit le bandeau de consentement ; le Client
+          reste responsable de ce traitement et de l&apos;usage qu&apos;il en fait dans ses publicités.
+        </p>
+        <p>
           <strong>Relances et démarchage.</strong> Les fonctions qui permettent au Client de recontacter une personne
           (notamment les demandes de réservation non terminées, appelées « Prospects », et les messages préremplis
           par SMS ou par email) sont des outils mis à sa disposition. C&apos;est le Client qui décide de contacter ou

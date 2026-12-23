@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { compressImage, BACKGROUND_OPTIONS } from '@/lib/imageCompression'
-import { enregistrerApparence, envoyerImage, type ChampsApparence } from '@/lib/apparenceApi'
+import { enregistrerApparence, enregistrerCleMeta, envoyerImage, type ChampsApparence } from '@/lib/apparenceApi'
 import { DELAI_ATTENTE_LONGUE_MS, estImageAcceptee, messageNormalise, type PhaseImage } from '@/lib/apparence'
 import { logger } from '@/lib/logger'
 import { preparerEtEnvoyerLogo, type ModeLogo, type Retouches } from '@/lib/preparerLogo'
@@ -45,6 +45,8 @@ export type ReglagesApparence = {
   site: string | null
   avisGoogle: string | null
   pixel: string | null
+  /** API Conversions de Meta : branchée, clé à refaire, ou pas branchée. */
+  conversions?: 'ok' | 'a_refaire' | null
 }
 
 export function useApparenceV2(initial: ReglagesApparence) {
@@ -56,6 +58,7 @@ export function useApparenceV2(initial: ReglagesApparence) {
   const [site, setSite] = useState(initial.site)
   const [avisGoogle, setAvisGoogle] = useState(initial.avisGoogle)
   const [pixel, setPixel] = useState(initial.pixel)
+  const [conversions, setConversions] = useState(initial.conversions ?? null)
 
   const [logo, setLogo] = useState<EtatImage>(REPOS)
   // Dernière image choisie, gardée pour « Garder le fond d'origine » tant que l'écran est ouvert.
@@ -252,19 +255,30 @@ export function useApparenceV2(initial: ReglagesApparence) {
   async function enregistrerPixel(valeur: string | null): Promise<string | null> {
     const r = await enregistrerApparence({ meta_pixel_id: valeur })
     if (!r.ok) return r.message
+    // Changer de pixel efface la clé de l'ancien (api/washer).
+    if (valeur !== pixel) setConversions(null)
     setPixel(valeur)
     rafraichir()
     return null
   }
 
+  /** `null` débranche l'API Conversions. */
+  async function enregistrerCleConversions(cle: string | null): Promise<string | null> {
+    const r = await enregistrerCleMeta(cle)
+    if (!r.ok) return r.message
+    setConversions(cle ? 'ok' : null)
+    rafraichir()
+    return null
+  }
+
   return {
-    logoUrl, couleur, fond, message, site, avisGoogle, pixel,
+    logoUrl, couleur, fond, message, site, avisGoogle, pixel, conversions,
     logo, fondPhoto, retouches, refaireLogo,
     couleurEnAttente, couleurErreur, couleurFaite,
     fondEnAttente, fondErreur,
     changerLogo, retirerLogo, acquitterLogo,
     choisirCouleur,
     choisirFond, changerPhotoFond, retirerPhoto: () => ecrireFond(null), acquitterFond,
-    enregistrerMessage, enregistrerSite, enregistrerAvisGoogle, enregistrerPixel,
+    enregistrerMessage, enregistrerSite, enregistrerAvisGoogle, enregistrerPixel, enregistrerCleConversions,
   }
 }

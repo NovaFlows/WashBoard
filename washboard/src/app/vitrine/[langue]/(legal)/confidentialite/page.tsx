@@ -64,7 +64,7 @@ export default function Confidentialite() {
           </li>
           <li>
             Sur la page de réservation d&apos;un prestataire qui l&apos;a activé, et
-            uniquement après votre accord : le Pixel Meta (voir §7)
+            uniquement après votre accord : le Pixel Meta et, s&apos;il l&apos;utilise, l&apos;API Conversions de Meta (voir §7)
           </li>
         </ul>
         <h3>2.4 Données du parrainage (laveurs)</h3>
@@ -136,8 +136,9 @@ export default function Confidentialite() {
               ['Brevo SAS', 'Envoi des SMS (numéro de téléphone du destinataire et contenu du message)', 'France (UE)'],
               ['Google LLC', 'Geocoding / Maps (calcul des zones)', 'USA'],
               ['Stripe Inc.', 'Paiement en ligne sécurisé', 'USA'],
+              ['Meta Platforms Ireland Ltd', 'Mesure publicitaire, seulement si le prestataire l’a activée et si vous l’avez acceptée (voir §7.2). Meta est responsable de traitement, pas sous-traitant', 'UE / USA'],
               ['Anthropic PBC', 'Assistant d’aide Wash-E (réservé aux laveurs) : le texte de la question posée, la page consultée, l’offre souscrite et l’état de configuration du compte (réglages faits ou non, sans leur contenu) sont transmis pour générer la réponse. Si la question porte sur vos rendez-vous ou votre chiffre d’affaires, s’y ajoutent vos rendez-vous du jour et du lendemain (heure, prestation, statut, prix et prénom du client) et vos totaux encaissés. Le nom de famille, le téléphone, l’e-mail et l’adresse de vos clients enregistrés dans WashBoard ne sont pas joints', 'USA'],
-              ['Cloudflare Inc.','Vérification anti-robots des formulaires de réservation (Turnstile)', 'USA / CDN mondial'],
+              ['Cloudflare Inc.', 'Vérification anti-robots des formulaires de réservation (Turnstile)', 'USA / CDN mondial'],
             ].map(([p, r, l]) => (
               <tr key={p}>
                 <td>{p}</td>
@@ -198,7 +199,7 @@ export default function Confidentialite() {
           </li>
         </ul>
 
-        <h3>7.2 Avec votre consentement : le Pixel Meta</h3>
+        <h3>7.2 Avec votre consentement : le Pixel Meta et l&apos;API Conversions</h3>
         <p>
           Certains prestataires font de la publicité sur Facebook et Instagram. Ceux-là
           peuvent activer le <strong>Pixel Meta</strong> sur leur propre page de réservation,
@@ -212,11 +213,28 @@ export default function Confidentialite() {
           ciblées.
         </p>
         <p>
-          WashBoard n&apos;envoie pas à Meta votre nom, votre téléphone, votre email ni votre
-          adresse. Meta reçoit en revanche, comme pour tout script de ce type, votre adresse IP,
+          Le Pixel seul n&apos;envoie à Meta ni votre nom, ni votre téléphone, ni votre email, ni
+          votre adresse. Meta reçoit en revanche, comme pour tout script de ce type, votre adresse IP,
           des informations sur votre navigateur, l&apos;adresse de la page et ses cookies. Meta
           peut les relier à votre compte Facebook ou Instagram si vous en avez un, les recouper
           avec ses propres données et les utiliser selon sa politique.
+        </p>
+        <p>
+          Certains prestataires activent aussi l&apos;<strong>API Conversions</strong> de Meta. Le
+          bandeau le précise alors. Si vous acceptez, nos serveurs signalent votre réservation à
+          Meta au moment où vous la faites : sa date, son montant, votre email et votre téléphone
+          sous forme d&apos;empreinte codée (hachage SHA-256), votre adresse IP, votre navigateur et
+          les identifiants publicitaires de Meta. L&apos;empreinte permet à Meta de reconnaître
+          votre compte si vous lui avez donné le même email ou le même numéro. Votre nom, votre
+          adresse et le détail de la prestation ne sont jamais transmis. Si vous refusez, rien
+          n&apos;est envoyé. Si vous changez d&apos;avis ensuite, plus rien ne part pour vos
+          réservations suivantes ; pour les données déjà reçues, adressez-vous à Meta depuis sa
+          politique de confidentialité (lien ci-dessous).
+        </p>
+        <p>
+          Cet envoi est effectué par WashBoard sur instruction du prestataire, qui en est
+          responsable avec Meta. Meta peut transférer ces données vers les États-Unis, dans le
+          cadre des garanties décrites dans sa politique de confidentialité.
         </p>
         <ul>
           <li>

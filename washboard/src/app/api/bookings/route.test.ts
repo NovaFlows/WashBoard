@@ -1665,3 +1665,67 @@ describe('POST /api/bookings — ce qui part après la réponse', () => {
     expect(lectures.filter(l => prestationsLimites.includes(l))).toEqual([])
   })
 })
+
+// API Conversions de Meta : ne part qu'avec l'accord du visiteur, et n'entre jamais dans la réservation.
+describe('POST /api/bookings — API Conversions de Meta', () => {
+  const ACCORD = { evenement: '33333333-3333-4333-8333-333333333333', fbp: 'fb.1.1700000000000.123456789' }
+  const appels: { url: string; corps: Record<string, unknown> }[] = []
+  beforeEach(() => {
+    appels.length = 0
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: { body: string }) => { appels.push({ url, corps: JSON.parse(init.body) }); return new Response('{}', { status: 200 }) }))
+    avecWasher({ meta_pixel_id: '123456789012345', slug: 'kooki' })
+    plan.tables.meta_conversions = { data: { jeton: 'CLE_SECRETE', etat: 'ok' }, error: null }
+  })
+  afterEach(() => vi.unstubAllGlobals())
+  const versMeta = () => appels.filter(a => a.url.includes('graph.facebook.com'))
+
+  it('avec accord : un seul envoi, prix du serveur, et ni accord ni clé dans la réservation ou la réponse', async () => {
+    const { res, body } = await poster({ meta_accord: ACCORD, booked_price: 1 })
+    expect(res.status).toBe(201)
+    expect(versMeta()).toHaveLength(1)
+    expect(versMeta()[0].url).not.toContain('CLE_SECRETE')
+    const data = versMeta()[0].corps.data as Record<string, unknown>[]
+    expect(data.map(e => e.event_name)).toEqual(['Schedule', 'Purchase'])
+    expect(data[1].custom_data).toEqual({ currency: 'EUR', value: 60 })
+    expect(JSON.stringify(data)).not.toMatch(/jean|Colbert|612345678/i)
+    expect(JSON.stringify(data)).not.toContain(body.data.id)
+    expect(rpcAppels[0].args.p_booking).not.toHaveProperty('meta_accord')
+    expect(JSON.stringify(body)).not.toContain('CLE_SECRETE')
+  })
+  it('sans accord : rien ne part', async () => {
+    expect((await poster()).res.status).toBe(201)
+    expect(versMeta()).toEqual([])
+  })
+  it('rendez-vous saisi par le laveur : rien ne part', async () => {
+    plan.session = { id: 'user-1' }
+    expect((await poster({ meta_accord: ACCORD, saisie_par_laveur: true })).res.status).toBe(201)
+    expect(versMeta()).toEqual([])
+  })
+  it('créneau pris entre-temps : rien ne part', async () => {
+    plan.rpc = { data: null, error: { message: 'SLOT_TAKEN' } }
+    expect((await poster({ meta_accord: ACCORD })).res.status).toBe(409)
+    expect(versMeta()).toEqual([])
+  })
+  it('accord mal formé : ignoré, la réservation passe', async () => {
+    for (const meta_accord of ['oui', { evenement: 'x' }, null, 12]) {
+      expect((await poster({ meta_accord })).res.status).toBe(201)
+    }
+    expect(versMeta()).toEqual([])
+  })
+  it('Meta en panne ou table absente : la réservation passe', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('réseau') }))
+    expect((await poster({ meta_accord: ACCORD })).res.status).toBe(201)
+    plan.tables.meta_conversions = { data: null, error: { code: 'PGRST205', message: 'absente' } }
+    expect((await poster({ meta_accord: ACCORD })).res.status).toBe(201)
+  })
+  it('clé refusée par Meta : marquée « à refaire »', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 190 } }), { status: 400 })))
+    await poster({ meta_accord: ACCORD })
+    expect(majAppels).toContainEqual({ table: 'meta_conversions', valeurs: { etat: 'a_refaire' } })
+  })
+  it('clé déjà refusée : plus aucun envoi', async () => {
+    plan.tables.meta_conversions = { data: { jeton: 'CLE_SECRETE', etat: 'a_refaire' }, error: null }
+    await poster({ meta_accord: ACCORD })
+    expect(versMeta()).toEqual([])
+  })
+})

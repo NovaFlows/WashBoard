@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
-  doitDemander, peutChargerPixel, enregistrerChoix, oublierChoix, lireRegistre,
+  accordCoordonnees, doitDemander, peutChargerPixel, enregistrerChoix, oublierChoix, lireRegistre,
   type Registre,
 } from '@/lib/consentement'
-import { chargerPixel, retirerPixel } from '@/lib/metaPixel'
+import { accepterCoordonnees, chargerPixel, retirerPixel } from '@/lib/metaPixel'
 import { useT } from '@/components/i18n/I18nProvider'
 
 /** Événement qui rouvre la question depuis le pied de page. */
@@ -36,12 +36,14 @@ export function ouvrirGestionCookies(): void {
  *  quoi qu'il arrive : première partie, sans partage ni profilage. Un refus
  *  rendrait sinon le laveur aveugle sur ses propres réservations, ce qui n'a
  *  rien à voir avec ce qu'on demande au visiteur d'accepter. */
-export default function ConsentementCookies({ pixelId, slug }: {
+export default function ConsentementCookies({ pixelId, slug, conversions = false }: {
   /** `null` quand le laveur n'a pas de Pixel : le composant ne rend rien. */
   pixelId: string | null
   /** Le consentement est retenu PAR LAVEUR : accepter chez l'un n'autorise
    *  pas le Pixel d'un autre, et tous partagent le domaine washboard.fr. */
   slug: string
+  /** Le laveur a branché l'API Conversions : le bandeau cite l'email et le téléphone. */
+  conversions?: boolean
 }) {
   const t = useT()
   // `null` tant que le registre n'est pas lu : au premier rendu, le serveur ne
@@ -55,9 +57,10 @@ export default function ConsentementCookies({ pixelId, slug }: {
     const lu = lireRegistre()
     // eslint-disable-next-line react-hooks/set-state-in-effect -- choix lu dans le navigateur au montage (hydratation)
     setRegistre(lu)
-    setVisible(doitDemander(pixelId, lu, slug))
+    setVisible(doitDemander(pixelId, lu, slug, conversions))
     if (peutChargerPixel(pixelId, lu, slug)) chargerPixel(pixelId!)
-  }, [pixelId, slug])
+    accepterCoordonnees(conversions && accordCoordonnees(lu, slug))
+  }, [pixelId, slug, conversions])
 
   // « Gérer mes cookies » : on efface le choix et on repose la question, plutôt
   // que de basculer. C'est au visiteur de redécider, pas à nous de deviner.
@@ -73,12 +76,14 @@ export default function ConsentementCookies({ pixelId, slug }: {
   }, [pixelId, slug])
 
   const repondre = useCallback((choix: 'accepte' | 'refuse') => {
-    const maj = enregistrerChoix(slug, choix)
+    const maj = enregistrerChoix(slug, choix, Date.now(), conversions)
     setRegistre(maj)
     setVisible(false)
-    if (choix === 'accepte' && pixelId) chargerPixel(pixelId)
-    else retirerPixel()
-  }, [pixelId, slug])
+    if (choix === 'accepte' && pixelId) {
+      chargerPixel(pixelId)
+      accepterCoordonnees(conversions)
+    } else retirerPixel()
+  }, [pixelId, slug, conversions])
 
   if (!pixelId || registre === null || !visible) return null
 
@@ -103,7 +108,9 @@ export default function ConsentementCookies({ pixelId, slug }: {
     >
       <div className="mx-auto max-w-lg rounded-xl bg-white dark:bg-slate-900 shadow-xl ring-1 ring-slate-900/10 dark:ring-white/10 px-4 py-3 sm:flex sm:items-center sm:gap-4">
         <p id="consentement-titre" className="text-[13px] leading-snug text-slate-600 dark:text-slate-300 sm:flex-1">
-          {t('Ce prestataire utilise le Pixel Meta : Meta reçoit votre visite et les étapes de votre réservation, notamment pour des annonces ciblées.')}{' '}
+          {conversions
+            ? t('Ce prestataire mesure ses publicités avec Meta : Meta reçoit votre visite et votre réservation, votre adresse IP, et une empreinte de votre email et de votre téléphone qui lui permet de retrouver votre compte, notamment pour des annonces ciblées.')
+            : t('Ce prestataire utilise le Pixel Meta : Meta reçoit votre visite et les étapes de votre réservation, notamment pour des annonces ciblées.')}{' '}
           <Link href="/confidentialite" className="underline hover:text-slate-900 dark:hover:text-slate-100">
             {t('En savoir plus')}
           </Link>

@@ -25,6 +25,7 @@ import { whatsappDigits } from '@/lib/phone'
 import { codeParDefautDuTelephone } from '@/lib/phoneChamp'
 import { compterReservationsDeLaPeriode } from '@/lib/reservationsVerrouillees'
 import { pixelIdValide, pixelIdDev } from '@/lib/consentement'
+import { etatConversions } from '@/lib/metaConversions'
 import { lireFuseauLaveur } from '@/lib/fuseauLaveur'
 import ConsentementCookies, { LienGererCookies } from '@/components/booking/ConsentementCookies'
 import { getLangue } from '@/lib/i18n/serveur'
@@ -299,6 +300,8 @@ export default async function BookingPage({ params }: Props) {
   // base, et ne peut pas fuir en production.
   const pixelId = pixelIdDev()
     ?? (pixelIdValide(washer.meta_pixel_id) ? String(washer.meta_pixel_id).trim() : null)
+  // API Conversions branchée : le bandeau doit alors citer l'email et le téléphone. Lu seulement s'il y a un pixel.
+  const conversions = !!pixelId && await etatConversions(admin, washer.id) === 'ok'
 
   // « J'ai un code promo » n'apparaît que si le laveur (offre Pro) a un code en cours : sinon le visiteur chercherait un
   // code qui n'existe pas. Erreur de lecture (table pas encore créée) : pas de champ.
@@ -310,7 +313,7 @@ export default async function BookingPage({ params }: Props) {
 
   if (bookingPageMode(washer.booking_page_mode) === 'custom') {
     return <LegacyBookingPage washer={{ ...washer, codes_promo: avecCodesPromo }} services={prestationsReservables} categories={categories ?? []}
-      availabilities={availabilities ?? []} plafondAtteint={plafondAtteint} facturationPrete={facturationPrete} pixelId={pixelId}
+      availabilities={availabilities ?? []} plafondAtteint={plafondAtteint} facturationPrete={facturationPrete} pixelId={pixelId} conversions={conversions}
       promotion={promotion} acompte={acompte} fideliteProposee={fideliteProposee} centreAuto={centreAuto}
       plusieursPrestations={plusieursPrestations} silhouettesCouleur={silhouettesCouleur} rechercheVoiture={rechercheVoiture} fuseau={fuseau}
       besoinPrise={besoinPrise} besoinEau={besoinEau} />
@@ -425,7 +428,7 @@ export default async function BookingPage({ params }: Props) {
 
       {/* Le bandeau, et le chargement du Pixel qu'il commande. Sans Pixel
           déclaré, ce composant ne rend rien et n'injecte rien. */}
-      <ConsentementCookies pixelId={pixelId} slug={washer.slug} />
+      <ConsentementCookies pixelId={pixelId} slug={washer.slug} conversions={conversions} />
     </div>
     </>
   )

@@ -4,6 +4,8 @@ import ApparenceV2 from '@/components/dashboard/ApparenceV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { lireCouleursSite } from '@/lib/couleursSiteSchema'
 import { couleursSiteOuvertes } from '@/lib/plan'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { etatConversions } from '@/lib/metaConversions'
 
 // Refonte 2026 — « Apparence de ma page » : le logo, la couleur, le fond, le message
 // d'accueil, le site web et l'ID de fiche Google de la page de réservation.
@@ -35,6 +37,8 @@ export default async function ApparencePage() {
   if (!user) redirect('/login')
 
   const washer = await washerDuUtilisateur(supabase, user.id, 'apparence', COLONNES)
+  // Branchée ou non : la clé elle-même ne quitte jamais le serveur.
+  const conversions = washer.meta_pixel_id ? await etatConversions(createAdminClient(), washer.id) : null
 
   return (
     <>
@@ -50,6 +54,7 @@ export default async function ApparencePage() {
           site: washer.website_url ?? null,
           avisGoogle: washer.google_place_id ?? null,
           pixel: washer.meta_pixel_id ?? null,
+          conversions,
         }}
         // Liste « Plus », pour la colonne de gauche sur grand écran :
         // tout est déjà dans COLONNES ci-dessus, aucune lecture de plus. `servicesCount` et
