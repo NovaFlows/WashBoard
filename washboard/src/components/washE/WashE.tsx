@@ -84,6 +84,8 @@ const PUCE = `min-h-11 rounded-full border px-3.5 text-[13.5px] ${corpsFort}`
 
 /** Quatre lignes de 22 px, les marges intérieures et la bordure. */
 const HAUTEUR_MAX_CHAMP = 110
+/** Un message à l'équipe peut être long (la route en accepte 8 000) ; une question à l'IA reste courte. */
+const MAX_MESSAGE_EQUIPE = 4000
 
 export default function WashE({ slug, bureau, offre, masquer = false }: { slug: string | null; bureau: boolean; offre: string; masquer?: boolean }) {
   const t = useT()
@@ -440,7 +442,7 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
           }}
           value={saisie}
           onChange={e => setSaisie(e.target.value)}
-          maxLength={500}
+          maxLength={direct ? MAX_MESSAGE_EQUIPE : 500}
           aria-label={t('Ta question')}
           placeholder={direct ? t('Écris ton message à l’équipe…') : t('Écris ta question…')}
           className={`block min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-fond)] px-4 py-2.5 text-[16px] leading-[22px] [overflow-wrap:anywhere] text-[color:var(--v2-color-encre)] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40 ${corps}`}
@@ -461,7 +463,8 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
       <WashEStyles />
       {intro && <WashEIntro bureau={bureau} onFin={finIntro} />}
 
-      {lanceur && !intro && !panneau && (
+      {/* Pas sur « Aide et assistance » : le bouton y recouvrait le champ où l'on écrit à l'équipe (retour d'un laveur, 2026-12-23). */}
+      {lanceur && !intro && !panneau && pathname !== '/dashboard/assistance' && (
         bureau ? (
           <button type="button" onClick={() => setPanneau(true)} aria-label={t('Ouvrir Wash-E, l’aide')}
             className="we-glisse fixed bottom-6 right-6 z-[40] flex items-center gap-2.5 rounded-full border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] py-2 pl-2.5 pr-5 shadow-[0_8px_24px_rgba(22,22,26,0.16)]">
