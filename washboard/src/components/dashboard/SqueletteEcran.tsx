@@ -138,9 +138,9 @@ function Chiffres({ grandEcran }: { grandEcran: boolean }) {
   )
 }
 
-/** Ligne de « Plus » allumée pour chaque adresse. Guide, aide, fidélité et promotions s'ouvrent depuis une autre ligne. */
+/** Ligne de « Plus » allumée pour chaque adresse. Guide, fidélité et promotions s'ouvrent depuis une autre ligne. */
 const LIGNE_PLUS: Record<string, ClePlus> = {
-  '/dashboard/abonnement': 'abonnement', '/dashboard/parrainage': 'parrainage', '/dashboard/guide': 'reglages', '/dashboard/assistance': 'reglages',
+  '/dashboard/abonnement': 'abonnement', '/dashboard/parrainage': 'parrainage', '/dashboard/guide': 'reglages',
   '/dashboard/parametres/profil': 'profil', '/dashboard/parametres/liens': 'liens', '/dashboard/parametres/prestations': 'prestations',
   '/dashboard/parametres/acompte': 'acompte', '/dashboard/parametres/horaires': 'horaires', '/dashboard/parametres/apparence': 'apparence',
   '/dashboard/parametres/reglages': 'reglages', '/dashboard/parametres/remises': 'remises', '/dashboard/parametres/fidelite': 'remises',

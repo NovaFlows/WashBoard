@@ -14,26 +14,14 @@ export default async function AssistancePage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  // '*' plutôt qu'une liste de colonnes : un `select` qui nomme les colonnes une à une
-  // casserait dès qu'on en ajoute une qui n'existe pas encore en base — et '*' couvre
-  // toutes celles que le châssis lit (created_at, slug…) pour le badge de
-  // plan et les bandeaux d'offres.
-  const { data: washer } = await supabase.from('washers').select('*').eq('user_id', user.id).single()
+  const { data: washer } = await supabase.from('washers').select('id').eq('user_id', user.id).single()
   if (!washer) redirect((await estEmploye(user.id)) ? '/employe' : '/login')
 
   return (
     <>
       {/* useSearchParams (lecture de ?fil=) exige une limite Suspense. */}
       <Suspense fallback={null}>
-        <AssistanceV2
-          liste={{
-            nom: washer.name,
-            slug: washer.slug,
-            brandColor: washer.brand_color,
-            plan: washer.plan,
-            grandfathered: washer.grandfathered,
-          }}
-        />
+        <AssistanceV2 />
       </Suspense>
     </>
   )

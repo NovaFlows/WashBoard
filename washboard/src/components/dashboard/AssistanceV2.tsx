@@ -12,7 +12,6 @@ import { ConfirmationSuppression, Constat, nom } from '@/components/dashboard/Pr
 import { BullesConversationV2, ComposerReponseV2, FeuilleFilV2, FeuilleNouvelleQuestionV2 } from '@/components/dashboard/FeuillesAssistanceV2'
 import AccesSupportV2 from '@/components/dashboard/AccesSupportV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
-import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import type { SupportThread } from '@/lib/support'
 import { BoutonSupprimerSurvol } from '@/components/dashboard/BoutonSupprimerSurvol'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -26,15 +25,8 @@ import { useT } from '@/components/i18n/I18nProvider'
 // non lu, suppression d'une conversation de sa liste) vient de `useSupportThreads`, la même
 // partout.
 //
-// PASSE « PLUS BUREAU, SECOND LOT » (2026-10-06) : sur grand écran, la feuille devient un
-// panneau à côté — même geste que Clients (liste à gauche, fiche à droite en permanence) —
-// mais ici la liste des RÉGLAGES (`ListeReglagesV2`) et la liste des CONVERSATIONS doivent
-// cohabiter. Vérifié sur l'artboard (`Assistance.dc.html`, écran 64) avant d'écrire une ligne :
-// la maquette les empile côte à côte plutôt que de choisir — `ListeReglagesV2` à gauche de
-// tout (sélection « Réglages », puisque Guide et Assistance n'ont pas leur propre ligne, voir
-// `ListeReglagesV2.tsx`), puis DANS le panneau de droite, une seconde colonne plus étroite
-// (300px, questions) et la conversation ouverte. Pas de conflit à arbitrer : deux listes à deux
-// niveaux différents, pas deux listes qui se disputent la même colonne.
+// Sur grand écran : les questions à gauche (300px), la conversation ouverte à droite. Le menu « Plus » n'y est pas
+// (demande de Ryan, 2026-12-23) : il écrasait la conversation sur les fenêtres étroites, et la barre de gauche mène déjà ici.
 //
 // La présentation du fil ouvert est construite à partir des mêmes briques en jetons v2 que la
 // feuille mobile (`BullesConversationV2`, `ComposerReponseV2`, extraites de `FeuilleFilV2`
@@ -223,12 +215,7 @@ function PanneauConversationV2({ feuille, filOuvert, erreurNouvelle, erreurFil, 
   )
 }
 
-type Props = {
-  /** Liste « Plus », affichée tout à gauche sur grand écran (voir `ListeReglagesV2.tsx`). */
-  liste: ReglagesListeProps
-}
-
-export default function AssistanceV2({ liste }: Props) {
+export default function AssistanceV2() {
   const tr = useT()
   const grandEcran = useGrandEcran()
   const searchParams = useSearchParams()
@@ -381,18 +368,15 @@ export default function AssistanceV2({ liste }: Props) {
 
   if (grandEcran) {
     return (
-      <div className="flex items-start gap-5 [font-family:var(--font-archivo)]">
-        <div className="sticky top-0 w-[320px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto">
-          <ListeReglagesV2 {...liste} selection="reglages" />
-        </div>
-        <div className="min-w-0 flex-1 text-[color:var(--v2-color-encre)]">
+      <div className="[font-family:var(--font-archivo)]">
+        <div className="max-w-[1240px] text-[color:var(--v2-color-encre)]">
           <FilAriane label={tr('Réglages')} href="/dashboard/parametres/reglages" />
           <h1 className={`text-[20px] leading-none ${titre}`}>{tr('Aide et assistance')}</h1>
           <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
             {tr('Une personne de l’équipe vous répond en moins de 24 h.')}
           </p>
 
-          <div className="mt-5 grid items-start gap-5" style={{ gridTemplateColumns: '300px 1fr' }}>
+          <div className="mt-5 grid items-start gap-5" style={{ gridTemplateColumns: '300px minmax(0, 1fr)' }}>
             <div className="min-w-0">{colonneQuestions(true)}</div>
             <div className="min-w-0 overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
               <PanneauConversationV2

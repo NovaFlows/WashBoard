@@ -473,7 +473,7 @@ export default function DemoDashboard({ donnees, accueil, agenda, messages, publ
         ) : ecranPlus === 'guide' ? (
           <GuideV2 liste={plus.listeBase} />
         ) : ecranPlus === 'assistance' ? (
-          <AssistanceV2 liste={plus.listeBase} />
+          <AssistanceV2 />
         ) : (
           // « Offre verrouillée » (écran 65) : la carte générique `OffreVerrouilleeV2`, posée
           // dans le même châssis « Plus » que les autres écrans de cette passe (liste à
