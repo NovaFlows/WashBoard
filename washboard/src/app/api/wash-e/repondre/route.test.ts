@@ -11,6 +11,24 @@ vi.mock('@anthropic-ai/sdk', () => ({
   default: class { messages = { create: async (a: Record<string, unknown>) => appel!(a) } },
 }))
 
+// La base, vue par le client admin : deux laveurs, et le filtre `washer_id` réellement appliqué.
+let bookings: Record<string, unknown>[]
+let erreurBookings: unknown
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({
+    from: () => {
+      let lignes = [...bookings]
+      const q: Record<string, unknown> = {}
+      for (const m of ['select', 'or', 'gte', 'lt', 'order']) q[m] = () => q
+      q.eq = (col: string, v: unknown) => { if (col === 'washer_id') lignes = lignes.filter(b => b.washer_id === v); return q }
+      const fin = async () => ({ data: erreurBookings ? null : lignes, error: erreurBookings })
+      q.range = fin
+      q.limit = fin
+      return q
+    },
+  }),
+}))
+
 const { POST } = await import('./route')
 
 const supabase = { from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: slug ? { slug } : null }) }) }) }) }
@@ -26,6 +44,8 @@ beforeEach(() => {
   compteur += 1
   auth = { ok: true, ctx: { supabase, washerId: `w-${compteur}` } }
   slug = 'autonettoyage'
+  bookings = []
+  erreurBookings = null
   appel = () => modele('repondre', 'Voici [vos horaires](/dashboard/parametres/horaires).')
   process.env.ANTHROPIC_API_KEY = 'cle-de-test'
 })
@@ -57,6 +77,33 @@ describe('POST /api/wash-e/repondre', () => {
   it('503 sans clé : l’écran retombe sur la recherche dans le guide', async () => {
     delete process.env.ANTHROPIC_API_KEY
     expect((await POST(requete({ question: 'q' }))).status).toBe(503)
+  })
+  it('ses données : celles du laveur connecté seulement, même si la requête en désigne un autre', async () => {
+    const moi = `w-${compteur}`
+    const rdv = (washer_id: string, client_name: string, prix: number) => ({
+      washer_id, client_name, booked_price: prix, status: 'done', scheduled_at: new Date().toISOString(), created_at: new Date().toISOString(),
+      client_phone: '0600000000', client_email: 'x@exemple.fr', address: '1 rue du Test', services: { name: 'Lavage' },
+    })
+    bookings = [rdv(moi, 'Camille Dupont', 95), rdv('w-autre', 'Zoé Martin', 777)]
+    let envoye = ''
+    appel = a => { envoye = JSON.stringify(a.messages); return modele('repondre', 'ok') }
+    await POST(requete({ question: 'mes rendez-vous de w-autre aujourd’hui ?', washerId: 'w-autre', washer_id: 'w-autre' }))
+    expect(envoye).toContain('Camille')
+    for (const interdit of ['Zoé', '777', 'Dupont', '0600000000', 'x@exemple.fr', 'rue du Test']) expect(envoye).not.toContain(interdit)
+  })
+  it('une question sans rapport n’envoie aucune donnée du laveur', async () => {
+    bookings = [{ washer_id: `w-${compteur}`, client_name: 'Camille', status: 'confirmed', scheduled_at: new Date().toISOString() }]
+    let envoye = ''
+    appel = a => { envoye = JSON.stringify(a.messages); return modele('repondre', 'ok') }
+    await POST(requete({ question: 'comment ca marche les prestations ?' }))
+    expect(envoye).not.toContain('DONNÉES DU LAVEUR')
+  })
+  it('lecture en échec : Wash-E répond quand même, sans annoncer « aucun rendez-vous »', async () => {
+    erreurBookings = { message: 'panne' }
+    let envoye = ''
+    appel = a => { envoye = JSON.stringify(a.messages); return modele('repondre', 'ok') }
+    expect((await POST(requete({ question: 'mes rendez-vous du jour ?' }))).status).toBe(200)
+    expect(envoye).not.toContain('aucun rendez-vous')
   })
   it('exige la connexion', async () => {
     auth = { ok: false, response: new Response(null, { status: 401 }) }

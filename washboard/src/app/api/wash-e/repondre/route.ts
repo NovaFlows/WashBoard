@@ -3,6 +3,8 @@ import Anthropic from '@anthropic-ai/sdk'
 import { requireWasher } from '@/lib/requireWasher'
 import { rateLimit } from '@/lib/rateLimit'
 import { logger } from '@/lib/logger'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { chargerDonneesLaveur, questionSurSesDonnees } from '@/lib/washE/donneesLaveur'
 import { washEOuvert } from '@/lib/washE/ouverture'
 import { MAX_QUESTION, MODELE_WASH_E, SCHEMA_REPONSE, consignes, construireMessages, nettoyerLiens, type Tour } from '@/lib/washE/consignes'
 
@@ -11,7 +13,8 @@ import { MAX_QUESTION, MODELE_WASH_E, SCHEMA_REPONSE, consignes, construireMessa
 //
 // Coût : le guide (≈10 000 jetons) est mis en cache chez Anthropic ; une question coûte alors une fraction de centime. Garde-fous : connexion obligatoire, 15 questions par
 // 10 minutes et 80 par jour et par laveur (en mémoire, par instance : voir lib/rateLimit.ts), 500 caractères par question, et le plafond de dépense posé dans la console Anthropic.
-// Aucune donnée personnelle ne part : la question, quelques tours de conversation, la page et le nom de l'offre.
+// Ce qui part : la question, quelques tours de conversation, la page et le nom de l'offre. Quand la question porte sur ses rendez-vous ou son chiffre d'affaires (lib/washE/donneesLaveur.ts),
+// un résumé des siens s'y ajoute, avec le PRÉNOM du client seulement (décision d'Alexandre, 2026-12-23) : jamais le nom de famille, le téléphone, l'e-mail ni l'adresse.
 
 export const maxDuration = 30
 
@@ -29,7 +32,7 @@ export async function POST(request: NextRequest) {
   if (!auth.ok) return auth.response
   const { supabase, washerId } = auth.ctx
 
-  const { data: washer } = await supabase.from('washers').select('slug').eq('id', washerId).single()
+  const { data: washer } = await supabase.from('washers').select('*').eq('id', washerId).single()
   if (!washEOuvert(washer?.slug as string | null | undefined)) return NextResponse.json({ error: 'Indisponible' }, { status: 403 })
 
   const cle = process.env.ANTHROPIC_API_KEY
@@ -45,9 +48,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Trop de questions' }, { status: 429, headers: { 'Retry-After': String(Math.max(court.retryAfter, jour.retryAfter)) } })
   }
 
+  // Lues pour CE laveur (`washerId` vient de la session, jamais du corps de la requête). Un échec de lecture ne bloque pas la réponse : Wash-E dira qu'il ne l'a pas.
+  let donnees: string | undefined
+  if (questionSurSesDonnees(question)) {
+    try {
+      donnees = await chargerDonneesLaveur(createAdminClient(), { ...washer, id: washerId })
+    } catch (e) {
+      logger.warn('wash_e.donnees_illisibles', { washerId }, e)
+    }
+  }
+
   const messages = construireMessages(tours(body?.historique), question, {
     page: typeof body?.page === 'string' ? body.page.slice(0, 200) : undefined,
     offre: typeof body?.offre === 'string' ? body.offre.slice(0, 40) : undefined,
+    donnees,
   })
 
   try {

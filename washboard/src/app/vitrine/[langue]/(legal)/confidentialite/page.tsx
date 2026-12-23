@@ -136,7 +136,7 @@ export default function Confidentialite() {
               ['Brevo SAS', 'Envoi des SMS (numéro de téléphone du destinataire et contenu du message)', 'France (UE)'],
               ['Google LLC', 'Geocoding / Maps (calcul des zones)', 'USA'],
               ['Stripe Inc.', 'Paiement en ligne sécurisé', 'USA'],
-              ['Anthropic PBC', 'Assistant d’aide Wash-E (réservé aux laveurs) : le texte de la question posée, la page consultée et l’offre souscrite sont transmis pour générer la réponse ; le reste de vos données, dont celles de vos clients, n’est pas transmis', 'USA'],
+              ['Anthropic PBC', 'Assistant d’aide Wash-E (réservé aux laveurs) : le texte de la question posée, la page consultée et l’offre souscrite sont transmis pour générer la réponse. Si la question porte sur vos rendez-vous ou votre chiffre d’affaires, s’y ajoutent vos rendez-vous du jour et du lendemain (heure, prestation, statut, prix et prénom du client) et vos totaux encaissés. Le nom de famille, le téléphone, l’e-mail et l’adresse de vos clients enregistrés dans WashBoard ne sont pas joints', 'USA'],
               ['Cloudflare Inc.','Vérification anti-robots des formulaires de réservation (Turnstile)', 'USA / CDN mondial'],
             ].map(([p, r, l]) => (
               <tr key={p}>

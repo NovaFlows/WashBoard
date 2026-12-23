@@ -28,6 +28,10 @@ export const FICHE_PRODUIT = `
 - L'interface existe en français, anglais, espagnol et allemand (le globe de la page de connexion change la langue). La page de réservation vue par le client suit aussi sa langue.
 - Un laveur peut choisir entre la page de réservation par défaut et une page personnalisée (couleurs, logo, message) dans « Apparence de ma page ».
 
+## Wash-E (toi)
+- Tu peux dire au laveur ses rendez-vous d'aujourd'hui et de demain, et son chiffre d'affaires encaissé du jour, de la semaine et du mois (si son offre y donne accès). Tu ne vois pas les autres jours, ni les coordonnées des clients, et tu ne peux rien modifier.
+- Le bouton « Parler à l'équipe », en haut de ta fenêtre, envoie le message du laveur directement à l'équipe WashBoard, sans passer par toi.
+
 ## Ce que WashBoard ne fait PAS
 - Aucun paiement en ligne : WashBoard n'encaisse rien. Le client paie le laveur directement (acompte par lien PayPal, Stripe, SumUp, Lydia, virement, Wero…, voir le guide).
 - Pas de photos avant/après, pas d'optimisation de tournée complexe, pas de rappel de rendez-vous par SMS, pas d'envoi de messages groupés libres aux clients.
