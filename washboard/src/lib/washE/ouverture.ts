@@ -13,6 +13,13 @@ export function washEOuvert(slug: string | null | undefined, maintenant: number 
   return WASH_E_COMPTES_TEST.includes(slug)
 }
 
+/** Colonnes de `washers` (une par type d'écran) où l'on retient que la présentation a été vue : elle suit le COMPTE, pas le navigateur,
+ *  donc passer du site à l'appli installée sur le même téléphone ne la relance pas. L'ordinateur en a une à part, voulu ainsi (Alexandre, 2026-12-23). */
+export const COLONNE_INTRO_WASH_E = {
+  mobile: 'wash_e_intro_mobile_vu_le',
+  ordinateur: 'wash_e_intro_ordinateur_vu_le',
+} as const
+
 /** Clé de l'appareil : la présentation animée de Wash-E a été vue. */
 export const CLE_INTRO_WASH_E = 'wb-wash-e-intro-vue'
 /** Événement lancé quand la présentation se termine, pour que les autres fiches d'accueil passent après. */

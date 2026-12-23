@@ -106,16 +106,30 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
     try { vue = !!localStorage.getItem(CLE_INTRO_VUE) } catch { /* présentée quand même */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- le lanceur ne s'affiche qu'une fois la décision prise côté navigateur
     if (vue) { setLanceur(true); return }
-    const id = setTimeout(() => setIntro(true), 1500)
-    return () => clearTimeout(id)
+    // Pas vue dans ce navigateur : le compte sait peut-être qu'elle l'a été sur ce type d'écran (le site puis l'appli installée d'un même téléphone).
+    let annule = false
+    let id: ReturnType<typeof setTimeout> | undefined
+    const presenter = () => { id = setTimeout(() => { if (!annule) setIntro(true) }, 1500) }
+    fetch(`/api/washer/wash-e-intro?appareil=${bureau ? 'ordinateur' : 'mobile'}`)
+      .then(r => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then(d => {
+        if (annule) return
+        if (d?.vue === true) {
+          try { localStorage.setItem(CLE_INTRO_VUE, '1') } catch { /* rien à faire */ }
+          setLanceur(true)
+        } else presenter()
+      })
+    return () => { annule = true; clearTimeout(id) }
   }, [ouvert, masquer, bureau, pathname])
 
   const finIntro = useCallback(() => {
     try { localStorage.setItem(CLE_INTRO_VUE, '1') } catch { /* rien à faire */ }
+    void fetch(`/api/washer/wash-e-intro?appareil=${bureau ? 'ordinateur' : 'mobile'}`, { method: 'POST' }).catch(() => {})
     setIntro(false)
     setLanceur(true)
     window.dispatchEvent(new Event(EVENEMENT_FIN_INTRO_WASH_E))
-  }, [])
+  }, [bureau])
 
   const fermer = useCallback(() => setPanneau(false), [])
 
