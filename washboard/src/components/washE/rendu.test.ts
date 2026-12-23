@@ -21,8 +21,8 @@ describe('Wash-E, rendu', () => {
     expect(html).toContain('Suivant')
     expect(html).toContain('Passer')
   })
-  it('rien du tout tant que le compte n’est pas dans la liste ouverte', () => {
-    expect(renderToStaticMarkup(createElement(WashE, { slug: 'un-autre-laveur', bureau: true, offre: 'Pro' }))).toBe('')
+  it('rien du tout sur la démo publique ni sans compte', () => {
+    expect(renderToStaticMarkup(createElement(WashE, { slug: 'demo-eclat-mobile', bureau: true, offre: 'Pro' }))).toBe('')
     expect(renderToStaticMarkup(createElement(WashE, { slug: null, bureau: false, offre: 'Pro' }))).toBe('')
   })
   it('sur le compte de test, rien n’apparaît avant que la décision navigateur soit prise (pas d’écart serveur / navigateur)', () => {

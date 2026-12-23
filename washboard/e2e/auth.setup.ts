@@ -22,5 +22,7 @@ setup('authentification laveur', async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard/)
   // Annonce du lien court (NouveauLienCourtV2) marquée vue : elle s'ouvre sinon par-dessus chaque page.
   await page.evaluate(() => localStorage.setItem('wb-nouveaute-lien-court', '1'))
+  // Même chose pour la présentation de Wash-E (ouvert à tous depuis le 2026-12-23).
+  await page.evaluate(() => localStorage.setItem('wb-wash-e-intro-vue', '1'))
   await page.context().storageState({ path: SESSION_FILE })
 })

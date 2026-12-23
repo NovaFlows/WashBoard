@@ -77,9 +77,13 @@ describe('problemeConnu', () => {
 })
 
 describe('washEOuvert', () => {
-  it('AutoNett seulement pour l’instant', () => {
+  const avant = Date.parse('2026-12-23T15:59:59Z')
+  it('ouvert à tous depuis le 2026-12-23, AutoNett seulement avant ; jamais sans adresse', () => {
+    expect(washEOuvert('un-autre-laveur', avant)).toBe(false)
+    expect(washEOuvert('autonettoyage', avant)).toBe(true)
     expect(washEOuvert('autonettoyage')).toBe(true)
-    expect(washEOuvert('un-autre-laveur')).toBe(false)
+    expect(washEOuvert('un-autre-laveur')).toBe(true)
+    expect(washEOuvert('demo-eclat-mobile')).toBe(false)
     expect(washEOuvert(null)).toBe(false)
     expect(washEOuvert('')).toBe(false)
   })

@@ -70,8 +70,8 @@ describe('POST /api/wash-e/repondre', () => {
     appel = () => modele('repondre', 'Allez [ici](https://pirate.example).')
     expect((await (await POST(requete({ question: 'q' }))).json()).reponse).toBe('Allez ici.')
   })
-  it('refuse un compte qui n’est pas dans la liste ouverte', async () => {
-    slug = 'un-autre-laveur'
+  it('refuse un compte sans adresse de page', async () => {
+    slug = null
     expect((await POST(requete({ question: 'q' }))).status).toBe(403)
   })
   it('503 sans clé : l’écran retombe sur la recherche dans le guide', async () => {

@@ -22,7 +22,7 @@ import BulleMobile from './BulleMobile'
 //
 // Le moteur de réponse : Claude Haiku (`POST /api/wash-e/repondre`, lib/washE/consignes.ts) pour les questions ordinaires. Si l'IA n'est pas disponible (pas de clé,
 // erreur, trop de questions), il retombe sans bruit sur la recherche dans le guide (lib/washE/chercher.ts), qui marche seule et sans frais.
-// Ouvert à AutoNett seulement (lib/washE/ouverture.ts) tant qu'Alexandre n'a pas donné le signal.
+// Ouvert à tous les laveurs depuis le 2026-12-23 (lib/washE/ouverture.ts).
 
 const PRENOMS_EQUIPE = ['Alexandre', 'Ryan', 'Yanis']
 const prenomAuHasard = () => PRENOMS_EQUIPE[Math.floor(Math.random() * PRENOMS_EQUIPE.length)]
