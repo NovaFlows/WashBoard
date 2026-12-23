@@ -81,6 +81,9 @@ function Bulle({ de, children }: { de: 'wash' | 'moi'; children: React.ReactNode
 
 const PUCE = `min-h-11 rounded-full border px-3.5 text-[13.5px] ${corpsFort}`
 
+/** Quatre lignes de 22 px, les marges intérieures et la bordure. */
+const HAUTEUR_MAX_CHAMP = 110
+
 export default function WashE({ slug, bureau, offre, masquer = false }: { slug: string | null; bureau: boolean; offre: string; masquer?: boolean }) {
   const t = useT()
   const pathname = usePathname()
@@ -95,7 +98,16 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
   const compteur = useRef(0)
   const iaIndisponible = useRef(false)
   const bas = useRef<HTMLDivElement>(null)
-  const champ = useRef<HTMLInputElement>(null)
+  const champ = useRef<HTMLTextAreaElement>(null)
+
+  // Le champ grandit avec le texte (une ligne au départ, quatre au plus, puis il défile) : sur une seule ligne, on ne relisait pas sa question.
+  useEffect(() => {
+    const c = champ.current
+    if (!c) return
+    c.style.height = 'auto'
+    c.style.height = `${Math.min(c.scrollHeight + 2, HAUTEUR_MAX_CHAMP)}px`
+    c.style.overflowY = c.scrollHeight + 2 > HAUTEUR_MAX_CHAMP ? 'auto' : 'hidden'
+  }, [saisie, panneau])
   const nextId = () => (compteur.current += 1)
 
   // Présentation : une fois par appareil, un peu après l'arrivée, sans couper la visite guidée.
@@ -402,15 +414,21 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
       className="shrink-0 border-t border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] px-3.5 pt-3"
       style={{ paddingBottom: bureau ? 12 : 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
     >
-      <div className="flex items-center gap-2.5">
-        <input
+      <div className="flex items-end gap-2.5">
+        <textarea
           ref={champ}
+          rows={1}
+          enterKeyHint="send"
+          onKeyDown={e => {
+            // Entrée envoie (comme avant), Maj + Entrée va à la ligne ; pas d'envoi pendant la composition d'un accent.
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); poserQuestion(saisie) }
+          }}
           value={saisie}
           onChange={e => setSaisie(e.target.value)}
           maxLength={500}
           aria-label={t('Ta question')}
           placeholder={direct ? t('Écris ton message à l’équipe…') : t('Écris ta question…')}
-          className={`h-11 min-w-0 flex-1 rounded-full border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-fond)] px-4 text-[16px] text-[color:var(--v2-color-encre)] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40 ${corps}`}
+          className={`block min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-fond)] px-4 py-2.5 text-[16px] leading-[22px] [overflow-wrap:anywhere] text-[color:var(--v2-color-encre)] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40 ${corps}`}
         />
         <button type="submit" disabled={!saisie.trim()} aria-label={t('Envoyer')}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[color:var(--v2-color-sur-accent)] disabled:opacity-40" style={{ background: 'var(--v2-color-accent)' }}>
