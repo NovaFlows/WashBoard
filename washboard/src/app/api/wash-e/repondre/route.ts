@@ -5,6 +5,7 @@ import { rateLimit } from '@/lib/rateLimit'
 import { logger } from '@/lib/logger'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { chargerDonneesLaveur, questionSurSesDonnees } from '@/lib/washE/donneesLaveur'
+import { chargerEtatCompte } from '@/lib/washE/etatCompte'
 import { washEOuvert } from '@/lib/washE/ouverture'
 import { MAX_QUESTION, MODELE_WASH_E, SCHEMA_REPONSE, consignes, construireMessages, nettoyerLiens, type Tour } from '@/lib/washE/consignes'
 
@@ -13,7 +14,7 @@ import { MAX_QUESTION, MODELE_WASH_E, SCHEMA_REPONSE, consignes, construireMessa
 //
 // Coût : le guide (≈10 000 jetons) est mis en cache chez Anthropic ; une question coûte alors une fraction de centime. Garde-fous : connexion obligatoire, 15 questions par
 // 10 minutes et 80 par jour et par laveur (en mémoire, par instance : voir lib/rateLimit.ts), 500 caractères par question, et le plafond de dépense posé dans la console Anthropic.
-// Ce qui part : la question, quelques tours de conversation, la page et le nom de l'offre. Quand la question porte sur ses rendez-vous ou son chiffre d'affaires (lib/washE/donneesLaveur.ts),
+// Ce qui part : la question, quelques tours de conversation, la page, le nom de l'offre et les réglages faits / pas faits (lib/washE/etatCompte.ts, sans leur contenu). Quand la question porte sur ses rendez-vous ou son chiffre d'affaires (lib/washE/donneesLaveur.ts),
 // un résumé des siens s'y ajoute, avec le PRÉNOM du client seulement (décision d'Alexandre, 2026-12-23) : jamais le nom de famille, le téléphone, l'e-mail ni l'adresse.
 
 export const maxDuration = 30
@@ -49,19 +50,20 @@ export async function POST(request: NextRequest) {
   }
 
   // Lues pour CE laveur (`washerId` vient de la session, jamais du corps de la requête). Un échec de lecture ne bloque pas la réponse : Wash-E dira qu'il ne l'a pas.
-  let donnees: string | undefined
-  if (questionSurSesDonnees(question)) {
-    try {
-      donnees = await chargerDonneesLaveur(createAdminClient(), { ...washer, id: washerId })
-    } catch (e) {
-      logger.warn('wash_e.donnees_illisibles', { washerId }, e)
-    }
-  }
+  const admin = createAdminClient()
+  const laveur = { ...washer, id: washerId }
+  const [etat, donnees] = await Promise.all([
+    chargerEtatCompte(admin, laveur).catch(e => { logger.warn('wash_e.configuration_illisible', { washerId }, e); return undefined }),
+    questionSurSesDonnees(question)
+      ? chargerDonneesLaveur(admin, laveur).catch(e => { logger.warn('wash_e.donnees_illisibles', { washerId }, e); return undefined })
+      : undefined,
+  ])
 
   const messages = construireMessages(tours(body?.historique), question, {
     page: typeof body?.page === 'string' ? body.page.slice(0, 200) : undefined,
     offre: typeof body?.offre === 'string' ? body.offre.slice(0, 40) : undefined,
     donnees,
+    etat,
   })
 
   try {

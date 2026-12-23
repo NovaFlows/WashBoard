@@ -105,6 +105,12 @@ describe('POST /api/wash-e/repondre', () => {
     expect((await POST(requete({ question: 'mes rendez-vous du jour ?' }))).status).toBe(200)
     expect(envoye).not.toContain('aucun rendez-vous')
   })
+  it('la configuration du compte accompagne chaque question, sans le contenu des réglages', async () => {
+    let envoye = ''
+    appel = a => { envoye = JSON.stringify(a.messages); return modele('repondre', 'ok') }
+    await POST(requete({ question: 'que me reste-t-il à régler ?' }))
+    expect(envoye).toContain('[CONFIGURATION DU COMPTE]')
+  })
   it('exige la connexion', async () => {
     auth = { ok: false, response: new Response(null, { status: 401 }) }
     expect((await POST(requete({ question: 'q' }))).status).toBe(401)
