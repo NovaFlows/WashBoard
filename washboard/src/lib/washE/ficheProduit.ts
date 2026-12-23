@@ -17,7 +17,7 @@ export const FICHE_PRODUIT = `
 - Type de véhicule : l'interrupteur « Demander le type de véhicule » (écran Prestations) est allumé par défaut. Éteint, le client choisit seulement la prestation et le nombre de véhicules, au prix principal, sans citadine/berline/SUV.
 - Silhouette du véhicule : sur la page de réservation, la vraie voiture apparaît quand le client choisit son type. Deux réglages : « Afficher la silhouette du véhicule » et « Silhouette en couleur » (le camping-car reste grisé). Elle n'apparaît que si le type de véhicule est demandé.
 - Réservation le jour même : réglage dans Horaires (voir le guide complémentaire).
-- Plusieurs centres auto : un laveur qui reçoit dans un centre peut déclarer jusqu'à 10 centres (nom + adresse) dans la fenêtre « Centre auto » de ses réglages. À partir de deux centres, le client choisit son centre en réservant. Les horaires, la capacité et les indisponibilités sont les mêmes pour tous les centres : on ne peut pas encore régler des horaires différents par centre.
+- Plusieurs centres auto : un laveur qui reçoit dans un centre peut déclarer jusqu'à 10 centres (nom + adresse) dans la fenêtre « Centre auto » de ses réglages. À partir de deux centres, le client choisit son centre en réservant. La capacité et les indisponibilités (congés) sont les mêmes pour tous les centres. Les horaires, eux, peuvent être différents par centre : Horaires (menu Plus) › choisir le centre en haut de l'écran › « Régler des horaires propres à ce centre » (on part d'une copie des horaires généraux, qu'on retouche jour par jour). Un centre sans horaires propres suit les horaires généraux ; « Revenir aux horaires généraux » annule. Les horaires généraux servent aussi aux rendez-vous à domicile.
 - Une prestation peut être limitée à un lieu (« Où se fait-elle ? » : domicile ou centre, seulement si le laveur propose les deux), à certains centres (« Dans quels centres ? », à partir de deux centres) et à certaines heures de début (« Heures de début », par demi-heure entre 6 h et 21 h 30, les mêmes tous les jours de la semaine, pas de réglage par jour).
 - Le laveur peut aussi saisir lui-même un rendez-vous dans l'agenda (bouton « + » / Nouveau) pour un client qui l'a appelé.
 - Frais de déplacement : facturés au client (voir le guide). Zone d'intervention et trajets : calculés depuis l'adresse de départ du laveur.
@@ -31,5 +31,5 @@ export const FICHE_PRODUIT = `
 ## Ce que WashBoard ne fait PAS
 - Aucun paiement en ligne : WashBoard n'encaisse rien. Le client paie le laveur directement (acompte par lien PayPal, Stripe, SumUp, Lydia, virement, Wero…, voir le guide).
 - Pas de photos avant/après, pas d'optimisation de tournée complexe, pas de rappel de rendez-vous par SMS, pas d'envoi de messages groupés libres aux clients.
-- Pas d'horaires différents par centre, pas de réglage d'heures de début différent selon le jour de la semaine.
+- Pas de réglage d'heures de début différent selon le jour de la semaine (les heures de début d'une prestation sont les mêmes tous les jours).
 `

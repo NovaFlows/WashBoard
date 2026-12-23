@@ -31,6 +31,7 @@ import { heureAutorisee, heuresDebutValides } from '@/lib/heuresPrestation'
 import { nomsPrestations } from '@/lib/detailRendezVous'
 import { estPrestationSupplementaire, idsPrestationsSupplementaires, limitesCombinees, normaliserPrestationsSupplementaires, type PrestationCatalogue } from '@/lib/plusieursPrestations'
 import { verdictDate, creneauDansOuverture, estAujourdhuiParis } from '@/lib/bookingWindow'
+import { plagesPourLieu } from '@/lib/horairesCentre'
 import { verdictZone } from '@/lib/zone'
 import { getMapsApiKey } from '@/lib/googleMaps'
 import type { ZoneConfig } from '@/types'
@@ -398,7 +399,8 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   const capaciteEnCours = washer ? lancer(capaciteEquipe(admin, { ...washer, id: bookingData.washer_id })) : null
   const plagesEnCours = isOwner ? null : lancer(admin
     .from('availabilities')
-    .select('day_of_week, start_time, end_time')
+    // Toutes les colonnes : « centre_id » (horaires propres à un centre) n'existe qu'après la migration.
+    .select('*')
     .eq('washer_id', bookingData.washer_id))
   const promotionEnCours = lancer(supabase
     .from('promotions')
@@ -462,6 +464,8 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
       )
     }
   }
+  // Le centre choisi (identifiant) : ses horaires propres, s'il en a, remplacent les généraux.
+  let centreChoisiId: string | null = null
   if (auCentre && centre) {
     // Plusieurs centres : la prestation peut n'être faite que dans certains (`services.centres_ids`,
     // lu à part : sans la colonne, tous les centres). Le laveur qui saisit lui-même garde la main.
@@ -474,7 +478,9 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
       const ids = limitesCentres?.centres ?? null
       centreService = centreRestreint(centre, ids) ?? centre
     }
-    bookingData.address = libelleCentre(centreParAdresse(centreService, bookingData.address))
+    const centreChoisi = centreParAdresse(centreService, bookingData.address)
+    centreChoisiId = centreChoisi.id ?? null
+    bookingData.address = libelleCentre(centreChoisi)
   }
   // Fixées plus bas, une fois le prix connu (créneau avantageux vérifié côté serveur).
   let is_smart_slot = false
@@ -659,7 +665,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
       )
     }
 
-    if (!creneauDansOuverture(bookingData.scheduled_at, dureeMinutes, plages ?? [], undefined, fuseau)) {
+    if (!creneauDansOuverture(bookingData.scheduled_at, dureeMinutes, plagesPourLieu(plages ?? [], centreChoisiId), undefined, fuseau)) {
       logger.warn('bookings.rejected.hors_ouverture', {
         washerId: bookingData.washer_id, scheduledAt: bookingData.scheduled_at, dureeMinutes,
       })

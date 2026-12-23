@@ -4,6 +4,8 @@ import { createClient as createServerClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 import { horaireAligne } from '@/lib/bookingWindow'
 import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
+import { ReglagesCentreAutoSchema } from '@/lib/centreAutoSchema'
+import { centresDeReglages } from '@/lib/centreAuto'
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
@@ -36,6 +38,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Les horaires doivent être alignés sur 30 minutes' }, { status: 400 })
   }
 
+  // Horaires propres à un centre auto : `centre_id` doit être l'identifiant d'un centre de CE
+  // laveur. Sans lui, la plage est générale (comportement d'avant).
+  let centreId: string | null = null
+  if (corps.centre_id !== undefined && corps.centre_id !== null && corps.centre_id !== '') {
+    const brut = String(corps.centre_id)
+    const { data: fiche, error: errCentre } = await supabase
+      .from('washers').select('centre_auto').eq('id', washer.id).maybeSingle()
+    if (errCentre) return errorResponse('availabilities.post.centre', errCentre)
+    const reglages = ReglagesCentreAutoSchema.safeParse(fiche?.centre_auto)
+    const centres = reglages.success ? centresDeReglages(reglages.data) : []
+    if (!centres.some(c => c.id === brut)) {
+      return NextResponse.json({ error: 'Centre auto introuvable' }, { status: 400 })
+    }
+    centreId = brut
+  }
+
   const { data, error } = await supabase
     .from('availabilities')
     .insert({
@@ -43,6 +61,8 @@ export async function POST(request: NextRequest) {
       day_of_week: Number(day_of_week),
       start_time,
       end_time,
+      // Absent du corps tant que le laveur n'en règle pas : la colonne peut ne pas exister encore.
+      ...(centreId ? { centre_id: centreId } : {}),
     })
     .select()
     .single()

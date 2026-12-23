@@ -11,6 +11,7 @@ import { effectiveDuration, addonsDuration, smartDiscountAmount, formatDureeFr }
 import BookingAction from './BookingAction'
 import { toDateStr, aujourdhuiParis, FUSEAU } from '@/lib/dateUtils'
 import { centreParAdresse, centresDe, lieuParDefaut, lieuxPossibles, centreRestreint, type CentreAutoPublic, type Lieu, type LieuRestreint } from '@/lib/centreAuto'
+import { plagesPourLieu } from '@/lib/horairesCentre'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
 import { ENTETES_SEMAINE, MONTH_NAMES, MOIS_LONGS, embedDuration, grilleDuMois, memeJour, type ExistingBooking, type UnavailabilityItem } from './creneauxCommuns'
 
@@ -54,7 +55,7 @@ type Props = {
 
 export default function StepSlot({
   besoinPrise = false, besoinEau = false,
-  availabilities, existingBookings, unavailabilities, teamSize, serviceDuration, servicePrice, washerId,
+  availabilities: toutesPlages, existingBookings, unavailabilities, teamSize, serviceDuration, servicePrice, washerId,
   hasTravelFee = false, travelFeeMode = 'base', reservationJourMeme = false, fuseau = FUSEAU, centre: centreComplet = null, lieuPrestation = null, heuresPrestation = null, centresPrestation = null, initialLieu, onNext, accent = '#2563eb', initialAddress = '', active, actionTarget, onDraft,
 }: Props) {
   const loc = useLocale()
@@ -73,6 +74,8 @@ export default function StepSlot({
   const [centreAdresse,     setCentreAdresse]     = useState(() => (centre ? centreParAdresse(centre, initialAddress).adresse : ''))
   const centres = centre ? centresDe(centre) : []
   const adresseCentre = centre ? centreParAdresse(centre, centreAdresse).adresse : ''
+  // Horaires propres au centre choisi (lib/horairesCentre.ts) ; à défaut, les horaires généraux.
+  const availabilities = useMemo(() => plagesPourLieu(toutesPlages, auCentre && centre ? centreParAdresse(centre, centreAdresse).id : null), [toutesPlages, auCentre, centre, centreAdresse])
   const [address,           setAddress]           = useState(centre && centresDe(centre).some(c => c.adresse === initialAddress) ? '' : initialAddress)
   const [debouncedAddress,  setDebouncedAddress]  = useState('')
   const [zoneAllowed,       setZoneAllowed]       = useState(true)

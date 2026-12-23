@@ -16,9 +16,12 @@ import type { Availability } from '@/types'
 import { appeler, avecLigne, type ResultatApi } from '@/lib/prestationsApi'
 import { trierJours, type ResultatJour } from '@/lib/horaires'
 
-export async function creerPlage(jour: number, debut: string, fin: string): Promise<ResultatApi<Availability>> {
+/** `centreId` : la plage ne vaut que pour ce centre auto (lib/horairesCentre.ts) ; vide = horaire général. */
+export async function creerPlage(jour: number, debut: string, fin: string, centreId?: string | null): Promise<ResultatApi<Availability>> {
   return avecLigne<Availability>(
-    await appeler('enregistrer', 'POST', '/api/availabilities', { day_of_week: jour, start_time: debut, end_time: fin }),
+    await appeler('enregistrer', 'POST', '/api/availabilities', {
+      day_of_week: jour, start_time: debut, end_time: fin, ...(centreId ? { centre_id: centreId } : {}),
+    }),
   )
 }
 
@@ -30,9 +33,9 @@ export async function retirerPlage(id: string): Promise<ResultatApi<null>> {
 /** Une plage sur chaque jour, tous les appels partis en même temps, résultats rendus
  *  lundi d'abord. Un échec n'arrête pas les autres : chaque jour est indépendant (la
  *  route ne croise jamais deux jours), et l'écran retente seulement ceux qui ont échoué. */
-export async function ajouterPlages(jours: number[], debut: string, fin: string): Promise<ResultatJour[]> {
+export async function ajouterPlages(jours: number[], debut: string, fin: string, centreId?: string | null): Promise<ResultatJour[]> {
   return Promise.all(trierJours(jours).map(async (jour): Promise<ResultatJour> => {
-    const r = await creerPlage(jour, debut, fin)
+    const r = await creerPlage(jour, debut, fin, centreId)
     return r.ok ? { jour, ok: true, plage: r.data } : { jour, ok: false, message: r.message }
   }))
 }

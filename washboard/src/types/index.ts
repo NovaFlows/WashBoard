@@ -147,6 +147,8 @@ export type Availability = {
   day_of_week: number
   start_time: string
   end_time: string
+  /** Centre auto auquel la plage est réservée (`Centre.id`) ; vide = horaire général. Absent avant la migration. */
+  centre_id?: string | null
 }
 
 export type Unavailability = {
