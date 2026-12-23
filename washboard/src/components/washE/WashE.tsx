@@ -8,10 +8,11 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { lienV2 } from '@/lib/lienV2'
 import { chercherReponses, type Reponse } from '@/lib/washE/chercher'
-import { orienter, problemeConnu } from '@/lib/washE/orienter'
+import { orienter, problemeConnu, tropVague } from '@/lib/washE/orienter'
 import { washEOuvert, CLE_INTRO_WASH_E, EVENEMENT_FIN_INTRO_WASH_E } from '@/lib/washE/ouverture'
 import { RobotWashE, WashEStyles } from './RobotWashE'
 import WashEIntro from './WashEIntro'
+import BulleMobile from './BulleMobile'
 
 // Wash-E, l'assistant d'aide de l'appli (nom et maquette validés par Alexandre, 2026-12-22). Un bouton flottant (en bas à droite sur ordinateur, au-dessus de la barre
 // du bas sur téléphone) ouvre une conversation : le laveur pose sa question, Wash-E cherche dans le guide d'aide (lib/washE/chercher.ts) et répond avec un lien vers
@@ -22,6 +23,9 @@ import WashEIntro from './WashEIntro'
 // erreur, trop de questions), il retombe sans bruit sur la recherche dans le guide (lib/washE/chercher.ts), qui marche seule et sans frais.
 // Ouvert à AutoNett seulement (lib/washE/ouverture.ts) tant qu'Alexandre n'a pas donné le signal.
 
+const PRENOMS_EQUIPE = ['Alexandre', 'Ryan', 'Yanis']
+const prenomAuHasard = () => PRENOMS_EQUIPE[Math.floor(Math.random() * PRENOMS_EQUIPE.length)]
+// Le laveur lit « je passe ta question à Ryan » : le prénom est tiré au hasard parmi l'équipe, pour que ce soit une personne et pas un guichet.
 const CLE_INTRO_VUE = CLE_INTRO_WASH_E
 const SCORE_FORT = 15
 
@@ -34,7 +38,7 @@ type Msg =
   | { id: number; type: 'reponse'; reponse: Reponse; autres: Reponse[]; avis: boolean }
   | { id: number; type: 'ecrit' }
   | { id: number; type: 'ia'; texte: string; avis: boolean }
-  | { id: number; type: 'equipe'; question: string; motif: Motif; propose: string[]; etat: EtatEnvoi; erreur?: string }
+  | { id: number; type: 'equipe'; question: string; motif: Motif; prenom: string; propose: string[]; etat: EtatEnvoi; erreur?: string }
 
 function TexteAvecLiens({ texte, onLien }: { texte: string; onLien: () => void }) {
   const morceaux: React.ReactNode[] = []
@@ -95,13 +99,14 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
   // Présentation : une fois par appareil, un peu après l'arrivée, sans couper la visite guidée.
   useEffect(() => {
     if (!ouvert || masquer) return
+    if (!bureau && pathname !== '/dashboard') return
     let vue = false
     try { vue = !!localStorage.getItem(CLE_INTRO_VUE) } catch { /* présentée quand même */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- le lanceur ne s'affiche qu'une fois la décision prise côté navigateur
     if (vue) { setLanceur(true); return }
     const id = setTimeout(() => setIntro(true), 1500)
     return () => clearTimeout(id)
-  }, [ouvert, masquer])
+  }, [ouvert, masquer, bureau, pathname])
 
   const finIntro = useCallback(() => {
     try { localStorage.setItem(CLE_INTRO_VUE, '1') } catch { /* rien à faire */ }
@@ -135,8 +140,9 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
     const o = orienter(question)
     const trouvees = chercherReponses(question, t)
     const propose = trouvees.map(r => r.entry.question)
-    const equipe = (motif: Motif): Msg => ({ id: nextId(), type: 'equipe', question, motif, propose, etat: 'a_envoyer' })
+    const equipe = (motif: Motif): Msg => ({ id: nextId(), type: 'equipe', question, motif, prenom: prenomAuHasard(), propose, etat: 'a_envoyer' })
 
+    if (tropVague(question)) return ajouter(moi, { id: nextId(), type: 'texte', texte: t('Peux-tu préciser ? Dis-moi ce qui ne va pas (ou ce que tu veux changer), et sur quel écran.') })
     if (connu) return ajouter(moi, { id: nextId(), type: 'texte', texte: t(connu) }, equipe('connu'))
     if (o === 'sensible' || o === 'idee') return ajouter(moi, equipe(o))
     if (o === 'bug') {
@@ -206,7 +212,7 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
     const question = derniereQuestion?.type === 'moi' ? derniereQuestion.texte : ''
     const propose = msgs.flatMap(m => (m.type === 'reponse' ? [m.reponse.entry.question] : m.type === 'ia' ? [m.texte.slice(0, 160)] : []))
     setMsgs(l => [...l.map(m => (m.type === 'reponse' || m.type === 'ia' ? { ...m, avis: false } : m)),
-      { id: nextId(), type: 'equipe', question, motif: 'non', propose, etat: 'a_envoyer' }])
+      { id: nextId(), type: 'equipe', question, motif: 'non', prenom: prenomAuHasard(), propose, etat: 'a_envoyer' }])
   }
 
   async function envoyer(msg: Extract<Msg, { type: 'equipe' }>) {
@@ -220,6 +226,7 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
       '— Envoyé depuis Wash-E',
       `Page : ${pathname ?? ''}`,
       `Offre : ${offre}`,
+      `Wash-E a annoncé au laveur que c’est ${msg.prenom} qui répond`,
       `Wash-E a proposé : ${msg.propose.length ? msg.propose.join(' | ') : 'rien'}`,
     ].join('\n')
     try {
@@ -237,15 +244,15 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
   }
 
   const derniere = msgs.at(-1)
-  const phrase = (motif: Motif): string => {
+  const phrase = (motif: Motif, prenom: string): string => {
     switch (motif) {
-      case 'sensible': return t('Ça, je ne peux pas le régler moi-même. Je passe ta demande à l’équipe, qui te répondra ici.')
-      case 'idee': return t('Bonne idée ! Je la transmets à l’équipe. Je ne peux pas te promettre de date.')
-      case 'ia': return t('Je passe ta question à l’équipe pour que tu aies une vraie réponse.')
-      case 'bug': return t('On dirait que quelque chose ne marche pas comme prévu. Je préviens l’équipe pour qu’elle regarde.')
-      case 'connu': return t('Je préviens l’équipe pour que tu aies une réponse.')
-      case 'non': return t('Pas de souci, je passe ta question à l’équipe.')
-      default: return t('Je n’ai rien trouvé qui corresponde. Je peux passer ta question à l’équipe.')
+      case 'sensible': return t('Ça, je ne peux pas le régler moi-même. Je passe ta demande à {prenom}, qui te répondra ici.', { prenom })
+      case 'idee': return t('Bonne idée ! Je la transmets à {prenom}. Je ne peux pas te promettre de date.', { prenom })
+      case 'ia': return t('Je passe ta question à {prenom} pour que tu aies une vraie réponse.', { prenom })
+      case 'bug': return t('On dirait que quelque chose ne marche pas comme prévu. Je préviens {prenom} pour qu’il regarde.', { prenom })
+      case 'connu': return t('Je préviens {prenom} pour que tu aies une réponse.', { prenom })
+      case 'non': return t('Pas de souci, je passe ta question à {prenom}.', { prenom })
+      default: return t('Je n’ai rien trouvé qui corresponde. Je peux passer ta question à {prenom}.', { prenom })
     }
   }
 
@@ -311,13 +318,13 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
         return (
           <div key={m.id} className="flex flex-col gap-2">
             <Bulle de="wash">{m.etat === 'envoye'
-              ? t('C’est envoyé. L’équipe te répond dans « Aide et assistance », et tu auras une notification.')
-              : phrase(m.motif)}</Bulle>
+              ? t('C’est envoyé. {prenom} te répond dans « Aide et assistance », et tu auras une notification.', { prenom: m.prenom })
+              : phrase(m.motif, m.prenom)}</Bulle>
             {m.etat !== 'envoye' && (
               <div className="flex flex-col items-start gap-1.5 pl-9">
                 <button type="button" disabled={m.etat === 'envoi'} onClick={() => envoyer(m)}
                   className={`min-h-11 rounded-full px-[18px] text-[14px] text-[color:var(--v2-color-sur-accent)] disabled:opacity-60 ${corpsFort}`} style={{ background: 'var(--v2-color-accent)' }}>
-                  {m.etat === 'envoi' ? t('Envoi…') : t('Envoyer à l’équipe')}
+                  {m.etat === 'envoi' ? t('Envoi…') : t('Envoyer à {prenom}', { prenom: m.prenom })}
                 </button>
                 {m.etat === 'erreur' && (
                   <span role="alert" className={`text-[12.5px] text-[color:var(--v2-color-rouge)] ${corps}`}>{m.erreur ?? t('Impossible d’envoyer pour le moment. Réessaie dans un instant.')}</span>
@@ -393,13 +400,9 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
               <span className={`text-[12px] leading-tight text-[color:var(--v2-color-gris)] ${corps}`}>{t('Aide et support')}</span>
             </span>
           </button>
-        ) : (
-          <button type="button" onClick={() => setPanneau(true)} aria-label={t('Ouvrir Wash-E, l’aide')}
-            className="we-glisse fixed right-3.5 z-[16] flex h-[58px] w-[58px] items-center justify-center rounded-full border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] shadow-[0_8px_22px_rgba(22,22,26,0.2)]"
-            style={{ bottom: 'calc(66px + 14px + 8px + 14px + env(safe-area-inset-bottom, 0px))' }}>
-            <RobotWashE size={44} />
-          </button>
-        )
+        ) : pathname === '/dashboard' ? (
+          <BulleMobile onOuvrir={() => setPanneau(true)} label={t('Ouvrir Wash-E, l’aide')} />
+        ) : null
       )}
 
       {panneau && (

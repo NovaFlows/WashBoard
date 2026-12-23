@@ -47,3 +47,17 @@ export function problemeConnu(question: string): string | null {
   const q = normaliser(question)
   return PROBLEMES_CONNUS.find(p => p.motsCles.some(m => q.includes(normaliser(m))))?.message ?? null
 }
+
+// Une question sans sujet (« ça marche pas », « je veux désactiver ça ») : on ne devine pas, on demande de préciser. Sans ça, la recherche locale tombait sur
+// la première réponse qui contenait « marche » (les notifications) et l'équipe recevait une question vide.
+const MOTS_SANS_SUJET = new Set([
+  'ca', 'cela', 'ceci', 'ce', 'truc', 'machin', 'chose', 'je', 'j', 'tu', 'il', 'on', 'veux', 'voudrais', 'peux', 'puis', 'faut', 'fait', 'le', 'la', 'les', 'l', 'un', 'une',
+  'ne', 'n', 'pas', 'plus', 'rien', 'marche', 'marchent', 'fonctionne', 'fonctionnent', 'bug', 'bugue', 'probleme', 'souci', 'erreur', 'desactiver', 'activer', 'enlever',
+  'changer', 'modifier', 'supprimer', 'retirer', 'help', 'aide', 'aidez', 'moi', 'me', 'm', 'ca', 'est', 'a', 'y', 'de', 'des', 'du', 'd', 'mais', 'et', 'ou', 'alors',
+  'doesn', 't', 'work', 'works', 'not', 'it', 'this', 'that', 'i', 'want', 'to', 'no', 'funciona', 'quiero', 'esto', 'eso', 'es', 'funktioniert', 'nicht', 'das', 'ich', 'will',
+])
+
+export function tropVague(question: string): boolean {
+  const mots = normaliser(question).split(' ').filter(Boolean)
+  return mots.length > 0 && mots.every(m => MOTS_SANS_SUJET.has(m))
+}

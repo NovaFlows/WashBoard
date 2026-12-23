@@ -98,3 +98,13 @@ describe('traductions de Wash-E', () => {
     expect(new Set(tous).size).toBe(tous.length)
   })
 })
+
+describe('questions sans sujet', () => {
+  it('« ça marche pas » et « je veux désactiver ça » sont trop vagues', async () => {
+    const { tropVague } = await import('./orienter')
+    expect(tropVague('Ça marche pas')).toBe(true)
+    expect(tropVague('Je veux désactiver ça')).toBe(true)
+    expect(tropVague('Les notifications ne marchent pas')).toBe(false)
+    expect(tropVague('Je veux désactiver les rappels')).toBe(false)
+  })
+})
