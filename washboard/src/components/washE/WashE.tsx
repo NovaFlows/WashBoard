@@ -234,9 +234,10 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
       '— Envoyé depuis Wash-E',
       `Page : ${pathname ?? ''}`,
       `Offre : ${offre}`,
+      `À traiter par : ${msg.prenom} (c’est le prénom annoncé au laveur : signe la réponse ${msg.prenom})`,
       ...(msg.motif === 'direct'
         ? ['Message direct : le laveur a choisi de parler à l’équipe, sans passer par l’IA']
-        : [`Wash-E a annoncé au laveur que c’est ${msg.prenom} qui répond`, `Wash-E a proposé : ${msg.propose.length ? msg.propose.join(' | ') : 'rien'}`]),
+        : [`Wash-E a proposé : ${msg.propose.length ? msg.propose.join(' | ') : 'rien'}`]),
     ].join('\n')
     try {
       const res = await fetch('/api/support/questions', {
