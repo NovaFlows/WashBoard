@@ -9,6 +9,7 @@ import { corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { lienV2 } from '@/lib/lienV2'
 import { chercherReponses, type Reponse } from '@/lib/washE/chercher'
 import { orienter, problemeConnu, tropVague } from '@/lib/washE/orienter'
+import { PARAM_DECOUVRIR } from '@/lib/washE/notification'
 import { washEOuvert, CLE_INTRO_WASH_E, EVENEMENT_FIN_INTRO_WASH_E } from '@/lib/washE/ouverture'
 import { RobotWashE, WashEStyles } from './RobotWashE'
 import WashEIntro from './WashEIntro'
@@ -97,6 +98,7 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
   const [lanceur, setLanceur] = useState(false)
   const compteur = useRef(0)
   const iaIndisponible = useRef(false)
+  const ouvrirApres = useRef(false)
   const bas = useRef<HTMLDivElement>(null)
   const champ = useRef<HTMLTextAreaElement>(null)
 
@@ -114,6 +116,18 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
   useEffect(() => {
     if (!ouvert || masquer) return
     if (!bureau && pathname !== '/dashboard') return
+    // Arrivée par la notification « Découvrez Wash-E » : la présentation se joue même déjà vue, puis la fenêtre s'ouvre.
+    if (new URLSearchParams(window.location.search).has(PARAM_DECOUVRIR)) {
+      const id = setTimeout(() => {
+        // Retiré de l'adresse au moment de jouer : recharger la page ne la relance pas.
+        const url = new URL(window.location.href)
+        url.searchParams.delete(PARAM_DECOUVRIR)
+        window.history.replaceState(window.history.state, '', url)
+        ouvrirApres.current = true
+        setIntro(true)
+      }, 800)
+      return () => clearTimeout(id)
+    }
     let vue = false
     try { vue = !!localStorage.getItem(CLE_INTRO_VUE) } catch { /* présentée quand même */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- le lanceur ne s'affiche qu'une fois la décision prise côté navigateur
@@ -140,6 +154,7 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
     void fetch(`/api/washer/wash-e-intro?appareil=${bureau ? 'ordinateur' : 'mobile'}`, { method: 'POST' }).catch(() => {})
     setIntro(false)
     setLanceur(true)
+    if (ouvrirApres.current) { ouvrirApres.current = false; setPanneau(true) }
     window.dispatchEvent(new Event(EVENEMENT_FIN_INTRO_WASH_E))
   }, [bureau])
 

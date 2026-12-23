@@ -71,6 +71,7 @@ export default function AccueilEquipeV2({ resume, email, laveurs, maintenant, pr
         <CarteListe>
           <Ligne label="Questions des laveurs" href="/dashboard/support/questions" signal={<NonLus count={unreadTeamCount} />} />
           <Ligne label="Expéditeurs SMS" valeur={nombre(resume.expediteursEnAttente, 'en attente', 'en attente')} href="/dashboard/support/expediteurs" />
+          <Ligne label="Notification Wash-E" valeur="Essai" href="/dashboard/support/wash-e" />
         </CarteListe>
       </Section>
 

@@ -5,7 +5,9 @@ import { slugValide } from '@/lib/slug'
 // Pas encore ouvert : AutoNett seulement, pour l'essayer, comme les autres nouveautés. `WASH_E_OUVERT_A_TOUS_A` reste à `null` tant qu'Alexandre n'a pas
 // donné le signal ; ce jour-là on y met la date (voir `lienCourt.ts` pour le même schéma).
 export const WASH_E_OUVERT_A_TOUS_A: number | null = null
-const WASH_E_COMPTES_TEST = ['autonettoyage']
+/** Le compte d'essai (AutoNett) : aussi le seul destinataire de la notification d'essai. */
+export const COMPTE_ESSAI_WASH_E = 'autonettoyage'
+const WASH_E_COMPTES_TEST = [COMPTE_ESSAI_WASH_E]
 
 export function washEOuvert(slug: string | null | undefined, maintenant: number = Date.now()): boolean {
   if (!slug || !slugValide(slug)) return false
