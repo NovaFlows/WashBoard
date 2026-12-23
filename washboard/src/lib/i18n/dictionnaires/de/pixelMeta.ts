@@ -1,7 +1,6 @@
 import type { Dictionnaire } from '../../traduire'
 
 export const pixelMeta: Dictionnaire = {
-  'Pixel Meta': 'Meta-Pixel',
   'Pas encore ajouté': 'Noch nicht hinzugefügt',
   'Un identifiant de pixel compte 15 ou 16 chiffres.': 'Eine Pixel-ID hat 15 oder 16 Ziffern.',
   'Identifiant de votre pixel': 'Ihre Pixel-ID',

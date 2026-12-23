@@ -7,7 +7,7 @@ import { Bloc, Pied } from '@/components/dashboard/ReglageAutomatismeV2'
 import { nettoyerPixelId, pixelIdValide } from '@/lib/consentement'
 import { useT } from '@/components/i18n/I18nProvider'
 
-// Pixel Meta : feuille de « Apparence de ma page ». Vider le champ retire le pixel, et avec lui le bandeau de
+// Meta (pixel et API Conversions) : feuille de « Apparence de ma page ». Vider le champ retire le pixel, et avec lui le bandeau de
 // consentement de la page de réservation. Le serveur refait la même vérification (api/washer).
 // Avec un pixel, la clé de l'API Conversions (lib/metaConversions.ts) : elle s'écrit, elle ne se relit jamais.
 
@@ -62,7 +62,7 @@ export default function FeuillePixelV2({ pixel, onEnregistrer, conversions, onEn
 
   return (
     <Feuille
-      titre={t('Pixel Meta')}
+      titre="Meta"
       sousTitre={t('Facultatif.')}
       onClose={onClose}
       pied={<Pied enCours={enCours} libelle={t('Enregistrer')} onClose={onClose} formulaire="apparence-pixel" />}

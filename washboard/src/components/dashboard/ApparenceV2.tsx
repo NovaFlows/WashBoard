@@ -229,7 +229,7 @@ export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, c
           <CarteListe>
             <ul className="divide-y divide-[color:var(--v2-filet)]">
               <Ligne
-                label={t('Pixel Meta')}
+                label="Meta"
                 valeur={h.pixel ? t('Renseigné') : t('Pas encore ajouté')}
                 onClick={() => setFeuille('pixel')}
               />

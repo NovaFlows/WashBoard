@@ -703,7 +703,7 @@ export default function PublicitesV2({ campagnes, baseUrl, indisponible }: Publi
             style={{ transitionDuration: 'var(--v2-duration-press)', transitionTimingFunction: 'var(--v2-ease-out)' }}
           >
             <span className="min-w-0 flex-1">
-              <span className={`block text-[15px] ${nom}`}>{t('Pixel Meta')}</span>
+              <span className={`block text-[15px] ${nom}`}>Meta</span>
               <span className={`block text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('À régler dans « Apparence de ma page »')}</span>
             </span>
             <ChevronRight size={17} strokeWidth={2} aria-hidden className="shrink-0 text-[color:var(--v2-color-gris)]" />
