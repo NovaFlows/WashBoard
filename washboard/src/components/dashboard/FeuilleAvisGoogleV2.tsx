@@ -298,7 +298,9 @@ export default function FeuilleAvisGoogleV2({ avisGoogle, onEnregistrer, onClose
                   {chargeRecherche ? t('Recherche…') : t('Rechercher')}
                 </button>
               </div>
-              {indice && <p role="alert" className={`mt-2 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{indice}</p>}
+              {indice
+                ? <p role="alert" className={`mt-2 text-[12.5px] ${corps} text-[color:var(--v2-color-rouge)]`}>{indice}</p>
+                : <p className={`mt-2 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('Vous ne la voyez pas ? Ajoutez votre ville après le nom.')}</p>}
             </Bloc>
           </form>
 
@@ -313,7 +315,7 @@ export default function FeuilleAvisGoogleV2({ avisGoogle, onEnregistrer, onClose
             )}
             {liste.etat === 'ok' && liste.origine === 'recherche' && fiches.length === 0 && (
               <div className="space-y-2 pb-3">
-                <Constat ton="ambre" role="status">{t('Aucune fiche trouvée. Essayez le nom exact affiché sur Google.')}</Constat>
+                <Constat ton="ambre" role="status">{t('Aucune fiche trouvée. Essayez le nom exact affiché sur Google, avec votre ville.')}</Constat>
                 <p className={`pl-[15px] text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
                   {t('Pas encore de fiche Google ? Il faut d’abord en créer une.')}{' '}
                   <a href={LIEN_CREER_FICHE} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${FOCUS}`}>
