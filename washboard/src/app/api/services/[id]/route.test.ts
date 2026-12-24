@@ -120,6 +120,30 @@ describe('DELETE /api/services/[id]', () => {
   })
 })
 
+describe('PATCH /api/services/[id] — durée par type (vehicle_duration_overrides)', () => {
+  it('enregistre les durées par type', async () => {
+    const res = await PATCH(requete({ vehicle_duration_overrides: { SUV: 90 } }), { params })
+    expect(res.status).toBe(200)
+    expect(updates[0].vehicle_duration_overrides).toEqual({ SUV: 90 })
+  })
+
+  it('enregistre un objet vide (toutes les durées remises à la base)', async () => {
+    await PATCH(requete({ vehicle_duration_overrides: {} }), { params })
+    expect(updates[0].vehicle_duration_overrides).toEqual({})
+  })
+
+  it('ne touche pas la colonne quand le corps ne la contient pas', async () => {
+    await PATCH(requete({ name: 'ez' }), { params })
+    expect(updates[0]).not.toHaveProperty('vehicle_duration_overrides')
+  })
+
+  it('refuse une durée au-delà de 8 h', async () => {
+    const res = await PATCH(requete({ vehicle_duration_overrides: { SUV: 800 } }), { params })
+    expect(res.status).toBe(400)
+    expect(updates).toHaveLength(0)
+  })
+})
+
 describe('PATCH /api/services/[id] — « Prévenir le client » (lieu_adapte)', () => {
   it.each([true, false])('enregistre le booléen %s', async (valeur) => {
     const res = await PATCH(requete({ lieu_adapte: valeur }), { params })
