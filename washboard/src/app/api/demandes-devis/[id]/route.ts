@@ -5,11 +5,11 @@ import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
 import { uuidValide } from '@/lib/uuid'
 import { sendDevisDecline } from '@/lib/email'
-import { aTraiter, dureeDevisValide, type StatutDemande } from '@/lib/demandesDevis'
+import { aTraiter, demandeRefusee, dureeDevisValide, type StatutDemande } from '@/lib/demandesDevis'
 
 const DEJA_REPONDU = 'Vous avez déjà répondu à cette demande.'
 
-/** Réponse du laveur : `{ action: 'refuser', canal }` (WhatsApp : le message part de son téléphone, rien à envoyer ici), ou `{ action: 'rattacher', documentId, dureeMinutes }` une fois le devis créé. */
+/** Réponse du laveur : `{ action: 'refuser', canal }` (WhatsApp : le message part de son téléphone, rien à envoyer ici), `{ action: 'reprendre' }` (une demande refusée revient à traiter), ou `{ action: 'rattacher', documentId, dureeMinutes }` une fois le devis créé. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 })
@@ -23,13 +23,22 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (error) return errorResponse('demandes_devis.patch.lecture', error, { washerId })
   if (!demande) return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 })
   const statut = demande.statut as StatutDemande
-  if (!aTraiter({ statut, document_id: demande.document_id })) return NextResponse.json({ error: DEJA_REPONDU }, { status: 409 })
-
   const corps = await req.json().catch(() => null) as { action?: unknown; canal?: unknown; documentId?: unknown; dureeMinutes?: unknown } | null
+  const reprendre = corps?.action === 'reprendre'
+  if (!(reprendre ? demandeRefusee : aTraiter)({ statut, document_id: demande.document_id })) {
+    return NextResponse.json({ error: reprendre ? 'Cette demande n’est plus refusée.' : DEJA_REPONDU }, { status: 409 })
+  }
   // Le statut lu est redit à l'écriture : deux appuis ne comptent qu'une fois.
   const ecrire = (valeurs: Record<string, unknown>) => admin
     .from('demandes_devis').update({ ...valeurs, updated_at: new Date().toISOString() })
     .eq('id', id).eq('washer_id', washerId).eq('statut', statut).select('id')
+
+  if (reprendre) {
+    const { data: maj, error: errMaj } = await ecrire({ statut: 'nouvelle' })
+    if (errMaj) return errorResponse('demandes_devis.patch.reprendre', errMaj, { washerId })
+    if (!maj?.length) return NextResponse.json({ error: 'Cette demande n’est plus refusée.' }, { status: 409 })
+    return NextResponse.json({ statut: 'nouvelle' })
+  }
 
   if (corps?.action === 'refuser') {
     const { data: maj, error: errMaj } = await ecrire({ statut: 'refusee_laveur' })

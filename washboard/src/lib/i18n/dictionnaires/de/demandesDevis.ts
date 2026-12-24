@@ -121,4 +121,9 @@ export const demandesDevis: Dictionnaire = {
   'Demandes refusées': 'Abgelehnte Anfragen',
   'Refusés': 'Abgelehnt',
   'L’e-mail n’est pas parti. Réessayez, ou prévenez le client par WhatsApp.': 'Die E-Mail wurde nicht gesendet. Versuchen Sie es erneut oder informieren Sie den Kunden per WhatsApp.',
+  'Reprendre la demande': 'Anfrage wieder aufnehmen',
+  'Elle revient dans vos demandes reçues. Le client n’est pas prévenu.': 'Sie kommt zurück zu Ihren erhaltenen Anfragen. Der Kunde wird nicht benachrichtigt.',
+  'Demande remise à traiter': 'Anfrage wieder aufgenommen',
+  'Elle est de nouveau dans vos demandes reçues.': 'Sie ist wieder bei Ihren erhaltenen Anfragen.',
+  'Cette demande n’est plus refusée.': 'Diese Anfrage ist nicht mehr abgelehnt.',
 }

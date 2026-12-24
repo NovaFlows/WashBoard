@@ -1027,7 +1027,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
                 </div>
               </div>
             )}
-            <DemandesRefuseesV2 demandes={refuseesFiltrees} />
+            <DemandesRefuseesV2 demandes={refuseesFiltrees} onChange={chargerDemandes} />
           </>
         )}
 
@@ -1164,7 +1164,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
               </div>
             </section>
           ))}
-          <DemandesRefuseesV2 demandes={refuseesMobile} />
+          <DemandesRefuseesV2 demandes={refuseesMobile} onChange={chargerDemandes} />
         </>
       )}
 

@@ -20,7 +20,8 @@ vi.mock('@/lib/email', () => ({ sendDevisDecline: m.email }))
 import { PATCH } from './route'
 
 const ID = '11111111-1111-4111-8111-111111111111'
-const refuser = (canal?: string) => PATCH(new Request('http://localhost', { method: 'PATCH', body: JSON.stringify({ action: 'refuser', canal }) }), { params: Promise.resolve({ id: ID }) })
+const patch = (corps: unknown) => PATCH(new Request('http://localhost', { method: 'PATCH', body: JSON.stringify(corps) }), { params: Promise.resolve({ id: ID }) })
+const refuser = (canal?: string) => patch({ action: 'refuser', canal })
 
 beforeEach(() => {
   m.ecrits.length = 0
@@ -48,5 +49,19 @@ describe('PATCH /api/demandes-devis/[id] : refuser', () => {
     m.demande.statut = 'refusee_laveur'
     expect((await refuser('email')).status).toBe(409)
     expect(m.email).not.toHaveBeenCalled()
+  })
+})
+
+describe('PATCH /api/demandes-devis/[id] : reprendre', () => {
+  it('une demande refusée revient à traiter, sans message au client', async () => {
+    m.demande.statut = 'refusee_laveur'
+    expect((await patch({ action: 'reprendre' })).status).toBe(200)
+    expect(m.ecrits).toMatchObject([{ statut: 'nouvelle' }])
+    expect(m.email).not.toHaveBeenCalled()
+  })
+  it.each(['nouvelle', 'devis_envoye', 'acceptee'])('demande %s : rien à reprendre', async statut => {
+    m.demande = { ...m.demande, statut, document_id: statut === 'nouvelle' ? null : ID }
+    expect((await patch({ action: 'reprendre' })).status).toBe(409)
+    expect(m.ecrits).toEqual([])
   })
 })

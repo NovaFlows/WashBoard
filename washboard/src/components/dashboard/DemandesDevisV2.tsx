@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Mail, Phone } from 'lucide-react'
+import { Mail, Phone, RotateCcw } from 'lucide-react'
 import PhotosDemande from '@/components/booking/PhotosDemande'
 import { Feuille, BOUTON, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
@@ -26,6 +26,7 @@ async function lireDemandes(parametres = ''): Promise<DemandeDevis[] | null> {
 }
 
 export const refuserDemande = (id: string, canal: 'email' | 'whatsapp'): Promise<ResultatApi<unknown>> => appeler('enregistrer', 'PATCH', `/api/demandes-devis/${id}`, { action: 'refuser', canal })
+const reprendreDemande = (id: string): Promise<ResultatApi<unknown>> => appeler('enregistrer', 'PATCH', `/api/demandes-devis/${id}`, { action: 'reprendre' })
 export const rattacherDevis = (id: string, documentId: string, dureeMinutes: number): Promise<ResultatApi<unknown>> =>
   appeler('enregistrer', 'PATCH', `/api/demandes-devis/${id}`, { action: 'rattacher', documentId, dureeMinutes })
 
@@ -145,18 +146,34 @@ function ContenuDemande({ demande: d }: { demande: DemandeDevis }) {
 }
 
 /** Les demandes auxquelles le laveur n'a pas donné suite : sans devis, elles n'ont pas de ligne dans la liste des documents. */
-export function DemandesRefuseesV2({ demandes }: { demandes: DemandeDevis[] }) {
+export function DemandesRefuseesV2({ demandes, onChange }: { demandes: DemandeDevis[]; onChange: () => Promise<void> }) {
   const t = useT()
   const loc = useLocale()
   const [ouverteId, setOuverteId] = useState<string | null>(null)
+  const [occupe, setOccupe] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
   const ouverte = demandes.find(d => d.id === ouverteId) ?? null
+  const ouvrir = (id: string | null) => { setErreur(null); setOuverteId(id) }
+
+  async function reprendre(d: DemandeDevis) {
+    if (occupe) return
+    setOccupe(true)
+    setErreur(null)
+    const r = await reprendreDemande(d.id)
+    setOccupe(false)
+    if (!r.ok) { setErreur(r.message); return }
+    ouvrir(null)
+    confirmerEnvoi({ titre: t('Demande remise à traiter'), detail: t('Elle est de nouveau dans vos demandes reçues.') })
+    await onChange()
+  }
+
   if (demandes.length === 0) return null
   return <section aria-label={t('Demandes refusées')} className="mt-[26px]">
     <h2 className={`px-0.5 pb-1.5 text-[19px] leading-tight ${titre}`}>{t('Demandes refusées')}</h2>
     <div className="overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
       <ul className="divide-y divide-[color:var(--v2-filet)] px-4">
         {demandes.map(d => <li key={d.id}>
-          <button type="button" onClick={() => setOuverteId(d.id)} className="flex min-h-[62px] w-full items-center gap-3 py-2.5 text-left">
+          <button type="button" onClick={() => ouvrir(d.id)} className="flex min-h-[62px] w-full items-center gap-3 py-2.5 text-left">
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className={`truncate text-[15px] ${corpsFort}`}>{d.nom}</span>
               <span className={`truncate text-[12.5px] ${corps} ${GRIS}`}>{d.objet} · {dateRecue(d, loc)}</span>
@@ -166,7 +183,12 @@ export function DemandesRefuseesV2({ demandes }: { demandes: DemandeDevis[] }) {
         </li>)}
       </ul>
     </div>
-    {ouverte && <Feuille titre={t('Demande de {name}', { name: ouverte.nom })} sousTitre={`${ouverte.objet} · ${dateRecue(ouverte, loc)} · ${t('Refusé')}`} onClose={() => setOuverteId(null)}>
+    {ouverte && <Feuille titre={t('Demande de {name}', { name: ouverte.nom })} sousTitre={`${ouverte.objet} · ${dateRecue(ouverte, loc)} · ${t('Refusé')}`} onClose={() => ouvrir(null)}
+      pied={<div>
+        {erreur && <div className="mb-2.5"><Constat ton="rouge" role="alert">{erreur}</Constat></div>}
+        <button type="button" disabled={occupe} onClick={() => void reprendre(ouverte)} className={`${BOUTON} w-full gap-2 text-white`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}><RotateCcw size={16} strokeWidth={2} aria-hidden />{t('Reprendre la demande')}</button>
+        <p className={`mt-2 text-center text-[12.5px] leading-snug ${corps} ${GRIS}`}>{t('Elle revient dans vos demandes reçues. Le client n’est pas prévenu.')}</p>
+      </div>}>
       <ContenuDemande demande={ouverte} />
     </Feuille>}
   </section>
