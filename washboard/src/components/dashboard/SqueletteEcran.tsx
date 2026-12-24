@@ -174,7 +174,7 @@ function Plus({ grandEcran }: { grandEcran: boolean }) {
     <>
     <EnteteParametres />
     <div className={`flex items-start gap-5 ${ENVELOPPE} ${police}`}>
-      <div className="w-[320px] shrink-0 min-[1320px]:w-[660px]"><ListeReglagesV2 {...fiche} selection={null} deuxColonnes /></div>
+      <div className="w-[320px] shrink-0"><ListeReglagesV2 {...fiche} selection={null} /></div>
       <div className={`w-full max-w-[380px] space-y-5 ${PULSE}`}><Barre className="h-[190px] rounded-[var(--v2-radius-surface)]" /><Lignes nombre={2} /></div>
     </div>
     </>

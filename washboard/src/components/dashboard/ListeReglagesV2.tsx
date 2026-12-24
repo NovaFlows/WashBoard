@@ -4,7 +4,7 @@ import { resumeNotifications } from '@/components/dashboard/FeuilleNotifications
 import { useNotificationsPush } from '@/hooks/useNotificationsPush'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
 import { CLE_CARTE_CACHEE } from '@/lib/reglagesMasques'
-import { CarteListe, Chevron, LIGNE_SELECTIONNEE, Ligne, NonLus, TitreSection } from '@/components/dashboard/ListeV2'
+import { CarteListe, Chevron, NonLus, TitreSection } from '@/components/dashboard/ListeV2'
 import { IconeAide } from '@/components/dashboard/IconeAide'
 import { PastilleNombre } from '@/components/dashboard/PastilleNombre'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
@@ -78,6 +78,9 @@ const ICONES = {
   reglages: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   copier: 'M11 9h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5 15V6a2 2 0 0 1 2-2h8',
   etiquette: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01',
+  globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9M12 3c-2.5 2.5-3.5 5.5-3.5 9s1 6.5 3.5 9',
+  externe: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+  loupe: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5',
   billet: 'M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
 } as const
 
@@ -132,20 +135,13 @@ function initiales(texte: string): string {
   return (mots[0][0] + mots[mots.length - 1][0]).toUpperCase()
 }
 
-// `deuxColonnes` : seul l'écran de repos de « Plus » (ParametresFormV2) s'en sert. Les cinq
-// écrans qui ouvrent un réglage gardent la colonne unique de 320px à gauche du détail — c'est
-// elle qui reste l'ancre pendant qu'on fait défiler le détail. Au repos il n'y a pas de détail :
-// la même liste en une colonne fait 748px de haut (mesuré) à côté d'un bloc de 191px, soit
-// ~557px de vide à droite à TOUTES les largeurs. Sur deux colonnes elle retombe vers ~430px et
-// l'écran tient sans défilement. Le basculement est purement CSS (`min-[1320px]`, soit la
-// largeur minimale où les deux colonnes de 320px tiennent en laissant de quoi afficher la
-// vignette à droite — 1366px, le portable le plus courant, en fait partie) : pas de
-// sixième mécanisme de décision en JavaScript à côté des quatre déjà en place.
-type Props = ReglagesListeProps & { selection: ClePlus; deuxColonnes?: boolean }
+// Sur ordinateur, la même colonne de 320px sert à la page « Plus » ET à chaque écran qui ouvre
+// un réglage : un seul sous-menu, la ligne ouverte allumée (l'ancien affichage sur deux colonnes
+// a disparu avec la refonte du 2026-12-24).
+type Props = ReglagesListeProps & { selection: ClePlus }
 
 export default function ListeReglagesV2({
   nom, slug, brandColor, plan, grandfathered, servicesCount, resumeHoraires, facturationIncomplete, selection,
-  deuxColonnes = false,
 }: Props) {
   const t = useT()
   const { estEquipeSupport, unreadSupportCount, unreadTeamCount, devisATraiter } = useSupportBadges()
@@ -158,6 +154,7 @@ export default function ListeReglagesV2({
   const planLabel = grandfathered ? t('Accès complet') : PLAN_LABELS[plan]
   const grandEcran = useGrandEcran()
   const [copie, setCopie] = useState<'ok' | 'echec' | null>(null)
+  const [filtre, setFiltre] = useState('')
   const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (minuterie.current) clearTimeout(minuterie.current) }, [])
   // Destination touchée : la ligne reste grisée et le contour de la barre tourne jusqu'à l'arrivée
@@ -255,139 +252,148 @@ export default function ListeReglagesV2({
     )
   }
 
-  // `grid-cols-1` + `gap-y-6` se comporte exactement comme le `space-y-6` d'avant : c'est le
-  // même rythme vertical, mais on peut y ajouter une seconde colonne sans toucher aux sections.
-  return (
-    <div
-      className={`grid grid-cols-1 items-start gap-x-5 gap-y-6 ${deuxColonnes ? 'min-[1320px]:grid-cols-2' : ''} ${police}`}
-    >
-      {/* La carte d'identité reste en tête, sur toute la largeur : c'est l'en-tête de la liste,
-          pas une section parmi les autres. */}
-      <CarteListe className="col-span-full">
-        <div className="flex items-center gap-3 py-3.5">
-          <span
-            className={`w-[42px] h-[42px] shrink-0 rounded-[12px] bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)] flex items-center justify-center text-[16px] ${corpsFort} tracking-tight`}
-            aria-hidden
-          >
-            {initiales(nom)}
-          </span>
-          <span className="flex-1 min-w-0 flex flex-col gap-px">
-            <span className={`text-[16px] ${nom2} truncate`}>{nom}</span>
-            <span className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Votre page de réservation')}</span>
-          </span>
-          {slug && (
-            <a href={`/book/${slug}`} data-visite-cible="voir-page" className={`text-[13px] ${corpsFort} shrink-0`} style={{ color: 'var(--v2-color-accent)' }}>
-              {t('Voir')}
+  // Ordinateur (refonte du 2026-12-24, Yanis : « trop fouillis, on s'y perd », piste B de la
+  // maquette « Refonte de la page Plus (ordinateur) ») : un sous-menu compact, rangé par SUJET et
+  // non plus par fréquence (« Une fois », « De temps en temps »), avec une recherche en tête.
+  // Chiffres et Déconnexion n'y sont plus : la barre latérale les porte déjà. Les annotations
+  // restent celles que l'appelant a sous la main (même règle qu'avant : rien d'inventé).
+  // `selection === null` = la page « Plus » elle-même, qui montre la page de réservation.
+  const groupes: GroupeMenu[] = [
+    {
+      titre: t('Ma page de réservation'),
+      lignes: [
+        {
+          cle: 'page', href: '/dashboard/parametres', icone: ICONES.globe, label: t('Page de réservation'), mots: 'lien voir apercu',
+          action: slug ? (
+            <a href={`/book/${slug}`} data-visite-cible="voir-page" aria-label={t('Voir ma page')} title={t('Voir ma page')} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] text-[color:var(--v2-color-gris)] hover:bg-[color:var(--v2-filet)] hover:text-[color:var(--v2-color-encre)]">
+              <Icone d={ICONES.externe} taille={16} />
             </a>
-          )}
+          ) : undefined,
+        },
+        {
+          cle: 'apparence', href: '/dashboard/parametres/apparence', icone: ICONES.palette, label: t('Apparence de ma page'), mots: 'logo couleur message fond photo',
+          droite: brandColor ? <span className="h-3 w-3 shrink-0 rounded-full border border-[color:var(--v2-filet-fort)]" style={{ backgroundColor: brandColor }} aria-hidden /> : undefined,
+        },
+        { cle: 'liens', href: '/dashboard/parametres/liens', icone: ICONES.lien, label: t('Mes liens'), mots: 'reseaux instagram facebook partager', cibleVisite: 'lien' },
+      ],
+    },
+    {
+      titre: t('Mon activité'),
+      lignes: [
+        { cle: 'prestations', href: '/dashboard/parametres/prestations', icone: ICONES.liste, label: t('Prestations et prix'), mots: 'zone intervention tarif prix duree', droite: typeof servicesCount === 'number' ? <Valeur>{String(servicesCount)}</Valeur> : undefined },
+        { cle: 'horaires', href: '/dashboard/parametres/horaires', icone: ICONES.horloge, label: t('Horaires'), mots: 'jours ouverture creneaux conges', droite: resumeHoraires ? <Valeur>{resumeHoraires}</Valeur> : undefined },
+        { cle: 'remises', href: '/dashboard/parametres/remises', icone: ICONES.etiquette, label: t('Remises et fidélité'), mots: 'promotion promo fidelite carte reduction' },
+      ],
+    },
+    {
+      titre: t('Mon argent'),
+      lignes: [
+        { cle: null, href: '/dashboard/chiffres/documents', icone: ICONES.document, label: t('Devis et factures'), mots: 'devis facture document comptabilite', droite: <PastilleNombre n={devisATraiter} /> },
+        { cle: 'acompte', href: '/dashboard/parametres/acompte', icone: ICONES.billet, label: t('Acompte'), mots: 'paiement reservation avance' },
+      ],
+    },
+    {
+      titre: t('Mon compte'),
+      lignes: [
+        {
+          cle: 'profil', href: '/dashboard/parametres/profil', icone: ICONES.profil, label: t('Mon profil'), mots: 'entreprise siret facturation email mot de passe telephone connexion',
+          droite: facturationIncomplete ? <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] ${corpsFort}`} style={{ color: 'var(--v2-color-ambre)', background: 'color-mix(in srgb, var(--v2-color-ambre) 14%, transparent)' }}>{t('À compléter')}</span> : undefined,
+        },
+        { cle: 'abonnement', href: '/dashboard/abonnement', icone: ICONES.carte, label: t('Abonnement'), mots: 'offre plan formule paiement', droite: <Valeur>{planLabel}</Valeur> },
+        { cle: 'parrainage', href: '/dashboard/parrainage', icone: ICONES.cadeau, label: t('Parrainage'), mots: 'collegue mois offert' },
+        {
+          cle: 'reglages', href: '/dashboard/parametres/reglages', icone: ICONES.reglages, label: t('Réglages'), mots: 'notifications langue theme guide aide',
+          droite: notifications.ton === 'ambre' ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden /> : undefined,
+        },
+      ],
+    },
+  ]
+  const recherche = normaliser(filtre)
+  const visibles = groupes
+    .map(g => ({ ...g, lignes: recherche ? g.lignes.filter(l => normaliser(`${l.label} ${l.mots}`).includes(recherche)) : g.lignes }))
+    .filter(g => g.lignes.length > 0)
+  const cleActive = selection ?? 'page'
+
+  return (
+    <nav aria-label={t('Plus')} className={`rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-2.5 ${police}`}>
+      <label className="flex h-10 items-center gap-2 rounded-[11px] border border-[color:var(--v2-filet-fort)] px-3 focus-within:border-[color:var(--v2-color-accent)]">
+        <Icone d={ICONES.loupe} taille={16} className="text-[color:var(--v2-color-gris)]" />
+        <span className="sr-only">{t('Rechercher un réglage')}</span>
+        <input
+          type="search"
+          value={filtre}
+          onChange={e => setFiltre(e.target.value)}
+          placeholder={t('Rechercher un réglage')}
+          className={`min-w-0 flex-1 bg-transparent text-[14px] outline-none ${corps} placeholder:text-[color:var(--v2-color-gris)]`}
+        />
+      </label>
+
+      {visibles.length === 0 && (
+        <p className={`px-2.5 py-4 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Aucun réglage ne correspond.')}</p>
+      )}
+
+      {visibles.map(g => (
+        <div key={g.titre} className="mt-3">
+          <p className={`px-2.5 pb-1 text-[12px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{g.titre}</p>
+          {g.lignes.map(l => (
+            <LigneMenu key={l.href} ligne={l} active={l.cle !== null && l.cle === cleActive} ouvert={ouvert === l.href} onOuvrir={naviguer} />
+          ))}
         </div>
-      </CarteListe>
+      ))}
 
-      <div>
-        <TitreSection>{t('L’argent')}</TitreSection>
-        <CarteListe>
-          <Ligne label={t('Chiffres')} sousLabel={t('Argent, acquisition, clients')} href="/dashboard/chiffres" />
-          <Ligne label={t('Devis et factures')} sousLabel={devisATraiter === null ? t('Écrits à la main') : t('Demandes reçues')} href="/dashboard/chiffres/documents" signal={<PastilleNombre n={devisATraiter} />} />
-          <Ligne label={t('Acompte')} sousLabel={t('À la réservation')} href="/dashboard/parametres/acompte" selected={selection === 'acompte'} />
-        </CarteListe>
-      </div>
-
-      <div>
-        <TitreSection>{t('De temps en temps')}</TitreSection>
-        <CarteListe>
-          <Ligne
-            label={t('Mon profil')}
-            sousLabel={t('Entreprise, factures')}
-            valeur={facturationIncomplete ? t('À compléter') : undefined}
-            href="/dashboard/parametres/profil"
-            selected={selection === 'profil'}
-          />
-          <Ligne
-            label={t('Mes liens')}
-            sousLabel={t('Réservation, réseaux')}
-            href="/dashboard/parametres/liens"
-            selected={selection === 'liens'}
-            cibleVisite="lien"
-          />
-        </CarteListe>
-      </div>
-
-      <div>
-        <TitreSection>{t('Une fois')}</TitreSection>
-        <CarteListe>
-          <Ligne
-            label={t('Prestations et prix')}
-            sousLabel={t('Zone d’intervention')}
-            valeur={typeof servicesCount === 'number' ? String(servicesCount) : undefined}
-            href="/dashboard/parametres/prestations"
-            selected={selection === 'prestations'}
-          />
-          <Ligne
-            label={t('Remises et fidélité')}
-            href="/dashboard/parametres/remises"
-            selected={selection === 'remises'}
-          />
-          <Ligne
-            label={t('Horaires')}
-            valeur={resumeHoraires}
-            href="/dashboard/parametres/horaires"
-            selected={selection === 'horaires'}
-          />
-          <Link
-            href="/dashboard/parametres/apparence"
-            className={`flex items-center gap-2.5 min-h-[46px] py-1.5 w-full ${selection === 'apparence' ? LIGNE_SELECTIONNEE : ''}`}
-          >
-            <span className={`flex-1 text-[15px] ${corps}`}>{t('Apparence de ma page')}</span>
-            {brandColor && (
-              <span
-                className="w-3.5 h-3.5 rounded-full shrink-0 border border-[color:var(--v2-filet-fort)]"
-                style={{ backgroundColor: brandColor }}
-                aria-hidden
-              />
-            )}
-            <Chevron />
+      {estEquipeSupport && !recherche && (
+        <div className="mt-3 border-t border-[color:var(--v2-filet)] px-2.5 pt-3 pb-1">
+          <Link href="/dashboard/support" className={`inline-flex items-center gap-2 text-[13px] ${corps} text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]`}>
+            {t('Outil interne')} · {t('Équipe')}
+            <NonLus count={unreadTeamCount} />
           </Link>
-        </CarteListe>
-      </div>
-
-      <div>
-        <TitreSection>{t('Mon compte')}</TitreSection>
-        <CarteListe>
-          <Ligne label={t('Abonnement')} valeur={planLabel} href="/dashboard/abonnement" selected={selection === 'abonnement'} />
-          <Ligne
-            label={t('Parrainage')}
-            sousLabel={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')}
-            href="/dashboard/parrainage"
-            selected={selection === 'parrainage'}
-          />
-          <Ligne
-            label={t('Réglages')}
-            signal={notifications.ton === 'ambre'
-              ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden />
-              : undefined}
-            href="/dashboard/parametres/reglages"
-            selected={selection === 'reglages'}
-          />
-          <form action="/api/auth/logout" method="POST" className="flex items-center min-h-[46px] py-1.5">
-            <button type="submit" className={`text-[15px] ${corps} text-left`} style={{ color: 'var(--v2-color-rouge)' }}>
-              {t('Déconnexion')}
-            </button>
-          </form>
-        </CarteListe>
-      </div>
-
-      {estEquipeSupport && (
-        <div>
-          <TitreSection>{t('Outil interne')}</TitreSection>
-          <CarteListe>
-            <Ligne
-              label={t('Équipe')}
-              href="/dashboard/support"
-              signal={<NonLus count={unreadTeamCount} />}
-            />
-          </CarteListe>
         </div>
       )}
+    </nav>
+  )
+}
+
+type LigneMenuDonnees = {
+  /** Destination allumée quand elle est ouverte ; `null` pour une page hors de « Plus » (Devis). */
+  cle: ClePlus | 'page'
+  href: string
+  icone: string
+  label: string
+  /** Mots-clés (sans accents) pour la recherche, en plus du libellé. */
+  mots: string
+  droite?: React.ReactNode
+  action?: React.ReactNode
+  cibleVisite?: string
+}
+type GroupeMenu = { titre: string; lignes: LigneMenuDonnees[] }
+
+function normaliser(texte: string): string {
+  return texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+}
+
+function Valeur({ children }: { children: React.ReactNode }) {
+  return <span className={`min-w-0 max-w-[120px] truncate text-right text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{children}</span>
+}
+
+function LigneMenu({ ligne, active, ouvert, onOuvrir }: { ligne: LigneMenuDonnees; active: boolean; ouvert: boolean; onOuvrir: (href: string) => void }) {
+  const fond = active
+    ? { background: 'color-mix(in srgb, var(--v2-color-accent) 10%, transparent)', color: 'var(--v2-color-accent)' }
+    : undefined
+  return (
+    <div className={`flex items-center gap-1 rounded-[11px] ${active ? '' : 'hover:bg-[color:var(--v2-filet)]'} ${ouvert && !active ? 'bg-[color:var(--v2-filet)]' : ''}`} style={fond}>
+      <Link
+        href={ligne.href}
+        data-visite-cible={ligne.cibleVisite}
+        aria-current={active ? 'page' : undefined}
+        aria-busy={ouvert || undefined}
+        onClick={() => onOuvrir(ligne.href)}
+        className="flex min-h-[40px] min-w-0 flex-1 items-center gap-2.5 px-2.5 py-1.5"
+      >
+        <Icone d={ligne.icone} taille={18} className={active ? '' : 'text-[color:var(--v2-color-gris)]'} />
+        <span className={`min-w-0 flex-1 truncate text-[14px] ${active ? corpsFort : corps}`}>{ligne.label}</span>
+        {ligne.droite}
+      </Link>
+      {ligne.action && <span className="pr-1">{ligne.action}</span>}
     </div>
   )
 }
