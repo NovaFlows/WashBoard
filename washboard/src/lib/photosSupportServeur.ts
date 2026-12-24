@@ -6,7 +6,7 @@ import { typePhoto } from '@/lib/demandesDevis'
 import { migrationEnAttente } from '@/lib/migrationEnAttente'
 import { logger } from '@/lib/logger'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { CONSERVATION_PHOTOS_MOIS, MAX_PHOTOS_SUPPORT, POIDS_MAX_PHOTO_SUPPORT, TEXTE_PHOTOS_SEULES } from '@/lib/photosSupport'
+import { CONSERVATION_PHOTOS_MOIS, COTE_MAX_PHOTO_SUPPORT, MAX_PHOTOS_SUPPORT, POIDS_MAX_PHOTO_SUPPORT, TEXTE_PHOTOS_SEULES } from '@/lib/photosSupport'
 
 const BUCKET = 'support-photos'
 const VALIDITE_LIEN_S = 60
@@ -44,7 +44,7 @@ export async function deposerPhotos(washerId: string, photos: File[]): Promise<D
     if (!typePhoto(octets)) return illisible
     try {
       images.push(await sharp(octets, { limitInputPixels: 40_000_000 }).rotate()
-        .resize({ width: 1920, height: 1920, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer())
+        .resize({ width: COTE_MAX_PHOTO_SUPPORT, height: COTE_MAX_PHOTO_SUPPORT, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer())
     } catch {
       return illisible
     }

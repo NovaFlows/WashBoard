@@ -35,7 +35,7 @@ describe('deposerPhotos', () => {
     expect(chemin).toMatch(/^w1\/[0-9a-f-]{36}\/1\.webp$/)
     const meta = await sharp(octets).metadata()
     expect(meta.format).toBe('webp')
-    expect(meta.width).toBe(1920)
+    expect(meta.width).toBe(2400)
     expect(meta.exif).toBeUndefined()
   })
 
