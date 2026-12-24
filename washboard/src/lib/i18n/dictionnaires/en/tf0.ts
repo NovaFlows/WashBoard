@@ -5,7 +5,6 @@ export const tf0: Dictionnaire = {
   'Appeler {name}': 'Call {name}',
   '★ {v0} · {count} avis': '★ {v0} · {count} reviews',
   'Réf. {ref}': 'Ref. {ref}',
-  '★ Créneau optimisé (remise de {discount}€)': '★ Optimised slot (discount of €{discount})',
   '{v0}. Réservez avec le même numéro de téléphone et le même email pour qu’il compte. Touchez la carte pour la retourner.': '{v0}. Book with the same phone number and the same email so it counts. Tap the card to flip it.',
   '{name} ne propose plus de carte de fidélité pour le moment.': '{name} no longer offers a loyalty card for the moment.',
   '{DOMAINE}/book/{v1}': '{DOMAINE}/book/{v1}',

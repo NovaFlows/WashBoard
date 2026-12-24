@@ -5,7 +5,6 @@ export const tf0: Dictionnaire = {
   'Appeler {name}': '{name} anrufen',
   '★ {v0} · {count} avis': '★ {v0} · {count} Bewertungen',
   'Réf. {ref}': 'Ref. {ref}',
-  '★ Créneau optimisé (remise de {discount}€)': '★ Optimiertes Zeitfenster (Rabatt von {discount} €)',
   '{v0}. Réservez avec le même numéro de téléphone et le même email pour qu’il compte. Touchez la carte pour la retourner.': '{v0}. Buche mit derselben Telefonnummer und derselben E-Mail, damit es zählt. Tippe auf die Karte, um sie umzudrehen.',
   '{name} ne propose plus de carte de fidélité pour le moment.': '{name} bietet derzeit keine Treuekarte mehr an.',
   '{DOMAINE}/book/{v1}': '{DOMAINE}/book/{v1}',
