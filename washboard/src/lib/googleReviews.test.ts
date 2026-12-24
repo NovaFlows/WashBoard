@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-const fetchGoogleMaps = vi.fn()
-vi.mock('@/lib/googleMaps', () => ({ fetchGoogleMaps: (...args: unknown[]) => fetchGoogleMaps(...args) }))
+const fetchPlaces = vi.fn()
+vi.mock('@/lib/googleMaps', () => ({ fetchPlaces: (...args: unknown[]) => fetchPlaces(...args) }))
 
 // Résolution DNS remplacée : par défaut, un nom public. Voir les tests F17 plus bas.
 const dns = vi.hoisted(() => ({ adresses: [{ address: '93.184.216.34', family: 4 }] as { address: string; family: number }[] }))
@@ -13,7 +13,7 @@ function pageAvecHtml(html: string) {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => html })))
 }
 
-beforeEach(() => { fetchGoogleMaps.mockReset() })
+beforeEach(() => { fetchPlaces.mockReset() })
 afterEach(() => vi.unstubAllGlobals())
 
 // Ce champ est rempli librement par le laveur et récupéré par NOTRE serveur :
@@ -96,25 +96,26 @@ describe('scrapeWebsiteReviews — note agrégée (JSON-LD)', () => {
 
 describe('fetchGooglePlaceRating', () => {
   it('renvoie la note et le nombre d’avis quand Google répond', async () => {
-    fetchGoogleMaps.mockResolvedValue({ status: 'OK', result: { rating: 4.8, user_ratings_total: 52 } })
+    fetchPlaces.mockResolvedValue({ data: { rating: 4.8, userRatingCount: 52 } })
     expect(await fetchGooglePlaceRating('abc')).toEqual({ value: 4.8, count: 52 })
   })
 
-  it('renvoie null si Google échoue (déjà tracé par fetchGoogleMaps)', async () => {
-    fetchGoogleMaps.mockResolvedValue(null)
+  it('renvoie null si Google échoue (déjà tracé par fetchPlaces)', async () => {
+    fetchPlaces.mockResolvedValue(null)
     expect(await fetchGooglePlaceRating('abc')).toBeNull()
   })
 
   it('renvoie null si la fiche n’a aucun avis', async () => {
-    fetchGoogleMaps.mockResolvedValue({ status: 'OK', result: { rating: 0, user_ratings_total: 0 } })
+    fetchPlaces.mockResolvedValue({ data: { rating: 0, userRatingCount: 0 } })
     expect(await fetchGooglePlaceRating('abc')).toBeNull()
   })
 
   it('met l’appel en cache 24 h et encode l’identifiant dans l’URL', async () => {
-    fetchGoogleMaps.mockResolvedValue({ status: 'OK', result: { rating: 5, user_ratings_total: 1 } })
+    fetchPlaces.mockResolvedValue({ data: { rating: 5, userRatingCount: 1 } })
     await fetchGooglePlaceRating('abc def')
-    const [url, event, init] = fetchGoogleMaps.mock.calls[0]
-    expect(String(url)).toContain('place_id=abc%20def')
+    const [url, champs, event, init] = fetchPlaces.mock.calls[0]
+    expect(String(url)).toContain('places/abc%20def?')
+    expect(champs).toBe('rating,userRatingCount')
     expect(event).toBe('places.rating')
     expect(init).toEqual({ next: { revalidate: 86400 } })
   })
@@ -127,13 +128,13 @@ describe('reviewsForWasher', () => {
   })
 
   it('priorité à Google quand la fiche est renseignée', async () => {
-    fetchGoogleMaps.mockResolvedValue({ status: 'OK', result: { rating: 4.9, user_ratings_total: 37 } })
+    fetchPlaces.mockResolvedValue({ data: { rating: 4.9, userRatingCount: 37 } })
     const r = await reviewsForWasher({ website_url: null, google_place_id: 'abc' })
     expect(r.aggregate).toEqual({ value: 4.9, count: 37 })
   })
 
   it('retombe sur le site si la fiche Google ne répond rien (ex. identifiant invalide)', async () => {
-    fetchGoogleMaps.mockResolvedValue(null)
+    fetchPlaces.mockResolvedValue(null)
     pageAvecHtml('<html><head><script type="application/ld+json">{"aggregateRating":{"ratingValue":4.5,"reviewCount":9}}</script></head></html>')
     const r = await reviewsForWasher({ website_url: 'https://exemple.fr', google_place_id: 'invalide' })
     expect(r.aggregate).toEqual({ value: 4.5, count: 9 })
