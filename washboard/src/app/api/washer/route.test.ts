@@ -454,6 +454,24 @@ describe('PATCH /api/washer — identifiant de fiche Google', () => {
     expect(verifierFiche).not.toHaveBeenCalled()
   })
 
+  const A = 'ChIJ3ZJDzvYZ2EURMjh3k2Dj7jQ', B = 'ChIJbUkk4Y64ToQRu2UJ0AhwhGU'
+  const lien = (id: string) => `https://search.google.com/local/writereview?placeid=${id}`
+  it.each([
+    ['aucun lien : il est fabriqué', null, lien(B)],
+    ['lien fabriqué pour l’ancienne fiche : il suit', lien(A), lien(B)],
+    ['lien collé par le laveur : on n’y touche pas', 'https://g.page/r/abc/review', undefined],
+  ])('lien d’avis — %s', async (_cas, avant, attendu) => {
+    plan.washer = { data: { ...(PRO.data as object), google_place_id: A, google_review_url: avant }, error: null }
+    await patch({ google_place_id: B })
+    expect(updates[0].google_review_url).toBe(attendu)
+  })
+
+  it('lien d’avis — retirer la note ne coupe pas les demandes d’avis', async () => {
+    plan.washer = { data: { ...(PRO.data as object), google_place_id: A, google_review_url: lien(A) }, error: null }
+    await patch({ google_place_id: '' })
+    expect(updates[0]).not.toHaveProperty('google_review_url')
+  })
+
   it('accepte une valeur vidée (retire la fiche)', async () => {
     const { res } = await patch({ google_place_id: '' })
     expect(res.status).toBe(200)

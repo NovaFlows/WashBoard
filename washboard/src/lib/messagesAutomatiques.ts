@@ -34,6 +34,8 @@ export type ReglagesMessages = {
   review_enabled: boolean
   review_delay_hours: number
   google_review_url: string | null
+  /** Fiche choisie dans « Ma note Google » : son lien d'avis se fabrique (lib/lienAvis.ts). */
+  google_place_id?: string | null
   review_channel: Canal
   followup_enabled: boolean
   followup_delay_days: number

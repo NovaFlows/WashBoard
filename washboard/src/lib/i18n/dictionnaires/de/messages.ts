@@ -43,7 +43,6 @@ export const messages: Dictionnaire = {
   'Ce choix vaut aussi pour {cible}. WhatsApp n’est pas encore proposé.': 'Diese Auswahl gilt auch für {cible}. WhatsApp wird noch nicht angeboten.',
   'Annuler': 'Abbrechen',
   'Indiquez un nombre d’heures entre 0 et {max}.': 'Geben Sie eine Stundenzahl zwischen 0 und {max} an.',
-  'Collez votre lien d’avis Google : sans lui, aucune demande ne peut partir.': 'Fügen Sie Ihren Google-Bewertungslink ein: Ohne ihn kann keine Anfrage gesendet werden.',
   'Ce lien doit commencer par https://': 'Dieser Link muss mit https:// beginnen',
   'Un message après chaque prestation terminée': 'Eine Nachricht nach jeder abgeschlossenen Leistung',
   'Enregistrer et activer': 'Speichern und aktivieren',
