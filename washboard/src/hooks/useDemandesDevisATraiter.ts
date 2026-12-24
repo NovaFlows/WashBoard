@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { devisEnLigneOuvert } from '@/lib/demandesDevis'
+import { EVENEMENT_NOTIFICATION } from '@/lib/pastilleIcone'
 import { FRAICHEUR_NON_LUES_MS, pastilleEnMemoire, pastilleFraiche, retenirPastille } from '@/lib/memoirePastilles'
 
 const NOM = 'demandes-devis'
@@ -45,10 +46,12 @@ export function useDemandesDevisATraiter(slug?: string | null): number | null {
     const minuteur = window.setInterval(siVisible, RELECTURE_MS)
     document.addEventListener('visibilitychange', siVisible)
     window.addEventListener(EVENEMENT, surAnnonce)
+    window.addEventListener(EVENEMENT_NOTIFICATION, lire)
     return () => {
       window.clearInterval(minuteur)
       document.removeEventListener('visibilitychange', siVisible)
       window.removeEventListener(EVENEMENT, surAnnonce)
+      window.removeEventListener(EVENEMENT_NOTIFICATION, lire)
     }
   }, [ouvert, lire, retenir])
 

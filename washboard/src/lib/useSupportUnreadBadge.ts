@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { EVENEMENT_NOTIFICATION } from '@/lib/pastilleIcone'
 import { FRAICHEUR_NON_LUES_MS, pastilleEnMemoire, pastilleFraiche, retenirPastille } from '@/lib/memoirePastilles'
 import { SUPPORT_THREAD_READ_EVENT } from '@/lib/supportUnread'
 
@@ -43,9 +44,11 @@ export function useSupportUnreadBadge(slug?: string | null): number | null {
     // l'onglet est en arrière-plan.
     window.addEventListener(SUPPORT_THREAD_READ_EVENT, rafraichir)
     window.addEventListener('focus', rafraichir)
+    window.addEventListener(EVENEMENT_NOTIFICATION, rafraichir)
     return () => {
       window.removeEventListener(SUPPORT_THREAD_READ_EVENT, rafraichir)
       window.removeEventListener('focus', rafraichir)
+      window.removeEventListener(EVENEMENT_NOTIFICATION, rafraichir)
     }
   }, [rafraichir, slug, pathname])
 
