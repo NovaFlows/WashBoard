@@ -8,6 +8,8 @@
 // Toutes les chaînes reçues ici sont du HTML inséré tel quel : une valeur saisie par un
 // client ou un laveur doit passer par `escapeHtml` AVANT d'arriver dans ces fonctions.
 
+import { escapeHtml } from '@/lib/escapeHtml'
+
 export const COULEUR = {
   papier: '#F6F5F3',
   carte: '#FFFFFF',
@@ -37,6 +39,17 @@ const FONDS = {
   neutre: { trait: COULEUR.encre, fond: COULEUR.papier },
 } as const
 
+/** Texte que la messagerie ne doit pas transformer en lien, dans un email au CLIENT : son adresse, son email, un
+ *  prix. Gmail les rend cliquables tout seul ; un séparateur invisible au milieu des mots l'en empêche, et la classe
+ *  efface l'aspect d'un lien qui passerait quand même. Reçoit le texte BRUT : il est échappé ici. */
+export function inerte(brut: string): string {
+  const coupe = brut
+    .replace(/([@.])(?=\S)/g, '$1\u200c')
+    .replace(/(\d)(?=\d)/g, '$1\u200c')
+    .replace(/(^|[\s,'’-])(\p{L}{2})(?=\p{L}{2})/gu, '$1$2\u200c')
+  return `<span class="wb-inerte">${escapeHtml(coupe).replace(/\u200c/g, '&zwnj;')}</span>`
+}
+
 /** Page complète : papier, en-tête, carte de 600 px au plus, pied. */
 export function page({ titre, entete, contenu, pied = '' }: {
   /** Texte brut de la balise <title> (onglet des webmails). */
@@ -59,6 +72,7 @@ export function page({ titre, entete, contenu, pied = '' }: {
 :root{color-scheme:light only;supported-color-schemes:light}
 body{margin:0;padding:0;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
 a{color:${COULEUR.accent}}
+.wb-inerte a{color:inherit!important;text-decoration:none!important;pointer-events:none!important;cursor:default!important}
 @media (max-width:480px){
 .wb-marge{padding:20px 12px 28px!important}
 .wb-carte{padding:28px 20px!important}
