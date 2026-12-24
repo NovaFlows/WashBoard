@@ -24,7 +24,7 @@ type Liste =
   | { etat: 'erreur'; message: string | null }
 
 const LONGUEUR_MIN = 3
-const LIEN_CREER_FICHE = 'https://business.google.com/create'
+const LIEN_CREER_FICHE = 'https://www.google.com/business/'
 
 type Props = {
   /** Fiche enregistrée (`null` : aucune). */
