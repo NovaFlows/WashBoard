@@ -126,10 +126,10 @@ function LigneFil({
 function PanneauConversationV2({ feuille, filOuvert, erreurNouvelle, erreurFil, onEnvoyerNouvelle, onEnvoyerFil }: {
   feuille: Feuille
   filOuvert: SupportThread | undefined
-  erreurNouvelle: { message: string; texte: string } | null
-  erreurFil: { message: string; texte: string } | null
-  onEnvoyerNouvelle: (texte: string) => void
-  onEnvoyerFil: (texte: string) => void
+  erreurNouvelle: { message: string; texte: string; photos: File[] } | null
+  erreurFil: { message: string; texte: string; photos: File[] } | null
+  onEnvoyerNouvelle: (texte: string, photos: File[]) => void
+  onEnvoyerFil: (texte: string, photos: File[]) => void
 }) {
   const tr = useT()
   const fin = useRef<HTMLDivElement>(null)
@@ -159,12 +159,15 @@ function PanneauConversationV2({ feuille, filOuvert, erreurNouvelle, erreurFil, 
         </div>
         <div className="shrink-0 border-t border-[color:var(--v2-filet)] p-4">
           <ComposerReponseV2
+            key={filOuvert.id}
             texte={texteFil}
             onChange={setTexteFil}
-            onEnvoyer={() => {
+            photosRestituees={erreurFil?.photos}
+            onHauteur={() => fin.current?.scrollIntoView({ block: 'end' })}
+            onEnvoyer={photos => {
               const t = texteFil.trim()
-              if (!t) return
-              onEnvoyerFil(t)
+              if (!t && photos.length === 0) return
+              onEnvoyerFil(t, photos)
               setTexteFil('')
             }}
           />
@@ -192,10 +195,11 @@ function PanneauConversationV2({ feuille, filOuvert, erreurNouvelle, erreurFil, 
           <ComposerReponseV2
             texte={texteNouvelle}
             onChange={setTexteNouvelle}
-            onEnvoyer={() => {
+            photosRestituees={erreurNouvelle?.photos}
+            onEnvoyer={photos => {
               const t = texteNouvelle.trim()
-              if (!t) return
-              onEnvoyerNouvelle(t)
+              if (!t && photos.length === 0) return
+              onEnvoyerNouvelle(t, photos)
               setTexteNouvelle('')
             }}
           />
@@ -271,8 +275,8 @@ export default function AssistanceV2() {
     setFeuille(null)
   }
 
-  function envoyerNouvelle(texte: string) {
-    const id = envoyerQuestion(texte, null)
+  function envoyerNouvelle(texte: string, photos: File[]) {
+    const id = envoyerQuestion(texte, null, photos)
     setFeuille({ quoi: 'fil', id })
   }
 
@@ -382,10 +386,10 @@ export default function AssistanceV2() {
               <PanneauConversationV2
                 feuille={feuille}
                 filOuvert={filOuvert}
-                erreurNouvelle={erreurNouvelle ? { message: erreurNouvelle.message, texte: erreurNouvelle.texte } : null}
-                erreurFil={erreurFil ? { message: erreurFil.message, texte: erreurFil.texte } : null}
+                erreurNouvelle={erreurNouvelle ? { message: erreurNouvelle.message, texte: erreurNouvelle.texte, photos: erreurNouvelle.photos } : null}
+                erreurFil={erreurFil ? { message: erreurFil.message, texte: erreurFil.texte, photos: erreurFil.photos } : null}
                 onEnvoyerNouvelle={envoyerNouvelle}
-                onEnvoyerFil={texte => filOuvert && envoyerQuestion(texte, filOuvert.id)}
+                onEnvoyerFil={(texte, photos) => filOuvert && envoyerQuestion(texte, filOuvert.id, photos)}
               />
             </div>
           </div>
@@ -418,7 +422,7 @@ export default function AssistanceV2() {
 
       {feuille?.quoi === 'nouvelle' && (
         <FeuilleNouvelleQuestionV2
-          erreur={erreurNouvelle ? { message: erreurNouvelle.message, texte: erreurNouvelle.texte } : null}
+          erreur={erreurNouvelle ? { message: erreurNouvelle.message, texte: erreurNouvelle.texte, photos: erreurNouvelle.photos } : null}
           onEnvoyer={envoyerNouvelle}
           onClose={fermerFeuille}
         />
@@ -426,8 +430,8 @@ export default function AssistanceV2() {
       {filOuvert && (
         <FeuilleFilV2
           fil={filOuvert}
-          erreur={erreurFil ? { message: erreurFil.message, texte: erreurFil.texte } : null}
-          onEnvoyer={texte => envoyerQuestion(texte, filOuvert.id)}
+          erreur={erreurFil ? { message: erreurFil.message, texte: erreurFil.texte, photos: erreurFil.photos } : null}
+          onEnvoyer={(texte, photos) => envoyerQuestion(texte, filOuvert.id, photos)}
           // Sous la confirmation de suppression, Échap et la poignée ne ferment que la confirmation.
           onClose={aSupprimer ? () => {} : fermerFeuille}
         />

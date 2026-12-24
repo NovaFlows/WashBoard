@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Send } from 'lucide-react'
-import { Feuille, CHAMP, PRESSION, corps } from '@/components/dashboard/FeuilleV2'
+import { Feuille, BOUTON, CHAMP, PRESSION, corps } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
-import { Pied } from '@/components/dashboard/ReglageAutomatismeV2'
+import { BoutonJoindrePhotoV2, NotePhotosV2, usePhotosJointes, VignettesAvantEnvoiV2 } from '@/components/dashboard/JoindrePhotosV2'
+import { PhotosMessageV2 } from '@/components/dashboard/PhotosMessageV2'
+import { TEXTE_PHOTOS_SEULES } from '@/lib/photosSupport'
 import { estClavierTactile, shouldSendOnEnter } from '@/lib/composerKeyboard'
 import { formatSupportDate, type SupportThread } from '@/lib/support'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -12,22 +14,29 @@ import { useT } from '@/components/i18n/I18nProvider'
 // Feuilles du bas de « Aide et assistance » : poser une nouvelle question, et lire /
 // poursuivre une conversation avec l'équipe. La logique d'envoi vient de `useSupportThreads`.
 
-type Erreur = { message: string; texte: string }
+type Erreur = { message: string; texte: string; photos?: File[] }
 
 const CHAMP_TEXTE = `${CHAMP} h-auto min-h-[7.5rem] resize-none py-3 leading-snug`
 
-/** Nouvelle question : un champ, « Envoyer ». Un envoi qui échoue ramène ici avec le texte
- *  (jamais perdu) et la phrase d'échec. */
+/** Nouvelle question : un champ, « Envoyer ». Un envoi qui échoue ramène ici avec le texte et les
+ *  photos (jamais perdus) et la phrase d'échec. */
 export function FeuilleNouvelleQuestionV2({
   erreur, onEnvoyer, onClose,
-}: { erreur: Erreur | null; onEnvoyer: (texte: string) => void; onClose: () => void }) {
+}: { erreur: Erreur | null; onEnvoyer: (texte: string, photos: File[]) => void; onClose: () => void }) {
   const tr = useT()
   const [texte, setTexte] = useState(erreur?.texte ?? '')
+  const photos = usePhotosJointes()
+  const { restituer } = photos
+  const peutEnvoyer = (texte.trim() !== '' || photos.prets.length > 0) && !photos.enPreparation
+
+  const photosRestituees = erreur?.photos
+  useEffect(() => { if (photosRestituees?.length) restituer(photosRestituees) }, [photosRestituees, restituer])
 
   function valider(e: React.FormEvent) {
     e.preventDefault()
-    const t = texte.trim()
-    if (t) onEnvoyer(t)
+    if (!peutEnvoyer) return
+    onEnvoyer(texte.trim(), photos.prets)
+    photos.vider()
   }
 
   return (
@@ -35,19 +44,49 @@ export function FeuilleNouvelleQuestionV2({
       titre={tr('Nouvelle question')}
       sousTitre={tr('Une personne de l’équipe vous répond en moins de 24 h.')}
       onClose={onClose}
-      pied={<Pied enCours={false} libelle={tr('Envoyer')} onClose={onClose} formulaire="assistance-nouvelle" />}
+      pied={
+        <div className="flex gap-2.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className={`${BOUTON} flex-1 border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-gris)]`}
+            style={PRESSION}
+          >
+            {tr('Annuler')}
+          </button>
+          <button
+            type="submit"
+            form="assistance-nouvelle"
+            disabled={!peutEnvoyer}
+            className={`${BOUTON} flex-[1.4] text-white`}
+            style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
+          >
+            {tr('Envoyer')}
+          </button>
+        </div>
+      }
     >
-      <form id="assistance-nouvelle" onSubmit={valider} noValidate>
+      <form
+        id="assistance-nouvelle"
+        onSubmit={valider}
+        noValidate
+        {...photos.zoneDepot}
+        className={`rounded-[var(--v2-radius-bouton)] ${photos.survol ? 'ring-2 ring-[color:var(--v2-color-accent)]/50 ring-offset-4 ring-offset-[color:var(--v2-color-surface)]' : ''}`}
+      >
         <label htmlFor="assistance-texte" className="sr-only">{tr('Décrivez ce qui vous bloque')}</label>
         <textarea
           id="assistance-texte"
           value={texte}
           onChange={e => setTexte(e.target.value)}
+          onPaste={photos.surColle}
           placeholder={tr('Décrivez ce qui vous bloque…')}
           rows={5}
           autoFocus
           className={CHAMP_TEXTE}
         />
+        <VignettesAvantEnvoiV2 photos={photos} />
+        <div className="mt-3"><BoutonJoindrePhotoV2 photos={photos} avecLibelle /></div>
+        <NotePhotosV2 photos={photos} />
         {erreur && <div className="mt-3"><Constat ton="rouge" role="alert">{erreur.message}</Constat></div>}
       </form>
     </Feuille>
@@ -84,7 +123,10 @@ export function BullesConversationV2({ fil, erreur, finRef }: {
               style={moi ? { background: 'var(--v2-color-accent)' } : undefined}
             >
               <span className="sr-only">{moi ? tr('Vous') : tr('Support WashBoard')} : </span>
-              <p className={`whitespace-pre-wrap text-[15px] leading-snug ${corps}`}>{m.text}</p>
+              {m.photos && m.photos.length > 0 && <PhotosMessageV2 photos={m.photos} />}
+              {!(m.photos?.length && m.text === TEXTE_PHOTOS_SEULES) && (
+                <p className={`whitespace-pre-wrap text-[15px] leading-snug ${corps}`}>{m.text}</p>
+              )}
               <p className={`mt-1 text-[11px] ${corps} ${moi ? 'text-white/70' : 'text-[color:var(--v2-color-gris)]'}`}>
                 {formatSupportDate(m.createdAt)}
               </p>
@@ -103,13 +145,21 @@ export function BullesConversationV2({ fil, erreur, finRef }: {
 
 /** Le champ de réponse fixé en bas d'une conversation — même extraction que ci-dessus, pour la
  *  même raison : partagé entre la feuille (mobile) et le panneau inline (grand écran). */
-export function ComposerReponseV2({ texte, onChange, onEnvoyer }: {
+export function ComposerReponseV2({ texte, onChange, onEnvoyer, photosRestituees, onHauteur }: {
   texte: string
   onChange: (texte: string) => void
-  onEnvoyer: () => void
+  onEnvoyer: (photos: File[]) => void
+  /** Photos d'un envoi en échec : elles reviennent dans le champ avec le texte. */
+  photosRestituees?: File[]
+  /** Appelé quand les vignettes changent la hauteur du champ (le parent recale le défilement). */
+  onHauteur?: () => void
 }) {
   const tr = useT()
   const champ = useRef<HTMLTextAreaElement>(null)
+  const photos = usePhotosJointes()
+  const { restituer } = photos
+  const nbItems = photos.items.length
+  const peutEnvoyer = (texte.trim() !== '' || photos.prets.length > 0) && !photos.enPreparation
   // Grandit avec le texte (deux lignes au départ, environ huit au plus, puis défile) : on relit ce qu'on écrit.
   useEffect(() => {
     const c = champ.current
@@ -117,33 +167,53 @@ export function ComposerReponseV2({ texte, onChange, onEnvoyer }: {
     c.style.height = 'auto'
     c.style.height = `${Math.min(c.scrollHeight + 2, 200)}px`
   }, [texte])
+  useEffect(() => { if (photosRestituees?.length) restituer(photosRestituees) }, [photosRestituees, restituer])
+  const hauteur = useRef(onHauteur)
+  useEffect(() => { hauteur.current = onHauteur })
+  useEffect(() => { hauteur.current?.() }, [nbItems])
+
+  function soumettre() {
+    if (!peutEnvoyer) return
+    onEnvoyer(photos.prets)
+    photos.vider()
+  }
   function auTouche(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (!shouldSendOnEnter(e, estClavierTactile())) return
     e.preventDefault()
-    onEnvoyer()
+    soumettre()
   }
   return (
-    <form onSubmit={e => { e.preventDefault(); onEnvoyer() }} className="flex items-end gap-2.5">
-      <label htmlFor="assistance-reponse" className="sr-only">{tr('Votre message')}</label>
-      <textarea
-        ref={champ}
-        id="assistance-reponse"
-        value={texte}
-        onChange={e => onChange(e.target.value)}
-        onKeyDown={auTouche}
-        placeholder={tr('Votre message…')}
-        rows={2}
-        className={`${CHAMP} h-auto min-h-[3.25rem] resize-none py-2.5 leading-snug`}
-      />
-      <button
-        type="submit"
-        disabled={!texte.trim()}
-        aria-label={tr('Envoyer')}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-[.94] disabled:opacity-40 motion-reduce:transition-none"
-        style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
-      >
-        <Send size={18} strokeWidth={2.2} aria-hidden />
-      </button>
+    <form
+      onSubmit={e => { e.preventDefault(); soumettre() }}
+      {...photos.zoneDepot}
+      className={`rounded-[var(--v2-radius-bouton)] ${photos.survol ? 'ring-2 ring-[color:var(--v2-color-accent)]/50 ring-offset-4 ring-offset-[color:var(--v2-color-surface)]' : ''}`}
+    >
+      <VignettesAvantEnvoiV2 photos={photos} />
+      <div className="flex items-end gap-2.5 pt-1">
+        <BoutonJoindrePhotoV2 photos={photos} />
+        <label htmlFor="assistance-reponse" className="sr-only">{tr('Votre message')}</label>
+        <textarea
+          ref={champ}
+          id="assistance-reponse"
+          value={texte}
+          onChange={e => onChange(e.target.value)}
+          onKeyDown={auTouche}
+          onPaste={photos.surColle}
+          placeholder={tr('Votre message…')}
+          rows={2}
+          className={`${CHAMP} h-auto min-h-[3.25rem] resize-none py-2.5 leading-snug`}
+        />
+        <button
+          type="submit"
+          disabled={!peutEnvoyer}
+          aria-label={tr('Envoyer')}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-[.94] disabled:opacity-40 motion-reduce:transition-none"
+          style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
+        >
+          <Send size={18} strokeWidth={2.2} aria-hidden />
+        </button>
+      </div>
+      <NotePhotosV2 photos={photos} />
     </form>
   )
 }
@@ -154,7 +224,7 @@ export function ComposerReponseV2({ texte, onChange, onEnvoyer }: {
  *  feuille (la conversation a sa propre colonne, toujours visible). */
 export function FeuilleFilV2({
   fil, erreur, onEnvoyer, onClose,
-}: { fil: SupportThread; erreur: Erreur | null; onEnvoyer: (texte: string) => void; onClose: () => void }) {
+}: { fil: SupportThread; erreur: Erreur | null; onEnvoyer: (texte: string, photos: File[]) => void; onClose: () => void }) {
   const [texte, setTexte] = useState('')
   const fin = useRef<HTMLDivElement>(null)
 
@@ -165,10 +235,10 @@ export function FeuilleFilV2({
   // Toujours sur le dernier message : à l'ouverture et à chaque nouveau.
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }) }, [fil.messages.length])
 
-  function envoyer() {
+  function envoyer(photos: File[]) {
     const t = texte.trim()
-    if (!t) return
-    onEnvoyer(t)
+    if (!t && photos.length === 0) return
+    onEnvoyer(t, photos)
     setTexte('')
   }
 
@@ -177,7 +247,13 @@ export function FeuilleFilV2({
       titre={fil.title}
       sousTitre={fil.status === 'resolue' ? 'Résolue' : 'Ouverte'}
       onClose={onClose}
-      pied={<ComposerReponseV2 texte={texte} onChange={setTexte} onEnvoyer={envoyer} />}
+      pied={<ComposerReponseV2
+          texte={texte}
+          onChange={setTexte}
+          onEnvoyer={envoyer}
+          photosRestituees={erreur?.photos}
+          onHauteur={() => fin.current?.scrollIntoView({ block: 'end' })}
+        />}
     >
       <BullesConversationV2 fil={fil} erreur={erreur} finRef={fin} />
     </Feuille>

@@ -107,9 +107,10 @@ export function useSupportThreads() {
   const envoyerQuestion = useCallback((texte: string, threadId: string | null, photos: File[] = []): string => {
     const id = threadId ?? crypto.randomUUID()
     const messageId = crypto.randomUUID()
+    // Aperçus locaux, remplacés par l'adresse du serveur dès sa réponse, puis libérés.
+    const apercus = photos.map(p => URL.createObjectURL(p))
     const message = { id: messageId, from: 'laveur' as const, text: texte || TEXTE_PHOTOS_SEULES, createdAt: new Date().toISOString(),
-      // Aperçu local, remplacé par l'adresse du serveur dès sa réponse.
-      ...(photos.length > 0 ? { photos: photos.map(p => URL.createObjectURL(p)) } : {}) }
+      ...(apercus.length > 0 ? { photos: apercus } : {}) }
 
     setSendError(null) // une nouvelle tentative efface l'erreur précédente
 
@@ -165,6 +166,7 @@ export function useSupportThreads() {
           : 'Votre message n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.'
         setSendError({ threadId: id, texte, photos, message })
       })
+      .finally(() => { for (const a of apercus) URL.revokeObjectURL(a) })
 
     return id
   }, [])
