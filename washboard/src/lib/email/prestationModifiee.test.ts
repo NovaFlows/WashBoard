@@ -39,7 +39,7 @@ describe('sendPrestationModifiee', () => {
     expect(html).toContain('155 €')
     expect(html).toContain('06 12 34 56 78')
     // Rendez-vous pas encore confirmé : pas de reçu à télécharger.
-    expect(html).not.toContain('Télécharger le reçu')
+    expect(html).not.toContain('Télécharger la confirmation')
   })
 
   it('retrait : la prestation retirée apparaît barrée, avec son montant', async () => {
@@ -61,7 +61,7 @@ describe('sendPrestationModifiee', () => {
       lignes: [{ libelle: 'Lavage extérieur', montant: 55 }, { libelle: 'Lavage Entier', montant: 100 }],
     })
     const { html } = envoi()
-    expect(html).not.toContain('Montant TTC')
+    expect(html).not.toContain('Montant')
     expect(html).not.toMatch(/>55 €/)
     expect(html).toContain('145 €')
   })
@@ -73,7 +73,7 @@ describe('sendPrestationModifiee', () => {
       lignes: [{ libelle: 'Lavage extérieur', montant: 55 }, { libelle: 'Lavage Entier', montant: 100 }],
     })
     expect(envoi().html).toContain(`href="https://app.test/api/bookings/${ID}/pdf?jeton=abc"`)
-    expect(envoi().html).toContain('Télécharger le reçu à jour')
+    expect(envoi().html).toContain('Télécharger la confirmation à jour')
   })
 
   it('saisies échappées : nom de prestation, client et adresse', async () => {
