@@ -21,6 +21,7 @@ import { isCardRegistered, formatDateFR } from '@/lib/subscription'
 import { useSupportUnreadBadge } from '@/lib/useSupportUnreadBadge'
 import { useSupportUnreadTeamBadge } from '@/lib/useSupportUnreadTeamBadge'
 import { useDemandesDevisATraiter } from '@/hooks/useDemandesDevisATraiter'
+import { usePastilleIcone } from '@/hooks/usePastilleIcone'
 import { devisEnLigneOuvert } from '@/lib/demandesDevis'
 import { useEstEquipeSupport } from '@/lib/useEstEquipeSupport'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
@@ -735,6 +736,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // serveur que pour un compte confirmé de l'équipe (voir useSupportUnreadTeamBadge).
   const unreadTeamCount = useSupportUnreadTeamBadge(estEquipeSupport, slug)
   const devisATraiter = useDemandesDevisATraiter(slug)
+  usePastilleIcone(slug, (devisATraiter ?? 0) + (unreadSupportCount ?? 0))
   const supportBadges = useMemo(
     () => ({ estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe, devisATraiter }),
     [estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe, devisATraiter],

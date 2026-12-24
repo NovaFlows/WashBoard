@@ -17,6 +17,9 @@
 // v4 : police Archivo mise en cache pour l'écran hors ligne (nouvelle DA).
 const VERSION = 'washboard-v4'
 const HORS_LIGNE = '/hors-ligne.html'
+// Chiffre sur l'icône : mêmes noms que src/lib/pastilleIcone.ts.
+const CACHE_PASTILLE = 'washboard-pastille'
+const CLE_PASTILLE = '/__pastille'
 
 const FICHIERS_FIXES = [
   HORS_LIGNE,
@@ -41,7 +44,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(noms => Promise.all(noms.filter(n => n !== VERSION).map(n => caches.delete(n))))
+      .then(noms => Promise.all(noms.filter(n => n !== VERSION && n !== CACHE_PASTILLE).map(n => caches.delete(n))))
       .then(() => self.clients.claim())
   )
 })
@@ -99,6 +102,29 @@ self.addEventListener('fetch', event => {
 // ─── Notifications ────────────────────────────────────────────────────────
 // Reçues même quand l'application est fermée.
 
+// Chiffre rouge sur l'icône. Il ne compte que si l'application l'a déjà posé une fois sur cet appareil : c'est elle qui
+// sait si la fonction est ouverte à ce laveur. L'une après l'autre, sinon deux notifications ensemble ne compteraient qu'une fois.
+let file = Promise.resolve()
+function changerPastille(ecart) {
+  file = file.then(async () => {
+    const cache = await caches.open(CACHE_PASTILLE)
+    const connu = await cache.match(CLE_PASTILLE)
+    if (!connu) return
+    const n = Math.max(0, (Number(await connu.text()) || 0) + ecart)
+    await cache.put(CLE_PASTILLE, new Response(String(n)))
+    if (n > 0) await self.navigator.setAppBadge?.(n)
+    else await self.navigator.clearAppBadge?.()
+  }).catch(() => {})
+  return file
+}
+
+/** Application sous les yeux : ses propres pastilles se relisent, l'icône n'a rien à ajouter. Sinon, +1. */
+async function signalerNotification(compte) {
+  const fenetres = await self.clients.matchAll({ type: 'window' }).catch(() => [])
+  for (const f of fenetres) f.postMessage({ type: 'wb-notification' })
+  if (compte && !fenetres.some(f => f.focused && f.url.includes('/dashboard'))) await changerPastille(1)
+}
+
 self.addEventListener('push', event => {
   let donnees = { title: 'WashBoard', body: 'Nouvelle activité sur votre compte.' }
   try {
@@ -108,7 +134,9 @@ self.addEventListener('push', event => {
     // de laisser le laveur sans information.
   }
 
-  event.waitUntil(
+  // `pastille: false` : le rappel de 22 h (lavages à terminer) ne compte pas.
+  event.waitUntil(Promise.all([
+    signalerNotification(donnees.pastille !== false).catch(() => {}),
     self.registration.showNotification(donnees.title, {
       body: donnees.body,
       icon: '/icon-192.png',
@@ -129,8 +157,8 @@ self.addEventListener('push', event => {
         { action: 'confirmer', title: 'Confirmer' },
         { action: 'refuser',   title: 'Refuser' },
       ] : undefined,
-    })
-  )
+    }),
+  ]))
 })
 
 /** Change le statut d'une réservation depuis un bouton de la notification.
@@ -147,6 +175,7 @@ async function changerStatut(bookingId, statut, libelle) {
       body: JSON.stringify({ status: statut }),
     })
     if (!res.ok) throw new Error(String(res.status))
+    await changerPastille(-1)
 
     await self.registration.showNotification(libelle, {
       icon: '/icon-192.png',

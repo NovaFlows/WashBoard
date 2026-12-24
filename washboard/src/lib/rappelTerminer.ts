@@ -54,5 +54,7 @@ export function messageRappel(nombre: number, jour: string) {
     url: '/dashboard/calendrier',
     // Un seul rappel par jour et par appareil, même si la tâche était relancée.
     tag: `rappel-terminer-${jour}`,
+    // Le seul rappel qui n'ajoute pas de chiffre sur l'icône (Alexandre, 2026-12-24).
+    pastille: false,
   }
 }
