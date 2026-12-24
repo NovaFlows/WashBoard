@@ -160,7 +160,7 @@ function SousEcran({ grandEcran, chemin }: { grandEcran: boolean; chemin: string
   if (!fiche || !(chemin in LIGNE_PLUS)) return <div className={ENVELOPPE}>{contenu}</div>
   return (
     <div className={`flex items-start gap-5 ${ENVELOPPE}`}>
-      <div className="sticky top-0 w-[320px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto"><ListeReglagesV2 {...fiche} selection={LIGNE_PLUS[chemin]} /></div>
+      <div className="sticky top-0 w-[224px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto"><ListeReglagesV2 {...fiche} selection={LIGNE_PLUS[chemin]} /></div>
       <div className="min-w-0 flex-1 max-w-[680px]">{contenu}</div>
     </div>
   )
@@ -174,7 +174,7 @@ function Plus({ grandEcran }: { grandEcran: boolean }) {
     <>
     <EnteteParametres />
     <div className={`flex items-start gap-5 ${ENVELOPPE} ${police}`}>
-      <div className="w-[320px] shrink-0"><ListeReglagesV2 {...fiche} selection={null} /></div>
+      <div className="w-[224px] shrink-0"><ListeReglagesV2 {...fiche} selection={null} /></div>
       <div className={`w-full max-w-[380px] space-y-5 ${PULSE}`}><Barre className="h-[190px] rounded-[var(--v2-radius-surface)]" /><Lignes nombre={2} /></div>
     </div>
     </>

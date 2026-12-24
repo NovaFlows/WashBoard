@@ -225,7 +225,7 @@ export default function ParrainageV2({ liste }: { liste: ReglagesListeProps }) {
 
   return (
     <div className="flex items-start gap-5">
-      <div className="sticky top-0 w-[320px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto">
+      <div className="sticky top-0 w-[224px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto">
         <ListeReglagesV2 {...liste} selection="parrainage" />
       </div>
       <div className="min-w-0 max-w-[880px] flex-1">{contenu}</div>

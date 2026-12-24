@@ -482,7 +482,7 @@ export default function DemoDashboard({ donnees, accueil, agenda, messages, publ
           // (`/dashboard/chiffres/documents`, `DocumentsV2.tsx`, qui n'a pas encore sa passe
           // grand écran — voir le rapport). Même feature que son vrai appel dans `DocumentsV2`.
           <div className="flex items-start gap-5 [font-family:var(--font-archivo)]">
-            <div className="sticky top-0 w-[260px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto">
+            <div className="sticky top-0 w-[224px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto">
               <ListeReglagesV2 {...plus.listeBase} selection={null} />
             </div>
             <div className="mx-auto w-full max-w-[440px]">

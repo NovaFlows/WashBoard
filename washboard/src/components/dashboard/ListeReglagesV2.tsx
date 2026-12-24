@@ -280,8 +280,8 @@ export default function ListeReglagesV2({
     {
       titre: t('Mon activité'),
       lignes: [
-        { cle: 'prestations', href: '/dashboard/parametres/prestations', icone: ICONES.liste, label: t('Prestations et prix'), mots: 'zone intervention tarif prix duree', droite: typeof servicesCount === 'number' ? <Valeur>{String(servicesCount)}</Valeur> : undefined },
-        { cle: 'horaires', href: '/dashboard/parametres/horaires', icone: ICONES.horloge, label: t('Horaires'), mots: 'jours ouverture creneaux conges', droite: resumeHoraires ? <Valeur>{resumeHoraires}</Valeur> : undefined },
+        { cle: 'prestations', href: '/dashboard/parametres/prestations', icone: ICONES.liste, label: t('Prestations et prix'), mots: 'zone intervention tarif prix duree' },
+        { cle: 'horaires', href: '/dashboard/parametres/horaires', icone: ICONES.horloge, label: t('Horaires'), mots: 'jours ouverture creneaux conges' },
         { cle: 'remises', href: '/dashboard/parametres/remises', icone: ICONES.etiquette, label: t('Remises et fidélité'), mots: 'promotion promo fidelite carte reduction' },
       ],
     },
@@ -297,9 +297,9 @@ export default function ListeReglagesV2({
       lignes: [
         {
           cle: 'profil', href: '/dashboard/parametres/profil', icone: ICONES.profil, label: t('Mon profil'), mots: 'entreprise siret facturation email mot de passe telephone connexion',
-          droite: facturationIncomplete ? <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] ${corpsFort}`} style={{ color: 'var(--v2-color-ambre)', background: 'color-mix(in srgb, var(--v2-color-ambre) 14%, transparent)' }}>{t('À compléter')}</span> : undefined,
+          droite: facturationIncomplete ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} title={t('À compléter')} aria-label={t('À compléter')} /> : undefined,
         },
-        { cle: 'abonnement', href: '/dashboard/abonnement', icone: ICONES.carte, label: t('Abonnement'), mots: 'offre plan formule paiement', droite: <Valeur>{planLabel}</Valeur> },
+        { cle: 'abonnement', href: '/dashboard/abonnement', icone: ICONES.carte, label: t('Abonnement'), mots: 'offre plan formule paiement' },
         { cle: 'parrainage', href: '/dashboard/parrainage', icone: ICONES.cadeau, label: t('Parrainage'), mots: 'collegue mois offert' },
         {
           cle: 'reglages', href: '/dashboard/parametres/reglages', icone: ICONES.reglages, label: t('Réglages'), mots: 'notifications langue theme guide aide',
@@ -371,9 +371,6 @@ function normaliser(texte: string): string {
   return texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 }
 
-function Valeur({ children }: { children: React.ReactNode }) {
-  return <span className={`min-w-0 max-w-[120px] truncate text-right text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{children}</span>
-}
 
 function LigneMenu({ ligne, active, ouvert, onOuvrir }: { ligne: LigneMenuDonnees; active: boolean; ouvert: boolean; onOuvrir: (href: string) => void }) {
   const fond = active
@@ -387,10 +384,10 @@ function LigneMenu({ ligne, active, ouvert, onOuvrir }: { ligne: LigneMenuDonnee
         aria-current={active ? 'page' : undefined}
         aria-busy={ouvert || undefined}
         onClick={() => onOuvrir(ligne.href)}
-        className="flex min-h-[40px] min-w-0 flex-1 items-center gap-2.5 px-2.5 py-1.5"
+        className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2.5 px-2.5 py-1"
       >
-        <Icone d={ligne.icone} taille={18} className={active ? '' : 'text-[color:var(--v2-color-gris)]'} />
-        <span className={`min-w-0 flex-1 truncate text-[14px] ${active ? corpsFort : corps}`}>{ligne.label}</span>
+        <Icone d={ligne.icone} taille={16} className={active ? '' : 'text-[color:var(--v2-color-gris)]'} />
+        <span className={`min-w-0 flex-1 truncate text-[13.5px] ${active ? corpsFort : corps}`}>{ligne.label}</span>
         {ligne.droite}
       </Link>
       {ligne.action && <span className="pr-1">{ligne.action}</span>}
