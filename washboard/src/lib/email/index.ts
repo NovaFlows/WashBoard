@@ -12,7 +12,7 @@ import { teintesCarte } from '@/lib/carteFidelite'
 import type { SituationAcompte } from '@/lib/annulationClient'
 import {
   COULEUR, POLICE, MONO, page, enteteWashBoard, enteteLaveur, iconeTitre, titre, paragraphe,
-  bouton, boutonEnLigne, details, encadre, bloc, etiquette, type LigneDetail,
+  bouton, boutonEnLigne, details, encadre, bloc, etiquette, inerte, type LigneDetail,
 } from './gabarit'
 
 /** Client d'envoi, créé à chaque appel : la clé est lue au moment de l'envoi, pas au chargement du module. */
@@ -30,6 +30,12 @@ const QUESTIONS = 'Des questions ? Écrivez-nous à novaflows.pro@gmail.com'
 /** L'étoile du créneau optimisé (l'ancien caractère étoile), dessinée. */
 function etoileCreneau(base: string, alt: string): string {
   return `<img src="${base}/email/etoile.png" width="14" height="14" alt="${alt}" style="display:inline-block;vertical-align:-2px;border:0;">`
+}
+
+/** L'adresse dans un email au client : la sienne, sans lien ; celle du centre auto du laveur, laissée telle quelle
+ *  (la messagerie en fait un lien vers l'itinéraire, utile ici). */
+function adressePourClient(adresse: string, lieu: unknown): string {
+  return lieu === 'centre' ? escapeHtml(adresse) : inerte(adresse)
 }
 
 function formatVehicle(type?: string, count?: number): string | null {
@@ -135,9 +141,9 @@ export async function sendBookingRequest(params: SendRequestParams) {
     ...(params.selectedAddons?.length ? [{ libelle: 'Options', valeur: escapeHtml(params.selectedAddons.map(a => a.label).join(' · ')) }] : []),
     { libelle: 'Date', valeur: formattedDate },
     { libelle: 'Heure', valeur: time },
-    { libelle: libelleAdresse(params.lieu), valeur: escapeHtml(params.address) },
+    { libelle: libelleAdresse(params.lieu), valeur: adressePourClient(params.address, params.lieu) },
     ...(params.notes ? [{ libelle: 'Notes', gauche: true, valeur: `<span style="font-size:13px;font-weight:400;font-style:italic;color:${COULEUR.gris};">${escapeHtml(params.notes)}</span>` }] : []),
-    { libelle: 'Montant estimé', fort: true, valeur: `${priceStr}€${params.isSmartSlot && discount > 0 ? ` ${etoileCreneau(base, 'créneau optimisé')}` : ''} <span style="font-weight:400;color:${COULEUR.gris};">(sur place)</span>` },
+    { libelle: 'Montant estimé', fort: true, valeur: `${inerte(`${priceStr}€`)}${params.isSmartSlot && discount > 0 ? ` ${etoileCreneau(base, 'créneau optimisé')}` : ''} <span style="font-weight:400;color:${COULEUR.gris};">(sur place)</span>` },
   ]
 
   const acompte = params.acompte ? blocAcompte(params.acompte, params.acompte.conditions) : ''
@@ -243,14 +249,14 @@ ${corps}
   const ligneMontant = (libelle: string, montant: string) => `
   <tr>
     <td style="padding:9px 12px 9px 0;font-size:14px;color:${COULEUR.gris};">${libelle}</td>
-    <td style="padding:9px 0;text-align:right;white-space:nowrap;font-size:14px;font-weight:600;color:${COULEUR.encre};">${montant}</td>
+    <td style="padding:9px 0;text-align:right;white-space:nowrap;font-size:14px;font-weight:600;color:${COULEUR.encre};">${inerte(montant)}</td>
   </tr>`
 
   const contenu = `
 ${titre({ surtitre: `Réf. ${ref}`, texte: 'Rendez-vous confirmé' })}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:4px 0 26px;"><tr>
 ${colonne('Prestataire', `<p style="margin:0;font-size:14px;font-weight:700;color:${COULEUR.encre};">${nom}</p>${tel ? `<p style="margin:3px 0 0;font-size:13px;color:${COULEUR.gris};">${tel}</p>` : ''}`, false)}
-${colonne('Client', `<p style="margin:0;font-size:14px;font-weight:700;color:${COULEUR.encre};">${escapeHtml(params.clientName)}</p><p style="margin:3px 0 0;font-size:13px;color:${COULEUR.gris};word-break:break-all;">${escapeHtml(params.clientEmail)}</p>`, true)}
+${colonne('Client', `<p style="margin:0;font-size:14px;font-weight:700;color:${COULEUR.encre};">${escapeHtml(params.clientName)}</p><p style="margin:3px 0 0;font-size:13px;color:${COULEUR.gris};word-break:break-all;">${inerte(params.clientEmail)}</p>`, true)}
 ${colonne('Date d&apos;émission', `<p style="margin:0;font-size:14px;font-weight:600;color:${COULEUR.encre};">${today}</p>`, true)}
 </tr></table>
 
@@ -263,19 +269,19 @@ ${colonne('Date d&apos;émission', `<p style="margin:0;font-size:14px;font-weigh
     <td style="padding:16px 12px 16px 0;vertical-align:top;border-bottom:1px solid ${COULEUR.filet};">
       <p style="margin:0 0 4px;font-size:15px;font-weight:700;line-height:1.4;color:${COULEUR.encre};">${escapeHtml(params.serviceName)}${vehicleLabel}</p>
       <p style="margin:0 0 2px;font-size:13px;line-height:1.5;color:${COULEUR.gris};">${formattedDate} à ${time}</p>
-      <p style="margin:0;font-size:13px;line-height:1.5;color:${COULEUR.gris};">${escapeHtml(adresseAvecLieu(params.address, params.lieu))}</p>
+      <p style="margin:0;font-size:13px;line-height:1.5;color:${COULEUR.gris};">${adressePourClient(adresseAvecLieu(params.address, params.lieu), params.lieu)}</p>
       ${optimise ? `<p style="margin:8px 0 0;font-size:12.5px;font-weight:600;color:${COULEUR.encre};">${etoileCreneau(appUrl, '')} Créneau optimisé (-${discount}€)</p>` : ''}
     </td>
     <td style="padding:16px 0;vertical-align:top;text-align:right;white-space:nowrap;border-bottom:1px solid ${COULEUR.filet};">
       ${optimise
-        ? `<p style="margin:0 0 2px;font-size:13px;color:${COULEUR.grisPetit};text-decoration:line-through;">${basePriceStr}€</p>
-      <p style="margin:0;font-size:15px;font-weight:700;color:${COULEUR.encre};">${finalPriceStr}€</p>`
-        : `<p style="margin:0;font-size:15px;font-weight:700;color:${COULEUR.encre};">${finalPriceStr}€</p>`}
+        ? `<p style="margin:0 0 2px;font-size:13px;color:${COULEUR.grisPetit};text-decoration:line-through;">${inerte(`${basePriceStr}€`)}</p>
+      <p style="margin:0;font-size:15px;font-weight:700;color:${COULEUR.encre};">${inerte(`${finalPriceStr}€`)}</p>`
+        : `<p style="margin:0;font-size:15px;font-weight:700;color:${COULEUR.encre};">${inerte(`${finalPriceStr}€`)}</p>`}
     </td>
   </tr>
 ${acompte > 0 ? `${ligneMontant('Total', `${finalPriceStr}€`)}${ligneMontant('Acompte réglé', `−${formatEuros(acompte)}€`)}` : ''}  <tr>
     <td style="padding:14px 12px 0 0;border-top:2px solid ${COULEUR.encre};font-size:12.5px;font-weight:700;line-height:1.35;letter-spacing:.06em;color:${COULEUR.encre};">${acompte > 0 ? 'RESTE' : 'TOTAL'} À RÉGLER SUR PLACE</td>
-    <td style="padding:12px 0 0;border-top:2px solid ${COULEUR.encre};text-align:right;white-space:nowrap;font-size:24px;font-weight:700;letter-spacing:-0.02em;font-stretch:108%;color:${COULEUR.encre};">${acompte > 0 ? formatEuros(Math.max(0, finalPrice - acompte)) : finalPriceStr}€</td>
+    <td style="padding:12px 0 0;border-top:2px solid ${COULEUR.encre};text-align:right;white-space:nowrap;font-size:24px;font-weight:700;letter-spacing:-0.02em;font-stretch:108%;color:${COULEUR.encre};">${inerte(`${acompte > 0 ? formatEuros(Math.max(0, finalPrice - acompte)) : finalPriceStr}€`)}</td>
   </tr>
 </table>
 <div style="height:24px;line-height:24px;font-size:0;">&nbsp;</div>
@@ -1173,7 +1179,7 @@ ${paragraphe(`<strong>${nom}</strong> a mis à jour votre rendez-vous : le prix 
 ${details([
   { libelle: 'Date', valeur: jour },
   { libelle: 'Heure', valeur: heure },
-  { libelle: libelleAdresse(lieu), valeur: escapeHtml(address) },
+  { libelle: libelleAdresse(lieu), valeur: adressePourClient(address, lieu) },
 ], '0 0 24px')}
 ${tableau}
 ${encadre(`${supplement && ajout ? `Ce supplément ne vous convient pas ? Dites-le à ${nom} avant le lavage.` : 'Rien à faire de votre côté : le nouveau prix est déjà pris en compte.'}<br><span style="font-weight:400;color:${COULEUR.gris};">${contact}</span>`, 'neutre', '20px 0 0')}
@@ -1257,7 +1263,7 @@ export async function sendRappelRdv({ to, clientName, washerName, washerPhone, s
     { libelle: 'Prestation', valeur: escapeHtml(serviceName) },
     { libelle: 'Date', valeur: jour },
     { libelle: 'Heure', valeur: heure },
-    { libelle: libelleAdresse(lieu), valeur: escapeHtml(address) },
+    { libelle: libelleAdresse(lieu), valeur: adressePourClient(address, lieu) },
   ]
   return resend.emails.send({
     from: `${escapeHtml(washerName)} via WashBoard <noreply@washboard.fr>`,
