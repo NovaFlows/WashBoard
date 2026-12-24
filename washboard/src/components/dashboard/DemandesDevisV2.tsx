@@ -1,12 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Phone } from 'lucide-react'
+import { Mail, Phone } from 'lucide-react'
 import PhotosDemande from '@/components/booking/PhotosDemande'
 import { Feuille, BOUTON, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
 import { aTraiter, type DemandeDevis } from '@/lib/demandesDevis'
 import { formatPhone } from '@/lib/phone'
+import type { Document } from '@/lib/documents'
+import { IconeWhatsapp } from '@/components/dashboard/FeuilleActionsDocumentV2'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { appeler, type ResultatApi } from '@/lib/prestationsApi'
 
@@ -122,6 +124,42 @@ export default function DemandesDevisV2({ demandes, echec, ouvrir, onFaireDevis,
       {erreur && <div className="mt-3"><Constat ton="rouge" role="alert">{erreur}</Constat></div>}
     </Feuille>}
   </section>
+}
+
+/** Dernière étape de la réponse : le devis est prêt, par où part-il ? Fermée sans choix, il reste « à envoyer » dans la liste. */
+export function FeuilleEnvoiDevisV2({ document: d, onEmail, onWhatsapp, onClose }: {
+  document: Document
+  /** `null` quand l'e-mail est parti, sinon la phrase à afficher. */
+  onEmail: () => Promise<string | null>
+  onWhatsapp: () => void
+  onClose: () => void
+}) {
+  const t = useT()
+  const [occupe, setOccupe] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const { email, telephone } = d.contenu.client
+  async function parEmail() {
+    if (occupe) return
+    setOccupe(true)
+    setErreur(null)
+    setErreur(await onEmail())
+    setOccupe(false)
+  }
+  const choix = `${BOUTON} h-auto! min-h-14 w-full justify-start! gap-3 px-4 py-2.5 text-left disabled:opacity-60`
+  return <Feuille titre={t('Comment l’envoyer ?')} sousTitre={t('Le client reçoit un lien pour accepter le devis et choisir son créneau.')} onClose={onClose}>
+    <div className="flex flex-col gap-2.5">
+      {email && <button type="button" disabled={occupe} onClick={() => void parEmail()} className={`${choix} text-white`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>
+        <Mail size={19} strokeWidth={2} className="shrink-0" aria-hidden />
+        <span className="min-w-0"><span className="block">{occupe ? t('Envoi en cours…') : t('Par e-mail')}</span><span className={`block truncate text-[12.5px] opacity-85 ${corps}`}>{email}</span></span>
+      </button>}
+      {telephone && <button type="button" disabled={occupe} onClick={onWhatsapp} className={`${choix} border border-[color:var(--v2-filet-fort)]`} style={PRESSION}>
+        <span className="shrink-0"><IconeWhatsapp taille={19} /></span>
+        <span className="min-w-0"><span className="block">{t('Par WhatsApp')}</span><span className={`block truncate text-[12.5px] ${corps} ${GRIS}`}>{formatPhone(telephone)}</span></span>
+      </button>}
+      {!email && !telephone && <p className={`text-[14px] ${corps}`}>{t('Ce devis n’a ni e-mail ni téléphone.')}</p>}
+      {erreur && <Constat ton="rouge" role="alert">{erreur}</Constat>}
+    </div>
+  </Feuille>
 }
 
 /** Agenda : les photos envoyées par le client, pour un rendez-vous né d'un devis. Rien pour les autres rendez-vous. */

@@ -101,7 +101,7 @@ describe('POST /api/documents/[id]/facturer', () => {
   it('crée la facture et rend son numéro', async () => {
     const res = await appel()
     expect(res.status).toBe(201)
-    expect(await res.json()).toEqual({ id: 'facture-1', numero: 'F-00015' })
+    expect(await res.json()).toEqual({ data: { id: 'facture-1', numero: 'F-00015' } })
     expect(inserts[0]).toMatchObject({ genre: 'facture', statut: 'emis', devis_id: 'devis-1' })
   })
 
@@ -138,7 +138,7 @@ describe('POST /api/documents/[id]/facturer', () => {
   it('un devis déjà transformé rend sa facture sans en consommer une seconde', async () => {
     plan.devis = { data: { id: 'devis-1', genre: 'devis', statut: 'transforme', numero: 'D-00002', contenu: CONTENU_DEVIS, facture_id: 'facture-1' }, error: null }
     const res = await appel()
-    expect(await res.json()).toEqual({ id: 'facture-1', deja: true })
+    expect(await res.json()).toEqual({ data: { id: 'facture-1', deja: true } })
     expect(inserts).toHaveLength(0)
     expect(appelsRpc).toBe(0)
   })

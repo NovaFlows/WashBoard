@@ -88,7 +88,12 @@ export const demandesDevis: Dictionnaire = {
   'Le client ne voit que les créneaux assez longs pour cette durée.': 'Der Kunde sieht nur Termine, die für diese Dauer lang genug sind.',
   'Envoyer le devis': 'Angebot senden',
   'Devis envoyé': 'Angebot gesendet',
+  'Comment l’envoyer ?': 'Wie möchten Sie es senden?',
+  'Le client reçoit un lien pour accepter le devis et choisir son créneau.': 'Der Kunde erhält einen Link, um das Angebot anzunehmen und einen Termin zu wählen.',
+  'Par e-mail': 'Per E-Mail',
+  'Par WhatsApp': 'Per WhatsApp',
+  'Ce devis n’a ni e-mail ni téléphone.': 'Dieses Angebot hat weder E-Mail noch Telefonnummer.',
+  'Envoyer par WhatsApp': 'Per WhatsApp senden',
   '{name} peut l’accepter et choisir son créneau.': '{name} kann es annehmen und einen Termin wählen.',
-  'Le devis est créé, mais l’e-mail n’est pas parti : {raison} Renvoyez-le depuis la liste.': 'Das Angebot wurde erstellt, aber die E-Mail nicht gesendet: {raison} Senden Sie es aus der Liste erneut.',
   'Le devis est créé, mais pas relié à la demande : {raison} Supprimez ce devis et recommencez.': 'Das Angebot wurde erstellt, aber nicht mit der Anfrage verknüpft: {raison} Löschen Sie es und beginnen Sie erneut.',
 }

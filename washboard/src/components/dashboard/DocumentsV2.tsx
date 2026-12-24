@@ -13,7 +13,7 @@ import type { PrestationDevis } from '@/lib/prestationsDevis'
 import { garderPlanification, planificationDepuisDevis } from '@/lib/devisVersAgenda'
 import { cleClient } from '@/lib/clientProfile'
 import FeuilleDocumentV2 from '@/components/dashboard/FeuilleDocumentV2'
-import DemandesDevisV2, { rattacherDevis, useDemandesDevis } from '@/components/dashboard/DemandesDevisV2'
+import DemandesDevisV2, { FeuilleEnvoiDevisV2, rattacherDevis, useDemandesDevis } from '@/components/dashboard/DemandesDevisV2'
 import type { DemandeDevis } from '@/lib/demandesDevis'
 import FeuilleActionsDocumentV2, { IconeWhatsapp } from '@/components/dashboard/FeuilleActionsDocumentV2'
 import {
@@ -21,7 +21,7 @@ import {
   totalDocument, tonStatut, type Document, type GenreDocument, type SaisieDocument,
 } from '@/lib/documents'
 import {
-  creerDocument, envoyerDocument, facturerDevis, lireDocuments, marquerPayee, repondreDevis,
+  creerDocument, envoyerDocument, facturerDevis, lireDocuments, marquerPayee, noterEnvoye, repondreDevis,
   supprimerDevis,
 } from '@/lib/documentsApi'
 import { aujourdhuiParis } from '@/lib/chiffresPeriode'
@@ -214,13 +214,15 @@ function LigneDocumentBureauV2({ document: d, aujourdhui, selectionnee, onOuvrir
  *  une facture propose seulement « Marquer payée »/« Finalement, pas encore payée » — elle ne se
  *  supprime ni ne se modifie, sa numérotation doit rester continue. */
 function FicheDocumentBureauV2({
-  document: d, aujourdhui, nomLaveur, occupe, onEnvoyer, onRepondre, onFacturer, onPlanifier, onVoirClient, onPayer, onSupprimer,
+  document: d, aujourdhui, nomLaveur, occupe, onEnvoyer, onEnvoyerLien, onRepondre, onFacturer, onPlanifier, onVoirClient, onPayer, onSupprimer,
 }: {
   document: Document
   aujourdhui: string
   nomLaveur: string
   occupe: boolean
   onEnvoyer: () => void
+  /** Devis né d'une demande en ligne : WhatsApp ouvre un message avec le lien pour choisir le créneau, au lieu du PDF. */
+  onEnvoyerLien?: (() => void) | null
   onRepondre: (statut: 'accepte' | 'refuse') => void
   onFacturer: () => void
   onPlanifier: () => void
@@ -314,6 +316,7 @@ function FicheDocumentBureauV2({
             <button
               type="button"
               onClick={async () => {
+                if (onEnvoyerLien) { onEnvoyerLien(); return }
                 const lien = `${window.location.origin}/api/documents/${d.id}/pdf${langue === 'fr' ? '' : `?lang=${langue}`}`
                 // Même logique que `FeuilleActionsDocumentV2.tsx` : partage natif d'abord (le
                 // VRAI fichier, le message n'y porte pas de lien), repli `wa.me` sinon (lui ne
@@ -340,7 +343,7 @@ function FicheDocumentBureauV2({
               style={PRESSION}
             >
               <IconeWhatsapp />
-              {tr('Envoyer le PDF (WhatsApp…)')}
+              {onEnvoyerLien ? tr('Envoyer par WhatsApp') : tr('Envoyer le PDF (WhatsApp…)')}
             </button>
           )}
           <button type="button" onClick={onEnvoyer} disabled={occupe} className={secondaire} style={PRESSION}>
@@ -512,6 +515,8 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
   const [message, setMessage] = useState<string | null>(null)
   const { demandes, echec: demandesEnEchec, charger: chargerDemandes } = useDemandesDevis(demandesDevis)
   const [reponse, setReponse] = useState<DemandeDevis | null>(null)
+  // Le devis qu'on vient d'écrire pour une demande : reste à choisir par où il part.
+  const [envoiId, setEnvoiId] = useState<string | null>(null)
   const demandeUrl = paramsUrl.get('demande')
 
   const charger = useCallback(async () => {
@@ -579,25 +584,49 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
     router.push('/dashboard/calendrier?nouveau=devis')
   }
 
-  /** Réponse à une demande : le devis est créé, rattaché à la demande, puis envoyé au client avec le lien pour choisir son créneau. */
+  /** Réponse à une demande : le devis est créé, rattaché à la demande, puis la feuille d'envoi s'ouvre. */
   async function repondreDemande(demande: DemandeDevis, saisie: SaisieDocument, dureeMinutes: number): Promise<string | null> {
     const cree = await creerDocument(saisie)
     if (!cree.ok) return cree.message
-    let lien = await rattacherDevis(demande.id, cree.data.id, dureeMinutes)
-    if (!lien.ok) lien = await rattacherDevis(demande.id, cree.data.id, dureeMinutes)
-    // Le devis existe déjà : garder la feuille ouverte en ferait créer un second au prochain appui.
+    const { id } = cree.data
+    let lien = await rattacherDevis(demande.id, id, dureeMinutes)
+    if (!lien.ok) lien = await rattacherDevis(demande.id, id, dureeMinutes)
     if (!lien.ok) {
+      // Sans rattachement, le client ne pourrait pas choisir son créneau : on retire le devis et la feuille reste ouverte pour réessayer.
+      const retire = await supprimerDevis(id)
+      if (retire.ok) return lien.message
+      await charger()
+      // Après la relecture, qui efface le message affiché.
       setErreur(tr('Le devis est créé, mais pas relié à la demande : {raison} Supprimez ce devis et recommencez.', { raison: lien.message }))
-    } else {
-      const envoi = await envoyerDocument(cree.data.id)
-      if (envoi.ok) {
-        setErreur(null)
-        setMessage(null)
-        confirmerEnvoi({ titre: tr('Devis envoyé'), detail: tr('{name} peut l’accepter et choisir son créneau.', { name: saisie.clientNom }) })
-      } else setErreur(tr('Le devis est créé, mais l’e-mail n’est pas parti : {raison} Renvoyez-le depuis la liste.', { raison: envoi.message }))
+      return null
     }
     await Promise.all([charger(), chargerDemandes()])
+    setEnvoiId(id)
     return null
+  }
+
+  /** La page où le client accepte ce devis ; `null` pour un devis écrit à la main. */
+  const lienDuClient = (d: Document) => (d.genre === 'devis' ? demandes.find(x => x.document_id === d.id && x.statut === 'devis_envoye')?.lien ?? null : null)
+
+  /** `null` quand l'e-mail est parti, sinon la phrase à afficher. */
+  async function envoyerReponseParEmail(d: Document): Promise<string | null> {
+    const envoi = await envoyerDocument(d.id)
+    if (!envoi.ok) return envoi.message
+    confirmerEnvoi({ titre: tr('Devis envoyé'), detail: tr('{name} peut l’accepter et choisir son créneau.', { name: d.contenu.client.nom }) })
+    setEnvoiId(null)
+    await charger()
+    return null
+  }
+
+  function envoyerLienWhatsapp(d: Document) {
+    const lien = lienDuClient(d)
+    if (!lien || !d.contenu.client.telephone) return
+    annoncerApresRetour({ titre: tr('Message envoyé'), detail: tr('{name} peut l’accepter et choisir son créneau.', { name: d.contenu.client.nom }) })
+    // Ouvert dans le geste même : après une attente, l'iPhone bloquerait la fenêtre.
+    window.open(`https://wa.me/${whatsappDigits(d.contenu.client.telephone)}?text=${encodeURIComponent(messageWhatsapp(d, null, nomLaveur, lien))}`, '_blank', 'noopener')
+    setEnvoiId(null)
+    setOuvertId(null)
+    void noterEnvoye(d.id).then(charger)
   }
 
   /** Payée, ou plus payée. Le seul drapeau qui décide de l'entrée dans l'« Encaissé ». */
@@ -626,6 +655,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
 
   // Toujours relu dans la liste : la feuille ne peut pas montrer un état périmé.
   const ouvert = (documents ?? []).find(d => d.id === ouvertId) ?? null
+  const aEnvoyer = (documents ?? []).find(d => d.id === envoiId) ?? null
 
   // ── Passe bureau (2026-10-07) : liste + recherche + filtres approfondis + fiche à côté ──────
   //
@@ -731,6 +761,9 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
           onEnregistrer={(saisie, duree) => repondreDemande(reponse, saisie, duree)}
           onClose={() => setReponse(null)}
         />
+      )}
+      {aEnvoyer && !reponse && (
+        <FeuilleEnvoiDevisV2 document={aEnvoyer} onEmail={() => envoyerReponseParEmail(aEnvoyer)} onWhatsapp={() => envoyerLienWhatsapp(aEnvoyer)} onClose={() => setEnvoiId(null)} />
       )}
       {feuilleNouveau && (
         <FeuilleDocumentV2
@@ -963,6 +996,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
                         if (r.ok) confirmerEnvoi({ titre: tr('Email envoyé'), detail: `${libelleGenre(ouvert.genre)} ${ouvert.numero ?? ''} pour ${ouvert.contenu.client.nom}`.replace(/\s+/g, ' ').trim() })
                         return r
                       }, tr('Envoyé au client.'))}
+                      onEnvoyerLien={lienDuClient(ouvert) ? () => envoyerLienWhatsapp(ouvert) : null}
                       onRepondre={statut => void agir(
                         () => repondreDevis(ouvert.id, statut),
                         statut === 'accepte' ? tr('Devis accepté. Vous pouvez le transformer en facture.') : tr('Devis marqué refusé.'),
@@ -1134,6 +1168,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
             if (r.ok) confirmerEnvoi({ titre: tr('Email envoyé'), detail: `${libelleGenre(ouvert.genre)} ${ouvert.numero ?? ''} pour ${ouvert.contenu.client.nom}`.replace(/\s+/g, ' ').trim() })
             return r
           }, tr('Envoyé au client.'))}
+          onEnvoyerLien={lienDuClient(ouvert) ? () => envoyerLienWhatsapp(ouvert) : null}
           onRepondre={statut => void agir(
             () => repondreDevis(ouvert.id, statut),
             statut === 'accepte' ? tr('Devis accepté. Vous pouvez le transformer en facture.') : tr('Devis marqué refusé.'),

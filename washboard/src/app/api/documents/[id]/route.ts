@@ -44,7 +44,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (ctx.erreur) return ctx.erreur
   const document = ctx.document!
 
-  const corps = await req.json().catch(() => ({})) as { statut?: string; paye?: unknown }
+  const corps = await req.json().catch(() => ({})) as { statut?: string; paye?: unknown; envoye?: unknown }
 
   // « Payée » / « Pas encore » : une facture seulement, et rien d'autre ne bouge — ni le
   // numéro, ni le contenu, ni le statut d'envoi. Le démarquage existe pour la faute de frappe
@@ -58,6 +58,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (error) return errorResponse('documents.patch.paiement', error)
     logger.info('documents.paiement', { documentId: id, paye: corps.paye })
     return NextResponse.json({ paye_le })
+  }
+
+  // Parti par WhatsApp : même effet qu'un e-mail envoyé. Un document déjà accepté ou refusé garde sa réponse.
+  if (corps.envoye === true) {
+    const { error } = await ctx.supabase!.from('documents')
+      .update({ envoye_le: new Date().toISOString(), ...(document.statut === 'emis' ? { statut: 'envoye' } : {}) }).eq('id', id)
+    if (error) return errorResponse('documents.patch.envoye', error)
+    return NextResponse.json({ data: { envoye: true } })
   }
 
   const { statut } = corps

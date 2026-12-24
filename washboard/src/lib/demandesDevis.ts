@@ -39,6 +39,8 @@ export type DemandeDevis = {
   document_id: string | null
   booking_id: string | null
   created_at: string
+  /** Page où le client accepte le devis et choisit son créneau ; `null` tant qu'il n'y a pas de devis. */
+  lien: string | null
 }
 
 /** Le laveur doit-il encore répondre ? Un devis supprimé remet la demande à traiter. */

@@ -106,5 +106,5 @@ export async function POST(req: NextRequest) {
 
   const numero = (Array.isArray(data) ? data[0] : data) as { numero?: string } | null
   logger.info('documents.emis', { washerId: washer.id, genre: saisie.genre, numero: numero?.numero })
-  return NextResponse.json({ id: cree.id, numero: numero?.numero ?? null }, { status: 201 })
+  return NextResponse.json({ data: { id: cree.id, numero: numero?.numero ?? null } }, { status: 201 })
 }

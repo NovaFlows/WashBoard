@@ -36,12 +36,14 @@ export function IconeWhatsapp({ taille = 17 }: { taille?: number }) {
 }
 
 export default function FeuilleActionsDocumentV2({
-  document: d, nomLaveur, occupe, onEnvoyer, onRepondre, onFacturer, onPlanifier, onVoirClient, onPayer, onSupprimer, onClose,
+  document: d, nomLaveur, occupe, onEnvoyer, onEnvoyerLien, onRepondre, onFacturer, onPlanifier, onVoirClient, onPayer, onSupprimer, onClose,
 }: {
   document: Document
   nomLaveur: string
   occupe: boolean
   onEnvoyer: () => void
+  /** Devis né d'une demande en ligne : WhatsApp ouvre un message avec le lien pour choisir le créneau, au lieu du PDF. */
+  onEnvoyerLien?: (() => void) | null
   onRepondre: (statut: 'accepte' | 'refuse') => void
   onFacturer: () => void
   /** Devis accepté : ouvrir l'agenda sur un rendez-vous déjà rempli. */
@@ -85,6 +87,7 @@ export default function FeuilleActionsDocumentV2({
           <button
             type="button"
             onClick={async () => {
+              if (onEnvoyerLien) { onEnvoyerLien(); return }
               const lien = `${window.location.origin}/api/documents/${d.id}/pdf${langue === 'fr' ? '' : `?lang=${langue}`}`
               // D'abord le partage natif : il envoie le VRAI fichier, que le laveur dépose
               // dans WhatsApp, Messages ou Mail depuis la feuille de partage de son
@@ -113,7 +116,7 @@ export default function FeuilleActionsDocumentV2({
             style={PRESSION}
           >
             <IconeWhatsapp />
-            {t('Envoyer le PDF (WhatsApp…)')}
+            {onEnvoyerLien ? t('Envoyer par WhatsApp') : t('Envoyer le PDF (WhatsApp…)')}
           </button>
         )}
         <button type="button" onClick={onEnvoyer} disabled={occupe} className={secondaire} style={PRESSION}>

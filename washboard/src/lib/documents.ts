@@ -293,6 +293,8 @@ export function messageWhatsapp(
   d: Pick<Document, 'genre' | 'numero' | 'contenu'>,
   lienPdf: string | null,
   nomLaveur: string,
+  /** Devis né d'une demande en ligne : le client l'accepte sur cette page, en choisissant son créneau. */
+  lienReponse: string | null = null,
 ): string {
   const devis = d.genre === 'devis'
   const montant = `${d.contenu.totaux.ttc.toFixed(2).replace('.', ',')} €`
@@ -307,7 +309,8 @@ export function messageWhatsapp(
     const [a, m, j] = d.contenu.valableJusquau.split('-')
     lignes.push(`Ce prix reste valable jusqu'au ${j}/${m}/${a}.`)
   }
-  if (lienPdf) lignes.push('', lienPdf)
+  if (lienReponse) lignes.push('', 'Pour l’accepter et choisir votre créneau :', lienReponse)
+  else if (lienPdf) lignes.push('', lienPdf)
   lignes.push('', nomLaveur)
   return lignes.join('\n')
 }

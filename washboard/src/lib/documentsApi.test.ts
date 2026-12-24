@@ -64,9 +64,11 @@ describe('émissions : rendent le numéro attribué par le serveur', () => {
     expect(appel(mock)).toEqual({ url: '/api/documents/d1/facturer', method: 'POST', corps: undefined })
   })
 
-  it('une émission sans corps rend un objet vide plutôt que de planter', async () => {
-    serveur({})
-    expect(await facturerDevis('d1')).toEqual({ ok: true, data: {} })
+  it('une émission sans identifiant est un échec : la suite (envoi, paiement) viserait un document inconnu', async () => {
+    // Forme rendue par la route jusqu'au 2026-12-24 : l'identifiant hors de `data` se perdait sans un mot.
+    serveur({ id: 'd1', numero: 'D-00012' })
+    expect((await creerDocument({ genre: 'devis' } as unknown as SaisieDocument)).ok).toBe(false)
+    expect((await facturerDevis('d1')).ok).toBe(false)
   })
 
   it('un refus d’émission reste un échec', async () => {

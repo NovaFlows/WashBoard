@@ -88,7 +88,12 @@ export const demandesDevis: Dictionnaire = {
   'Le client ne voit que les créneaux assez longs pour cette durée.': 'The customer only sees time slots long enough for this duration.',
   'Envoyer le devis': 'Send the quote',
   'Devis envoyé': 'Quote sent',
+  'Comment l’envoyer ?': 'How do you want to send it?',
+  'Le client reçoit un lien pour accepter le devis et choisir son créneau.': 'The client gets a link to accept the quote and choose a time.',
+  'Par e-mail': 'By email',
+  'Par WhatsApp': 'By WhatsApp',
+  'Ce devis n’a ni e-mail ni téléphone.': 'This quote has no email or phone number.',
+  'Envoyer par WhatsApp': 'Send by WhatsApp',
   '{name} peut l’accepter et choisir son créneau.': '{name} can accept it and choose a time.',
-  'Le devis est créé, mais l’e-mail n’est pas parti : {raison} Renvoyez-le depuis la liste.': 'The quote was created, but the email was not sent: {raison} Resend it from the list.',
   'Le devis est créé, mais pas relié à la demande : {raison} Supprimez ce devis et recommencez.': 'The quote was created but not linked to the request: {raison} Delete this quote and start again.',
 }

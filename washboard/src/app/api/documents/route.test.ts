@@ -108,7 +108,7 @@ describe('POST /api/documents — chemin nominal', () => {
   it('émet la facture et rend son numéro', async () => {
     const res = await POST(requete({ saisie: SAISIE }))
     expect(res.status).toBe(201)
-    expect(await res.json()).toEqual({ id: 'doc-1', numero: 'F-00015' })
+    expect(await res.json()).toEqual({ data: { id: 'doc-1', numero: 'F-00015' } })
     expect(inserts).toHaveLength(1)
     expect(inserts[0]).toMatchObject({ washer_id: 'washer-1', genre: 'facture', statut: 'emis' })
   })

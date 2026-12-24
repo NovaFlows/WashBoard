@@ -306,6 +306,12 @@ describe('téléphone du client', () => {
 })
 
 describe('messageWhatsapp', () => {
+  it('devis né d’une demande : le lien pour choisir le créneau, pas celui du PDF', () => {
+    const texte = messageWhatsapp(document('devis', 'D-00003'), 'https://washboard.fr/x/pdf', 'AutoNettoyage', 'https://washboard.fr/devis/1?j=a')
+    expect(texte).toContain('choisir votre créneau :\nhttps://washboard.fr/devis/1?j=a')
+    expect(texte).not.toContain('/pdf')
+  })
+
   const document = (genre: 'devis' | 'facture', numero: string) => ({
     genre, numero,
     contenu: construireDocument(genre === 'devis' ? devis() : saisie(), vendeur),

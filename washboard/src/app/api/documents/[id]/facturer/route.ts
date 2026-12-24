@@ -54,7 +54,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   }
   // Deux taps sur le bouton ne doivent pas consommer deux numéros de facture.
   if (devis.statut === 'transforme' && devis.facture_id) {
-    return NextResponse.json({ id: devis.facture_id, deja: true })
+    return NextResponse.json({ data: { id: devis.facture_id, deja: true } })
   }
   // Devis accepté en ligne : son rendez-vous est dans l'agenda et sera facturé en le terminant. Deux factures sinon.
   if ((await demandeDuDocument(createAdminClient(), id))?.booking_id) {
@@ -103,5 +103,5 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
   const numero = (Array.isArray(data) ? data[0] : data) as { numero?: string } | null
   logger.info('documents.facture_depuis_devis', { devisId: devis.id, factureId: cree.id, numero: numero?.numero })
-  return NextResponse.json({ id: cree.id, numero: numero?.numero ?? null }, { status: 201 })
+  return NextResponse.json({ data: { id: cree.id, numero: numero?.numero ?? null } }, { status: 201 })
 }

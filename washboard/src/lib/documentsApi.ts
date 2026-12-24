@@ -2,7 +2,7 @@
 // d'erreur que `prestationsApi` : une phrase claire du serveur pour un refus, une simple
 // référence (`errorId`) pour une panne, jamais « Failed to fetch ».
 
-import { appeler, type ResultatApi } from '@/lib/prestationsApi'
+import { appeler, avecLigne, type ResultatApi } from '@/lib/prestationsApi'
 import type { Document, SaisieDocument } from '@/lib/documents'
 
 const PHRASE_RESEAU = 'Chargement impossible. Vérifiez votre connexion et réessayez.'
@@ -24,14 +24,12 @@ export async function lireDocuments(): Promise<ResultatApi<Document[]>> {
 type Emission = { id: string; numero: string | null; deja?: boolean }
 
 export async function creerDocument(saisie: SaisieDocument): Promise<ResultatApi<Emission>> {
-  const r = await appeler('enregistrer', 'POST', '/api/documents', { saisie })
-  return r.ok ? { ok: true, data: (r.data ?? {}) as Emission } : r
+  return avecLigne<Emission>(await appeler('enregistrer', 'POST', '/api/documents', { saisie }))
 }
 
 /** Le devis accepté devient une facture, construite en base depuis son contenu figé. */
 export async function facturerDevis(id: string): Promise<ResultatApi<Emission>> {
-  const r = await appeler('enregistrer', 'POST', `/api/documents/${id}/facturer`)
-  return r.ok ? { ok: true, data: (r.data ?? {}) as Emission } : r
+  return avecLigne<Emission>(await appeler('enregistrer', 'POST', `/api/documents/${id}/facturer`))
 }
 
 export async function repondreDevis(id: string, statut: 'accepte' | 'refuse'): Promise<ResultatApi<null>> {
@@ -43,6 +41,12 @@ export async function repondreDevis(id: string, statut: 'accepte' | 'refuse'): P
  *  drapeau qui la fait entrer dans l'« Encaissé » de Chiffres. */
 export async function marquerPayee(id: string, paye: boolean): Promise<ResultatApi<null>> {
   const r = await appeler('enregistrer', 'PATCH', `/api/documents/${id}`, { paye })
+  return r.ok ? { ok: true, data: null } : r
+}
+
+/** Devis parti par WhatsApp : on le note, sinon il resterait « à envoyer ». */
+export async function noterEnvoye(id: string): Promise<ResultatApi<null>> {
+  const r = await appeler('enregistrer', 'PATCH', `/api/documents/${id}`, { envoye: true })
   return r.ok ? { ok: true, data: null } : r
 }
 

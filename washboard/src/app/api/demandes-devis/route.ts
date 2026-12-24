@@ -16,6 +16,8 @@ import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
 import { devisPropose, liensPhotos } from '@/lib/demandesDevisServeur'
 import { BESOIN_MAX, BUCKET_DEMANDES_DEVIS, MAX_PHOTOS, POIDS_MAX_PHOTO, devisEnLigneOuvert, typePhoto } from '@/lib/demandesDevis'
 import { uuidValide } from '@/lib/uuid'
+import { lienDevis } from '@/lib/bookingToken'
+import { SITE_URL_FALLBACK } from '@/lib/plan'
 
 const PAR_CONNEXION = 4
 const FENETRE_MS = 10 * 60 * 1000
@@ -58,8 +60,9 @@ export async function GET(req: Request) {
   }
   const demandes = data ?? []
   const liens = await liensPhotos(admin, demandes.flatMap(d => (d.photos as string[] | null) ?? []))
+  const site = process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
   return NextResponse.json(
-    { demandes: demandes.map(d => ({ ...d, photos: ((d.photos as string[] | null) ?? []).flatMap(p => liens.get(p) ?? []) })) },
+    { demandes: demandes.map(d => ({ ...d, lien: d.document_id ? lienDevis(d.id, site) : null, photos: ((d.photos as string[] | null) ?? []).flatMap(p => liens.get(p) ?? []) })) },
     { headers: { 'Cache-Control': 'no-store' } },
   )
 }
