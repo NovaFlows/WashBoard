@@ -6,8 +6,9 @@ import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import ChampTelephone from '@/components/ui/ChampTelephone'
 import { compressImage } from '@/lib/imageCompression'
 import { BESOIN_MAX, MAX_PHOTOS, POIDS_MAX_PHOTO, typePhoto } from '@/lib/demandesDevis'
+import { demandeEnvoyee, retenirDemande, type DemandeEnvoyee } from '@/lib/devisMemoire'
 import type { CodePaysChamp, Resultat } from '@/lib/phoneChamp'
-import { useT } from '@/components/i18n/I18nProvider'
+import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import BookingAction from './BookingAction'
 import SectionCard, { allerALaCarte } from './SectionCard'
 import { useVerificationRobot } from './useVerificationRobot'
@@ -33,6 +34,7 @@ async function preparerPhoto(fichier: File): Promise<File | null> {
 
 export default function DemandeDevis({ laveur, objets, accent }: { laveur: LaveurDevis; objets: string[]; accent: string }) {
   const t = useT()
+  const loc = useLocale()
   const [etape, setEtape] = useState<Etape>(1)
   const [cible, setCible] = useState<HTMLDivElement | null>(null)
   const [objet, setObjet] = useState<string | null>(null)
@@ -47,7 +49,8 @@ export default function DemandeDevis({ laveur, objets, accent }: { laveur: Laveu
   const [hp, setHp] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
-  const [envoyee, setEnvoyee] = useState(false)
+  // Monté seulement dans le navigateur (OngletsReservation) : la lecture au départ ne peut pas contredire le serveur.
+  const [envoyee, setEnvoyee] = useState<DemandeEnvoyee | null>(() => demandeEnvoyee(laveur.id))
   const choixPhotos = useRef<HTMLInputElement>(null)
   const robot = useVerificationRobot()
 
@@ -99,7 +102,9 @@ export default function DemandeDevis({ laveur, objets, accent }: { laveur: Laveu
       const res = await fetch('/api/demandes-devis', { method: 'POST', body: corps })
       const json = await res.json().catch(() => null) as { error?: string } | null
       if (!res.ok) throw new Error(json?.error)
-      setEnvoyee(true)
+      const recap = { resume: resumeBesoin, adresse: adresse.trim(), email: email.trim(), le: new Date().toISOString() }
+      retenirDemande(laveur.id, recap)
+      setEnvoyee(recap)
       window.scrollTo({ top: 0 })
     } catch (e) {
       setErreur(e instanceof Error && e.message && !(e instanceof TypeError) ? t(e.message) : t('L’envoi n’a pas abouti. Vérifiez votre connexion et réessayez.'))
@@ -111,15 +116,24 @@ export default function DemandeDevis({ laveur, objets, accent }: { laveur: Laveu
 
   const resumeBesoin = [objet ? nomObjet(objet) : null, photos.length > 0 ? (photos.length > 1 ? t('{n} photos', { n: photos.length }) : t('1 photo')) : null].filter(Boolean).join(' · ')
 
+  /** Autre demande, ou même demande avec un e-mail corrigé : ce qui est encore à l'écran reste rempli. */
+  function recommencer() {
+    retenirDemande(laveur.id, null)
+    setEnvoyee(null)
+    aller(besoinOk && adresseOk ? 3 : 1)
+  }
+
   if (envoyee) {
     return <div className="wb-booking rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 text-center">
       <Coche />
       <h2 className="text-xl font-bold mb-1" role="status">{t('Demande envoyée !')}</h2>
       <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">{t('{name} regarde votre demande et vous envoie son prix par e-mail.', { name: laveur.name })}</p>
       <dl className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4 text-left space-y-3 text-sm">
-        {[[t('À laver'), resumeBesoin], [t('Adresse'), adresse], [t('Réponse envoyée à'), email]].map(([a, b]) =>
+        {[[t('Envoyée le'), new Date(envoyee.le).toLocaleString(loc, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })], [t('À laver'), envoyee.resume], [t('Adresse'), envoyee.adresse], [t('Réponse envoyée à'), envoyee.email]].map(([a, b]) =>
           <div key={a} className="flex justify-between gap-3"><dt className="text-slate-500 dark:text-slate-400 shrink-0">{a}</dt><dd className="font-medium text-right min-w-0 break-words">{b}</dd></div>)}
       </dl>
+      <p className="mt-5 text-sm text-slate-500 dark:text-slate-400">{t('Une erreur dans votre e-mail, ou autre chose à laver ?')}</p>
+      <button type="button" onClick={recommencer} className="mt-1 min-h-11 px-3 text-sm font-semibold underline underline-offset-4">{t('Refaire une demande')}</button>
     </div>
   }
 
@@ -171,7 +185,7 @@ export default function DemandeDevis({ laveur, objets, accent }: { laveur: Laveu
         <div><label className={ETIQUETTE} htmlFor="devis-nom">{t('Nom et prénom')}</label>
           <input id="devis-nom" autoComplete="name" maxLength={100} value={nom} onChange={e => setNom(e.target.value)} className={CHAMP} /></div>
         <div><label className={ETIQUETTE} id="devis-telephone-label" htmlFor="devis-telephone">{t('Téléphone')}</label>
-          <ChampTelephone id="devis-telephone" variante="public" codeParDefaut={laveur.indicatif_defaut ?? 'FR'} accent={accent} onChange={setTel} /></div>
+          <ChampTelephone id="devis-telephone" variante="public" valeurInitiale={tel.canonique} codeParDefaut={laveur.indicatif_defaut ?? 'FR'} accent={accent} onChange={setTel} /></div>
         <div><label className={ETIQUETTE} htmlFor="devis-email">{t('Email')} <span className="font-normal text-zinc-500">{t('pour recevoir le devis')}</span></label>
           <input id="devis-email" autoComplete="email" type="email" maxLength={200} value={email} onChange={e => setEmail(e.target.value)} className={CHAMP} /></div>
         <div aria-hidden="true" className="absolute w-px h-px overflow-hidden -left-[9999px]"><label>{t('Ne pas remplir ce champ')}
