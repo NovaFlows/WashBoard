@@ -84,12 +84,13 @@ export const POST = withErrorHandling('devis_client.post', async (req: Request, 
   const { contenu } = document
   const prix = contenu.totaux.ttc
   const prestation = libelleDevis(contenu.lignes)
+  // La fonction SQL insère chaque clé reçue : une clé sans colonne dans `bookings` (comme `vehicle_type`) fait tout échouer.
   const { error } = await admin.rpc('create_booking_atomic', {
     p_booking: {
-      id: bookingId, washer_id: laveur.id, service_id: null, vehicle_type: demande.objet, vehicle_count: 1,
+      id: bookingId, washer_id: laveur.id, service_id: null, vehicle_count: 1,
       client_name: demande.nom, client_email: demande.email, client_phone: demande.telephone, address: demande.adresse,
       scheduled_at: debut, ends_at: new Date(instant.getTime() + dureeMinutes * 60_000).toISOString(),
-      notes: [`Devis ${document.numero ?? ''} — ${prestation}`, demande.besoin].filter(Boolean).join('\n'),
+      notes: [`Devis ${document.numero ?? ''} — ${prestation} (${demande.objet})`, demande.besoin].filter(Boolean).join('\n'),
       booked_price: prix, travel_fee: 0, is_smart_slot: false, smart_discount: 0,
       is_professional: Boolean(contenu.client.entreprise), company_name: contenu.client.entreprise ?? null, siret: null, billing_address: null,
       vehicles_detail: null, selected_addons: [ligneRendezVous(document.id, prestation, prix, dureeMinutes)],

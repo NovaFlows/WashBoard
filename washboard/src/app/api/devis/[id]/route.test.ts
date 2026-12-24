@@ -60,6 +60,11 @@ describe('POST /api/devis/[id]', () => {
     const { p_booking: rdv, p_capacity } = rpc.mock.calls[0][1]
     expect(p_capacity).toBe(1)
     expect(rdv).toMatchObject({ washer_id: 'l1', service_id: null, booked_price: 90, address: '1 rue des Lilas, Cergy', scheduled_at: CRENEAU, ends_at: '2027-01-05T11:00:00.000Z' })
+    // Exactement les colonnes qu'envoie POST /api/bookings : une clé inconnue de la table fait échouer l'enregistrement (vécu le 2026-12-24).
+    expect(Object.keys(rdv).sort()).toEqual([
+      'address', 'billing_address', 'booked_price', 'client_email', 'client_name', 'client_phone', 'company_name', 'ends_at', 'id', 'is_professional', 'is_smart_slot',
+      'notes', 'scheduled_at', 'selected_addons', 'service_id', 'siret', 'smart_discount', 'travel_fee', 'vehicle_count', 'vehicles_detail', 'washer_id',
+    ])
     expect(etat.demande).toMatchObject({ statut: 'acceptee', booking_id: rdv.id })
     expect(etat.document).toMatchObject({ statut: 'accepte' })
     expect(sendBookingRequest).toHaveBeenCalledOnce()
