@@ -133,6 +133,20 @@ export function dureeValide(minutes: number): boolean {
   return Number.isFinite(minutes) && minutes > 0 && minutes <= DUREE_MAX_MINUTES
 }
 
+/** Durées par type de véhicule reçues par l'API : objet { typeId: minutes },
+ *  chaque durée entière et valide (`dureeValide`). Renvoie null si invalide. */
+export function lireDureesParType(valeur: unknown): Record<string, number> | null {
+  if (valeur === null || valeur === undefined) return {}
+  if (typeof valeur !== 'object' || Array.isArray(valeur)) return null
+  const sortie: Record<string, number> = {}
+  for (const [type, brut] of Object.entries(valeur as Record<string, unknown>)) {
+    const minutes = Number(brut)
+    if (!type || !Number.isInteger(minutes) || !dureeValide(minutes)) return null
+    sortie[type] = minutes
+  }
+  return sortie
+}
+
 /** Code Postgres « violation de clé étrangère ». `bookings.service_id` référence
  *  `services(id)` sans `ON DELETE` : supprimer une prestation déjà réservée
  *  échoue donc côté base (`supabase/schema.sql`). */

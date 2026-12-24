@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { AppError, errorResponse } from '@/lib/apiError'
 import { requireWasher } from '@/lib/requireWasher'
 import {
-  estReservable, ERREUR_SANS_TYPE, dureeValide, ERREUR_DUREE_MAX, estRefusCleEtrangere, ERREUR_PRESTATION_RESERVEE,
+  estReservable, ERREUR_SANS_TYPE, dureeValide, ERREUR_DUREE_MAX, estRefusCleEtrangere, ERREUR_PRESTATION_RESERVEE, lireDureesParType,
   erreurTropDActives,
 } from '@/lib/prestation'
 import { quotaPrestations, quotaDepasse } from '@/lib/plan'
@@ -32,6 +32,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: ERREUR_SANS_TYPE }, { status: 400 })
   }
   if (body.duration_minutes !== undefined && !dureeValide(Number(body.duration_minutes))) {
+    return NextResponse.json({ error: ERREUR_DUREE_MAX }, { status: 400 })
+  }
+  const dureesParType = body.vehicle_duration_overrides === undefined ? undefined : lireDureesParType(body.vehicle_duration_overrides)
+  if (dureesParType === null) {
     return NextResponse.json({ error: ERREUR_DUREE_MAX }, { status: 400 })
   }
   if (body.lieu_adapte !== undefined && typeof body.lieu_adapte !== 'boolean') {

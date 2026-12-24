@@ -9,7 +9,7 @@
 // La règle vit donc ici, testée, plutôt que dans l'écran (le calendrier était
 // resté sans protection : relevé par Ryan le 2026-09-15).
 
-import { addonsDuration, effectiveDuration } from '@/lib/pricing'
+import { dureeRdv } from '@/lib/pricing'
 
 export type RendezVousAClore = {
   status: string
@@ -48,6 +48,7 @@ export type StatutAffiche = 'pending' | 'confirmed' | 'cancelled' | 'done' | 'a_
 export type RendezVousAffiche = {
   status: 'pending' | 'confirmed' | 'cancelled' | 'done'
   scheduled_at: string
+  ends_at?: string | null
   vehicle_count?: number | null
   selected_addons?: { duration_minutes?: number }[] | null
   services?: { duration_minutes?: number | null } | null
@@ -58,10 +59,7 @@ export type RendezVousAffiche = {
 export function finCreneau(rdv: RendezVousAffiche): number {
   const debut = new Date(rdv.scheduled_at).getTime()
   if (!Number.isFinite(debut)) return Number.POSITIVE_INFINITY
-  const minutes = effectiveDuration(
-    (rdv.services?.duration_minutes ?? 60) + addonsDuration(rdv.selected_addons),
-    rdv.vehicle_count,
-  )
+  const minutes = dureeRdv(rdv)
   return debut + minutes * 60_000
 }
 

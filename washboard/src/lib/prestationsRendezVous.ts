@@ -1,5 +1,5 @@
 import { montantPrevu } from '@/lib/cloture'
-import { dureeTotale, optionsParVehicule, vehiclePrice } from '@/lib/pricing'
+import { dureeReservation, optionsParVehicule, vehiclePrice } from '@/lib/pricing'
 import {
   MAX_PRESTATIONS,
   idPrestationSupplementaire,
@@ -33,7 +33,7 @@ export type RdvAvecPrestations = {
   vehicle_type?: string | null
   vehicles_detail?: VehicleItem[] | null
   selected_addons?: ServiceAddon[] | null
-  services?: { price?: number | null; duration_minutes?: number | null } | null
+  services?: { price?: number | null; duration_minutes?: number | null; vehicle_duration_overrides?: Record<string, number> | null } | null
 }
 
 export type ColonnesPrestations = {
@@ -75,7 +75,11 @@ function vehiculesParVehicule(rdv: RdvAvecPrestations): VehicleItem[] | null {
 const exemplaires = (v: { count?: number | null }) => Math.max(1, v.count ?? 1)
 
 function finCreneau(rdv: RdvAvecPrestations, vehicules: VehicleItem[] | null, communes: ServiceAddon[]): string {
-  const minutes = dureeTotale(rdv.services?.duration_minutes ?? 60, vehicules, communes, rdv.vehicle_count ?? 1)
+  // Même règle qu'à la réservation : durée de la prestation selon le type de chaque véhicule.
+  const minutes = dureeReservation(
+    { duration_minutes: rdv.services?.duration_minutes ?? 60, vehicle_duration_overrides: rdv.services?.vehicle_duration_overrides ?? null },
+    vehicules, communes, rdv.vehicle_count ?? 1, typeParDefaut(rdv),
+  )
   return new Date(new Date(rdv.scheduled_at).getTime() + minutes * 60_000).toISOString()
 }
 

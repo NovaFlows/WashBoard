@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import type { Service, ServiceCategory, Availability, BookingFormData } from '@/types'
-import { dureeTotale, formatPrice, prixOptions, minVehiclePrice } from '@/lib/pricing'
+import { dureeReservation, formatPrice, prixOptions, minVehiclePrice } from '@/lib/pricing'
 import { resumePrestation, resumeCreneau, montantMinimal, montantEstime } from '@/lib/bookingSummary'
 import { remisePromotion, type PromotionPublique } from '@/lib/promotion'
 import { conditionsAcompte, montantAcompte, moyensPaiement, type AcomptePublic } from '@/lib/acompte'
@@ -47,7 +47,7 @@ const FUNNEL_STEP_NAMES: Record<number, FunnelStep> = {
   5: 'confirmation',
 }
 
-type ExistingBooking = { scheduled_at: string; vehicle_count: number | null; selected_addons?: { duration_minutes?: number }[] | null; services: { duration_minutes: number } | null }
+type ExistingBooking = { scheduled_at: string; ends_at?: string | null; vehicle_count: number | null; selected_addons?: { duration_minutes?: number }[] | null; services: { duration_minutes: number } | null }
 type Unavailability  = { id: string; start_date: string; end_date: string; team_members_off?: number | null; start_time?: string | null; end_time?: string | null }
 
 type Props = {
@@ -471,11 +471,12 @@ export default function BookingForm({ washer, services: catalogue, categories, a
                 besoinEau={washer.besoin_eau === true}
                 // Règle unique, qui sait lire les deux formes : options rattachées
                 // à chaque véhicule, ou liste commune des anciennes réservations.
-                serviceDuration={dureeTotale(
-                  services.find(s => s.id === form.service_id)?.duration_minutes ?? 60,
+                serviceDuration={dureeReservation(
+                  services.find(s => s.id === form.service_id) ?? { duration_minutes: 60 },
                   form.vehicles_detail,
                   form.selected_addons,
                   form.vehicle_count,
+                  form.vehicle_type,
                 )}
                 servicePrice={form.booked_price ?? services.find(s => s.id === form.service_id)?.price ?? 0}
                 washerId={washer.id}

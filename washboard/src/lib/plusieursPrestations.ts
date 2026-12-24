@@ -12,7 +12,7 @@
 // Le serveur ne croit jamais le navigateur : il relit chaque prestation supplémentaire en base
 // (même laveur, type de véhicule proposé, réglage allumé) et en retire le prix, le nom et la durée.
 
-import { vehiclePrice } from '@/lib/pricing'
+import { vehiclePrice, vehicleDuration } from '@/lib/pricing'
 import type { Service, ServiceAddon } from '@/types'
 
 export const PREFIXE_PRESTATION = 'prestation:'
@@ -34,13 +34,14 @@ export function idPrestationSupplementaire(option: OptionIdentifiable): string |
 }
 
 /** La prestation, sous forme d'option d'un véhicule d'un certain type (au prix de ce type). */
-export function optionDepuisPrestation(service: Pick<Service, 'id' | 'name' | 'price' | 'vehicle_price_overrides' | 'duration_minutes'>, typeVehicule: string): ServiceAddon {
+export function optionDepuisPrestation(service: Pick<Service, 'id' | 'name' | 'price' | 'vehicle_price_overrides' | 'duration_minutes' | 'vehicle_duration_overrides'>, typeVehicule: string): ServiceAddon {
   return {
     id: PREFIXE_PRESTATION + service.id,
     label: service.name,
     price: vehiclePrice(service, typeVehicule),
     category: CATEGORIE_PRESTATION,
-    duration_minutes: service.duration_minutes,
+    // Durée propre au type de ce véhicule, comme le prix.
+    duration_minutes: vehicleDuration(service, typeVehicule),
   }
 }
 
@@ -79,7 +80,7 @@ export function basculerPrestation(actuelles: string[], id: string): string[] {
   return actuelles.length >= MAX_PRESTATIONS ? actuelles : [...actuelles, id]
 }
 
-export type PrestationCatalogue = Pick<Service, 'id' | 'name' | 'price' | 'vehicle_price_overrides' | 'duration_minutes' | 'vehicle_types'> & {
+export type PrestationCatalogue = Pick<Service, 'id' | 'name' | 'price' | 'vehicle_price_overrides' | 'duration_minutes' | 'vehicle_types' | 'vehicle_duration_overrides'> & {
   washer_id: string
   en_veille?: boolean | null
 }

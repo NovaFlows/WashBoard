@@ -78,6 +78,7 @@ export function effectiveDuration(durationMinutes: number, vehicleCount: number 
 export type OptionChoisie = { price?: number; duration_minutes?: number }
 
 export type VehiculeReserve = {
+  type?: string | null
   count?: number | null
   /** Options propres à CE véhicule. Absent = ancien format. */
   addons?: OptionChoisie[] | null
@@ -102,6 +103,79 @@ export function dureeTotale(
     const exemplaires = Math.max(1, v.count ?? 1)
     return total + (dureePrestation + addonsDuration(v.addons)) * exemplaires
   }, 0)
+}
+
+// ── Durée par type de véhicule ─────────────────────────────────────────────
+//
+// Même logique que le prix : une durée de base, et une surcharge facultative
+// par type (un SUV prend plus longtemps qu'une citadine). Sans surcharge, rien
+// ne change. La durée calculée à la réservation est figée sur le rendez-vous
+// via `ends_at` : modifier la prestation ensuite ne redimensionne pas les
+// rendez-vous déjà pris.
+
+export type DureeParType = {
+  duration_minutes: number
+  vehicle_duration_overrides?: Record<string, number> | null
+}
+
+/** Durée d'un type de véhicule : surcharge si définie (> 0), sinon durée de base. */
+export function vehicleDuration(service: DureeParType, vehicleType?: string | null): number {
+  const surcharge = vehicleType ? service.vehicle_duration_overrides?.[vehicleType] : undefined
+  return typeof surcharge === 'number' && surcharge > 0 ? surcharge : service.duration_minutes
+}
+
+/** Durée la plus longue parmi les types proposés (contrôle « ça rentre dans mes horaires »). */
+export function maxVehicleDuration(service: DureeParType & { vehicle_types?: string[] | null }): number {
+  const types = service.vehicle_types ?? []
+  if (types.length === 0) return service.duration_minutes
+  return Math.max(service.duration_minutes, ...types.map(t => vehicleDuration(service, t)))
+}
+
+/** Durée à bloquer pour une NOUVELLE réservation, type de chaque véhicule compris.
+ *  Calquée sur le prix (API bookings) : véhicule par véhicule quand le détail
+ *  existe, sinon le type unique × le nombre de véhicules. Sans aucune surcharge,
+ *  donne le même résultat que `dureeTotale`. */
+export function dureeReservation(
+  service: DureeParType,
+  vehicules: VehiculeReserve[] | null | undefined,
+  optionsCommunes: OptionChoisie[] | null | undefined,
+  nombreVehicules: number | null | undefined,
+  typeParDefaut?: string | null,
+): number {
+  const liste = vehicules ?? []
+  if (liste.length === 0) {
+    return effectiveDuration(vehicleDuration(service, typeParDefaut) + addonsDuration(optionsCommunes), nombreVehicules)
+  }
+  if (!optionsParVehicule(liste)) {
+    // Ancien format : options communes comptées par véhicule, comme `dureeTotale`.
+    const base = liste.reduce((t, v) => t + vehicleDuration(service, v.type ?? typeParDefaut) * Math.max(1, v.count ?? 1), 0)
+    return base + addonsDuration(optionsCommunes) * Math.max(1, nombreVehicules ?? 1)
+  }
+  return liste.reduce((total, v) => {
+    const exemplaires = Math.max(1, v.count ?? 1)
+    return total + (vehicleDuration(service, v.type ?? typeParDefaut) + addonsDuration(v.addons)) * exemplaires
+  }, 0)
+}
+
+/** Rendez-vous déjà enregistré, tel que lu en base. */
+export type RdvDuree = {
+  scheduled_at?: string | null
+  ends_at?: string | null
+  vehicle_count?: number | null
+  selected_addons?: OptionChoisie[] | null
+  vehicles_detail?: VehiculeReserve[] | null
+  services?: { duration_minutes?: number | null } | null
+}
+
+/** Durée d'un rendez-vous EXISTANT, en minutes. La fin enregistrée (`ends_at`)
+ *  fait foi : c'est la durée figée à la réservation, type de véhicule compris.
+ *  Sans elle (anciens rendez-vous, lignes masquées), on garde l'ancien calcul. */
+export function dureeRdv(b: RdvDuree, dureePrestation?: number | null): number {
+  if (b.scheduled_at && b.ends_at) {
+    const minutes = Math.round((new Date(b.ends_at).getTime() - new Date(b.scheduled_at).getTime()) / 60_000)
+    if (Number.isFinite(minutes) && minutes > 0) return minutes
+  }
+  return dureeTotale(dureePrestation ?? b.services?.duration_minutes ?? 60, b.vehicles_detail, b.selected_addons, b.vehicle_count)
 }
 
 /** Montant total des options, dans l'un ou l'autre format.
