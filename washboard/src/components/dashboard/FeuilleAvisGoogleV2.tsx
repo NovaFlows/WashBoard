@@ -287,12 +287,12 @@ export default function FeuilleAvisGoogleV2({ avisGoogle, onEnregistrer, onClose
                   value={requete}
                   onChange={e => { setRequete(e.target.value); setIndice(null) }}
                   aria-label={t('Nom de votre entreprise sur Google')}
-                  className={`${CHAMP} w-auto! min-w-[11rem]! flex-1`}
+                  className={`${CHAMP} w-auto! min-w-[11rem]! grow-[99] basis-0`}
                 />
                 <button
                   type="submit"
                   disabled={occupe || chargeRecherche}
-                  className={`${BOUTON} shrink-0 text-[color:var(--v2-color-sur-accent)] ${FOCUS}`}
+                  className={`${BOUTON} shrink-0 grow text-[color:var(--v2-color-sur-accent)] ${FOCUS}`}
                   style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
                 >
                   {chargeRecherche ? t('Recherche…') : t('Rechercher')}
