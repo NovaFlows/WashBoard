@@ -147,6 +147,21 @@ describe('GET /api/bookings/[id]/pdf — comportement inchangé hors verrouillag
   })
 })
 
+describe('GET /api/bookings/[id]/pdf — ce que reçoit le document', () => {
+  const props = () => (vi.mocked(renderToBuffer).mock.calls[0][0] as unknown as { props: { fuseau: string } }).props
+
+  it('le fuseau du laveur, pas celui de Paris', async () => {
+    booking = { ...booking, washers: { name: 'Lagon Clean', phone: null, logo_url: null, base_address: '1 rue du Port, 98714 Papeete' } }
+    await telecharger(genererJetonReservation(ID))
+    expect(props().fuseau).toBe('Pacific/Tahiti')
+  })
+
+  it('Paris par défaut', async () => {
+    await telecharger(genererJetonReservation(ID))
+    expect(props().fuseau).toBe('Europe/Paris')
+  })
+})
+
 describe('GET /api/bookings/[id]/pdf — facture déjà émise', () => {
   const FACTURE = {
     facture_numero: 'F-2026-0007',

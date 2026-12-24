@@ -6,6 +6,7 @@ import FacturePDF from '@/components/pdf/FacturePDF'
 import type { FactureContenu } from '@/lib/facture'
 import { logoPourPdf } from '@/lib/logoFacture'
 import { dateStrParis } from '@/lib/dateUtils'
+import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { logger } from '@/lib/logger'
 import { quotaReservations } from '@/lib/plan'
 import { estVerrouillee, seuilsVerrouillage } from '@/lib/reservationsVerrouillees'
@@ -30,7 +31,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   const { data: booking, error: errBooking } = await supabase
     .from('bookings')
-    .select('*, services(name), washers(name, phone)')
+    .select('*, services(name), washers(name, phone, logo_url, base_address)')
     .eq('id', id)
     .single()
 
@@ -70,7 +71,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { t, loc } = await getTAvec(new URL(req.url).searchParams.get('lang'))
   const document = facture
     ? createElement(FacturePDF, { ...facture, logo: await logoPourPdf(facture.contenu.vendeur.logoUrl), t, loc })
-    : createElement(BookingPDF, { booking, t, loc })
+    : createElement(BookingPDF, { booking, t, loc, fuseau: fuseauDuLaveur(booking.washers), logo: await logoPourPdf(booking.washers?.logo_url) })
 
   // La date du rendez-vous dans le nom du fichier : c'est elle que le laveur
   // et son client cherchent en retrouvant une facture dans leurs téléchargements.
