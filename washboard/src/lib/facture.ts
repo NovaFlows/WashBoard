@@ -2,6 +2,7 @@ import { sansTraduction, type Traducteur } from '@/lib/i18n/traduire'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
 import { adresseAvecLieu } from '@/lib/centreAuto'
 import { estPrestationSupplementaire } from '@/lib/plusieursPrestations'
+import { estSupplement } from '@/lib/supplement'
 
 /** Factures des laveurs à leurs clients.
  *
@@ -614,7 +615,7 @@ export function lignesFacture(r: ReservationFacturable): LigneFacture[] {
   const options = (r.selected_addons ?? [])
     .filter(a => Number(a.price) > 0)
     // Une prestation ajoutée (lib/plusieursPrestations.ts) est une prestation, pas une option.
-    .map(a => ligne(estPrestationSupplementaire(a) ? String(a.label ?? 'Prestation') : `Option : ${a.label ?? 'supplément'}`, 1, Number(a.price)))
+    .map(a => ligne(estPrestationSupplementaire(a) || estSupplement(a) ? String(a.label ?? 'Prestation') : `Option : ${a.label ?? 'supplément'}`, 1, Number(a.price)))
   const deplacement = Number(r.travel_fee ?? 0) > 0
     ? [ligne('Frais de déplacement', 1, Number(r.travel_fee))]
     : []

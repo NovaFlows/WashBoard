@@ -1067,7 +1067,7 @@ function pastille(texte: string): string {
  *  (lib/prestationsRendezVous.ts) : le client reçoit le détail à jour, comme sur son reçu. */
 export async function sendPrestationModifiee({
   to, clientName, washerName, washerPhone, prestation, ajout, scheduledAt, address, lieu, bookingId,
-  lignes, ancienPrix, nouveauPrix, jeton, appUrl, fuseau,
+  lignes, ancienPrix, nouveauPrix, jeton, appUrl, fuseau, supplement = false,
 }: {
   to: string
   clientName: string
@@ -1078,6 +1078,8 @@ export async function sendPrestationModifiee({
   /** Nom de la prestation ajoutée ou retirée. */
   prestation: string
   ajout: boolean
+  /** Un supplément du laveur (lib/supplement.ts), pas une prestation : `prestation` est son libellé. */
+  supplement?: boolean
   scheduledAt: string
   address: string
   lieu?: string | null
@@ -1111,12 +1113,12 @@ export async function sendPrestationModifiee({
     <td style="${cellule}text-align:right;white-space:nowrap;font-size:14.5px;line-height:1.45;font-weight:600;color:${barre ? COULEUR.grisPetit : COULEUR.encre};">${montant}</td>
   </tr>`
   const rangs = lignes.map(l => rang(
-    `${escapeHtml(l.libelle)}${estAjoutee(l.libelle) ? pastille('Ajoutée') : ''}`,
+    `${escapeHtml(l.libelle)}${estAjoutee(l.libelle) ? pastille(supplement ? 'Ajouté' : 'Ajoutée') : ''}`,
     avecMontants ? `${formatEuros(l.montant)} €` : '',
   ))
   if (!ajout) {
     rangs.push(rang(
-      `<s>${nomPrestation}</s>${pastille('Retirée')}`,
+      `<s>${nomPrestation}</s>${pastille(supplement ? 'Retiré' : 'Retirée')}`,
       avecMontants && ecart < 0 ? `<s>${formatEuros(-ecart)} €</s>` : '',
       true,
     ))
@@ -1150,7 +1152,7 @@ export async function sendPrestationModifiee({
   return resend.emails.send({
     from: `${nom} via WashBoard <noreply@washboard.fr>`,
     to,
-    subject: ajout ? `${washerName} a ajouté une prestation à votre réservation` : `${washerName} a retiré une prestation de votre réservation`,
+    subject: ajout ? `${washerName} a ajouté ${supplement ? 'un supplément' : 'une prestation'} à votre réservation` : `${washerName} a retiré ${supplement ? 'un supplément' : 'une prestation'} de votre réservation`,
     html: page({
       titre: 'Votre réservation est mise à jour',
       entete: enteteLaveur(nom, tel || undefined),
@@ -1158,7 +1160,7 @@ export async function sendPrestationModifiee({
 ${titre({
   surtitre: `Réf. ${ref}`,
   texte: 'Votre réservation est mise à jour',
-  sousTitre: ajout ? `« ${nomPrestation} » a été ajoutée à votre rendez-vous.` : `« ${nomPrestation} » a été retirée de votre rendez-vous.`,
+  sousTitre: ajout ? `« ${nomPrestation} » a été ${supplement ? 'ajouté' : 'ajoutée'} à votre rendez-vous.` : `« ${nomPrestation} » a été ${supplement ? 'retiré' : 'retirée'} de votre rendez-vous.`,
 })}
 ${paragraphe(`Bonjour <strong>${escapeHtml(clientName)}</strong>,`, { marge: '0 0 8px' })}
 ${paragraphe(`<strong>${nom}</strong> a mis à jour votre rendez-vous : le prix passe de
@@ -1169,7 +1171,7 @@ ${details([
   { libelle: libelleAdresse(lieu), valeur: escapeHtml(address) },
 ], '0 0 24px')}
 ${tableau}
-${encadre(`Rien à faire de votre côté : le nouveau prix est déjà pris en compte.<br><span style="font-weight:400;color:${COULEUR.gris};">${contact}</span>`, 'neutre', '20px 0 0')}
+${encadre(`${supplement && ajout ? `Ce supplément ne vous convient pas ? Dites-le à ${nom} avant le lavage.` : 'Rien à faire de votre côté : le nouveau prix est déjà pris en compte.'}<br><span style="font-weight:400;color:${COULEUR.gris};">${contact}</span>`, 'neutre', '20px 0 0')}
 ${recu}`,
       pied: `Message envoyé via WashBoard pour le compte de ${nom}`,
     }),

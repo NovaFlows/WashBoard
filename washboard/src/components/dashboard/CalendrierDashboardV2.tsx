@@ -24,6 +24,7 @@ import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ConfirmerClotureV2 from '@/components/dashboard/ConfirmerClotureV2'
 import LigneAcompteV2 from '@/components/dashboard/LigneAcompteV2'
 import LigneRemiseV2 from '@/components/dashboard/LigneRemiseV2'
+import LigneSupplementV2 from '@/components/dashboard/LigneSupplementV2'
 import LigneAttributionV2, { EVENEMENT_ATTRIBUTION } from '@/components/dashboard/LigneAttributionV2'
 import AvancementRdvV2, { EVENEMENT_AVANCEMENT } from '@/components/dashboard/AvancementRdvV2'
 import { ConfirmationSuppression } from '@/components/dashboard/PrestationsUiV2'
@@ -260,6 +261,8 @@ function origineDuTrou(precedent: Booking, suivant: Booking): OrigineCreneau {
 type PrestationsFiche = {
   catalogue: PrestationProposee[]
   debutSuivant: string | null
+  /** Suppléments ouverts à ce laveur (lib/supplement.ts). */
+  supplement: boolean
   onMaj: (champs: Pick<Booking, 'booked_price' | 'vehicles_detail' | 'selected_addons' | 'ends_at'>) => void
 }
 
@@ -327,7 +330,7 @@ export default function CalendrierDashboardV2(props: CalendrierProps) {
   )
 }
 
-function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavailabilities: initialUnavailabilities, teamSize, services, categories, washerId, centreAuto = null, facturationPrete, googleAgendaConnecte, joursMasques = [], masquees = [], offreDeblocage = 'Pro', surChangement }: CalendrierProps & { laveurs?: LaveursAgenda | null }) {
+function CalendrierInterne({ laveurs = null, supplement = false, bookings: initialBookings, unavailabilities: initialUnavailabilities, teamSize, services, categories, washerId, centreAuto = null, facturationPrete, googleAgendaConnecte, joursMasques = [], masquees = [], offreDeblocage = 'Pro', surChangement }: CalendrierProps & { laveurs?: LaveursAgenda | null }) {
   const fuseau = useFuseau()
   const loc = useLocale()
   const tr = useT()
@@ -430,7 +433,7 @@ function CalendrierInterne({ laveurs = null, bookings: initialBookings, unavaila
 
   // Ajout / retrait de prestation dans la fiche ouverte (LignePrestationsV2).
   const prestationsFiche: PrestationsFiche | null = selected
-    ? { catalogue: services, debutSuivant: debutDuSuivant(selected, bookings, teamSize), onMaj: champs => majPrestations(selected.id, champs) }
+    ? { catalogue: services, supplement, debutSuivant: debutDuSuivant(selected, bookings, teamSize), onMaj: champs => majPrestations(selected.id, champs) }
     : null
 
   // Arrivée depuis une notification : `?rdv=<id>` ouvre la fiche tout de
@@ -1746,6 +1749,7 @@ function DetailRendezVous({
               <DetailPrixV2 b={b} className="mt-3 space-y-1.5 px-1" />
 
               {prestations && <LignePrestationsV2 key={b.id} rdv={b} catalogue={prestations.catalogue} debutSuivant={prestations.debutSuivant} onMaj={prestations.onMaj} />}
+              {prestations?.supplement && <LigneSupplementV2 key={`s-${b.id}`} rdv={b} onMaj={champs => prestations.onMaj({ vehicles_detail: b.vehicles_detail, ends_at: b.ends_at, ...champs })} />}
 
               <LigneRemiseV2 rdv={b} onMaj={champs => majPrix(b.id, champs)} />
               <LigneAttributionV2 rdvId={b.id} />
@@ -2352,6 +2356,7 @@ function FicheRdvBureauV2({
             <DetailPrixV2 b={b} className="mt-4 space-y-1.5" />
 
             {prestations && <LignePrestationsV2 key={b.id} rdv={b} catalogue={prestations.catalogue} debutSuivant={prestations.debutSuivant} onMaj={prestations.onMaj} />}
+            {prestations?.supplement && <LigneSupplementV2 key={`s-${b.id}`} rdv={b} onMaj={champs => prestations.onMaj({ vehicles_detail: b.vehicles_detail, ends_at: b.ends_at, ...champs })} />}
 
             <LigneRemiseV2 rdv={b} onMaj={champs => majPrix(b.id, champs)} />
             <LigneAttributionV2 rdvId={b.id} />

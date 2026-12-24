@@ -1,3 +1,4 @@
+import { supplementOuvert } from '@/lib/supplement'
 import { dateStrParis } from '@/lib/dateUtils'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
@@ -116,6 +117,7 @@ export async function chargerAgenda(supabase: Client, admin: Client, washer: any
     washerId: washer.id,
     centreAuto,
     facturationPrete: infosFacturationManquantes(washer).length === 0,
+    supplement: supplementOuvert(washer.slug),
     // Un booléen, jamais le jeton : tout ce qui passe ici est sérialisé.
     googleAgendaConnecte: !!washer.google_refresh_token,
     joursMasques,

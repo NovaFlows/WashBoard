@@ -67,7 +67,8 @@ function vehiculesParVehicule(rdv: RdvAvecPrestations): VehicleItem[] | null {
   const vehicules = rdv.vehicles_detail ?? []
   if (vehicules.length === 0) return null
   if (optionsParVehicule(vehicules)) return vehicules.map(v => ({ ...v, addons: v.addons ?? [] }))
-  if ((rdv.selected_addons ?? []).length > 0) return null
+  // Un supplément du laveur (lib/supplement.ts) n'est pas une option commune : il ne change pas ce format.
+  if ((rdv.selected_addons ?? []).some(o => !o.id?.startsWith('supplement:'))) return null
   return vehicules.map(v => ({ ...v, addons: [] }))
 }
 

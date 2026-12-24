@@ -7,6 +7,7 @@
 
 import { optionsParVehicule } from '@/lib/pricing'
 import { estPrestationSupplementaire } from '@/lib/plusieursPrestations'
+import { estSupplement } from '@/lib/supplement'
 import type { ServiceAddon, VehicleItem } from '@/types'
 
 type Reservation = {
@@ -23,7 +24,9 @@ export type LigneDetail = { cle: string; libelle: string; montant: number; genre
 function optionsChoisies(b: Reservation): { option: ServiceAddon; fois: number; montant: number }[] {
   const vehicules = b.vehicles_detail ?? []
   const brutes = optionsParVehicule(vehicules)
-    ? vehicules.flatMap(v => (v.addons ?? []).map(option => ({ option, fois: Math.max(1, v.count ?? 1) })))
+    // Un supplément du laveur n'est sur aucun véhicule : il se lit dans la liste commune (lib/supplement.ts).
+    ? [...vehicules.flatMap(v => (v.addons ?? []).map(option => ({ option, fois: Math.max(1, v.count ?? 1) }))),
+        ...(b.selected_addons ?? []).filter(estSupplement).map(option => ({ option, fois: 1 }))]
     : (b.selected_addons ?? []).map(option => ({ option, fois: 1 }))
   const regroupees = new Map<string, { option: ServiceAddon; fois: number; montant: number }>()
   for (const { option, fois } of brutes) {
