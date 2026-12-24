@@ -17,6 +17,10 @@ import { useT } from '@/components/i18n/I18nProvider'
 
 type Props = {
   services: Service[]
+  /** Prestations (ou seulement certains de leurs types) sans prix : elles se demandent, elles ne se réservent pas (lib/surDevis.ts). */
+  surDevis?: Service[]
+  /** Ouvre « Demander un devis » avec cette catégorie déjà cochée. */
+  onDevis?: ((objet: string | null) => void) | null
   categories: ServiceCategory[]
   selected: { service_id?: string; vehicle_type?: string }
   /** Le laveur a rempli ses informations de facturation : une vraie facture
@@ -55,8 +59,9 @@ const VEHICLE_IMAGES: Record<string, string> = {
 }
 
 const UNCATEGORIZED = '__none__'
+const AUCUNE: Service[] = []
 
-export default function StepService({ services, categories, selected, factureApresPrestation = false, clientsProAutorises = true, onNext, accent = '#2563eb', vehicule3D = true, auCentre = false, plusieurs = false, couleurSilhouette = false, rechercheVoiture = false }: Props) {
+export default function StepService({ services, surDevis = AUCUNE, onDevis = null, categories, selected, factureApresPrestation = false, clientsProAutorises = true, onNext, accent = '#2563eb', vehicule3D = true, auCentre = false, plusieurs = false, couleurSilhouette = false, rechercheVoiture = false }: Props) {
   const tr = useT()
   const [isPro,     setIsPro]     = useState(false)
   // Les prestations cochées : la première est celle de la réservation (une seule hors option « plusieurs »).
@@ -74,22 +79,24 @@ export default function StepService({ services, categories, selected, factureApr
 
   // Onglets : seules les catégories qui ont au moins une prestation.
   const tabs = useMemo(() => {
+    const toutes = [...services, ...surDevis]
     const list = categories
-      .filter(c => services.some(s => s.category_id === c.id))
+      .filter(c => toutes.some(s => s.category_id === c.id))
       .map(c => ({ id: c.id, name: c.name }))
-    const hasUncategorized = services.some(s => !s.category_id || !categories.some(c => c.id === s.category_id))
+    const hasUncategorized = toutes.some(s => !s.category_id || !categories.some(c => c.id === s.category_id))
     if (hasUncategorized) list.push({ id: UNCATEGORIZED, name: list.length > 0 ? 'Autres' : 'Prestations' })
     return list
-  }, [categories, services])
+  }, [categories, services, surDevis])
 
   const [activeTab, setActiveTab] = useState(() => tabs[0]?.id ?? '')
 
-  const visibleServices = useMemo(() => {
-    if (!activeTab) return services
+  const [visibleServices, demandables] = useMemo(() => [services, surDevis].map(liste => {
+    if (!activeTab) return liste
     if (activeTab === UNCATEGORIZED)
-      return services.filter(s => !s.category_id || !categories.some(c => c.id === s.category_id))
-    return services.filter(s => s.category_id === activeTab)
-  }, [services, categories, activeTab])
+      return liste.filter(s => !s.category_id || !categories.some(c => c.id === s.category_id))
+    return liste.filter(s => s.category_id === activeTab)
+  }), [services, surDevis, categories, activeTab])
+  const faireDevis = () => onDevis?.(categories.find(c => c.id === activeTab)?.name ?? null)
 
   const selectedService = services.find(s => s.id === serviceId)
   const selectedServices = serviceIds.map(id => services.find(s => s.id === id)).filter((s): s is Service => !!s)
@@ -284,7 +291,7 @@ export default function StepService({ services, categories, selected, factureApr
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">{plusieurs ? tr('Vous pouvez en choisir plusieurs : prix et durée s’additionnent.') : tr('Sélectionnez le type de lavage souhaité')}</p>
 
       <div className="flex flex-col gap-3 mb-6">
-        {visibleServices.length === 0 && (
+        {visibleServices.length === 0 && demandables.length === 0 && (
           <p className="text-sm text-slate-400 dark:text-slate-500 py-6 text-center">{tr('Aucune prestation dans cette catégorie.')}</p>
         )}
         {visibleServices.map((service) => {
@@ -294,9 +301,11 @@ export default function StepService({ services, categories, selected, factureApr
           const incompatible = plusieurs && !isSelected && selectedServices.length > 0
             && (!prestationsCompatibles([...selectedServices, service]) || typesCommuns([...selectedServices, service]).length === 0)
           const pleine = plusieurs && !isSelected && serviceIds.length >= MAX_PRESTATIONS
+          // Une partie seulement de ses types est sans prix : « Canapé d'angle : sur devis ».
+          const sansPrix = demandables.find(s => s.id === service.id)
           return (
+            <div key={service.id}>
             <button
-              key={service.id}
               data-testid="service-card"
               data-service-id={service.id}
               data-selected={isSelected}
@@ -355,8 +364,26 @@ export default function StepService({ services, categories, selected, factureApr
                 </div>
               </div>
             </button>
+            {sansPrix && (
+              <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 text-sm">
+                <span className="text-slate-500 dark:text-slate-400">{tr('{types} : sur devis', { types: sansPrix.vehicle_types.map(type => typeInfo(service, type).name).join(', ') })}</span>
+                <button type="button" className="min-h-11 font-semibold underline underline-offset-4 text-slate-900 dark:text-slate-100" onClick={faireDevis}>{tr('Faire mon devis')}</button>
+              </div>
+            )}
+            </div>
           )
         })}
+        {demandables.filter(s => !visibleServices.some(v => v.id === s.id)).map(service => (
+          <div key={service.id} data-testid="service-sur-devis" className="px-4 py-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700">
+            <div className="flex justify-between gap-3">
+              <span className="min-w-0 font-semibold text-sm text-slate-900 dark:text-slate-100">{service.name}</span>
+              <span className="shrink-0 whitespace-nowrap font-bold text-slate-800 dark:text-slate-100">{tr('Sur devis')}</span>
+            </div>
+            {service.description && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed whitespace-pre-line">{service.description}</p>}
+            <MentionLieuAdapte service={service} auCentre={auCentre} className="mt-1.5" />
+            <button type="button" onClick={faireDevis} className="mt-3 w-full min-h-11 rounded-xl border-2 px-4 text-sm font-semibold" style={{ borderColor: accent, color: accent }}>{tr('Faire mon devis')}</button>
+          </div>
+        ))}
       </div>
 
       {/* Sélection des types — panier multi-types (1 SUV + 1 monospace, etc.) */}

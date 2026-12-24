@@ -35,4 +35,7 @@
 .dark.wb-site .wb-booking-chips button, .dark.wb-site .wb-booking-counter { border-color: var(--site-bord, #3f3f46); }
 .dark.wb-site .wb-booking-footer, .dark.wb-site .wb-booking-price-dialog { background: color-mix(in srgb, var(--site-carte) 97%, transparent); color: var(--site-texte); }
 .dark.wb-site .wb-booking-continue:disabled { background: var(--site-bord, #3f3f46); }
+/* Devis dans la page personnalisée (OngletsReservation) : des avis et WhatsApp suivent le formulaire, une barre fixe les cacherait. */
+.wb-devis-dans-la-page .wb-booking-footer { position: sticky; left: auto; transform: none; border-radius: 24px; padding-bottom: 16px; }
+.wb-devis-dans-la-page .wb-booking-chips button[aria-pressed=true] { background: var(--booking-accent); border-color: var(--booking-accent); color: white; }
 @media (prefers-reduced-motion: reduce) { .wb-booking-continue { transition: none; } .wb-booking-continue:active:not(:disabled) { transform: none; } }

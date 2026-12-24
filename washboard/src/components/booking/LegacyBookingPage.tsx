@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import Image from 'next/image'
 import RetourApercu from '@/components/booking/RetourApercu'
 import BookingForm from '@/components/booking/LegacyBookingForm'
+import OngletsReservation from '@/components/booking/OngletsReservation'
 import ReviewsCarousel from '@/components/booking/ReviewsCarousel'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { getBgStyle, urlVersionnee } from '@/lib/themes'
@@ -36,11 +37,13 @@ type Props = {
  /** À prévoir sur place (prise électrique, point d'eau) : montré au client avant de réserver. */
  besoinPrise?: boolean
  besoinEau?: boolean
+ /** Le laveur propose « Demander un devis » : l'onglet apparaît au-dessus du formulaire. */
+ avecDevis?: boolean
  /** Fuseau du laveur (lib/fuseaux.ts), lu à part lui aussi ; absent = Paris. */
  fuseau?: string
 }
 /** Présentation classique : les lectures et contrôles restent dans la route publique. */
-export default async function LegacyBookingPage({washer, services, categories, availabilities, plafondAtteint, facturationPrete, pixelId, conversions = false, promotion = null, acompte = null, fideliteProposee = false, centreAuto = null, plusieursPrestations = false, silhouettesCouleur = false, rechercheVoiture = false, besoinPrise = false, besoinEau = false, fuseau}: Props) {
+export default async function LegacyBookingPage({washer, services, categories, availabilities, plafondAtteint, facturationPrete, pixelId, conversions = false, promotion = null, acompte = null, fideliteProposee = false, centreAuto = null, plusieursPrestations = false, silhouettesCouleur = false, rechercheVoiture = false, besoinPrise = false, besoinEau = false, avecDevis = false, fuseau}: Props) {
   const t = await getT()
   const personnalisee = hasFeature(washer, 'page_personnalisee')
   const logoUrl       = personnalisee ? washer.logo_url : null
@@ -48,6 +51,57 @@ export default async function LegacyBookingPage({washer, services, categories, a
 
   const bgStyle = personnalisee ? getBgStyle(washer.background_theme, washer.profile_updated_at) : null
   const themed  = !!bgStyle
+
+  const formulaire = (
+    <BookingForm
+      // Champs énumérés un par un, jamais l'objet entier : tout ce qui
+      // franchit la frontière serveur→client est sérialisé dans le HTML
+      // public, utilisé ou non. Passer `washer` publiait le
+      // `stripe_customer_id` et le `google_refresh_token` du laveur dans le
+      // code source de sa page de réservation.
+      washer={{
+        id: washer.id,
+        name: washer.name,
+        adresse_de_base_renseignee: !!washer.base_address,
+        team_size: washer.team_size ?? null,
+        travel_fee_mode: washer.travel_fee_mode ?? 'base',
+        travel_fee_tiers: washer.travel_fee_tiers ?? null,
+        reservation_jour_meme: washer.reservation_jour_meme ?? false,
+        fuseau: fuseau,
+        silhouettes_vehicules: washer.silhouettes_vehicules !== false,
+        silhouettes_couleur: silhouettesCouleur,
+        suivi_demandes: demandesAbandonneesActives(washer),
+        codes_promo: washer.codes_promo === true,
+        // Seul le code du pays part au navigateur, jamais le numéro du laveur.
+        indicatif_defaut: codeParDefautDuTelephone(washer.phone),
+        plusieurs_prestations: plusieursPrestations,
+        recherche_voiture: rechercheVoiture,
+        besoin_prise: besoinPrise,
+        besoin_eau: besoinEau,
+        is_preview: washer.is_preview ?? false,
+        facturation_prete: facturationPrete,
+        // Réserver en tant qu'entreprise demande le suivi qui va avec —
+        // fiche société, facture, relance. L'offre gratuite ne l'a pas.
+        clients_pro: hasFeature(washer, 'crm'),
+      }}
+      // Une prestation sans type s'affichait, se sélectionnait, puis
+      // laissait le client devant un bouton Continuer grisé sans rien à
+      // choisir. Le tableau de bord la signale au laveur en rouge.
+      services={prestationsSelonLeType(prestationsAffichees(services ?? [], quotaPrestations(washer)), washer)}
+      categories={categories ?? []}
+      availabilities={availabilities ?? []}
+      // Plus de existingBookings/unavailabilities ici : BookingForm les
+      // charge lui-même via /api/booking-availability (voir plus haut).
+      // `accent` respecte la règle "personnalisation réservée aux offres
+      // payantes" — c'est washer.brand_color brut sur les offres payantes,
+      // le bleu WashBoard sinon (calculé plus haut).
+      accent={accent}
+      promotion={promotion}
+      acompte={acompte}
+      fideliteProposee={fideliteProposee}
+      centreAuto={centreAuto}
+    />
+  )
 
   return (
     <>
@@ -157,54 +211,10 @@ export default async function LegacyBookingPage({washer, services, categories, a
           </>
         )}
 
-        <BookingForm
-          // Champs énumérés un par un, jamais l'objet entier : tout ce qui
-          // franchit la frontière serveur→client est sérialisé dans le HTML
-          // public, utilisé ou non. Passer `washer` publiait le
-          // `stripe_customer_id` et le `google_refresh_token` du laveur dans le
-          // code source de sa page de réservation.
-          washer={{
-            id: washer.id,
-            name: washer.name,
-            adresse_de_base_renseignee: !!washer.base_address,
-            team_size: washer.team_size ?? null,
-            travel_fee_mode: washer.travel_fee_mode ?? 'base',
-            travel_fee_tiers: washer.travel_fee_tiers ?? null,
-            reservation_jour_meme: washer.reservation_jour_meme ?? false,
-            fuseau: fuseau,
-            silhouettes_vehicules: washer.silhouettes_vehicules !== false,
-            silhouettes_couleur: silhouettesCouleur,
-            suivi_demandes: demandesAbandonneesActives(washer),
-            codes_promo: washer.codes_promo === true,
-            // Seul le code du pays part au navigateur, jamais le numéro du laveur.
-            indicatif_defaut: codeParDefautDuTelephone(washer.phone),
-            plusieurs_prestations: plusieursPrestations,
-            recherche_voiture: rechercheVoiture,
-            besoin_prise: besoinPrise,
-            besoin_eau: besoinEau,
-            is_preview: washer.is_preview ?? false,
-            facturation_prete: facturationPrete,
-            // Réserver en tant qu'entreprise demande le suivi qui va avec —
-            // fiche société, facture, relance. L'offre gratuite ne l'a pas.
-            clients_pro: hasFeature(washer, 'crm'),
-          }}
-          // Une prestation sans type s'affichait, se sélectionnait, puis
-          // laissait le client devant un bouton Continuer grisé sans rien à
-          // choisir. Le tableau de bord la signale au laveur en rouge.
-          services={prestationsSelonLeType(prestationsAffichees(services ?? [], quotaPrestations(washer)), washer)}
-          categories={categories ?? []}
-          availabilities={availabilities ?? []}
-          // Plus de existingBookings/unavailabilities ici : BookingForm les
-          // charge lui-même via /api/booking-availability (voir plus haut).
-          // `accent` respecte la règle "personnalisation réservée aux offres
-          // payantes" — c'est washer.brand_color brut sur les offres payantes,
-          // le bleu WashBoard sinon (calculé plus haut).
-          accent={accent}
-          promotion={promotion}
-          acompte={acompte}
-          fideliteProposee={fideliteProposee}
-          centreAuto={centreAuto}
-        />
+        {avecDevis
+          ? <OngletsReservation dansLaPage laveur={{ id: washer.id, name: washer.name, indicatif_defaut: codeParDefautDuTelephone(washer.phone) }}
+              objets={(categories ?? []).map(c => String(c.name))} accent={accent}>{formulaire}</OngletsReservation>
+          : formulaire}
 
         {(washer.website_url || washer.google_place_id) && (
           // L'appel externe vers le site du laveur et/ou vers l'API Google

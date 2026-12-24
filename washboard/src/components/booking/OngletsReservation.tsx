@@ -11,10 +11,12 @@ export const useDemanderDevis = () => useContext(DemanderDevis)
 
 /** « Réserver » / « Demander un devis » en haut de la page publique (lib/demandesDevis.ts). La réservation reste montée quand
  *  elle est cachée : passer d'un onglet à l'autre n'efface rien. */
-export default function OngletsReservation({ laveur, objets, accent, children }: {
+export default function OngletsReservation({ laveur, objets, accent, dansLaPage = false, children }: {
   laveur: LaveurDevis
   objets: string[]
   accent: string
+  /** Page personnalisée : onglets et choix à la couleur du laveur, et le bouton du devis reste dans la page (pas de barre fixe). */
+  dansLaPage?: boolean
   children: React.ReactNode
 }) {
   const t = useT()
@@ -37,12 +39,13 @@ export default function OngletsReservation({ laveur, objets, accent, children }:
     <div role="tablist" aria-label={t('Réserver ou demander un devis')} className="mb-3 grid grid-cols-2 gap-1 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-1">
       {[false, true].map(d => <button key={String(d)} type="button" role="tab" id={d ? 'onglet-devis' : 'onglet-reserver'} aria-selected={devis === d}
         aria-controls={d ? 'panneau-devis' : 'panneau-reserver'} onClick={() => { choisir(d); retenirOnglet(laveur.id, d) }}
-        className={'min-h-11 rounded-xl text-sm font-semibold ' + (devis === d ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'text-zinc-500 dark:text-zinc-400')}>
+        className={'min-h-11 rounded-xl text-sm font-semibold ' + (devis !== d ? 'text-zinc-500 dark:text-zinc-400' : dansLaPage ? 'text-white' : 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900')}
+        style={dansLaPage && devis === d ? { backgroundColor: accent } : undefined}>
         {d ? t('Demander un devis') : t('Réserver')}
       </button>)}
     </div>
     <div id="panneau-reserver" role="tabpanel" aria-labelledby="onglet-reserver" hidden={devis}><DemanderDevis.Provider value={demander}>{children}</DemanderDevis.Provider></div>
-    <div id="panneau-devis" role="tabpanel" aria-labelledby="onglet-devis" hidden={!devis}>
+    <div id="panneau-devis" role="tabpanel" aria-labelledby="onglet-devis" hidden={!devis} className={dansLaPage ? 'wb-devis-dans-la-page' : undefined}>
       {ouvert && <DemandeDevis laveur={laveur} objets={objets} accent={accent} voulu={voulu} />}
     </div>
   </>
