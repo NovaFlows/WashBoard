@@ -4,6 +4,7 @@ import { errorResponse } from '@/lib/apiError'
 import { getMapsApiKey } from '@/lib/googleMaps'
 import { logger } from '@/lib/logger'
 import { verifierFiche } from '@/lib/ficheGoogle'
+import { ficheDuLien, lienAvisDeFiche } from '@/lib/lienAvis'
 import { rateLimit } from '@/lib/rateLimit'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -132,7 +133,7 @@ export async function PATCH(request: NextRequest) {
   // Signalé par un audit externe le 2026-09-05.
   const { data: profil, error: profilError } = await supabase
     .from('washers')
-    .select('name, phone, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, facture_prochain_numero, sms_sender, sms_sender_statut, google_place_id')
+    .select('name, phone, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, facture_prochain_numero, sms_sender, sms_sender_statut, google_place_id, google_review_url')
     .eq('user_id', user.id).single()
 
   if (profilError || !profil) {
@@ -326,6 +327,11 @@ export async function PATCH(request: NextRequest) {
   if (review_enabled !== undefined) updates.review_enabled = Boolean(review_enabled)
   if (review_delay_hours !== undefined) updates.review_delay_hours = Math.min(168, Math.max(0, Math.floor(Number(review_delay_hours)) || 0))
   if (google_review_url !== undefined) updates.google_review_url = google_review_url?.trim() || null
+  // Fiche choisie dans « Ma note Google » : le lien des demandes d'avis suit, sauf si le laveur a collé le sien.
+  else if (placeIdNettoye && placeIdNettoye !== profil.google_place_id
+    && (!profil.google_review_url || ficheDuLien(profil.google_review_url) !== null)) {
+    updates.google_review_url = lienAvisDeFiche(placeIdNettoye)
+  }
   if (review_channel !== undefined && ['email', 'sms'].includes(review_channel)) updates.review_channel = review_channel
   // Expéditeur SMS : refusé plutôt que tronqué.
   //
