@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Feuille, BOUTON, CHAMP, PRESSION, corps, corpsFort,
 } from '@/components/dashboard/FeuilleV2'
@@ -9,8 +9,14 @@ import {
   DELAI_AVIS_MAX_HEURES, DELAI_RELANCE_MAX_JOURS, RELANCE_MESSAGE_MAX,
   type Canal, type RdvMessage, type ReglagesMessages,
 } from '@/lib/messagesAutomatiques'
+import { lienAvisDeFiche, ficheDuLien, lienAvisReconnu } from '@/lib/lienAvis'
 import { RAPPEL_HEURES_DEFAUT, RAPPEL_HEURES_MAX, RAPPEL_NB_MAX } from '@/lib/rappelsRdv'
 import { useT } from '@/components/i18n/I18nProvider'
+import ChoixFicheGoogle, { FOCUS, type Fiche, type ChoixFicheGoogleRef } from '@/components/dashboard/ChoixFicheGoogle'
+import { Constat } from '@/components/dashboard/PrestationsUiV2'
+import { Bloc } from '@/components/dashboard/BlocReglageV2'
+
+export { Bloc }
 
 // Réglage d'un automatisme, en feuille du bas — planche `project/Automatisme.dc.html`
 // de la maquette (refonte 2026), réservée à la PWA installée (ouverte par
@@ -36,18 +42,6 @@ const chip = (actif: boolean) =>
       ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)] border-[color:var(--v2-color-encre)]'
       : 'bg-transparent text-[color:var(--v2-color-gris)] border-[color:var(--v2-filet-fort)]'
   }`
-
-export function Bloc({ titre, aide, children }: { titre: string; aide?: string; children: React.ReactNode }) {
-  return (
-    <section className="mb-5">
-      <div className="flex items-baseline justify-between pb-2">
-        <h3 className={`text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{titre}</h3>
-        {aide && <span className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{aide}</span>}
-      </div>
-      {children}
-    </section>
-  )
-}
 
 /** Rangée de puces + « Autre ». Partagée avec les feuilles Zone et Créneaux
  *  intelligents de « Prestations et prix » (rayon, proximité, remise) : mêmes
@@ -153,6 +147,11 @@ export function Pied({
 
 const PRESETS_AVIS = [0, 1, 3, 24] as const
 
+/** Lien collé raccourci pour l'affichage : adresse et chemin, sans « https:// ». */
+function lienCourt(lien: string): string {
+  try { const u = new URL(lien); return (u.host + u.pathname + u.search).replace(/\/$/, '') } catch { return lien }
+}
+
 export function ReglageAvisV2({
   reglages, canal: canalInitial, smsAutorise, activer, nomLaveur, champExpediteur, onClose, enregistrer,
 }: {
@@ -169,6 +168,12 @@ export function ReglageAvisV2({
 }) {
   const t = useT()
   const [url, setUrl] = useState(reglages.google_review_url ?? '')
+  // Fiche choisie dans cette feuille : enregistrée avec le reste, au bouton « Enregistrer ».
+  const [ficheChoisie, setFicheChoisie] = useState<Fiche | null>(null)
+  const [modeLien, setModeLien] = useState(false)
+  const [rechercheOuverte, setRechercheOuverte] = useState(false)
+  const [nomLu, setNomLu] = useState<string | null>(null)
+  const rechercheFiche = useRef<ChoixFicheGoogleRef>(null)
   const preset = (PRESETS_AVIS as readonly number[]).includes(reglages.review_delay_hours) ? reglages.review_delay_hours : 'autre'
   const [choix, setChoix] = useState<number | 'autre'>(preset)
   const [autre, setAutre] = useState(String(reglages.review_delay_hours))
@@ -180,6 +185,40 @@ export function ReglageAvisV2({
 
   const veutActiver = activer || reglages.review_enabled
 
+  const lienSaisi = url.trim()
+  const idEnregistre = reglages.google_place_id ?? null
+  // Fiche montrée : celle du lien fabriqué, ou celle déjà choisie quand aucun lien n'est écrit.
+  const idAffiche = ficheDuLien(lienSaisi) ?? (lienSaisi ? null : idEnregistre)
+  const lienEssai = lienSaisi || (idAffiche ? lienAvisDeFiche(idAffiche) : '')
+  const nomFiche = ficheChoisie && ficheChoisie.id === idAffiche ? ficheChoisie.nom : idAffiche && idAffiche === idEnregistre ? nomLu : null
+  const vue: 'lien' | 'recherche' | 'fiche' | 'colle' =
+    modeLien ? 'lien' : rechercheOuverte ? 'recherche' : idAffiche ? 'fiche' : lienSaisi ? 'colle' : 'recherche'
+  const aRevenir = rechercheOuverte && !!(idAffiche || lienSaisi)
+
+  // Nom de la fiche déjà enregistrée, lu comme l'affiche la page publique.
+  useEffect(() => {
+    if (!idEnregistre) return
+    let vivant = true
+    fetch('/api/washer/avis-preview')
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (vivant) setNomLu(typeof d?.nom === 'string' ? d.nom : null) })
+      .catch(() => {})
+    return () => { vivant = false }
+  }, [idEnregistre])
+
+  // Une seule proposition automatique par ouverture de la feuille (chaque recherche est facturée).
+  useEffect(() => {
+    if (vue === 'recherche') rechercheFiche.current?.proposer()
+  }, [vue])
+
+  function choisirFiche(fiche: Fiche) {
+    setFicheChoisie(fiche)
+    setUrl(lienAvisDeFiche(fiche.id))
+    setRechercheOuverte(false)
+    setModeLien(false)
+    setErreurUrl(null)
+  }
+
   async function valider(e: React.FormEvent) {
     e.preventDefault()
     setErreur(null); setErreurUrl(null); setErreurDelai(null)
@@ -189,11 +228,13 @@ export function ReglageAvisV2({
       setErreurDelai(t('Indiquez un nombre d’heures entre 0 et {max}.', { max: DELAI_AVIS_MAX_HEURES }))
       return
     }
-    const lien = url.trim()
-    if (veutActiver && !lien) { setErreurUrl(t('Collez votre lien d’avis Google : sans lui, aucune demande ne peut partir.')); return }
+    const lien = lienEssai
+    if (veutActiver && !lien) { setErreurUrl(t('Choisissez votre fiche Google : sans elle, aucune demande ne peut partir.')); return }
     if (lien && !lienAvisValide(lien)) { setErreurUrl(t('Ce lien doit commencer par https://')); return }
 
     const champs: Partial<ReglagesMessages> = { google_review_url: lien || null, review_delay_hours: heures }
+    // La fiche n'est envoyée que si elle vient d'être choisie ici et que le lien est toujours le sien.
+    if (ficheChoisie && ficheDuLien(lien) === ficheChoisie.id) champs.google_place_id = ficheChoisie.id
     // Le canal n'est envoyé que s'il change : renvoyer « sms » à un compte
     // repassé en Essentiel serait refusé par le serveur (plan Pro).
     if (canal !== canalInitial) champs.review_channel = canal
@@ -215,24 +256,120 @@ export function ReglageAvisV2({
       pied={<Pied enCours={enCours} libelle={activer ? t('Enregistrer et activer') : t('Enregistrer')} onClose={onClose} formulaire="reglage-avis" />}
     >
       <form id="reglage-avis" onSubmit={valider} noValidate>
-        <Bloc titre={t('Lien d’avis Google')}>
-          <input
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={url}
-            onChange={e => setUrl(e.target.value)}
-            placeholder="https://g.page/r/…"
-            aria-label={t('Lien d’avis Google')}
-            aria-invalid={!!erreurUrl}
-            className={CHAMP}
-          />
+        <Bloc titre={t('Où vos clients laissent leur avis')}>
+          <div aria-live="polite">
+            {(vue === 'fiche' || vue === 'colle') && (
+              <div className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] px-4 py-3">
+                {vue === 'fiche' ? (
+                  <p className={`text-[14px] leading-snug ${corps} text-[color:var(--v2-color-encre)]`}>
+                    {t('Vos clients laisseront leur avis sur :')}{' '}
+                    <span className={corpsFort}>{nomFiche ?? t('votre fiche Google')}</span>
+                  </p>
+                ) : (
+                  <>
+                    <p className={`text-[12.5px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t('Lien collé')}</p>
+                    <p className={`mt-0.5 truncate text-[14px] ${corps} text-[color:var(--v2-color-encre)]`} title={lienSaisi}>{lienCourt(lienSaisi)}</p>
+                  </>
+                )}
+              </div>
+            )}
+            {vue === 'fiche' && ficheChoisie && (
+              <p className={`mt-2 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
+                {t('Sa note s’affichera aussi sur votre page de réservation.')}
+              </p>
+            )}
+            {vue === 'colle' && !lienAvisReconnu(lienSaisi) && (
+              <div className="mt-2.5">
+                <Constat ton="ambre" role="status">{t('Ce lien ne ressemble pas à un lien d’avis Google. Essayez-le avant de l’utiliser.')}</Constat>
+              </div>
+            )}
+          </div>
+
+          {(vue === 'fiche' || vue === 'colle') && (
+            <div className="mt-3 flex flex-wrap gap-2.5">
+              {lienAvisValide(lienEssai) && (
+                <a
+                  href={lienEssai}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${BOUTON} min-w-[9rem] flex-1 whitespace-nowrap border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-encre)] ${FOCUS}`}
+                  style={PRESSION}
+                >
+                  {t('Essayer le lien')}
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setRechercheOuverte(true)}
+                className={`${BOUTON} min-w-[9rem] flex-1 whitespace-nowrap border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-encre)] ${FOCUS}`}
+                style={PRESSION}
+              >
+                {vue === 'fiche' ? t('Changer de fiche') : t('Choisir ma fiche')}
+              </button>
+              {vue === 'colle' && (
+                <button
+                  type="button"
+                  onClick={() => setModeLien(true)}
+                  className={`${BOUTON} min-w-[9rem] flex-1 whitespace-nowrap border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-encre)] ${FOCUS}`}
+                  style={PRESSION}
+                >
+                  {t('Modifier le lien')}
+                </button>
+              )}
+            </div>
+          )}
+
+          {vue === 'lien' && (
+            <>
+              <input
+                type="url"
+                inputMode="url"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={url}
+                onChange={e => { setUrl(e.target.value); setFicheChoisie(null) }}
+                placeholder="https://g.page/r/…"
+                aria-label={t('Lien d’avis Google')}
+                aria-invalid={!!erreurUrl}
+                className={CHAMP}
+              />
+              <p className={`mt-1.5 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)] leading-[1.55]`}>
+                {t('Depuis votre fiche Google Business : « Demander des avis », puis copiez le lien à partager.')}
+              </p>
+              <button
+                type="button"
+                onClick={() => { setModeLien(false); setRechercheOuverte(true) }}
+                className={`mt-1 inline-flex h-11 items-center px-1 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-gris)] underline underline-offset-2 ${FOCUS}`}
+              >
+                {t('Choisir ma fiche')}
+              </button>
+            </>
+          )}
+
+          <div hidden={vue !== 'recherche'}>
+            <ChoixFicheGoogle ref={rechercheFiche} dansFormulaire onChoisir={choisirFiche} />
+            <div className="flex flex-wrap items-center gap-x-4">
+              <button
+                type="button"
+                onClick={() => { setModeLien(true); setRechercheOuverte(false) }}
+                className={`inline-flex h-11 items-center px-1 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-gris)] underline underline-offset-2 ${FOCUS}`}
+              >
+                {t('Coller un lien moi-même')}
+              </button>
+              {aRevenir && (
+                <button
+                  type="button"
+                  onClick={() => setRechercheOuverte(false)}
+                  className={`inline-flex h-11 items-center px-1 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-gris)] underline underline-offset-2 ${FOCUS}`}
+                >
+                  {idAffiche ? t('Garder la fiche actuelle') : t('Garder le lien actuel')}
+                </button>
+              )}
+            </div>
+          </div>
+
           {erreurUrl && <p role="alert" className={`mt-1.5 text-[12.5px] ${corps}`} style={{ color: 'var(--v2-color-rouge)' }}>{erreurUrl}</p>}
-          <p className={`mt-1.5 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)] leading-[1.55]`}>
-            {t('Depuis votre fiche Google Business : « Demander des avis », puis copiez le lien à partager.')}
-          </p>
         </Bloc>
 
         <Bloc titre={t('Quand')}>
