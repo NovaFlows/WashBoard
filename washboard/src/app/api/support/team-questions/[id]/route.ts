@@ -18,7 +18,7 @@ import { sendSupportReply } from '@/lib/email'
 // `mapConversationRow` ne lit que `name`/`slug` : ce champ ne fuite jamais
 // dans la réponse JSON envoyée à l'équipe.
 const CONVERSATION_QUERY =
-  'id, subject, status, is_read_by_washer, is_read_by_team, last_read_by_team_at, washer_id, washers(id, name, slug, user_id), support_messages(id, author_type, body, created_at)'
+  'id, subject, status, is_read_by_washer, is_read_by_team, last_read_by_team_at, washer_id, washers(id, name, slug, user_id), support_messages(*)'
 
 const MAX_MESSAGE_LENGTH = 8000
 

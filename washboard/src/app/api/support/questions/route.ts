@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import { requireWasher } from '@/lib/requireWasher'
 import { logger } from '@/lib/logger'
+import { deposerPhotos, lireMessageSupport, retirerPhotos } from '@/lib/photosSupportServeur'
 import { deriveSupportSubject } from '@/lib/supportSubject'
 import { isThreadHiddenForWasher, mapThreadRow } from '@/lib/supportMapping'
 import { notifierEquipe } from '@/lib/push'
@@ -19,7 +20,7 @@ import { peutOuvrirNouvelleQuestion, MESSAGE_LIMITE_QUESTIONS_ATTEINTE } from '@
 // colonne nommée absente fait échouer toute la requête, `*` la tolère). Rien de
 // sensible ici : `mapThreadRow` ne renvoie au navigateur que ce qu'il choisit.
 const THREAD_QUERY =
-  '*, support_messages(id, author_type, body, created_at)'
+  '*, support_messages(*)'
 
 const MAX_MESSAGE_LENGTH = 8000
 
@@ -59,8 +60,8 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
 
-  const body = await request.json().catch(() => null)
-  const text = typeof body?.text === 'string' ? body.text.trim() : ''
+  const recu = await lireMessageSupport(request)
+  const { text } = recu
   if (!text) return NextResponse.json({ error: 'Le message ne peut pas être vide.' }, { status: 400 })
   if (text.length > MAX_MESSAGE_LENGTH) {
     return NextResponse.json({ error: 'Message trop long.' }, { status: 400 })
@@ -93,8 +94,11 @@ export async function POST(request: NextRequest) {
   // l'affichage optimiste et la ligne réellement créée partagent le même id
   // dès le départ — sans quoi la navigation optimiste pointerait vers un id
   // qui n'existe plus une fois la réponse du serveur arrivée.
-  const questionId = isUuid(body?.questionId) ? body.questionId : randomUUID()
+  const questionId = isUuid(recu.questionId) ? recu.questionId : randomUUID()
   const subject = deriveSupportSubject(text)
+
+  const depot = await deposerPhotos(washerId, recu.photos)
+  if (!depot.ok) return NextResponse.json({ error: depot.erreur }, { status: depot.statut })
 
   const { error: questionError } = await supabase
     .from('support_questions')
@@ -102,15 +106,17 @@ export async function POST(request: NextRequest) {
 
   if (questionError) {
     logger.error('support.questions.post.question_failed', { washerId }, questionError)
+    await retirerPhotos(depot.chemins)
     return NextResponse.json({ error: 'Impossible d’envoyer votre question. Réessayez.' }, { status: 503 })
   }
 
   const { error: messageError } = await supabase
     .from('support_messages')
-    .insert({ question_id: questionId, author_type: 'washer', created_by: user.id, body: text })
+    .insert({ question_id: questionId, author_type: 'washer', created_by: user.id, body: text, ...(depot.chemins.length > 0 ? { photos: depot.chemins } : {}) })
 
   if (messageError) {
     logger.error('support.questions.post.message_failed', { washerId, questionId }, messageError)
+    await retirerPhotos(depot.chemins)
     // Rattrapage best-effort : un fil sans aucun message serait invisible
     // (aucun dernier message à afficher côté laveur comme côté équipe).
     const { error: cleanupError } = await supabase.from('support_questions').delete().eq('id', questionId)

@@ -10,9 +10,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { logger } from '@/lib/logger'
 import { deriveSupportSubject } from '@/lib/supportSubject'
 import { notifySupportThreadRead } from '@/lib/supportUnread'
+import { TEXTE_PHOTOS_SEULES } from '@/lib/photosSupport'
 import type { SupportThread } from '@/lib/support'
 
-export type SupportSendError = { threadId: string; texte: string; message: string }
+export type SupportSendError = { threadId: string; texte: string; photos: File[]; message: string }
 
 /**
  * Recale la liste locale sur la réponse d'un GET /api/support/questions sans
@@ -103,10 +104,12 @@ export function useSupportThreads() {
   // au serveur pour qu'il l'utilise tel quel : sans ça, remplacer l'id
   // optimiste par celui de la base casserait la navigation qui continue de
   // chercher l'ancien id.
-  const envoyerQuestion = useCallback((texte: string, threadId: string | null): string => {
+  const envoyerQuestion = useCallback((texte: string, threadId: string | null, photos: File[] = []): string => {
     const id = threadId ?? crypto.randomUUID()
     const messageId = crypto.randomUUID()
-    const message = { id: messageId, from: 'laveur' as const, text: texte, createdAt: new Date().toISOString() }
+    const message = { id: messageId, from: 'laveur' as const, text: texte || TEXTE_PHOTOS_SEULES, createdAt: new Date().toISOString(),
+      // Aperçu local, remplacé par l'adresse du serveur dès sa réponse.
+      ...(photos.length > 0 ? { photos: photos.map(p => URL.createObjectURL(p)) } : {}) }
 
     setSendError(null) // une nouvelle tentative efface l'erreur précédente
 
@@ -114,19 +117,26 @@ export function useSupportThreads() {
       if (threadId === null) {
         // Même fonction que côté serveur : la maquette optimiste et le titre
         // final ne peuvent pas diverger, elle est partagée telle quelle.
-        const titre = deriveSupportSubject(texte)
+        const titre = deriveSupportSubject(message.text)
         return [{ id, title: titre, status: 'ouverte', messages: [message] }, ...ts]
       }
       return ts.map(t => (t.id === id ? { ...t, status: 'ouverte', messages: [...t.messages, message] } : t)) // réécrire rouvre un fil résolu
     })
 
     const url = threadId === null ? '/api/support/questions' : `/api/support/questions/${id}`
-    const payload = threadId === null ? { text: texte, questionId: id } : { text: texte }
+    const champs: Record<string, string> = threadId === null ? { text: texte, questionId: id } : { text: texte }
+    // Texte seul : JSON, comme avant. Avec des photos : formulaire, le navigateur pose lui-même l'en-tête.
+    let envoi: RequestInit = { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(champs) }
+    if (photos.length > 0) {
+      const formulaire = new FormData()
+      for (const [cle, valeur] of Object.entries(champs)) formulaire.append(cle, valeur)
+      for (const p of photos) formulaire.append('photos', p)
+      envoi = { body: formulaire }
+    }
 
     fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      ...envoi,
     })
       .then(async res => {
         const json = await res.json().catch(() => null)
@@ -153,7 +163,7 @@ export function useSupportThreads() {
         const message = e?.duServeur && typeof e.message === 'string'
           ? e.message
           : 'Votre message n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.'
-        setSendError({ threadId: id, texte, message })
+        setSendError({ threadId: id, texte, photos, message })
       })
 
     return id
