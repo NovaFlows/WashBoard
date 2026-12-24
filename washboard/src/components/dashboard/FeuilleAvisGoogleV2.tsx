@@ -314,14 +314,8 @@ export default function FeuilleAvisGoogleV2({ avisGoogle, onEnregistrer, onClose
               </div>
             )}
             {liste.etat === 'ok' && liste.origine === 'recherche' && fiches.length === 0 && (
-              <div className="space-y-2 pb-3">
+              <div className="pb-3">
                 <Constat ton="ambre" role="status">{t('Aucune fiche trouvée. Essayez le nom exact affiché sur Google, avec votre ville.')}</Constat>
-                <p className={`pl-[15px] text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
-                  {t('Pas encore de fiche Google ? Il faut d’abord en créer une.')}{' '}
-                  <a href={LIEN_CREER_FICHE} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${FOCUS}`}>
-                    {t('Créer ma fiche Google')}
-                  </a>
-                </p>
               </div>
             )}
             {autres.length > 0 && (
@@ -351,6 +345,13 @@ export default function FeuilleAvisGoogleV2({ avisGoogle, onEnregistrer, onClose
           </div>
 
           {erreur && <div className="pb-3"><Constat ton="rouge" role="alert">{erreur}</Constat></div>}
+
+          <p className={`pb-3 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
+            {t('Pas de fiche Google ?')}{' '}
+            <a href={LIEN_CREER_FICHE} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${FOCUS}`}>
+              {t('Créez-en une gratuitement')}
+            </a>
+          </p>
 
           {changer && (
             <button
