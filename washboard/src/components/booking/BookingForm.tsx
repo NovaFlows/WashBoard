@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import type { Service, ServiceCategory, Availability, BookingFormData } from '@/types'
 import { dureeTotale, formatPrice, prixOptions, minVehiclePrice } from '@/lib/pricing'
 import { resumePrestation, resumeCreneau, montantMinimal, montantEstime } from '@/lib/bookingSummary'
@@ -13,6 +13,8 @@ import { trackFunnelStep, type FunnelStep, resolveCampagne, resolveCreation } fr
 import { accordPourServeur, evenementPixel } from '@/lib/metaPixel'
 import { objetDeCategorie } from '@/lib/objetReservation'
 import StepPrestation from './StepPrestation'
+import { useDemanderDevis } from './OngletsReservation'
+import { separerSurDevis } from '@/lib/surDevis'
 import { estAuCentre } from '@/lib/lieuAdapte'
 import type { CodePaysChamp } from '@/lib/phoneChamp'
 import { limitesCombinees, prestationsChoisies } from '@/lib/plusieursPrestations'
@@ -150,8 +152,14 @@ export type FormState = Partial<BookingFormData>
 /** Les trois cartes de l'accordéon. */
 type Section = 1 | 2 | 3
 
-export default function BookingForm({ washer, services, categories, availabilities, disponibilites, accent = '#2563eb', whatsappHref = null, promotion = null, acompte = null, fideliteProposee = false }: Props) {
+export default function BookingForm({ washer, services: catalogue, categories, availabilities, disponibilites, accent = '#2563eb', whatsappHref = null, promotion = null, acompte = null, fideliteProposee = false }: Props) {
   const t = useT()
+  // Laveur qui propose le devis en ligne : ce qui n'a pas de prix ne se réserve pas, un bouton mène à l'onglet devis.
+  const demanderDevis = useDemanderDevis()
+  const { reservables: services, surDevis } = useMemo(
+    () => demanderDevis ? separerSurDevis(catalogue) : { reservables: catalogue, surDevis: [] },
+    [catalogue, demanderDevis],
+  )
   const [section, setSection] = useState<Section>(1)
   const [actionTarget, setActionTarget] = useState<HTMLDivElement | null>(null)
   const priceDialog = useRef<HTMLDialogElement>(null)
@@ -162,7 +170,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
   // Code promo accepté par le serveur et téléphone tapé (le code ne sert qu'une fois par numéro).
   const [codeApplique, setCodeApplique] = useState<CodeApplique | null>(null)
   const [telephoneSaisi, setTelephoneSaisi] = useState('')
-  const [categorie, setCategorie] = useState<string | null>(services[0]?.category_id ?? null)
+  const [categorie, setCategorie] = useState<string | null>(catalogue[0]?.category_id ?? null)
   const [bookingId, setBookingId] = useState<string | null>(null)
   const [acompteDu, setAcompteDu] = useState<AcompteDu | null>(null)
   const [fideliteDue, setFideliteDue] = useState<FideliteDue | null>(null)
@@ -386,7 +394,7 @@ export default function BookingForm({ washer, services, categories, availabiliti
             resume={resumePrestation(form, services)}
             onModifier={() => reouvrir(1)}
           >
-            <StepPrestation services={services} categories={categories} category={categorie} onCategory={setCategorie} form={form} onChange={updatePrestation} promotion={promotion}
+            <StepPrestation services={services} surDevis={surDevis} onDevis={demanderDevis} ordreCategories={[...new Set(catalogue.map(s => s.category_id))]} categories={categories} category={categorie} onCategory={setCategorie} form={form} onChange={updatePrestation} promotion={promotion}
               vehicule3D={washer.silhouettes_vehicules !== false} auCentre={estAuCentre(washer.centre_auto, form.lieu)}
               plusieurs={washer.plusieurs_prestations === true} couleurSilhouette={washer.silhouettes_couleur === true} rechercheVoiture={washer.recherche_voiture === true} />
             <BookingAction target={section === 1 ? actionTarget : null} accent={accent} disabled={!form.service_id || !form.vehicle_count}

@@ -28,8 +28,14 @@ function PrixPrestation({ prix, remise }: { prix: number; remise: number }) {
   )
 }
 
-export default function StepPrestation({ services, categories, category, onCategory, form, onChange, promotion = null, vehicule3D = true, auCentre = false, plusieurs = false, couleurSilhouette = false, rechercheVoiture = false }: {
+export default function StepPrestation({ services, surDevis = [], onDevis = null, ordreCategories, categories, category, onCategory, form, onChange, promotion = null, vehicule3D = true, auCentre = false, plusieurs = false, couleurSilhouette = false, rechercheVoiture = false }: {
   services: Service[]
+  /** Prestations (ou seulement certains de leurs types) sans prix : elles se demandent, elles ne se réservent pas (lib/surDevis.ts). */
+  surDevis?: Service[]
+  /** Ouvre « Demander un devis » avec cette catégorie déjà cochée. */
+  onDevis?: ((objet: string | null) => void) | null
+  /** Catégories à montrer, y compris celles où tout est sur devis. */
+  ordreCategories: (string | null)[]
   categories: ServiceCategory[]
   /** Catégorie affichée — tenue par BookingForm, dont le « À partir de » en dépend. */
   category: string | null
@@ -52,8 +58,10 @@ export default function StepPrestation({ services, categories, category, onCateg
 }) {
   const tr = useT()
   const catalogue = services.filter(s => s.category_id === category)
+  const demandables = surDevis.filter(s => s.category_id === category)
+  const faireDevis = () => onDevis?.(categories.find(c => c.id === category)?.name ?? null)
   // Tous les types de la catégorie : sert à précharger les silhouettes et à nommer un type.
-  const typesCategorie = [...new Set(catalogue.flatMap(s => s.vehicle_types))]
+  const typesCategorie = [...new Set([...catalogue, ...demandables].flatMap(s => s.vehicle_types))]
   const service = services.find(s => s.id === form.service_id)
   const label = (type: string) => categories.find(c => c.id === category)?.types.find(t => t.id === type)?.name ?? VEHICLE_LABELS[type] ?? type
   const objet = objetDeCategorie(categories.find(c => c.id === category)?.name, typesCategorie.map(id => ({ id, nom: label(id) })))
@@ -119,8 +127,8 @@ export default function StepPrestation({ services, categories, category, onCateg
 
   return <div>
     <h2 className="wb-booking-title">{tr('Que faut-il laver ?')}</h2>
-    {new Set(services.map(s => s.category_id)).size > 1 && <div className="wb-booking-chips mb-4" aria-label={tr('Catégorie')}>
-      {[...new Set(services.map(s => s.category_id))].map(id => <button key={id ?? 'other'} type="button" aria-pressed={category === id}
+    {ordreCategories.length > 1 && <div className="wb-booking-chips mb-4" aria-label={tr('Catégorie')}>
+      {ordreCategories.map(id => <button key={id ?? 'other'} type="button" aria-pressed={category === id}
         onClick={() => { onCategory(id); setMixed(false); setEnAttente([]); onChange({ service_id: '', vehicles_detail: [], selected_addons: [], booked_price: 0 }) }}>
         {categories.find(c => c.id === id)?.name ?? 'Autres'}
       </button>)}
@@ -132,7 +140,7 @@ export default function StepPrestation({ services, categories, category, onCateg
     </ApparitionVehicule>}
     <div className="flex items-baseline justify-between gap-3 mt-2 mb-2">
       <h3 className="font-semibold">{plusieurs ? tr('Les prestations') : tr('La prestation')}</h3>
-      <span className="text-xs text-zinc-500">{sansVehicule
+      <span className="text-xs text-zinc-500">{catalogue.length === 0 ? null : sansVehicule
         ? tr(PHRASES_OBJET[objet].prix)
         : !estVehicule ? tr('Prix pour votre sélection')
         : sansChoixDeType(types) ? <>{tr('Prix pour {nombreDeVehicules}', { nombreDeVehicules: nombreDeVehicules(vehicles.length) })}</>
@@ -165,9 +173,23 @@ export default function StepPrestation({ services, categories, category, onCateg
           </span>
         </label>
         })()}
+        {(() => {
+          // Une partie seulement de ses types est sans prix : « Canapé d'angle : sur devis ».
+          const sansPrix = demandables.find(x => x.id === s.id)
+          return sansPrix && <div className="mt-3 ml-[33px] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+            <span className="text-zinc-500 dark:text-zinc-400">{tr('{types} : sur devis', { types: sansPrix.vehicle_types.map(label).join(', ') })}</span>
+            <button type="button" className="min-h-11 font-semibold underline underline-offset-4" onClick={faireDevis}>{tr('Faire mon devis')}</button>
+          </div>
+        })()}
+      </div>)}
+      {demandables.filter(s => !catalogue.some(x => x.id === s.id)).map(s => <div key={s.id} className="py-4">
+        <span className="flex justify-between gap-3 font-semibold text-sm"><span>{s.name}</span><span className="whitespace-nowrap">{tr('Sur devis')}</span></span>
+        {s.description && <span className="block text-sm text-zinc-500 dark:text-zinc-400 mt-1 leading-snug whitespace-pre-line">{s.description}</span>}
+        <MentionLieuAdapte service={s} auCentre={auCentre} className="mt-1.5" />
+        <button type="button" className="mt-3 w-full min-h-11 rounded-xl border-2 px-4 text-sm font-semibold" style={{ borderColor: 'var(--booking-accent)' }} onClick={faireDevis}>{tr('Faire mon devis')}</button>
       </div>)}
     </div>
-    {!catalogue.length && <p className="text-sm text-zinc-500 py-4">{tr('Aucune prestation dans cette catégorie.')}</p>}
+    {!catalogue.length && !demandables.length && <p className="text-sm text-zinc-500 py-4">{tr('Aucune prestation dans cette catégorie.')}</p>}
     {/* Le véhicule vient après la prestation : ses types sont ceux que la prestation choisie propose. */}
     {ordreActuel.length > 0 && <div className="mt-6">
       {!sansChoixDeType(types) && <h3 className="font-semibold mb-2">{tr(PHRASES_OBJET[objet].titre)}</h3>}

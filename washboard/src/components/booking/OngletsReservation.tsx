@@ -1,9 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { ongletDevisOuvert, retenirOnglet } from '@/lib/devisMemoire'
 import { useT } from '@/components/i18n/I18nProvider'
 import DemandeDevis, { type LaveurDevis } from './DemandeDevis'
+
+const DemanderDevis = createContext<((objet: string | null) => void) | null>(null)
+/** Ouvre l'onglet devis avec la catégorie déjà cochée. `null` : ce laveur ne propose pas de devis en ligne. */
+export const useDemanderDevis = () => useContext(DemanderDevis)
 
 /** « Réserver » / « Demander un devis » en haut de la page publique (lib/demandesDevis.ts). La réservation reste montée quand
  *  elle est cachée : passer d'un onglet à l'autre n'efface rien. */
@@ -17,6 +21,14 @@ export default function OngletsReservation({ laveur, objets, accent, children }:
   const [devis, setDevis] = useState(false)
   // Le formulaire de devis n'est monté qu'à la première ouverture : un visiteur qui réserve ne charge rien de plus.
   const [ouvert, setOuvert] = useState(false)
+  const [voulu, setVoulu] = useState<{ objet: string | null } | null>(null)
+  const demander = useCallback((objet: string | null) => {
+    setVoulu({ objet })
+    setOuvert(true)
+    setDevis(true)
+    retenirOnglet(laveur.id, true)
+    window.scrollTo({ top: 0 })
+  }, [laveur.id])
   const choisir = (d: boolean) => { setDevis(d); if (d) setOuvert(true) }
   // Page rechargée : on revient sur l'onglet où l'on était. Après le montage seulement, le serveur ne le connaît pas.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture du navigateur au montage
@@ -29,9 +41,9 @@ export default function OngletsReservation({ laveur, objets, accent, children }:
         {d ? t('Demander un devis') : t('Réserver')}
       </button>)}
     </div>
-    <div id="panneau-reserver" role="tabpanel" aria-labelledby="onglet-reserver" hidden={devis}>{children}</div>
+    <div id="panneau-reserver" role="tabpanel" aria-labelledby="onglet-reserver" hidden={devis}><DemanderDevis.Provider value={demander}>{children}</DemanderDevis.Provider></div>
     <div id="panneau-devis" role="tabpanel" aria-labelledby="onglet-devis" hidden={!devis}>
-      {ouvert && <DemandeDevis laveur={laveur} objets={objets} accent={accent} />}
+      {ouvert && <DemandeDevis laveur={laveur} objets={objets} accent={accent} voulu={voulu} />}
     </div>
   </>
 }

@@ -126,4 +126,13 @@ export const demandesDevis: Dictionnaire = {
   'Demande remise à traiter': 'Solicitud recuperada',
   'Elle est de nouveau dans vos demandes reçues.': 'Está de nuevo en sus solicitudes recibidas.',
   'Cette demande n’est plus refusée.': 'Esta solicitud ya no está rechazada.',
+  'Faire mon devis': 'Pedir mi presupuesto',
+  '{types} : sur devis': '{types}: bajo presupuesto',
+  'Sur devis': 'Bajo presupuesto',
+  'Mettre cette prestation sur devis': 'Poner este servicio bajo presupuesto',
+  'Pas de prix fixe : le client envoie ses photos et vous lui répondez avec un prix.': 'Sin precio fijo: el cliente envía sus fotos y usted le responde con un precio.',
+  'Votre page affiche « Sur devis » et un bouton « Faire mon devis ». Vous fixez le prix et la durée pour chaque demande.': 'Su página muestra «Bajo presupuesto» y un botón «Pedir mi presupuesto». Usted fija el precio y la duración de cada solicitud.',
+  'Votre page affiche « Sur devis » et un bouton « Faire mon devis ». L’onglet « Demander un devis » s’allume tout seul quand vous enregistrez.': 'Su página muestra «Bajo presupuesto» y un botón «Pedir mi presupuesto». La pestaña de presupuestos se activa sola al guardar.',
+  'Mettez 0 pour un type sur devis.': 'Ponga 0 para un tipo bajo presupuesto.',
+  'Donnez d’abord un prix à ce qui est sur devis : {noms}.': 'Ponga primero un precio a lo que está bajo presupuesto: {noms}.',
 }

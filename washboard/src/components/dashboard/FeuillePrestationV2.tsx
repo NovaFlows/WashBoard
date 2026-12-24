@@ -16,6 +16,7 @@ import {
   type BrouillonOption, type FormulairePrestation,
 } from '@/lib/prestationForm'
 import { DESCRIPTION_OPTION_MAX } from '@/lib/optionsRubriques'
+import { prestationSurDevis } from '@/lib/surDevis'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // Édition d'une prestation, en feuille du bas — refonte 2026, réservée à la PWA
@@ -60,6 +61,8 @@ type Props = {
   }
   /** `false` : le laveur ne demande pas le type de véhicule, seul le prix principal compte. */
   typeDemande?: boolean
+  /** « Sur devis » proposé à la place du prix ; `allume` : l'onglet devis est déjà sur sa page. Absent : pas ouvert à ce laveur. */
+  devis?: { allume: boolean }
   /** Le laveur propose déplacement ET centre auto : le choix « où se fait-elle » est montré. */
   lieuxMixtes?: boolean
   /** Centres du laveur (avec identifiant) : « dans quels centres » est montré s'il y en a plusieurs. */
@@ -81,10 +84,22 @@ function Champ({ id, label, children }: { id: string; label: string; children: R
 }
 
 export default function FeuillePrestationV2({
-  service, formulaireInitial, categories, services, availabilities, onEnregistrer, onSupprimer, veille, typeDemande = true, lieuxMixtes = false, centresProposes = [], onClose,
+  service, formulaireInitial, categories, services, availabilities, onEnregistrer, onSupprimer, veille, typeDemande = true, devis, lieuxMixtes = false, centresProposes = [], onClose,
 }: Props) {
   const tr = useT()
   const [form, setForm] = useState(formulaireInitial)
+  const [surDevis, setSurDevis] = useState(() => !!devis && !!service && prestationSurDevis(service))
+  // Ce que « sur devis » remplace, rendu si le laveur change d'avis avant d'enregistrer.
+  const [avantDevis, setAvantDevis] = useState({ price: '', duration_minutes: formulaireInitial.duration_minutes, vehicle_price_overrides: {} as Record<string, number> })
+  function basculerSurDevis() {
+    if (surDevis) setForm(f => ({ ...f, ...avantDevis }))
+    else {
+      setAvantDevis({ price: form.price, duration_minutes: form.duration_minutes, vehicle_price_overrides: form.vehicle_price_overrides })
+      // La durée se choisit devis par devis : celle de la prestation n'est qu'une valeur valable.
+      setForm(f => ({ ...f, price: '0', duration_minutes: f.duration_minutes || '60', vehicle_price_overrides: {} }))
+    }
+    setSurDevis(!surDevis)
+  }
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [ouvert, setOuvert] = useState({ prix: false, options: false, description: false, heures: false })
@@ -223,7 +238,20 @@ export default function FeuillePrestationV2({
               className={CHAMP}
             />
           </Champ>
-          <div className="flex gap-3">
+          {devis && (
+            <div className="flex items-center gap-1">
+              <div className="min-w-0 flex-1">
+                <p className={`text-[15px] ${corpsFort}`}>{tr('Sur devis')}</p>
+                <p className={`mt-0.5 text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
+                  {!surDevis ? tr('Pas de prix fixe : le client envoie ses photos et vous lui répondez avec un prix.')
+                    : devis.allume ? tr('Votre page affiche « Sur devis » et un bouton « Faire mon devis ». Vous fixez le prix et la durée pour chaque demande.')
+                    : tr('Votre page affiche « Sur devis » et un bouton « Faire mon devis ». L’onglet « Demander un devis » s’allume tout seul quand vous enregistrez.')}
+                </p>
+              </div>
+              <Interrupteur actif={surDevis} enCours={false} libelle={tr('Mettre cette prestation sur devis')} onClick={basculerSurDevis} />
+            </div>
+          )}
+          {!surDevis && <><div className="flex gap-3">
             <div className="min-w-0 flex-1">
               <Champ id="presta-prix" label={tr('Prix (€)')}>
                 <input
@@ -262,7 +290,7 @@ export default function FeuillePrestationV2({
             <p className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>
               {tr('Vous ne demandez pas le type de véhicule : vos clients paient ce prix, quel que soit leur véhicule.')}
             </p>
-          )}
+          )}</>}
         </div>
 
         <section className="space-y-3 border-t border-[color:var(--v2-filet)] py-5">
@@ -331,7 +359,7 @@ export default function FeuillePrestationV2({
           )}
         </section>
 
-        <Repliable id="presta-prix-type" titre={tr('Prix par type')} resume={resumePrixParType(form)} ouvert={ouvert.prix} onBascule={() => basculer('prix')}>
+        {!surDevis && <Repliable id="presta-prix-type" titre={tr('Prix par type')} resume={resumePrixParType(form)} ouvert={ouvert.prix} onBascule={() => basculer('prix')}>
           {!typeDemande && (
             <p className={`mb-2 text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
               {tr('Pas utilisés tant que vous ne demandez pas le type de véhicule. Ils reviennent si vous le redemandez.')}
@@ -342,7 +370,7 @@ export default function FeuillePrestationV2({
           ) : (
             <div className="space-y-2">
               <p className={`text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
-                {tr('Laissez vide pour appliquer le prix de base.')}
+                {tr('Laissez vide pour appliquer le prix de base.')}{devis ? ` ${tr('Mettez 0 pour un type sur devis.')}` : ''}
               </p>
               {form.vehicle_types.map(id => (
                 <div key={id} className="flex items-center gap-3">
@@ -364,7 +392,7 @@ export default function FeuillePrestationV2({
               ))}
             </div>
           )}
-        </Repliable>
+        </Repliable>}
 
         <Repliable id="presta-options" titre={tr('Options et suppléments')} resume={resumeOptions(form)} ouvert={ouvert.options} onBascule={() => basculer('options')}>
           <p className={`text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>

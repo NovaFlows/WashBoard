@@ -126,4 +126,13 @@ export const demandesDevis: Dictionnaire = {
   'Demande remise à traiter': 'Request reopened',
   'Elle est de nouveau dans vos demandes reçues.': 'It is back in your received requests.',
   'Cette demande n’est plus refusée.': 'This request is no longer declined.',
+  'Faire mon devis': 'Get my quote',
+  '{types} : sur devis': '{types}: on quote',
+  'Sur devis': 'On quote',
+  'Mettre cette prestation sur devis': 'Make this service quote-only',
+  'Pas de prix fixe : le client envoie ses photos et vous lui répondez avec un prix.': 'No fixed price: the customer sends photos and you reply with a price.',
+  'Votre page affiche « Sur devis » et un bouton « Faire mon devis ». Vous fixez le prix et la durée pour chaque demande.': 'Your page shows “On quote” and a “Get my quote” button. You set the price and duration for each request.',
+  'Votre page affiche « Sur devis » et un bouton « Faire mon devis ». L’onglet « Demander un devis » s’allume tout seul quand vous enregistrez.': 'Your page shows “On quote” and a “Get my quote” button. The “Request a quote” tab turns on by itself when you save.',
+  'Mettez 0 pour un type sur devis.': 'Enter 0 for a type on quote.',
+  'Donnez d’abord un prix à ce qui est sur devis : {noms}.': 'First set a price for what is on quote: {noms}.',
 }

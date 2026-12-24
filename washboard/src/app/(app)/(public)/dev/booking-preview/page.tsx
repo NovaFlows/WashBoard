@@ -8,6 +8,7 @@ import BookingHero from '@/components/booking/BookingHero'
 import type { Service, ServiceCategory } from '@/types'
 import Onboarding from '@/app/(app)/(public)/onboarding/Onboarding'
 import BandeauPromotion from '@/components/booking/BandeauPromotion'
+import PrestationsV2 from '@/components/dashboard/PrestationsV2'
 import DocumentsV2 from '@/components/dashboard/DocumentsV2'
 import PromotionsV2 from '@/components/dashboard/PromotionsV2'
 import AcompteV2 from '@/components/dashboard/AcompteV2'
@@ -85,6 +86,9 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
     ...services.map(s => ({ id: s.id, name: s.name, price: s.price, categorie: 'Voitures', objet: 'vehicule' as const })),
     { id: 'canape', name: 'Nettoyage canapé', price: 80, categorie: 'Canapés', objet: 'canape', types: [{ id: '2p', nom: '2 places', prix: 80 }, { id: '3p', nom: '3 places', prix: 110 }] },
   ]} nomLaveur="Brillance Mobile" demandesDevis /></div>
+  // ?mode=prestations : « Prestations et prix », devis en ligne ouvert mais pas encore allumé.
+  if (mode === 'prestations') return <div className="wb-dashboard-shell min-h-screen bg-[color:var(--v2-color-fond)] px-3 pt-6"><PrestationsV2 services={services} categories={[category]} availabilities={[]} lectureIncomplete={false}
+    plafond={null} offre="business" zone={null} adresseDeBase={null} silhouettesVehicules demanderTypeVehicule demandesDevis={false} liste={{ nom: 'Brillance Mobile', slug: 'demo', plan: 'business', grandfathered: false }} /></div>
   if (mode === 'promotions') return <PromotionsV2 slug="demo" services={services.map(s => ({ id: s.id, name: s.name }))} liste={{ nom: 'Brillance Mobile', slug: 'demo', plan: 'business', grandfathered: false }} />
   // ?mode=centre-auto : la feuille « Centre auto » de Mon profil.
   if (mode === 'centre-auto') return <CentreAutoDemo multi={centre === '3'} />
@@ -119,7 +123,10 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
         centre_auto: centrePublic, plusieurs_prestations: multi === '1',
         // ?indicatif=PF : le pays du laveur, celui que la page publique calcule côté serveur.
         indicatif_defaut: estCodePaysChamp(indicatif) ? indicatif : undefined, silhouettes_couleur: teinte === '1', recherche_voiture: voiture === '1' }}
-        services={prestations} categories={[category]} availabilities={Array.from({ length: 7 }, (_, i) => ({ id: String(i), washer_id: washerId, day_of_week: i, start_time: '09:00', end_time: '18:00' }))}
+        // ?devis=1 : « Tapis » entièrement sur devis, et le camping-car du lavage extérieur.
+        services={devis !== '1' ? prestations : [...prestations.map((s, i) => i === 0 ? { ...s, vehicle_price_overrides: { ...s.vehicle_price_overrides, 'camping-car': 0 } } : s),
+          { ...prestations[0], id: '00000000-0000-4000-8000-000000000014', name: 'Nettoyage de tapis', description: 'Selon la taille, la matière et les taches', price: 0, category_id: 'tapis', vehicle_types: ['laine', 'synthetique'], vehicle_price_overrides: {}, lieu_adapte: false }]}
+        categories={devis !== '1' ? [category] : [category, { ...category, id: 'tapis', name: 'Tapis', types: [{ id: 'laine', name: 'Laine' }, { id: 'synthetique', name: 'Synthétique' }] }]} availabilities={Array.from({ length: 7 }, (_, i) => ({ id: String(i), washer_id: washerId, day_of_week: i, start_time: '09:00', end_time: '18:00' }))}
         // ?scenario=plage-bloquee : « Autre activité » le dimanche 4 octobre 2026 de 9h à 12h.
         disponibilites={{ bookings: [], unavailabilities: scenario === 'plage-bloquee' ? [{ id: 'u-1', start_date: '2026-10-04', end_date: '2026-10-04', team_members_off: 1, start_time: '09:00:00', end_time: '12:00:00' }] : [] }} whatsappHref="https://wa.me/33000000000" promotion={promotion}
         // ?acompte=1 : un laveur qui demande 30 % d'acompte (case des conditions à cocher).
@@ -131,7 +138,7 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
     <main className="relative max-w-lg mx-auto -mt-6 rounded-t-[28px] bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 pb-[calc(180px+env(safe-area-inset-bottom,0px))]">
       {/* ?centre=1 : centre auto et domicile (avec frais de déplacement) ; ?centre=2 : centre seulement. */}
       {/* ?devis=1 : les onglets « Réserver » / « Demander un devis ». */}
-      {devis === '1' ? <OngletsReservation laveur={{ id: washerId, name: 'Brillance Mobile' }} objets={['Voitures', 'Canapé']} accent="#2563eb">{formulaire}</OngletsReservation> : formulaire}
+      {devis === '1' ? <OngletsReservation laveur={{ id: washerId, name: 'Brillance Mobile' }} objets={['Voitures', 'Tapis']} accent="#2563eb">{formulaire}</OngletsReservation> : formulaire}
     </main>
   </div></>
 }

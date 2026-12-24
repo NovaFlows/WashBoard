@@ -40,12 +40,18 @@ async function preparerPhoto(fichier: File): Promise<File | null> {
   return typePhoto(new Uint8Array(await f.slice(0, 16).arrayBuffer())) ? f : null
 }
 
-export default function DemandeDevis({ laveur, objets, accent }: { laveur: LaveurDevis; objets: string[]; accent: string }) {
+export default function DemandeDevis({ laveur, objets, accent, voulu = null }: {
+  laveur: LaveurDevis
+  objets: string[]
+  accent: string
+  /** « Faire mon devis » depuis une prestation : la catégorie à cocher (`null` = sans catégorie). Un nouvel objet à chaque appui. */
+  voulu?: { objet: string | null } | null
+}) {
   const t = useT()
   const loc = useLocale()
   const [etape, setEtape] = useState<Etape>(1)
   const [cible, setCible] = useState<HTMLDivElement | null>(null)
-  const [objet, setObjet] = useState<string | null>(null)
+  const [objet, setObjet] = useState<string | null>(voulu ? voulu.objet ?? 'Autre' : null)
   const [photos, setPhotos] = useState<Photo[]>([])
   const [preparation, setPreparation] = useState(false)
   const [photoErreur, setPhotoErreur] = useState<string | null>(null)
@@ -61,7 +67,12 @@ export default function DemandeDevis({ laveur, objets, accent }: { laveur: Laveu
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   // Monté seulement dans le navigateur (OngletsReservation) : la lecture au départ ne peut pas contredire le serveur.
-  const [envoyee, setEnvoyee] = useState<DemandeEnvoyee | null>(() => demandeEnvoyee(laveur.id))
+  const [envoyee, setEnvoyee] = useState<DemandeEnvoyee | null>(() => voulu ? null : demandeEnvoyee(laveur.id))
+  const [vouluVu, setVouluVu] = useState(voulu)
+  if (voulu !== vouluVu) {
+    setVouluVu(voulu)
+    if (voulu) { setObjet(voulu.objet ?? 'Autre'); setEtape(1); setEnvoyee(null) }
+  }
   const choixPhotos = useRef<HTMLInputElement>(null)
   const robot = useVerificationRobot()
 

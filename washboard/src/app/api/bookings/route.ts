@@ -33,6 +33,8 @@ import { estPrestationSupplementaire, idsPrestationsSupplementaires, limitesComb
 import { verdictDate, creneauDansOuverture, estAujourdhuiParis } from '@/lib/bookingWindow'
 import { plagesPourLieu } from '@/lib/horairesCentre'
 import { verdictZone } from '@/lib/zone'
+import { devisPropose } from '@/lib/demandesDevisServeur'
+import { typeSurDevis } from '@/lib/surDevis'
 import { getMapsApiKey } from '@/lib/googleMaps'
 import type { ZoneConfig } from '@/types'
 import { rateLimit, cleanupRateLimit, clientIp } from '@/lib/rateLimit'
@@ -703,6 +705,11 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   const journeeEnCours = smartDemande && !auCentre && !isOwner
     ? lancer(analyserJournee(admin, bookingData.washer_id, bookingData.address, dateStr, fuseau, { pourRemise: true }))
     : null
+  // Sans prix chez un laveur qui propose le devis : la page n'offre pas de créneau, un appel direct non plus.
+  if (!isOwner && service && washer && (vehicles_detail?.length ? vehicles_detail.map(v => v.type) : [vehicle_type]).some(t => typeSurDevis(service, t))
+    && await devisPropose(admin, { ...washer, id: bookingData.washer_id })) {
+    return Response.json({ error: 'Cette prestation est sur devis : demandez votre devis depuis la page de réservation.' }, { status: 409 })
+  }
   if (!isOwner) {
     const zone = auCentre ? { allowed: true as const } : await verdictZone(
       washer?.zone_config as ZoneConfig | null,

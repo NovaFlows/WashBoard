@@ -126,4 +126,13 @@ export const demandesDevis: Dictionnaire = {
   'Demande remise à traiter': 'Anfrage wieder aufgenommen',
   'Elle est de nouveau dans vos demandes reçues.': 'Sie ist wieder bei Ihren erhaltenen Anfragen.',
   'Cette demande n’est plus refusée.': 'Diese Anfrage ist nicht mehr abgelehnt.',
+  'Faire mon devis': 'Angebot anfordern',
+  '{types} : sur devis': '{types}: auf Anfrage',
+  'Sur devis': 'Auf Anfrage',
+  'Mettre cette prestation sur devis': 'Diese Leistung nur auf Anfrage anbieten',
+  'Pas de prix fixe : le client envoie ses photos et vous lui répondez avec un prix.': 'Kein Festpreis: Der Kunde schickt Fotos und Sie antworten mit einem Preis.',
+  'Votre page affiche « Sur devis » et un bouton « Faire mon devis ». Vous fixez le prix et la durée pour chaque demande.': 'Ihre Seite zeigt „Auf Anfrage“ und eine Schaltfläche „Angebot anfordern“. Preis und Dauer legen Sie für jede Anfrage fest.',
+  'Votre page affiche « Sur devis » et un bouton « Faire mon devis ». L’onglet « Demander un devis » s’allume tout seul quand vous enregistrez.': 'Ihre Seite zeigt „Auf Anfrage“ und eine Schaltfläche „Angebot anfordern“. Der Angebots-Tab wird beim Speichern automatisch aktiviert.',
+  'Mettez 0 pour un type sur devis.': 'Geben Sie 0 für einen Typ auf Anfrage ein.',
+  'Donnez d’abord un prix à ce qui est sur devis : {noms}.': 'Legen Sie zuerst einen Preis fest für: {noms}.',
 }

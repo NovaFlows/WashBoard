@@ -452,7 +452,7 @@ export default function FeuilleDocumentV2({
                     className={puce(false)}
                     style={PRESSION}
                   >
-                    {ty.nom} · {euros.format(ty.prix)}
+                    {ty.nom} · {ty.prix > 0 ? euros.format(ty.prix) : t('Sur devis')}
                   </button>
                 ))}
               </div>

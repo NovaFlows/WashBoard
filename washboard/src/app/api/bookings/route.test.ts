@@ -1729,3 +1729,34 @@ describe('POST /api/bookings — API Conversions de Meta', () => {
     expect(versMeta()).toEqual([])
   })
 })
+
+describe('POST /api/bookings — prestation sur devis (prix à 0)', () => {
+  const surDevis = () => {
+    avecWasher({ slug: 'autonettoyage', demandes_devis: true })
+    plan.tables.services = { data: { ...SERVICE_DEFAUT, vehicle_price_overrides: { suv: 0 } }, error: null }
+  }
+
+  it('refuse le type sans prix, sans rien enregistrer', async () => {
+    surDevis()
+    const { res } = await poster({ vehicle_type: 'suv' })
+    expect(res.status).toBe(409)
+    expect(rpcAppels).toHaveLength(0)
+  })
+
+  it('laisse réserver un type qui a un prix', async () => {
+    surDevis()
+    expect((await poster()).res.status).toBe(201)
+  })
+
+  it('ne change rien chez un laveur qui ne propose pas le devis', async () => {
+    surDevis()
+    avecWasher({ slug: 'autre-laveur' })
+    expect((await poster({ vehicle_type: 'suv' })).res.status).toBe(201)
+  })
+
+  it('laisse le laveur saisir lui-même le rendez-vous', async () => {
+    surDevis()
+    plan.session = { id: 'user-1' }
+    expect((await poster({ vehicle_type: 'suv', saisie_par_laveur: true })).res.status).toBe(201)
+  })
+})

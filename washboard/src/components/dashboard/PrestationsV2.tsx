@@ -26,6 +26,7 @@ import { resumeZone } from '@/lib/zoneForm'
 import { enregistrerZoneCreneaux } from '@/lib/zoneApi'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
+import { contientDuSurDevis, prestationSurDevis } from '@/lib/surDevis'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // « Prestations et prix » — refonte 2026, destination NEUVE de « Plus » (la
@@ -196,10 +197,12 @@ export function Section({
 // « Supprimer » avec sa poubelle, qui ouvre la même confirmation que le lien de la
 // feuille d'édition : une suppression reste un geste à confirmer (elle échoue d'ailleurs
 // si des réservations utilisent la prestation, et la confirmation le dit).
-function LignePrestation({ service, categorie, typeDemande, onOuvrir, ouverte, onOuvrirLigne, onFermerLigne, onSupprimer }: {
+function LignePrestation({ service, categorie, typeDemande, avecDevis, onOuvrir, ouverte, onOuvrirLigne, onFermerLigne, onSupprimer }: {
   service: Service
   /** `false` : le client ne choisit pas le type, la ligne montre le prix principal seul. */
   typeDemande: boolean
+  /** Fonction devis ouverte à ce laveur : sans prix, la ligne dit « Sur devis » et non « 0 € ». */
+  avecDevis: boolean
   categorie: ServiceCategory | undefined
   onOuvrir: () => void
   ouverte: boolean
@@ -211,6 +214,7 @@ function LignePrestation({ service, categorie, typeDemande, onOuvrir, ouverte, o
   const reservable = estReservable(service)
   const sansType = !typeDemande && reservable
   const prix = prixListe(sansType ? prestationsSelonLeType([service], { demander_type_vehicule: false })[0] : service)
+  const surDevis = avecDevis && prestationSurDevis(service)
   const enVeille = estEnVeille(service)
   const { refLigne, poignee, styleContenu, clicAbsorbe } = useLigneGlissante({
     ouverte, onOuvrir: onOuvrirLigne, onFermer: onFermerLigne,
@@ -269,8 +273,8 @@ function LignePrestation({ service, categorie, typeDemande, onOuvrir, ouverte, o
             )}
           </span>
           <span className={`shrink-0 text-right text-[15.5px] ${corpsFort} tabular-nums`}>
-            {prix.des && <span className={`mr-1 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('dès')}</span>}
-            {prix.montant}
+            {prix.des && !surDevis && <span className={`mr-1 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('dès')}</span>}
+            {surDevis ? t('Sur devis') : prix.montant}
           </span>
           <Chevron />
         </button>
@@ -358,6 +362,12 @@ export default function PrestationsV2({
 
   async function basculerDevis() {
     if (devisEnCours) return
+    // Éteindre l'onglet laisserait ces prestations à 0 €, réservables gratuitement.
+    const concernees = devis ? services.filter(contientDuSurDevis) : []
+    if (concernees.length > 0) {
+      setDevisErreur(t('Donnez d’abord un prix à ce qui est sur devis : {noms}.', { noms: concernees.map(s => s.name).join(', ') }))
+      return
+    }
     setDevisEnCours(true)
     setDevisErreur(null)
     const r = await enregistrerProfil({ demandes_devis: !devis })
@@ -447,6 +457,12 @@ export default function PrestationsV2({
 
   async function enregistrerPrestation(form: FormulairePrestation): Promise<string | null> {
     if (feuille?.quoi !== 'prestation') return null
+    if (demandesDevis !== null && !devis && contientDuSurDevis({ ...form, price: Number(form.price) })) {
+      const r = await enregistrerProfil({ demandes_devis: true })
+      if (!r.ok) return r.message
+      setDevis(true)
+      setDevisErreur(null)
+    }
     const message = feuille.service
       ? await p.modifierPrestation(feuille.service.id, form)
       : await p.creerPrestation(form)
@@ -663,7 +679,7 @@ export default function PrestationsV2({
                   ) : (
                     <ul className="divide-y divide-[color:var(--v2-filet)]">
                       {deLaCategorie.map(s => (
-                        <LignePrestation key={s.id} service={s} categorie={cat} typeDemande={typeDemande} onOuvrir={() => ouvrirPrestation(s)} ouverte={ligneOuverte === s.id} onOuvrirLigne={() => setLigneOuverte(s.id)} onFermerLigne={fermerLigne} onSupprimer={() => supprimerDepuisLigne(s)} />
+                        <LignePrestation avecDevis={demandesDevis !== null} key={s.id} service={s} categorie={cat} typeDemande={typeDemande} onOuvrir={() => ouvrirPrestation(s)} ouverte={ligneOuverte === s.id} onOuvrirLigne={() => setLigneOuverte(s.id)} onFermerLigne={fermerLigne} onSupprimer={() => supprimerDepuisLigne(s)} />
                       ))}
                     </ul>
                   )}
@@ -677,7 +693,7 @@ export default function PrestationsV2({
               <CarteListe>
                 <ul className="divide-y divide-[color:var(--v2-filet)]">
                   {sansCategorie.map(s => (
-                    <LignePrestation key={s.id} service={s} categorie={categorieDe(s.category_id)} typeDemande={typeDemande} onOuvrir={() => ouvrirPrestation(s)} ouverte={ligneOuverte === s.id} onOuvrirLigne={() => setLigneOuverte(s.id)} onFermerLigne={fermerLigne} onSupprimer={() => supprimerDepuisLigne(s)} />
+                    <LignePrestation avecDevis={demandesDevis !== null} key={s.id} service={s} categorie={categorieDe(s.category_id)} typeDemande={typeDemande} onOuvrir={() => ouvrirPrestation(s)} ouverte={ligneOuverte === s.id} onOuvrirLigne={() => setLigneOuverte(s.id)} onFermerLigne={fermerLigne} onSupprimer={() => supprimerDepuisLigne(s)} />
                   ))}
                 </ul>
               </CarteListe>
@@ -879,6 +895,7 @@ export default function PrestationsV2({
           availabilities={availabilities}
           onEnregistrer={enregistrerPrestation}
           typeDemande={typeDemande}
+          devis={demandesDevis === null ? undefined : { allume: devis }}
           lieuxMixtes={lieuxMixtes}
           centresProposes={centresProposes}
           onSupprimer={feuille.service ? () => demanderSuppression({ quoi: 'prestation', service: feuille.service! }) : undefined}
