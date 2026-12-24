@@ -47,6 +47,10 @@ type Props = {
   initialLieu?: Lieu
   onNext: (data: { scheduled_at: string; address: string; lieu: Lieu; is_smart_slot?: boolean; smart_discount?: number; travel_fee?: number }) => void
   initialAddress?: string
+  /** Devis accepté (ReponseDevis) : l'adresse et le prix sont déjà convenus. Ni saisie, ni zone, ni déplacement, ni remise. */
+  adresseFixe?: boolean
+  /** Texte du bouton une fois le créneau choisi ; « Continuer » par défaut. */
+  libelleAction?: string
   active: boolean
   actionTarget: HTMLElement | null
   onDraft: (data: { address: string; lieu: Lieu; scheduled_at?: string; travel_fee?: number; is_smart_slot: boolean; smart_discount: number }) => void
@@ -56,7 +60,7 @@ type Props = {
 export default function StepSlot({
   besoinPrise = false, besoinEau = false,
   availabilities: toutesPlages, existingBookings, unavailabilities, teamSize, serviceDuration, servicePrice, washerId,
-  hasTravelFee = false, travelFeeMode = 'base', reservationJourMeme = false, fuseau = FUSEAU, centre: centreComplet = null, lieuPrestation = null, heuresPrestation = null, centresPrestation = null, initialLieu, onNext, accent = '#2563eb', initialAddress = '', active, actionTarget, onDraft,
+  hasTravelFee = false, travelFeeMode = 'base', reservationJourMeme = false, fuseau = FUSEAU, centre: centreComplet = null, lieuPrestation = null, heuresPrestation = null, centresPrestation = null, initialLieu, onNext, accent = '#2563eb', initialAddress = '', adresseFixe = false, libelleAction, active, actionTarget, onDraft,
 }: Props) {
   const loc = useLocale()
   const tr = useT()
@@ -77,7 +81,7 @@ export default function StepSlot({
   // Horaires propres au centre choisi (lib/horairesCentre.ts) ; à défaut, les horaires généraux.
   const availabilities = useMemo(() => plagesPourLieu(toutesPlages, auCentre && centre ? centreParAdresse(centre, centreAdresse).id : null), [toutesPlages, auCentre, centre, centreAdresse])
   const [address,           setAddress]           = useState(centre && centresDe(centre).some(c => c.adresse === initialAddress) ? '' : initialAddress)
-  const [debouncedAddress,  setDebouncedAddress]  = useState('')
+  const [debouncedAddress,  setDebouncedAddress]  = useState(adresseFixe ? initialAddress : '')
   const [zoneAllowed,       setZoneAllowed]       = useState(true)
   const [zoneMessage,       setZoneMessage]       = useState<string | null>(null)
   const [travelFeeEstimate, setTravelFeeEstimate] = useState<number | null>(null)
@@ -121,7 +125,7 @@ export default function StepSlot({
 
   // Ignorer les anciennes réponses : adresse/date modifiées pendant une requête.
   useEffect(() => {
-    if (!active || auCentre || debouncedAddress.trim().length <= 5) return
+    if (!active || auCentre || adresseFixe || debouncedAddress.trim().length <= 5) return
     let stale = false
     // eslint-disable-next-line react-hooks/set-state-in-effect -- début de la vérification de zone (requête réseau)
     setFetchingZone(true)
@@ -133,7 +137,7 @@ export default function StepSlot({
       .catch(() => { if (!stale) { setZoneAllowed(false); setZoneMessage(tr('Impossible de vérifier cette adresse. Réessayez.')) } })
       .finally(() => { if (!stale) setFetchingZone(false) })
     return () => { stale = true }
-  }, [debouncedAddress, washerId, active, auCentre, retry])
+  }, [debouncedAddress, washerId, active, auCentre, adresseFixe, retry])
 
   useEffect(() => {
     if (!active || auCentre || !hasTravelFee || debouncedAddress.trim().length <= 5 || (travelFeeMode === 'previous' && !(selectedDate && selectedTime))) {
@@ -258,7 +262,7 @@ export default function StepSlot({
   }, [slotsForDay]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Le créneau avantageux récompense un trajet évité : jamais proposé au centre.
-  const estAvantageux = (slot: string) => !auCentre && avantageux.has(slot)
+  const estAvantageux = (slot: string) => !auCentre && !adresseFixe && avantageux.has(slot)
   const smartSlotsInDay = selectedDate ? slotsForDay.filter(estAvantageux) : []
   // Montrer les premières heures et jusqu'à deux créneaux avantageux sans
   // imposer une longue grille ; toutes les autres heures restent accessibles.
@@ -307,9 +311,9 @@ export default function StepSlot({
     if (estReservable(d)) days.push(new Date(d))
   }
   const hourLabel = (time: string) => time.replace(':00', ' h').replace(':', ' h ')
-  const actionLabel = !addressReady ? tr('Indiquez votre adresse') : busy ? tr('Vérification en cours…') : !zoneOk ? tr('Vérifiez votre adresse') : !selectedDate ? tr('Choisissez un jour') : !selectedTime ? tr('Choisissez une heure') : canContinue ? 'Continuer' : tr('Vérifiez le créneau')
+  const actionLabel = !addressReady ? tr('Indiquez votre adresse') : busy ? tr('Vérification en cours…') : !zoneOk ? tr('Vérifiez votre adresse') : !selectedDate ? tr('Choisissez un jour') : !selectedTime ? tr('Choisissez une heure') : canContinue ? libelleAction ?? tr('Continuer') : tr('Vérifiez le créneau')
   return <div>
-    <h2 className="wb-booking-title">{tr('Où et quand ?')}</h2>
+    <h2 className="wb-booking-title">{adresseFixe ? tr('Quel jour vous arrange ?') : tr('Où et quand ?')}</h2>
     {centre && lieuxOk.length > 1 && <div className="mb-4">
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={tr('Lieu du lavage')}>
         {(['domicile', 'centre'] as const).map(l => <button key={l} type="button" role="radio" aria-checked={lieu === l} onClick={() => choisirLieu(l)}
@@ -329,7 +333,7 @@ export default function StepSlot({
         </button>)}
       </div> : <p className="text-sm text-zinc-600 dark:text-zinc-300 mt-0.5">{adresseCentre}</p>}
       <p className="text-sm text-emerald-700 dark:text-emerald-400 mt-2">{tr('● Pas de frais de déplacement')}</p>
-    </div> : <>
+    </div> : adresseFixe ? <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">{address}</p> : <>
     <label htmlFor="booking-address" className="block text-sm font-medium mb-2">{tr('Adresse du lavage')}</label>
     <AddressAutocomplete id="booking-address" value={address} onChange={value => { setAddress(value); setSelectedTime(null) }}
       placeholder={tr('Numéro, rue, ville')} allowGeolocation
@@ -339,7 +343,7 @@ export default function StepSlot({
     <div ref={suiteRef}><div className="flow-root">
     {!addressReady && <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed mt-6 mb-3">{tr('Les créneaux et le prix exact s’affichent dès que l’adresse est indiquée : les frais de déplacement en dépendent.')}</p>}
     {addressReady && <>
-      {!auCentre && (fetchingZone ? <p role="status" className="text-sm text-zinc-500 mt-3">{tr('Vérification de votre adresse…')}</p>
+      {!auCentre && !adresseFixe && (fetchingZone ? <p role="status" className="text-sm text-zinc-500 mt-3">{tr('Vérification de votre adresse…')}</p>
         : zoneMessage ? <p role="alert" className="text-sm text-red-600 mt-3">{zoneMessage} <button type="button" className="underline" onClick={() => setRetry(v => v + 1)}>{tr('Réessayer')}</button></p>
         : zoneAllowed && <p className="text-sm text-emerald-700 dark:text-emerald-400 mt-3">{tr('● Dans le secteur du laveur{v0}', { v0: fee === 0 ? tr(' : déplacement compris') : fee !== undefined ? tr(' · déplacement ') + fee + ' €' : '' })}</p>)}
       {zoneOk && <>

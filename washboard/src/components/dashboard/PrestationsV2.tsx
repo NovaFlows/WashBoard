@@ -90,6 +90,8 @@ type Props = {
   /** `washers.plusieurs_prestations` : le client peut cumuler plusieurs prestations dans une
    *  réservation (lib/plusieursPrestations.ts). Éteint par défaut (2026-11-13). */
   plusieursPrestations?: boolean
+  /** `washers.demandes_devis` : onglet « Demander un devis » de la page de réservation (lib/demandesDevis.ts). `null` : pas ouvert à ce laveur. */
+  demandesDevis?: boolean | null
   /** `washers.silhouettes_couleur` : le véhicule choisi apparaît dans ses vraies couleurs
    *  (photos d'Alexandre) plutôt que grisé. Éteint par défaut (2026-11-13). */
   silhouettesCouleur?: boolean
@@ -279,7 +281,7 @@ function LignePrestation({ service, categorie, typeDemande, onOuvrir, ouverte, o
 
 export default function PrestationsV2({
   services: servicesServeur, categories: categoriesServeur, availabilities, lectureIncomplete,
-  zone: zoneServeur, adresseDeBase, silhouettesVehicules, demanderTypeVehicule, plusieursPrestations = false, silhouettesCouleur = false, rechercheVoiture = false, besoinPrise = false, besoinEau = false, lieuxMixtes = false, centresProposes = [], plafond, offre, liste,
+  zone: zoneServeur, adresseDeBase, silhouettesVehicules, demanderTypeVehicule, plusieursPrestations = false, demandesDevis = null, silhouettesCouleur = false, rechercheVoiture = false, besoinPrise = false, besoinEau = false, lieuxMixtes = false, centresProposes = [], plafond, offre, liste,
 }: Props) {
   const t = useT()
   const router = useRouter()
@@ -349,6 +351,20 @@ export default function PrestationsV2({
   const [plusieurs, setPlusieurs] = useState(plusieursPrestations)
   const [plusieursEnCours, setPlusieursEnCours] = useState(false)
   const [plusieursErreur, setPlusieursErreur] = useState<string | null>(null)
+
+  const [devis, setDevis] = useState(demandesDevis === true)
+  const [devisEnCours, setDevisEnCours] = useState(false)
+  const [devisErreur, setDevisErreur] = useState<string | null>(null)
+
+  async function basculerDevis() {
+    if (devisEnCours) return
+    setDevisEnCours(true)
+    setDevisErreur(null)
+    const r = await enregistrerProfil({ demandes_devis: !devis })
+    setDevisEnCours(false)
+    if (r.ok) setDevis(!devis)
+    else setDevisErreur(r.message)
+  }
 
   async function basculerPlusieurs() {
     if (plusieursEnCours) return
@@ -788,6 +804,29 @@ export default function PrestationsV2({
             </CarteListe>
             {plusieursErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{plusieursErreur}</Constat></div>}
           </section>
+
+          {/* « Demander un devis » (2026-12-24) : éteint par défaut, chaque laveur l'allume lui-même. */}
+          {demandesDevis !== null && <section aria-label={t('Demandes de devis')} className="mt-[22px]">
+            <CarteListe>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Demandes de devis')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {devis
+                      ? t('Votre page propose « Demander un devis » : le client envoie ses photos, vous fixez le prix, il choisit son créneau.')
+                      : t('Ajoutez un onglet « Demander un devis » à votre page, pour les travaux sans prix fixe.')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={devis}
+                  enCours={devisEnCours}
+                  libelle={t('Proposer « Demander un devis » sur ma page')}
+                  onClick={basculerDevis}
+                />
+              </div>
+            </CarteListe>
+            {devisErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{devisErreur}</Constat></div>}
+          </section>}
 
           {/* À prévoir sur place : accès à une prise électrique / à un point d'eau, montré au client avant de réserver. */}
           <section aria-label={t('Sur place')} className="mt-[22px]">

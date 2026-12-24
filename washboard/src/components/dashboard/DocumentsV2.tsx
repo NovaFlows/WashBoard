@@ -13,6 +13,8 @@ import type { PrestationDevis } from '@/lib/prestationsDevis'
 import { garderPlanification, planificationDepuisDevis } from '@/lib/devisVersAgenda'
 import { cleClient } from '@/lib/clientProfile'
 import FeuilleDocumentV2 from '@/components/dashboard/FeuilleDocumentV2'
+import DemandesDevisV2, { rattacherDevis, useDemandesDevis } from '@/components/dashboard/DemandesDevisV2'
+import type { DemandeDevis } from '@/lib/demandesDevis'
 import FeuilleActionsDocumentV2, { IconeWhatsapp } from '@/components/dashboard/FeuilleActionsDocumentV2'
 import {
   devisExpire, libelleGenre, libelleStatut, messageWhatsapp, nomFichierDocument, partagerPdf,
@@ -429,6 +431,8 @@ type PropsDocuments = {
   prestations: PrestationDevis[]
   /** Signature du message WhatsApp : le client doit savoir qui lui écrit. */
   nomLaveur: string
+  /** « Demander un devis » ouvert pour ce laveur (lib/demandesDevis.ts) : la page montre ses demandes reçues. */
+  demandesDevis?: boolean
 }
 
 /** La facturation conforme fait partie de l'offre Pro (comme `/dashboard/factures`
@@ -455,11 +459,7 @@ export default function DocumentsV2(props: PropsDocuments) {
   )
 }
 
-function DocumentsOuvertsV2({ prestations, nomLaveur }: {
-  prestations: PrestationDevis[]
-  /** Signature du message WhatsApp : le client doit savoir qui lui écrit. */
-  nomLaveur: string
-}) {
+function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: PropsDocuments) {
   const loc = useLocale()
   const tr = useT()
   const [aujourdhui] = useState(() => aujourdhuiParis(Date.now()))
@@ -510,6 +510,9 @@ function DocumentsOuvertsV2({ prestations, nomLaveur }: {
   const [suppressionEnCours, setSuppressionEnCours] = useState(false)
   const [suppressionErreur, setSuppressionErreur] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const { demandes, echec: demandesEnEchec, charger: chargerDemandes } = useDemandesDevis(demandesDevis)
+  const [reponse, setReponse] = useState<DemandeDevis | null>(null)
+  const demandeUrl = paramsUrl.get('demande')
 
   const charger = useCallback(async () => {
     const r = await lireDocuments()
@@ -569,8 +572,32 @@ function DocumentsOuvertsV2({ prestations, nomLaveur }: {
 
   /** Devis accepté → l'agenda s'ouvre sur un rendez-vous déjà rempli (jour et heure à choisir). */
   function planifier(devis: Document) {
+    // Accepté en ligne : le client a déjà pris son créneau, on ouvre son rendez-vous plutôt que d'en créer un second.
+    const rdv = demandes.find(d => d.document_id === devis.id)?.booking_id
+    if (rdv) { router.push(`/dashboard/calendrier?rdv=${rdv}`); return }
     garderPlanification(planificationDepuisDevis(devis))
     router.push('/dashboard/calendrier?nouveau=devis')
+  }
+
+  /** Réponse à une demande : le devis est créé, rattaché à la demande, puis envoyé au client avec le lien pour choisir son créneau. */
+  async function repondreDemande(demande: DemandeDevis, saisie: SaisieDocument, dureeMinutes: number): Promise<string | null> {
+    const cree = await creerDocument(saisie)
+    if (!cree.ok) return cree.message
+    let lien = await rattacherDevis(demande.id, cree.data.id, dureeMinutes)
+    if (!lien.ok) lien = await rattacherDevis(demande.id, cree.data.id, dureeMinutes)
+    // Le devis existe déjà : garder la feuille ouverte en ferait créer un second au prochain appui.
+    if (!lien.ok) {
+      setErreur(tr('Le devis est créé, mais pas relié à la demande : {raison} Supprimez ce devis et recommencez.', { raison: lien.message }))
+    } else {
+      const envoi = await envoyerDocument(cree.data.id)
+      if (envoi.ok) {
+        setErreur(null)
+        setMessage(null)
+        confirmerEnvoi({ titre: tr('Devis envoyé'), detail: tr('{name} peut l’accepter et choisir son créneau.', { name: saisie.clientNom }) })
+      } else setErreur(tr('Le devis est créé, mais l’e-mail n’est pas parti : {raison} Renvoyez-le depuis la liste.', { raison: envoi.message }))
+    }
+    await Promise.all([charger(), chargerDemandes()])
+    return null
   }
 
   /** Payée, ou plus payée. Le seul drapeau qui décide de l'entrée dans l'« Encaissé ». */
@@ -688,8 +715,23 @@ function DocumentsOuvertsV2({ prestations, nomLaveur }: {
 
   // Communes aux deux présentations : la feuille de saisie (centrée par `Feuille` dès 640px de
   // large, sans rien à changer ici), la question du paiement et la confirmation de suppression.
+  const blocDemandes = demandesDevis && (
+    <DemandesDevisV2 key={demandeUrl ?? ''} demandes={demandes} echec={demandesEnEchec} ouvrir={demandeUrl} onFaireDevis={setReponse} onChange={chargerDemandes} />
+  )
+
   const sheets = (
     <>
+      {reponse && (
+        <FeuilleDocumentV2
+          aujourdhui={aujourdhui}
+          prestations={prestations}
+          genreInitial="devis"
+          pourDemande
+          prefill={{ clientNom: reponse.nom, clientEmail: reponse.email, clientTelephone: reponse.telephone, clientAdresse: reponse.adresse, lieu: reponse.adresse }}
+          onEnregistrer={(saisie, duree) => repondreDemande(reponse, saisie, duree)}
+          onClose={() => setReponse(null)}
+        />
+      )}
       {feuilleNouveau && (
         <FeuilleDocumentV2
           aujourdhui={aujourdhui}
@@ -763,6 +805,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur }: {
           <p role="status" className={`text-[13.5px] leading-snug ${corps}`} style={{ color: 'var(--v2-color-vert)' }}>{message}</p>
         )}
 
+        {blocDemandes}
         {documents === null ? (
           <p className={`py-10 text-center text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Chargement…')}</p>
         ) : (
@@ -978,6 +1021,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur }: {
         </div>
       )}
 
+      {blocDemandes}
       {documents === null ? (
         <p className={`py-10 text-center text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Chargement…')}</p>
       ) : documents.length === 0 ? (

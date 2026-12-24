@@ -5,6 +5,7 @@ import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
 import { saisieDepuisContenu, construireDocument } from '@/lib/documents'
 import { aujourdhuiParis } from '@/lib/chiffresPeriode'
+import { demandeDuDocument } from '@/lib/demandesDevisServeur'
 import { infosFacturationManquantes, phraseManques, type FactureContenu, type VendeurFacturable } from '@/lib/facture'
 
 // « Transformer en facture » : le geste qui donne son intérêt au devis.
@@ -54,6 +55,10 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   // Deux taps sur le bouton ne doivent pas consommer deux numéros de facture.
   if (devis.statut === 'transforme' && devis.facture_id) {
     return NextResponse.json({ id: devis.facture_id, deja: true })
+  }
+  // Devis accepté en ligne : son rendez-vous est dans l'agenda et sera facturé en le terminant. Deux factures sinon.
+  if ((await demandeDuDocument(createAdminClient(), id))?.booking_id) {
+    return NextResponse.json({ error: 'Le rendez-vous de ce devis est déjà dans votre agenda : la facture se fait en le terminant.' }, { status: 409 })
   }
 
   const manques = infosFacturationManquantes(vendeur)

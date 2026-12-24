@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { CalendarX2, ChevronLeft, ChevronRight, Mail, Navigation, Phone, Plus, TriangleAlert, Users2, X } from 'lucide-react'
 import MoisV2 from '@/components/dashboard/MoisV2'
 import { effectiveDuration, addonsDuration, formatPrice } from '@/lib/pricing'
+import { PhotosDuRendezVous } from '@/components/dashboard/DemandesDevisV2'
 import { detailUtile, lignesDetailPrix, nomsPrestations } from '@/lib/detailRendezVous'
 import { toDateStr } from '@/lib/dateUtils'
 import { estJourneeEntiere, journeeBloquee, minutesDepuisMinuit, effectiveTeamSize } from '@/lib/slots'
@@ -204,8 +205,14 @@ function modeleVehicule(b: Booking): string | null {
   return modeles.length === 1 ? modeles[0] : `${modeles[0]} +${modeles.length - 1}`
 }
 
+/** Rendez-vous né d'un devis accepté en ligne (lib/demandesDevis.ts, `ligneRendezVous`) : le client a pu envoyer des photos. */
+function neDunDevis(b: Booking): boolean {
+  return !b.services && (b.selected_addons ?? []).some(o => o.id.startsWith('prestation:'))
+}
+
 function lignePrestation(b: Booking): string {
-  if (!b.services) return 'Prestation'
+  // Sans prestation du catalogue : un rendez-vous né d'un devis porte ce qui est prévu en prestation ajoutée.
+  if (!b.services) return nomsPrestations(b).join(' + ') || 'Prestation'
   // Plusieurs prestations réservées : toutes sont nommées, « Lavage extérieur + Lavage complet ».
   const nom = nomsPrestations(b).join(' + ')
   // Avec un modèle, il remplace la catégorie : « Lavage complet · Tiguan » dit
@@ -1803,6 +1810,7 @@ function DetailRendezVous({
             </div>
           )}
 
+          {!ro && neDunDevis(b) && <PhotosDuRendezVous key={b.id} rdvId={b.id} />}
           {ro ? (
             editNotes.trim() && (
               <div className="mt-4">
@@ -2352,6 +2360,7 @@ function FicheRdvBureauV2({
           </>
         )}
 
+        {!ro && neDunDevis(b) && <PhotosDuRendezVous key={b.id} rdvId={b.id} />}
         {ro ? (
           editNotes.trim() && (
             <div className="mt-4">

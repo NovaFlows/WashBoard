@@ -8,6 +8,7 @@ import BookingHero from '@/components/booking/BookingHero'
 import type { Service, ServiceCategory } from '@/types'
 import Onboarding from '@/app/(app)/(public)/onboarding/Onboarding'
 import BandeauPromotion from '@/components/booking/BandeauPromotion'
+import DocumentsV2 from '@/components/dashboard/DocumentsV2'
 import PromotionsV2 from '@/components/dashboard/PromotionsV2'
 import AcompteV2 from '@/components/dashboard/AcompteV2'
 import FideliteV2 from '@/components/dashboard/FideliteV2'
@@ -15,6 +16,8 @@ import EncartFidelite from '@/components/booking/EncartFidelite'
 import CarteApresReservation from '@/components/booking/CarteApresReservation'
 import CarteFidelite3D, { type ScenarioCarte } from '@/components/fidelite/CarteFidelite3D'
 import EncartAcompte from '@/components/booking/EncartAcompte'
+import OngletsReservation from '@/components/booking/OngletsReservation'
+import ReponseDevis from '@/components/booking/ReponseDevis'
 import CentreAutoDemo from './CentreAutoDemo'
 import FeuillePrestationDemo from './FeuillePrestationDemo'
 import { lieuxPossibles, type CentreAutoPublic } from '@/lib/centreAuto'
@@ -26,8 +29,8 @@ import { estCodePaysChamp } from '@/lib/phoneChamp'
 const FIN_PROMO_EXEMPLE = new Date(Date.now() + 2.5 * 86400000).toISOString()
 
 /** Banc d'essai local : aucun accès à Supabase. Les API sont interceptées par le test navigateur. */
-export default async function BookingPreview({ searchParams }: { searchParams: Promise<{ mode?: string; etape?: string; promo?: string; scenario?: string; couleur?: string; tampons?: string; acompte?: string; centre?: string; prest?: string; options?: string; multi?: string; teinte?: string; voiture?: string; indicatif?: string }> }) {
-  const { mode, etape, promo, scenario, couleur, tampons, acompte, centre, prest, options, multi, teinte, voiture, indicatif } = await searchParams
+export default async function BookingPreview({ searchParams }: { searchParams: Promise<{ mode?: string; etape?: string; promo?: string; scenario?: string; couleur?: string; tampons?: string; acompte?: string; centre?: string; prest?: string; options?: string; multi?: string; teinte?: string; voiture?: string; indicatif?: string; devis?: string }> }) {
+  const { mode, etape, promo, scenario, couleur, tampons, acompte, centre, prest, options, multi, teinte, voiture, indicatif, devis } = await searchParams
   if (process.env.NODE_ENV !== 'development' || process.env.BOOKING_UI_PREVIEW !== '1') notFound()
   // `?promo=1` : une promotion d'exemple, finie dans deux jours et demi.
   const promotion: PromotionPublique | null = promo === '1' ? {
@@ -67,6 +70,18 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
       : { ...sv, centres_ids: ['b2'] })
     // Même règle que la page publique : pas de prestation réservable nulle part.
     .filter(sv => lieuxPossibles(centrePublic, sv.lieu_restreint).length > 0)
+  // ?mode=devis : la page « Votre devis » que le client ouvre depuis son e-mail.
+  if (mode === 'devis') return <div className="min-h-screen bg-[#f6f5f3] dark:bg-zinc-950">
+    <BookingHero name="Brillance Mobile" message="Votre devis" accent="#2563eb" personalized whatsappHref="https://wa.me/33000000000" />
+    <main className="relative max-w-lg mx-auto -mt-6 rounded-t-[28px] bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 pb-[calc(180px+env(safe-area-inset-bottom,0px))]">
+      <ReponseDevis id={washerId} jeton="demo" etat="ouvert" accent="#2563eb" laveur={{ id: washerId, name: 'Brillance Mobile', telephone: '06 39 98 12 34', slug: 'demo', reservationJourMeme: false, equipe: 1, fuseau: 'Europe/Paris' }}
+        devis={{ numero: 'D-2026-0012', lignes: [{ designation: 'Lavage extérieur, voiture très sale', quantite: 1, total: 90 }], remise: 0, total: 90, note: 'Bas de caisse et passages de roue compris.', valable: '23 janvier 2027' }}
+        adresse="12 rue des Lilas, 95000 Cergy" dureeMinutes={120} photos={[]}
+        availabilities={Array.from({ length: 7 }, (_, i) => ({ id: String(i), washer_id: washerId, day_of_week: i, start_time: '09:00', end_time: '18:00' }))} />
+    </main>
+  </div>
+  // ?mode=documents : « Devis et factures » avec ses demandes reçues (les API sont interceptées par le test navigateur).
+  if (mode === 'documents') return <div className="wb-dashboard-shell min-h-screen bg-[color:var(--v2-color-fond)] px-3 pt-6"><DocumentsV2 prestations={services.map(s => ({ id: s.id, name: s.name, price: s.price }))} nomLaveur="Brillance Mobile" demandesDevis /></div>
   if (mode === 'promotions') return <PromotionsV2 slug="demo" services={services.map(s => ({ id: s.id, name: s.name }))} liste={{ nom: 'Brillance Mobile', slug: 'demo', plan: 'business', grandfathered: false }} />
   // ?mode=centre-auto : la feuille « Centre auto » de Mon profil.
   if (mode === 'centre-auto') return <CentreAutoDemo multi={centre === '3'} />
@@ -96,11 +111,7 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
     // ?multi=1 : le laveur laisse cumuler plusieurs prestations ; ?teinte=1 : silhouette en couleur.
     plusieursPrestations={multi === '1'} silhouettesCouleur={teinte === '1'} rechercheVoiture={voiture === '1'}
     acompte={acompte === '1' ? { type: 'pourcentage', valeur: 30, liens: { sumup: 'https://sumup.me/demo' }, delai_heures: 48, remboursable: true, remboursement_heures: 48, virementPropose: true, weroPropose: false } : null} />
-  return <><div className="min-h-screen bg-[#f6f5f3] dark:bg-zinc-950">
-    {promotion && <BandeauPromotion promo={promotion} />}
-    <BookingHero name="Brillance Mobile" message="Lavage auto à domicile par Karim, à Lyon et alentours. Trois questions et c’est réservé." accent="#2563eb" personalized whatsappHref="https://wa.me/33000000000" />
-    <main className="relative max-w-lg mx-auto -mt-6 rounded-t-[28px] bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 pb-[calc(180px+env(safe-area-inset-bottom,0px))]">
-      {/* ?centre=1 : centre auto et domicile (avec frais de déplacement) ; ?centre=2 : centre seulement. */}
+  const formulaire = (
       <BookingForm washer={{ id: washerId, name: 'Brillance Mobile', adresse_de_base_renseignee: !!centre, team_size: 1, travel_fee_mode: 'base', travel_fee_tiers: centre ? [{ max_minutes: 30, fee: 10 }] : [], clients_pro: true, facturation_prete: true,
         centre_auto: centrePublic, plusieurs_prestations: multi === '1',
         // ?indicatif=PF : le pays du laveur, celui que la page publique calcule côté serveur.
@@ -110,6 +121,14 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
         disponibilites={{ bookings: [], unavailabilities: scenario === 'plage-bloquee' ? [{ id: 'u-1', start_date: '2026-10-04', end_date: '2026-10-04', team_members_off: 1, start_time: '09:00:00', end_time: '12:00:00' }] : [] }} whatsappHref="https://wa.me/33000000000" promotion={promotion}
         // ?acompte=1 : un laveur qui demande 30 % d'acompte (case des conditions à cocher).
         acompte={acompte === '1' ? { type: 'pourcentage', valeur: 30, liens: { sumup: 'https://sumup.me/demo' }, delai_heures: 48, remboursable: true, remboursement_heures: 48, virementPropose: true, weroPropose: false } : null} />
+  )
+  return <><div className="min-h-screen bg-[#f6f5f3] dark:bg-zinc-950">
+    {promotion && <BandeauPromotion promo={promotion} />}
+    <BookingHero name="Brillance Mobile" message="Lavage auto à domicile par Karim, à Lyon et alentours. Trois questions et c’est réservé." accent="#2563eb" personalized whatsappHref="https://wa.me/33000000000" />
+    <main className="relative max-w-lg mx-auto -mt-6 rounded-t-[28px] bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 pb-[calc(180px+env(safe-area-inset-bottom,0px))]">
+      {/* ?centre=1 : centre auto et domicile (avec frais de déplacement) ; ?centre=2 : centre seulement. */}
+      {/* ?devis=1 : les onglets « Réserver » / « Demander un devis ». */}
+      {devis === '1' ? <OngletsReservation laveur={{ id: washerId, name: 'Brillance Mobile' }} objets={['Voitures', 'Canapé']} accent="#2563eb">{formulaire}</OngletsReservation> : formulaire}
     </main>
   </div></>
 }

@@ -71,6 +71,10 @@ const fauxAdmin = {
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => fauxClient }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => fauxAdmin }))
 
+// Devis né d'une demande en ligne (lib/demandesDevis.ts) : aucune par défaut.
+const demandeDuDocument = vi.hoisted(() => vi.fn().mockResolvedValue(null))
+vi.mock('@/lib/demandesDevisServeur', () => ({ demandeDuDocument }))
+
 const { POST } = await import('./route')
 
 const appel = () => POST(
@@ -158,6 +162,13 @@ describe('POST /api/documents/[id]/facturer', () => {
     const res = await appel()
     expect(res.status).toBeGreaterThanOrEqual(500)
     expect(majs).toHaveLength(0)
+  })
+
+  it('devis accepté en ligne : son rendez-vous sera facturé en le terminant, pas ici', async () => {
+    demandeDuDocument.mockResolvedValueOnce({ id: 'q-1', booking_id: 'b-1', statut: 'acceptee' })
+    expect((await appel()).status).toBe(409)
+    expect(inserts).toHaveLength(0)
+    expect(appelsRpc).toBe(0)
   })
 
   it('refuse un visiteur non connecté', async () => {

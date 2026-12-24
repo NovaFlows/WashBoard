@@ -7,6 +7,7 @@ import { fichiersImagesDuLaveur } from '@/lib/imagesLaveur'
 import { TABLE_PASSAGES } from '@/lib/antiRobotCompteurs'
 import { migrationEnAttente } from '@/lib/migrationEnAttente'
 import { limiteConservation } from '@/lib/demandesAbandonnees'
+import { purgerDemandesDevis } from '@/lib/demandesDevisServeur'
 
 // Purge définitive des comptes dont la suppression a été demandée il y a plus
 // de 30 jours. Appelée quotidiennement par Vercel Cron (voir vercel.json).
@@ -61,6 +62,9 @@ export async function GET(request: NextRequest) {
     logger.error('purge.demandes_abandonnees.delete_failed', {}, demandesError)
   }
 
+  // Demandes de devis et leurs photos : six mois après la dernière action (lib/demandesDevis.ts).
+  await purgerDemandesDevis(admin)
+
   const cutoff = new Date(Date.now() - GRACE_DAYS * 24 * 60 * 60 * 1000).toISOString()
 
   const { data: toPurge, error } = await admin
@@ -100,6 +104,12 @@ export async function GET(request: NextRequest) {
     const { error: supportError } = await admin.from('support_questions').delete().eq('washer_id', w.id)
     if (supportError) {
       logger.error('purge.support_questions.delete_failed', { washerId: w.id }, supportError)
+      failed++
+      continue
+    }
+
+    // 1 ter. Demandes de devis : leurs photos ne partent pas avec la fiche. Un échec garde le compte pour le prochain passage.
+    if (!await purgerDemandesDevis(admin, w.id)) {
       failed++
       continue
     }

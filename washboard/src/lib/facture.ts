@@ -630,7 +630,11 @@ export function lignesFacture(r: ReservationFacturable): LigneFacture[] {
       ))
   } else {
     const reste = total - somme(options) - somme(deplacement)
-    if (reste <= 0) return uneLigne
+    if (reste <= 0) {
+      // Rendez-vous né d'un devis (lib/demandesDevis.ts) : aucune prestation du catalogue, les lignes ajoutées font le total.
+      const ajoutees = [...options, ...deplacement]
+      return !r.services && options.length > 0 && Math.abs(reste) <= 0.009 ? ajoutees : uneLigne
+    }
     const quantite = Math.max(1, r.vehicle_count ?? 1)
     vehicules = [ligne(nomService, quantite, reste / quantite)]
   }

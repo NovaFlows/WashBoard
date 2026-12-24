@@ -6,6 +6,10 @@ import { validerEnvoi } from '@/lib/documents'
 import type { FactureContenu } from '@/lib/facture'
 import { nomFichierDocument, rendreDocumentPdf } from '@/lib/pdfDocument'
 import { FUSEAU } from '@/lib/dateUtils'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { demandeDuDocument } from '@/lib/demandesDevisServeur'
+import { lienDevis } from '@/lib/bookingToken'
+import { SITE_URL_FALLBACK } from '@/lib/plan'
 
 // Envoi du devis ou de la facture au client, par email, à la demande du laveur.
 //
@@ -54,6 +58,9 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     contenu,
   }
 
+  // Devis né d'une demande en ligne : le client l'accepte sur sa page, en choisissant son créneau.
+  const demande = document.genre === 'devis' ? await demandeDuDocument(createAdminClient(), id) : null
+
   try {
     // Un PDF qui ne se rend pas ne doit pas empêcher l'envoi : le message part avec son lien,
     // et le client a quand même son document.
@@ -74,6 +81,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       numero: document.numero as string,
       documentId: document.id as string,
       montantTtc: contenu.totaux.ttc,
+      lienReponse: demande ? lienDevis(demande.id, process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK) : null,
       valableJusquau: contenu.valableJusquau ? jourSeul(contenu.valableJusquau) : null,
     })
     if (errEnvoi) throw errEnvoi

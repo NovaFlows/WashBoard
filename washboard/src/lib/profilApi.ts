@@ -21,6 +21,7 @@ export type ChampsProfil = Partial<{
   demander_type_vehicule: boolean
   besoin_prise: boolean
   besoin_eau: boolean
+  demandes_devis: boolean
   travel_fee_tiers: { max_minutes?: number; max_km?: number; fee: number }[]
   travel_fee_mode: 'base' | 'previous'
   sms_sender: string

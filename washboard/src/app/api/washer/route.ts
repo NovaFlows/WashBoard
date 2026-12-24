@@ -30,7 +30,7 @@ export async function PATCH(request: NextRequest) {
   const {
     name, phone, slug, logo_url, welcome_message, brand_color, team_size, booking_page_mode, couleurs_site, couleurs_site_actives,
     smart_slot_enabled, smart_slot_radius_minutes, smart_slot_discount_type, smart_slot_discount_value,
-    reservation_jour_meme, silhouettes_vehicules, silhouettes_couleur, plusieurs_prestations, recherche_voiture, demander_type_vehicule, besoin_prise, besoin_eau,
+    reservation_jour_meme, silhouettes_vehicules, silhouettes_couleur, plusieurs_prestations, recherche_voiture, demander_type_vehicule, besoin_prise, besoin_eau, demandes_devis,
     travel_fee_tiers, base_address, travel_fee_mode, background_theme, website_url, google_place_id,
     meta_pixel_id,
     review_enabled, review_delay_hours, google_review_url, review_channel, sms_sender,
@@ -285,6 +285,8 @@ export async function PATCH(request: NextRequest) {
   // À prévoir sur place (prise, eau) : montré au client avant la réservation.
   if (besoin_prise !== undefined) updates.besoin_prise = Boolean(besoin_prise)
   if (besoin_eau !== undefined) updates.besoin_eau = Boolean(besoin_eau)
+  // Onglet « Demander un devis » de la page publique ; sans effet tant que la fonction n'est pas ouverte au laveur (lib/demandesDevis.ts).
+  if (demandes_devis !== undefined) updates.demandes_devis = Boolean(demandes_devis)
   if (travel_fee_tiers !== undefined) {
     // Ne conserver que les paliers cohérents (seuil > 0, frais >= 0), réduits à leurs deux champs.
     type Palier = { max_minutes?: unknown; max_km?: unknown; fee?: unknown }

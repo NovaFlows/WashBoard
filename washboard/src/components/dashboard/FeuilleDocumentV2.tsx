@@ -15,6 +15,8 @@ import { useT } from '@/components/i18n/I18nProvider'
 import ChampTelephone from '@/components/ui/ChampTelephone'
 import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
 import { designationLigne, type PrestationDevis } from '@/lib/prestationsDevis'
+import { DUREES_DEVIS } from '@/lib/demandesDevis'
+import { formatDureeFr } from '@/lib/pricing'
 
 // « Nouveau devis · Nouvelle facture » — feuille du bas de l'écran Devis et factures (PWA).
 //
@@ -112,7 +114,7 @@ function LigneSaisieV2({
 }
 
 export default function FeuilleDocumentV2({
-  aujourdhui, prestations, genreInitial, prefill, onEnregistrer, onClose,
+  aujourdhui, prestations, genreInitial, prefill, pourDemande = false, onEnregistrer, onClose,
 }: {
   /** Jour de Paris, `AAAA-MM-JJ`. */
   aujourdhui: string
@@ -123,14 +125,17 @@ export default function FeuilleDocumentV2({
    *  le nom, les coordonnées et l'entreprise du contact. Complète `saisieNeuve`, ne le remplace
    *  pas : les lignes, la remise, la validité restent celles d'un document tout neuf. */
   prefill?: Partial<SaisieDocument>
+  /** Réponse à une demande de devis en ligne : toujours un devis, sans date (le client choisit son créneau), avec la durée à bloquer. */
+  pourDemande?: boolean
   /** `null` quand c'est émis, sinon la phrase à afficher — la feuille reste ouverte. */
-  onEnregistrer: (saisie: SaisieDocument) => Promise<string | null>
+  onEnregistrer: (saisie: SaisieDocument, dureeMinutes: number) => Promise<string | null>
   onClose: () => void
 }) {
   const t = useT()
   const indicatifLaveur = useIndicatifLaveur()
   const [saisie, setSaisie] = useState<SaisieDocument>(() => ({ ...saisieNeuve(genreInitial, aujourdhui), ...prefill }))
   const [remise, setRemise] = useState('')
+  const [duree, setDuree] = useState(60)
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const refErreur = useRef<HTMLDivElement>(null)
@@ -220,7 +225,7 @@ export default function FeuilleDocumentV2({
       setErreur(refus); return
     }
     setEnCours(true)
-    const message = await onEnregistrer(complet)
+    const message = await onEnregistrer(complet, duree)
     setEnCours(false)
     if (message) setErreur(message)
     else onClose()
@@ -252,7 +257,7 @@ export default function FeuilleDocumentV2({
             className={`${BOUTON} flex-[1.4] text-white`}
             style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
           >
-            {enCours ? t('Enregistrement…') : dernier ? (devis ? t('Créer le devis') : t('Créer la facture')) : t('Suivant')}
+            {enCours ? t('Enregistrement…') : dernier ? (pourDemande ? t('Envoyer le devis') : devis ? t('Créer le devis') : t('Créer la facture')) : t('Suivant')}
           </button>
         </div>
       )}
@@ -270,7 +275,7 @@ export default function FeuilleDocumentV2({
         </div>
 
         {etape === 0 && (<>
-        <div className="flex gap-2 pb-3" role="group" aria-label={t('Type de document')}>
+        {!pourDemande && <div className="flex gap-2 pb-3" role="group" aria-label={t('Type de document')}>
           {(['devis', 'facture'] as const).map(g => (
             <button
               key={g}
@@ -283,7 +288,7 @@ export default function FeuilleDocumentV2({
               {g === 'devis' ? t('Devis') : t('Facture')}
             </button>
           ))}
-        </div>
+        </div>}
 
         <Bloc titre={t('Le client')}>
           <input
@@ -464,7 +469,15 @@ export default function FeuilleDocumentV2({
         </>)}
 
         {etape === 2 && (<>
-        <Bloc titre={t('La prestation')}>
+        {pourDemande && <Bloc titre={t('Durée sur place')}>
+          <select value={duree} onChange={e => setDuree(Number(e.target.value))} aria-label={t('Durée sur place')} className={CHAMP}>
+            {DUREES_DEVIS.map(m => <option key={m} value={m}>{formatDureeFr(m)}</option>)}
+          </select>
+          <p className={`mt-1.5 text-[12px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
+            {t('Le client ne voit que les créneaux assez longs pour cette durée.')}
+          </p>
+        </Bloc>}
+        {!pourDemande && <Bloc titre={t('La prestation')}>
           <label className="block">
             <span className={ETIQUETTE}>{devis ? t('Date prévue (facultative)') : t('Date de la prestation')}</span>
             <input
@@ -483,7 +496,7 @@ export default function FeuilleDocumentV2({
               placeholder={t('Lieu de la prestation (facultatif)')}
             />
           </div>
-        </Bloc>
+        </Bloc>}
 
         {devis && (
           <Bloc titre={t('Valable jusqu’au')}>

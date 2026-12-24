@@ -1,6 +1,6 @@
 # Contexte partagé — WashBoard
 
-Dernière mise à jour : 2026-12-04.
+Dernière mise à jour : 2026-12-24.
 
 ## Sécurité et anti-robots (2026-12-04) — voir `SECURITE.md`
 - Résumé de tout ce qui a été fait en sécurité, des règles de test et des interrupteurs : `SECURITE.md` à la racine.
@@ -8,6 +8,12 @@ Dernière mise à jour : 2026-12-04.
   - Turnstile + durée minimale de 3 s (#45, en production) ;
   - compteurs par client et par connexion (#46), actifs seulement avec `ANTIROBOT_COMPTEURS=actif` en Production.
 - Plus de réservation publique envoyée par un test automatisé en production. Les tests se font sur aperçu, CI ou poste de dev ; en production, Ryan teste sur son téléphone.
+
+## Demander un devis (2026-12-24), AutoNett seul
+- Page publique : onglets « Réserver » / « Demander un devis » (photos + besoin + adresse + coordonnées). Le laveur chiffre depuis Devis et factures, le client accepte sur `/devis/<id>?j=<jeton>` en choisissant son créneau. Sans IA : aucun prix que le laveur n'a pas fixé.
+- Ouverture : `DEVIS_OUVERT_A_TOUS` dans `lib/demandesDevis.ts` ; réglage par laveur `washers.demandes_devis` (Prestations et prix), éteint par défaut. Avant d'ouvrir à tous : centre auto, page personnalisée (`LegacyBookingPage`), fiche de Wash-E.
+- Base (SQL donné à Alexandre) : table `demandes_devis`, bucket privé `demandes-devis`, `bookings.service_id` facultatif (le rendez-vous né d'un devis n'a pas de prestation du catalogue, voir `ligneRendezVous`). Sans le SQL, rien n'apparaît.
+- Demandes et photos effacées après 6 mois (cron `purge-accounts`) ; la facture se fait en terminant le rendez-vous, jamais depuis le devis accepté en ligne.
 
 ## Continuité de travail
 L'utilisateur développe ce projet depuis plusieurs mois et alterne entre Claude Code (deux comptes) et Codex selon les crédits disponibles. Il souhaite que les assistants entretiennent le contexte dans les fichiers du projet pour faciliter les reprises.

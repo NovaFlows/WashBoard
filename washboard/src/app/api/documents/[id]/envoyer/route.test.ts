@@ -53,6 +53,10 @@ const fauxClient = {
   auth: { getUser: async () => ({ data: { user: plan.utilisateur } }) },
 }
 
+// Devis né d'une demande en ligne (lib/demandesDevis.ts) : aucune par défaut.
+const demandeDuDocument = vi.hoisted(() => vi.fn().mockResolvedValue(null))
+vi.mock('@/lib/demandesDevisServeur', () => ({ demandeDuDocument }))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => fauxClient }))
 vi.mock('@/lib/email', () => ({
   sendDocument: async (p: Record<string, unknown>) => {
@@ -97,6 +101,14 @@ describe('POST /api/documents/[id]/envoyer', () => {
     expect(piece.contenu.subarray(0, 5).toString()).toBe('%PDF-')
     expect(piece.contenu.length).toBeGreaterThan(2000)
   }, 30_000)
+
+  it('devis demandé en ligne : l’email mène à la page où le client l’accepte', async () => {
+    vi.stubEnv('BOOKING_LINK_SECRET', 'secret-de-test')
+    demandeDuDocument.mockResolvedValueOnce({ id: 'q-1', booking_id: null, statut: 'devis_envoye' })
+    await appel()
+    vi.unstubAllEnvs()
+    expect(envois[0].lienReponse).toMatch(/\/devis\/q-1\?j=.+/)
+  })
 
   it('écrit au client, et laisse le laveur recevoir la réponse', async () => {
     await appel()

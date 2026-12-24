@@ -68,3 +68,25 @@ export function lienAnnulation(bookingId: string, origine: string): string | nul
   const jeton = genererJetonAnnulation(bookingId)
   return jeton ? `${origine.replace(/\/$/, '')}/annuler/${bookingId}?j=${jeton}` : null
 }
+
+// Clé de la page « Votre devis » (/devis/<demande>, 2026-12-24) : elle montre le devis et permet de l'accepter en prenant un créneau.
+// Texte signé « devis: » : ni le jeton du PDF ni celui d'annulation ne l'ouvrent.
+
+export function genererJetonDevis(demandeId: string): string | null {
+  const secret = cle()
+  return secret ? createHmac('sha256', secret).update(`devis:${demandeId}`).digest('base64url') : null
+}
+
+export function jetonDevisValide(demandeId: string, jeton: string | null | undefined): boolean {
+  if (!jeton) return false
+  const attendu = genererJetonDevis(demandeId)
+  if (!attendu) return false
+  const recu = Buffer.from(jeton)
+  const ref = Buffer.from(attendu)
+  return recu.length === ref.length && timingSafeEqual(recu, ref)
+}
+
+export function lienDevis(demandeId: string, origine: string): string | null {
+  const jeton = genererJetonDevis(demandeId)
+  return jeton ? `${origine.replace(/\/$/, '')}/devis/${demandeId}?j=${jeton}` : null
+}

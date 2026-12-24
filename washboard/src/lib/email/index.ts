@@ -403,6 +403,8 @@ type SendDocumentParams = {
   montantTtc: number
   /** Devis : jusqu'à quand le prix tient, déjà mis en forme (« 27 octobre 2026 »). */
   valableJusquau?: string | null
+  /** Devis né d'une demande en ligne : page où le client l'accepte en choisissant son créneau (lib/bookingToken.ts, `lienDevis`). */
+  lienReponse?: string | null
   /** Le PDF lui-même, joint au message. */
   piece?: { nom: string; contenu: Buffer } | null
   appUrl?: string
@@ -432,11 +434,61 @@ ${paragraphe(devis
   ? `Voici le devis demandé à <strong>${escapeHtml(params.washerName)}</strong>, d'un montant de <strong>${montant}</strong>.`
   : `Merci pour votre confiance. Voici la facture de <strong>${escapeHtml(params.washerName)}</strong>, d'un montant de <strong>${montant}</strong>.`, { marge: '0 0 20px' })}
 ${devis && params.valableJusquau
-  ? encadre(`Ce prix reste valable jusqu'au <strong>${escapeHtml(params.valableJusquau)}</strong>. Pour l'accepter, répondez simplement à cet email.`, 'neutre', '0 0 20px')
+  ? encadre(`Ce prix reste valable jusqu'au <strong>${escapeHtml(params.valableJusquau)}</strong>.${params.lienReponse ? '' : ' Pour l\'accepter, répondez simplement à cet email.'}`, 'neutre', '0 0 20px')
   : ''}
 ${paragraphe('Le PDF est joint à ce message.', { ton: 'gris', marge: '0 0 16px' })}
-${bouton(`Ouvrir ${devis ? 'le devis' : 'la facture'} en ligne`, escapeHtml(url), 'sombre', '0')}`,
+${params.lienReponse
+  ? bouton('Voir mon devis et choisir un créneau', escapeHtml(params.lienReponse), 'sombre', '0')
+  : bouton(`Ouvrir ${devis ? 'le devis' : 'la facture'} en ligne`, escapeHtml(url), 'sombre', '0')}`,
       pied: `Message envoyé via WashBoard pour le compte de ${escapeHtml(params.washerName)}`,
+    }),
+  })
+}
+
+/** Au laveur : un client demande un devis depuis sa page (lib/demandesDevis.ts). Les photos restent dans l'appli. */
+export async function sendLaveurDemandeDevis({ to, washerName, demandeId, clientName, clientPhone, adresse, objet, besoin, photos }: {
+  to: string; washerName: string; demandeId: string; clientName: string; clientPhone: string
+  adresse: string; objet: string; besoin: string; photos: number
+}) {
+  const url = process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
+  return clientResend().emails.send({
+    from: 'WashBoard <noreply@washboard.fr>',
+    to,
+    subject: `Demande de devis de ${escapeHtml(clientName)}`,
+    html: page({
+      titre: 'Demande de devis',
+      entete: enteteWashBoard(url),
+      contenu: `
+${titre({ texte: 'Un client demande un devis', sousTitre: 'Il attend votre prix' })}
+${paragraphe(`Bonjour <strong>${escapeHtml(washerName)}</strong>,`, { marge: '0 0 12px' })}
+${details([
+  { libelle: 'Client', valeur: escapeHtml(clientName) },
+  { libelle: 'Téléphone', valeur: escapeHtml(clientPhone) },
+  { libelle: 'À laver', valeur: escapeHtml(objet) },
+  { libelle: 'Adresse', valeur: escapeHtml(adresse) },
+  ...(photos > 0 ? [{ libelle: 'Photos', valeur: String(photos) }] : []),
+])}
+${besoin ? encadre(escapeHtml(besoin).replace(/\n/g, '<br/>'), 'neutre', '0 0 20px') : ''}
+${bouton('Voir la demande →', `${url}/dashboard/chiffres/documents?demande=${demandeId}`, 'accent', '0')}`,
+      pied: QUESTIONS,
+    }),
+  })
+}
+
+/** Au client : le laveur ne donne pas suite à sa demande de devis. */
+export async function sendDevisDecline({ to, clientName, washerName }: { to: string; clientName: string; washerName: string }) {
+  return clientResend().emails.send({
+    from: `${escapeHtml(washerName)} via WashBoard <noreply@washboard.fr>`,
+    to,
+    subject: 'Votre demande de devis',
+    html: page({
+      titre: 'Votre demande de devis',
+      entete: enteteLaveur(escapeHtml(washerName)),
+      contenu: `
+${titre({ texte: 'Votre demande de devis' })}
+${paragraphe(`Bonjour <strong>${escapeHtml(clientName)}</strong>,`, { marge: '0 0 8px' })}
+${paragraphe(`<strong>${escapeHtml(washerName)}</strong> ne peut pas donner suite à votre demande de devis. Merci de l’avoir contacté.`, { marge: '0' })}`,
+      pied: `Message envoyé via WashBoard pour le compte de ${escapeHtml(washerName)}`,
     }),
   })
 }

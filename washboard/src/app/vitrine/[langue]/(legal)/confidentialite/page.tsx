@@ -114,6 +114,7 @@ export default function Confidentialite() {
           <li><strong>Après résiliation :</strong> 30 jours (délai de réactivation possible), puis suppression définitive</li>
           <li><strong>Données de réservation des clients finaux :</strong> conservées pendant la durée du contrat avec le laveur, puis supprimées avec le compte</li>
           <li><strong>Demandes de réservation non terminées :</strong> 30 jours au maximum à compter de la dernière saisie, puis suppression automatique. Supprimées dès que la personne réserve, ou quand le prestataire les supprime. Si le prestataire choisit « Ne plus relancer », la demande est conservée sous ce statut, uniquement pour qu&apos;elle ne réapparaisse pas, puis supprimée au même délai</li>
+          <li><strong>Demandes de devis en ligne et photos jointes :</strong> 6 mois au maximum à compter du dernier échange, puis suppression automatique, et au plus tard avec le compte du laveur</li>
           <li><strong>Adresses IP (anti-spam) :</strong> non persistées — stockées en mémoire vive uniquement (supprimées au redémarrage du serveur)</li>
           <li><strong>Données du parrainage :</strong> conservées pendant la durée de vie du compte concerné, puis supprimées avec lui selon les mêmes délais (30 jours après résiliation). L&apos;adresse IP d&apos;inscription du filleul, enregistrée uniquement pour détecter les abus, n&apos;est utilisée à aucune autre fin</li>
         </ul>
