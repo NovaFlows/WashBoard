@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { m, admin } = vi.hoisted(() => {
   const m = {
-    propose: vi.fn(), robot: vi.fn(), limite: vi.fn(), zone: vi.fn(), upload: vi.fn(), remove: vi.fn(), insert: vi.fn(),
+    propose: vi.fn(), robot: vi.fn(), limite: vi.fn(), zone: vi.fn(), upload: vi.fn(), remove: vi.fn(), insert: vi.fn(), filtre: vi.fn(),
     comptes: { jour: 0, client: 0 }, laveur: {} as Record<string, unknown> | null,
   }
   const requete = (table: string) => {
     let parClient = false
     const q = {
-      select: () => q, gte: () => q,
+      select: () => q, gte: () => q, or: (f: string) => { m.filtre(f); return q },
       eq: (c: string) => { if (c === 'email' || c === 'telephone') parClient = true; return q },
       maybeSingle: async () => ({ data: m.laveur, error: null }),
       insert: m.insert,
@@ -20,7 +20,7 @@ const { m, admin } = vi.hoisted(() => {
   return { m, admin: { from: requete, storage: { from: () => ({ upload: m.upload, remove: m.remove }) }, auth: { admin: { getUserById: async () => ({ data: { user: null } }) } } } }
 })
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => admin }))
-vi.mock('@/lib/requireWasher', () => ({ requireWasher: vi.fn() }))
+vi.mock('@/lib/requireWasher', () => ({ requireWasher: async () => ({ ok: true, ctx: { washerId: LAVEUR } }) }))
 vi.mock('@/lib/demandesDevisServeur', () => ({ devisPropose: m.propose, liensPhotos: vi.fn() }))
 vi.mock('@/lib/zone', () => ({ verdictZone: m.zone }))
 vi.mock('@/lib/antiRobot', () => ({ refusAntiRobot: m.robot, MESSAGE_REFUS_ROBOT: 'robot' }))
@@ -29,7 +29,7 @@ vi.mock('@/lib/push', () => ({ notifierLaveur: vi.fn().mockResolvedValue(undefin
 vi.mock('@/lib/email', () => ({ sendLaveurDemandeDevis: vi.fn() }))
 vi.mock('@/lib/apresReponse', () => ({ apresReponse: async (_: string, f: () => Promise<void>) => f() }))
 
-import { POST } from './route'
+import { GET, POST } from './route'
 
 const LAVEUR = '11111111-1111-4111-8111-111111111111'
 const jpeg = () => new File([new Uint8Array([0xff, 0xd8, 0xff, ...new Array(20).fill(1)])], 'a.jpg', { type: 'image/jpeg' })
@@ -109,5 +109,21 @@ describe('POST /api/demandes-devis', () => {
     m.insert.mockResolvedValue({ error: { message: 'panne' } })
     expect((await envoyer()).status).toBe(500)
     expect(m.remove).toHaveBeenCalledOnce()
+  })
+})
+
+describe('GET /api/demandes-devis?compte=1 (pastille du menu)', () => {
+  const compter = async () => (await GET(new Request('http://localhost/api/demandes-devis?compte=1'))).json()
+
+  it('compte les demandes qui attendent un prix', async () => {
+    m.comptes = { jour: 3, client: 0 }
+    expect(await compter()).toEqual({ aTraiter: 3 })
+    expect(m.filtre).toHaveBeenCalledWith('statut.eq.nouvelle,and(statut.eq.devis_envoye,document_id.is.null)')
+  })
+
+  it('zéro, sans rien compter, pour un laveur à qui la fonction n’est pas ouverte', async () => {
+    m.laveur = { ...m.laveur, slug: 'autre' }
+    expect(await compter()).toEqual({ aTraiter: 0 })
+    expect(m.filtre).not.toHaveBeenCalled()
   })
 })

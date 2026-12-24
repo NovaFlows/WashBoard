@@ -156,4 +156,12 @@ export const demandesDevis: Dictionnaire = {
   'Le prix deviendrait négatif : impossible de retirer ce supplément.': 'Der Preis würde negativ: Dieser Aufpreis kann nicht entfernt werden.',
   'La facture est déjà émise : le prix ne peut plus changer.': 'Die Rechnung ist bereits ausgestellt: Der Preis kann nicht mehr geändert werden.',
   'Ce rendez-vous vient d’être modifié ailleurs. Rechargez la page et recommencez.': 'Dieser Termin wurde gerade anderswo geändert. Laden Sie die Seite neu und versuchen Sie es erneut.',
+
+  // Pastille du menu et rappel sur l’accueil
+  '{n} demandes de devis à traiter': '{n} offene Angebotsanfragen',
+  '{n} demande de devis à traiter': '{n} offene Angebotsanfrage',
+  'Ces clients attendent votre prix.': 'Diese Kunden warten auf Ihren Preis.',
+  'Ce client attend votre prix.': 'Dieser Kunde wartet auf Ihren Preis.',
+  'Demandes reçues et devis': 'Eingegangene Anfragen und Angebote',
+  'Répondre': 'Antworten',
 }

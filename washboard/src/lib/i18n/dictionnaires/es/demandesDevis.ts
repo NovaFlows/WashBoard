@@ -156,4 +156,12 @@ export const demandesDevis: Dictionnaire = {
   'Le prix deviendrait négatif : impossible de retirer ce supplément.': 'El precio sería negativo: no se puede quitar este suplemento.',
   'La facture est déjà émise : le prix ne peut plus changer.': 'La factura ya está emitida: el precio ya no puede cambiar.',
   'Ce rendez-vous vient d’être modifié ailleurs. Rechargez la page et recommencez.': 'Esta cita acaba de modificarse en otro lugar. Recargue la página e inténtelo de nuevo.',
+
+  // Pastille du menu et rappel sur l’accueil
+  '{n} demandes de devis à traiter': '{n} solicitudes de presupuesto pendientes',
+  '{n} demande de devis à traiter': '{n} solicitud de presupuesto pendiente',
+  'Ces clients attendent votre prix.': 'Estos clientes esperan su precio.',
+  'Ce client attend votre prix.': 'Este cliente espera su precio.',
+  'Demandes reçues et devis': 'Solicitudes recibidas y presupuestos',
+  'Répondre': 'Responder',
 }

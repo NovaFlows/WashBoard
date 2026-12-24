@@ -42,18 +42,28 @@ const Demande = z.object({
   preuve_humain: z.string().max(4096).optional(),
 })
 
-/** Les demandes reçues par le laveur connecté. `?rdv=<id>` : seulement celle rattachée à ce rendez-vous. */
+/** Les demandes reçues par le laveur connecté. `?rdv=<id>` : seulement celle rattachée à ce rendez-vous. `?compte=1` : combien attendent un prix. */
 export async function GET(req: Request) {
   const auth = await requireWasher()
   if (!auth.ok) return auth.response
   const { washerId } = auth.ctx
   const admin = createAdminClient()
 
-  const rdv = new URL(req.url).searchParams.get('rdv')
+  const parametres = new URL(req.url).searchParams
+  const rdv = parametres.get('rdv')
   if (rdv !== null && !uuidValide(rdv)) return NextResponse.json({ error: 'Rendez-vous inconnu' }, { status: 400 })
 
   const { data: fiche } = await admin.from('washers').select('slug').eq('id', washerId).maybeSingle()
-  if (!devisEnLigneOuvert(fiche?.slug)) return NextResponse.json({ demandes: [] })
+  const compte = parametres.get('compte') !== null
+  if (!devisEnLigneOuvert(fiche?.slug)) return NextResponse.json(compte ? { aTraiter: 0 } : { demandes: [] })
+
+  if (compte) {
+    // Même règle que `aTraiter` (lib/demandesDevis.ts).
+    const { count, error } = await admin.from('demandes_devis').select('id', { count: 'exact', head: true })
+      .eq('washer_id', washerId).or('statut.eq.nouvelle,and(statut.eq.devis_envoye,document_id.is.null)')
+    if (error && !migrationEnAttente(error)) return errorResponse('demandes_devis.compte.db', error, { washerId })
+    return NextResponse.json({ aTraiter: count ?? 0 }, { headers: { 'Cache-Control': 'no-store' } })
+  }
 
   const base = admin.from('demandes_devis').select(COLONNES).eq('washer_id', washerId)
   const { data, error } = await (rdv ? base.eq('booking_id', rdv) : base).order('created_at', { ascending: false }).limit(200)

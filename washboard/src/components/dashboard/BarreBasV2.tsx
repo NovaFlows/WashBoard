@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useT } from '@/components/i18n/I18nProvider'
 import { useAttenteNavigation } from '@/lib/useAttenteNavigation'
+import { PastilleNombre } from '@/components/dashboard/PastilleNombre'
 import ChoixNouveauV2, { HREF_NOUVEAU_DOCUMENT } from '@/components/dashboard/ChoixNouveauV2'
 
 // Barre du bas de la refonte 2026 (passe 4) — s'affiche sur téléphone (voir
@@ -270,7 +271,7 @@ function useRecalerBarre(ref: RefObject<HTMLElement | null>) {
   }, [ref])
 }
 
-export function BarreBasV2() {
+export function BarreBasV2({ devisATraiter }: { devisATraiter?: number | null }) {
   const t = useT()
   const pathname = usePathname()
   const router = useRouter()
@@ -361,7 +362,11 @@ export function BarreBasV2() {
                 : 'text-[color:var(--v2-color-gris)] font-normal'
             }`}
           >
-            {dest.icone(actif)}
+            {/* Les devis se rangent dans « Plus » : c'est lui qui porte le nombre de demandes à traiter. */}
+            <span className="relative">
+              {dest.icone(actif)}
+              {dest.href === '/dashboard/parametres' && <PastilleNombre n={devisATraiter} className="absolute left-[15px] -top-[9px]" />}
+            </span>
             {t(dest.label)}
           </Link>
         )

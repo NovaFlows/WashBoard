@@ -8,6 +8,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { LogOut } from 'lucide-react'
 import { useT } from '@/components/i18n/I18nProvider'
 import { IconeAide, PointNonLu } from '@/components/dashboard/IconeAide'
+import { PastilleNombre } from '@/components/dashboard/PastilleNombre'
 import { useAttenteNavigation } from '@/lib/useAttenteNavigation'
 import SelecteurLangue from '@/components/i18n/SelecteurLangue'
 import { police, nom, corps, corpsFort } from '@/components/dashboard/typographieV2'
@@ -104,13 +105,27 @@ function destinations(employe = false): Destination[] {
       href: '/dashboard/chiffres',
       label: 'Chiffres',
       actif: p =>
-        (p.startsWith('/dashboard/chiffres') && !p.startsWith('/dashboard/chiffres/documents'))
+        (p.startsWith('/dashboard/chiffres') && !p.startsWith('/dashboard/chiffres/documents') && !p.startsWith('/dashboard/chiffres/devis'))
         || p.startsWith('/dashboard/crm')
         || p.startsWith('/dashboard/compta'),
       icone: ICONE_CHIFFRES,
     },
     { href: '/dashboard/parametres', label: 'Plus', actif: p => p.startsWith('/dashboard/parametres'), icone: ICONE_PLUS_DESTINATION, cibleVisite: 'rail-plus' },
   ]
+}
+
+// « Devis » : les demandes reçues en ligne et les devis, avec le nombre de demandes à traiter. Seulement pour un laveur à qui
+// « Demander un devis » est ouvert (lib/demandesDevis.ts).
+const DEVIS: Destination = {
+  href: '/dashboard/chiffres/devis',
+  label: 'Devis',
+  actif: p => p.startsWith('/dashboard/chiffres/devis'),
+  icone: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M3.5 12.5v-8a1 1 0 0 1 1-1h8l8 8-9 9z" />
+      <circle cx="8" cy="8" r="1.2" />
+    </svg>
+  ),
 }
 
 function destinationDocuments(): Destination {
@@ -137,7 +152,7 @@ const AIDE: Destination = {
 // apparaissent au survol (`title`).
 const COMPACT_MASQUE = 'max-[1023px]:sr-only'
 
-function LigneRail({ item, actif, onViser, nonLus = 0 }: { item: Destination; actif: boolean; onViser: (href: string) => void; nonLus?: number }) {
+function LigneRail({ item, actif, onViser, nonLus = 0, nombre }: { item: Destination; actif: boolean; onViser: (href: string) => void; nonLus?: number; nombre?: number | null }) {
   const t = useT()
   return (
     <Link
@@ -157,8 +172,10 @@ function LigneRail({ item, actif, onViser, nonLus = 0 }: { item: Destination; ac
       <span className="relative shrink-0 [&>svg]:block [&>svg]:h-[19px] [&>svg]:w-[19px]">
         {item.icone}
         {nonLus > 0 && <PointNonLu className="-right-[6px] -top-[6px] min-[1024px]:hidden" fond="var(--v2-color-surface)" />}
+        <PastilleNombre n={nombre} className="absolute -right-[13px] -top-[9px] min-[1024px]:hidden" />
       </span>
       <span className={COMPACT_MASQUE}>{t(item.label)}</span>
+      <PastilleNombre n={nombre} className="ml-auto max-[1023px]:hidden" />
       {nonLus > 0 && (
         <span className="ml-auto flex items-center gap-1.5 text-[12.5px] text-[color:var(--v2-color-accent)] max-[1023px]:sr-only">
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[color:var(--v2-color-accent)]" />
@@ -186,9 +203,12 @@ type Props = {
   employe?: boolean
   /** Réponses de l'équipe pas encore lues. Reçu en prop : le rail est hors de `SupportBadgesContext`. */
   nonLus?: number | null
+  /** « Demander un devis » ouvert à ce laveur : une ligne de plus. */
+  devis?: boolean
+  devisATraiter?: number | null
 }
 
-export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, employe = false, nonLus }: Props) {
+export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, employe = false, nonLus, devis = false, devisATraiter }: Props) {
   const t = useT()
   const pathname = usePathname() ?? ''
   const [enAttente, viser] = useAttenteNavigation()
@@ -249,6 +269,7 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
           (Alexandre, 2026-10-03). */}
       {!employe && (
         <div className="mt-2.5 flex flex-col gap-0.5 border-t border-[color:var(--v2-filet)] pt-2.5">
+          {devis && <LigneRail item={DEVIS} actif={DEVIS.actif(adresse)} onViser={viser} nombre={devisATraiter} />}
           <LigneRail item={docs} actif={docs.actif(adresse)} onViser={viser} />
           <LigneRail item={AIDE} actif={AIDE.actif(adresse)} onViser={viser} nonLus={nonLus ?? 0} />
         </div>

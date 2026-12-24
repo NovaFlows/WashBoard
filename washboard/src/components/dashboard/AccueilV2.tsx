@@ -360,7 +360,9 @@ function AccueilInterne({
   const t = useT()
   const loc = useLocale()
   const employe = useContext(EmployeCtx)
-  const nonLus = useSupportBadges().unreadSupportCount ?? 0
+  const badges = useSupportBadges()
+  const nonLus = badges.unreadSupportCount ?? 0
+  const devisATraiter = badges.devisATraiter ?? 0
   const [personnaliser, setPersonnaliser] = useState(false)
   // « Bonjour » le jour, « Bonsoir » à partir de 18 h : lu dans le navigateur après l'hydratation (le
   // serveur ne connaît pas l'heure de la personne), « Bonjour » d'ici là.
@@ -462,6 +464,18 @@ function AccueilInterne({
               <LigneRdv key={b.id} rdv={b} />
             ))}
           </CarteListe>
+        </section>
+      )}
+
+      {devisATraiter > 0 && (
+        <section className="mt-6">
+          <Link href="/dashboard/chiffres/documents" className="flex items-center justify-between gap-3 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-3">
+            <span className="min-w-0">
+              <span className={`block text-[15px] ${corpsFort}`}>{t(devisATraiter > 1 ? '{n} demandes de devis à traiter' : '{n} demande de devis à traiter', { n: devisATraiter })}</span>
+              <span className={`block text-[12.5px] text-[color:var(--v2-color-gris)] ${corps}`}>{t(devisATraiter > 1 ? 'Ces clients attendent votre prix.' : 'Ce client attend votre prix.')}</span>
+            </span>
+            <span className={`shrink-0 text-[13px] ${corpsFort}`}>{t('Répondre')}</span>
+          </Link>
         </section>
       )}
 

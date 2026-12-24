@@ -477,6 +477,8 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
   // retire donc le paramètre, pour que le tap suivant soit bien une navigation.
   const router = useRouter()
   const chemin = usePathname()
+  // Onglet « Devis » du menu ordinateur : le même écran, sans les factures.
+  const seulementDevis = !!chemin?.startsWith('/dashboard/chiffres/devis')
   const paramsUrl = useSearchParams()
   const ouvertParUrl = paramsUrl.get('nouveau') !== null
   const [nouveau, setNouveau] = useState<GenreDocument | null>(null)
@@ -665,7 +667,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
   // s'allongent.
   const grandEcran = useGrandEcran()
   const [rechercheDoc, setRechercheDoc] = useState('')
-  const [filtreType, setFiltreType] = useState<'' | GenreDocument>('')
+  const [filtreType, setFiltreType] = useState<'' | GenreDocument>(seulementDevis ? 'devis' : '')
   const [filtreEtat, setFiltreEtat] = useState('')
   const [filtrePeriode, setFiltrePeriode] = useState<'' | 'mois' | 'mois-1' | 'annee'>('')
   const [filtreClient, setFiltreClient] = useState('')
@@ -729,6 +731,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
     (!rechercheDoc.trim() || d.nom.toLowerCase().includes(rechercheDoc.trim().toLowerCase()))
     && filtreType !== 'facture' && (!filtreEtat || filtreEtat === 'Refusé') && (!filtreClient || d.nom === filtreClient)
     && !filtreMontantMin.trim() && !filtreMontantMax.trim() && dansPeriode(d.created_at))
+  const aucunDocument = seulementDevis ? !tousDocuments.some(d => d.genre === 'devis') : tousDocuments.length === 0
   const totalFiltre = documentsFiltres.reduce((s, d) => s + d.contenu.totaux.ttc, 0)
   // Les devis n'entrent jamais dans « impayés » : ils ne réclament rien (même principe que
   // `estPayee()`, qui n'existe que pour une facture).
@@ -827,8 +830,8 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
       <div className="space-y-5 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]">
         <div className="flex items-center gap-1 pb-2">
           <div className="min-w-0 flex-1">
-            <h1 className={`text-[21px] ${titre}`}>{tr('Documents')}</h1>
-            <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Devis et factures')}</p>
+            <h1 className={`text-[21px] ${titre}`}>{seulementDevis ? tr('Devis') : tr('Documents')}</h1>
+            <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{seulementDevis ? tr('Demandes reçues et devis') : tr('Devis et factures')}</p>
           </div>
           <button
             type="button"
@@ -866,7 +869,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
                     className={`${FILTRE_CHAMP} w-full pl-9 pr-3 placeholder:text-[color:var(--v2-color-gris)] [&::-webkit-search-cancel-button]:hidden`}
                   />
                 </div>
-                <select
+                {!seulementDevis && <select
                   value={filtreType}
                   onChange={e => setFiltreType(e.target.value as '' | GenreDocument)}
                   aria-label={tr('Filtrer par type')}
@@ -875,7 +878,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
                   <option value="">{tr('Type · tous')}</option>
                   <option value="devis">{tr('Devis')}</option>
                   <option value="facture">{tr('Facture')}</option>
-                </select>
+                </select>}
                 <select
                   value={filtreEtat}
                   onChange={e => setFiltreEtat(e.target.value)}
@@ -943,7 +946,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
               )}
             </p>
 
-            {documents.length === 0 ? (
+            {aucunDocument ? (
               <div className="flex h-[420px] items-center justify-center rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] px-8 text-center">
                 <div className="max-w-[420px]">
                   <p className={`text-[22px] leading-snug ${titre}`}>{tr('Rien pour l’instant')}</p>

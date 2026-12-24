@@ -20,6 +20,8 @@ import { PLAN_LABELS, PLAN_COULEURS, planEffectif, doitChoisirFormule, accesComp
 import { isCardRegistered, formatDateFR } from '@/lib/subscription'
 import { useSupportUnreadBadge } from '@/lib/useSupportUnreadBadge'
 import { useSupportUnreadTeamBadge } from '@/lib/useSupportUnreadTeamBadge'
+import { useDemandesDevisATraiter } from '@/hooks/useDemandesDevisATraiter'
+import { devisEnLigneOuvert } from '@/lib/demandesDevis'
 import { useEstEquipeSupport } from '@/lib/useEstEquipeSupport'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
 import { usePwaStandalone } from '@/hooks/usePwaStandalone'
@@ -732,9 +734,10 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // Pendant équipe : nombre de messages de laveurs non lus par l'équipe. N'appelle le
   // serveur que pour un compte confirmé de l'équipe (voir useSupportUnreadTeamBadge).
   const unreadTeamCount = useSupportUnreadTeamBadge(estEquipeSupport, slug)
+  const devisATraiter = useDemandesDevisATraiter(slug)
   const supportBadges = useMemo(
-    () => ({ estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe }),
-    [estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe],
+    () => ({ estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe, devisATraiter }),
+    [estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe, devisATraiter],
   )
 
   // Socle mobile (refonte 2026, passe 0) : pose sur <body> la classe qui
@@ -845,7 +848,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
     <div
       className="min-h-screen overflow-x-hidden wb-dashboard-shell bg-[color:var(--v2-color-fond)]"
     >
-      {showBarreBas && <BarreBasV2 />}
+      {showBarreBas && <BarreBasV2 devisATraiter={devisATraiter} />}
       <ConfirmationEnvoiV2 />
       <GesteRefuseV2 />
       {showBarreBas && <RetourGesteV2 />}
@@ -872,6 +875,8 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
             offreLabel={complet ? t('Accès complet') : PLAN_LABELS[offreEffective]}
             offreCouleur={complet ? null : PLAN_COULEURS[offreEffective]}
             nonLus={unreadSupportCount}
+            devis={devisEnLigneOuvert(slug)}
+            devisATraiter={devisATraiter}
           />
           {/* `min-w-0`/`min-h-0` : sans eux, un enfant flex refuse de rétrécir sous la taille
               de son contenu (ex. une ligne de tableau large, ou le panneau de fiche) et

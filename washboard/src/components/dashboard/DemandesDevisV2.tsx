@@ -12,6 +12,7 @@ import type { Document } from '@/lib/documents'
 import { IconeWhatsapp } from '@/components/dashboard/FeuilleActionsDocumentV2'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { appeler, type ResultatApi } from '@/lib/prestationsApi'
+import { annoncerDemandesATraiter } from '@/hooks/useDemandesDevisATraiter'
 
 // « Demandes reçues » : les clients qui attendent un prix (lib/demandesDevis.ts), en tête de l'écran Devis et factures.
 
@@ -38,7 +39,7 @@ export function useDemandesDevis(actif: boolean) {
     if (!actif) return
     const lues = await lireDemandes()
     setEchec(lues === null)
-    if (lues) setDemandes(lues)
+    if (lues) { setDemandes(lues); annoncerDemandesATraiter(lues.filter(aTraiter).length) }
   }, [actif])
   // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement des données au montage
   useEffect(() => { void charger() }, [charger])

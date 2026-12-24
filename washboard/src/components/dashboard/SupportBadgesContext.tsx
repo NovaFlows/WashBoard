@@ -23,6 +23,8 @@ export type SupportBadges = {
   unreadTeamCount: number | null
   /** Réponse complète de /api/support/est-equipe, pour le diagnostic de l'écran « Plus ». */
   reponseEquipe: ReponseEstEquipe | null
+  /** Demandes de devis qui attendent un prix ; `null` si la fonction n'est pas ouverte (hooks/useDemandesDevisATraiter.ts). */
+  devisATraiter: number | null
 }
 
 export const SupportBadgesContext = createContext<SupportBadges>({
@@ -30,6 +32,7 @@ export const SupportBadgesContext = createContext<SupportBadges>({
   unreadSupportCount: null,
   unreadTeamCount: null,
   reponseEquipe: null,
+  devisATraiter: null,
 })
 
 export function useSupportBadges(): SupportBadges {
