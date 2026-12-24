@@ -208,13 +208,23 @@ function chercherAggregateRating(noeud: unknown, profondeur = 0): { value: numbe
  *  par `fetchPlaces` (REQUEST_DENIED, clé absente...), même leçon que
  *  l'incident de facturation du 2026-08-26 sur les autres API Maps. */
 export async function fetchGooglePlaceRating(placeId: string): Promise<{ value: number; count: number } | null> {
-  const r = await fetchPlaces<{ rating?: number; userRatingCount?: number }>(
-    `places/${encodeURIComponent(placeId)}?languageCode=fr`, 'rating,userRatingCount', 'places.rating', { next: { revalidate: 86400 } },
-  )
-  if (!r || !('data' in r)) return null
-  const { rating, userRatingCount } = r.data
+  const r = await lireFiche(placeId)
+  if (!r) return null
+  const { rating, userRatingCount } = r
   if (typeof rating !== 'number' || typeof userRatingCount !== 'number' || userRatingCount <= 0) return null
   return { value: rating, count: Math.round(userRatingCount) }
+}
+
+/** Nom de la fiche enregistrée, pour l'écran « Ma note Google ». Même appel que la note, donc même cache. */
+export async function nomFicheGoogle(placeId: string): Promise<string | null> {
+  return (await lireFiche(placeId))?.displayName?.text ?? null
+}
+
+async function lireFiche(placeId: string) {
+  const r = await fetchPlaces<{ displayName?: { text?: string }; rating?: number; userRatingCount?: number }>(
+    `places/${encodeURIComponent(placeId)}?languageCode=fr`, 'displayName,rating,userRatingCount', 'places.rating', { next: { revalidate: 86400 } },
+  )
+  return r && 'data' in r ? r.data : null
 }
 
 /** Avis à afficher sur la page de réservation d'un laveur : Google en

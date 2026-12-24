@@ -24,7 +24,10 @@ vi.mock('@/lib/requireWasher', () => ({
 }))
 
 const reviewsForWasher = vi.fn()
-vi.mock('@/lib/googleReviews', () => ({ reviewsForWasher: (...args: unknown[]) => reviewsForWasher(...args) }))
+vi.mock('@/lib/googleReviews', () => ({
+  reviewsForWasher: (...args: unknown[]) => reviewsForWasher(...args),
+  nomFicheGoogle: async (id: string) => (id.startsWith('ChIJ') ? 'Kookii Clean' : null),
+}))
 
 const { GET } = await import('./route')
 
@@ -37,7 +40,7 @@ describe('GET /api/washer/avis-preview', () => {
   it('ne fait aucun appel Google si rien n’est renseigné', async () => {
     const res = await GET()
     const body = await res.json()
-    expect(body).toEqual({ aSource: false, aggregate: null })
+    expect(body).toEqual({ aSource: false, aggregate: null, nom: null })
     expect(reviewsForWasher).not.toHaveBeenCalled()
   })
 
@@ -46,7 +49,7 @@ describe('GET /api/washer/avis-preview', () => {
     reviewsForWasher.mockResolvedValue({ reviews: [], aggregate: { value: 4.9, count: 37 } })
     const res = await GET()
     const body = await res.json()
-    expect(body).toEqual({ aSource: true, aggregate: { value: 4.9, count: 37 } })
+    expect(body).toEqual({ aSource: true, aggregate: { value: 4.9, count: 37 }, nom: 'Kookii Clean' })
   })
 
   it('aSource vrai mais aggregate null : un réglage existe mais ne résout rien (le cas qui a piégé AutoNett)', async () => {
@@ -54,7 +57,7 @@ describe('GET /api/washer/avis-preview', () => {
     reviewsForWasher.mockResolvedValue({ reviews: [] })
     const res = await GET()
     const body = await res.json()
-    expect(body).toEqual({ aSource: true, aggregate: null })
+    expect(body).toEqual({ aSource: true, aggregate: null, nom: null })
   })
 
   it('refuse si le profil est introuvable', async () => {

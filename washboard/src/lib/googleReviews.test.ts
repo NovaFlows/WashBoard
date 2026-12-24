@@ -115,7 +115,7 @@ describe('fetchGooglePlaceRating', () => {
     await fetchGooglePlaceRating('abc def')
     const [url, champs, event, init] = fetchPlaces.mock.calls[0]
     expect(String(url)).toContain('places/abc%20def?')
-    expect(champs).toBe('rating,userRatingCount')
+    expect(champs).toBe('displayName,rating,userRatingCount')
     expect(event).toBe('places.rating')
     expect(init).toEqual({ next: { revalidate: 86400 } })
   })

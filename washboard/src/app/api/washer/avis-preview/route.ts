@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireWasher } from '@/lib/requireWasher'
-import { reviewsForWasher } from '@/lib/googleReviews'
+import { nomFicheGoogle, reviewsForWasher } from '@/lib/googleReviews'
 
 // Aperçu de ce que « Avis Google » affichera réellement sur la page de
 // réservation — demandé par Alexandre après avoir enregistré un identifiant
@@ -32,12 +32,14 @@ export async function GET() {
   if (error || !washer) return NextResponse.json({ error: 'Profil introuvable' }, { status: 404 })
 
   const aSource = !!(washer.website_url || washer.google_place_id)
-  if (!aSource) return NextResponse.json({ aSource: false, aggregate: null })
+  if (!aSource) return NextResponse.json({ aSource: false, aggregate: null, nom: null })
 
   const { aggregate } = await reviewsForWasher({
     website_url: washer.website_url,
     google_place_id: washer.google_place_id,
   })
 
-  return NextResponse.json({ aSource: true, aggregate: aggregate ?? null })
+  const nom = washer.google_place_id ? await nomFicheGoogle(washer.google_place_id) : null
+
+  return NextResponse.json({ aSource: true, aggregate: aggregate ?? null, nom })
 }

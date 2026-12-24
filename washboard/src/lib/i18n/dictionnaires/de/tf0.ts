@@ -101,7 +101,6 @@ export const tf0: Dictionnaire = {
   '{length} document{v1} · {v2}': '{length} Dokument(e) · {v2}',
   '{phraseManques} En attendant, vos clients reçoivent un simple récapitulatif.': '{phraseManques} Bis dahin erhalten deine Kunden eine einfache Zusammenfassung.',
   'Vous facturiez déjà avant WashBoard ? Indiquez le numéro qui suit votre dernière facture, pour que la suite reste continue (par exemple 46 si vous étiez à la n° 45). La prochaine facture sera la F-{v0}. Ce numéro ne peut qu’augmenter.': 'Hast du schon vor WashBoard Rechnungen gestellt? Gib die Nummer nach deiner letzten Rechnung an, damit die Reihenfolge fortlaufend bleibt (zum Beispiel 46, wenn du bei Nr. 45 warst). Die nächste Rechnung wird die F-{v0}. Diese Nummer kann nur steigen.',
-  'Affiché sur votre page : ★ {v0} · {count} avis': 'Auf deiner Seite angezeigt: ★ {v0} · {count} Bewertungen',
   'Vous retirez {v0}{v1}dans {length} prestation{v3}{v4}({v5}{v6}). Ouvrez-{v7} ensuite pour {v8} retirer, sinon vos clients {v9} sous un nom brut.': 'Du entfernst {v0}{v1}in {length} Leistung(en){v4}({v5}{v6}). Öffne {v7} danach, um {v8} zu entfernen, sonst sehen deine Kunden {v9} unter einem Rohnamen.',
   'Centre {v0}': 'Center {v0}',
   'Fermé : aucun créneau réservable le {v0}.': 'Geschlossen: kein Zeitfenster buchbar am {v0}.',
