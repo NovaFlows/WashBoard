@@ -2,8 +2,6 @@ import type { Dictionnaire } from '../../traduire'
 
 export const th0: Dictionnaire = {
   'La page de réservation de {e0} est momentanément suspendue. Contactez directement votre prestataire pour prendre rendez-vous.': 'La página de reservas de {e0} está suspendida temporalmente. Contacta directamente con tu proveedor para pedir cita.',
-  '{e0}Ce document fait office de reçu de prestation de service et peut être utilisé pour une facture. Référence : {e1} · Émis le {e2}': '{e0}Este documento sirve como recibo de servicio y puede usarse como factura. Referencia: {e1} · Emitido el {e2}',
-  'Ce reçu a été généré automatiquement par {e0} · Plateforme de réservation de prestations à domicile': 'Este recibo se ha generado automáticamente por {e0} · Plataforma de reservas de servicios a domicilio',
   'Un code de confirmation t’arrive par SMS.{e0}Il sert aussi à te joindre en cas de souci.': 'Te llega un código de confirmación por SMS.{e0}También sirve para contactar contigo si hay algún problema.',
   '{e0}Écrire à {e1} sur WhatsApp': '{e0}Escribir a {e1} por WhatsApp',
   'En pourcentage, le montant change à chaque réservation : {e0} affichera automatiquement le bon prix. Avec Stripe, SumUp ou Lydia, le client devra taper le montant ; pour un prix toujours juste, choisissez un acompte en € et créez des liens de ce montant.': 'En porcentaje, el importe cambia con cada reserva: {e0} mostrará automáticamente el precio correcto. Con Stripe, SumUp o Lydia, el cliente tendrá que teclear el importe; para un precio siempre exacto, elige un depósito en € y crea enlaces de ese importe.',
