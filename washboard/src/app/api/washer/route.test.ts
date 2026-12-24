@@ -64,6 +64,8 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => fauxClient }
 // donc par le client admin, la session ne voit que sa propre fiche.
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => fauxClient }))
 vi.mock('@/lib/googleMaps', () => ({ getMapsApiKey: () => null }))
+const verifierFiche = vi.fn(async (_id: string): Promise<'ok' | 'invalide' | 'panne'> => 'ok')
+vi.mock('@/lib/ficheGoogle', () => ({ verifierFiche: (id: string) => verifierFiche(id) }))
 
 const { PATCH } = await import('./route')
 
@@ -435,6 +437,21 @@ describe('PATCH /api/washer — identifiant de fiche Google', () => {
   it('accepte un identifiant valide', async () => {
     await patch({ google_place_id: 'ChIJ3ZJDzvYZ2EURMjh3k2Dj7jQ' })
     expect(updates[0].google_place_id).toBe('ChIJ3ZJDzvYZ2EURMjh3k2Dj7jQ')
+  })
+
+  it.each([['invalide', 400], ['panne', 502]] as const)('fiche %s : rien n’est enregistré', async (verdict, statut) => {
+    verifierFiche.mockResolvedValueOnce(verdict)
+    const { res } = await patch({ google_place_id: '17024124723559966125' })
+    expect(res.status).toBe(statut)
+    expect(updates).toHaveLength(0)
+  })
+
+  it('identifiant inchangé : pas de nouvel appel à Google', async () => {
+    plan.washer = { data: { ...(PRO.data as object), google_place_id: 'ChIJ3ZJDzvYZ2EURMjh3k2Dj7jQ' }, error: null }
+    verifierFiche.mockClear()
+    const { res } = await patch({ google_place_id: 'ChIJ3ZJDzvYZ2EURMjh3k2Dj7jQ' })
+    expect(res.status).toBe(200)
+    expect(verifierFiche).not.toHaveBeenCalled()
   })
 
   it('accepte une valeur vidée (retire la fiche)', async () => {
