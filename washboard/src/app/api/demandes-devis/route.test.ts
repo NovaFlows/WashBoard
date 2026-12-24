@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { m, admin } = vi.hoisted(() => {
   const m = {
-    propose: vi.fn(), robot: vi.fn(), limite: vi.fn(), upload: vi.fn(), remove: vi.fn(), insert: vi.fn(),
+    propose: vi.fn(), robot: vi.fn(), limite: vi.fn(), zone: vi.fn(), upload: vi.fn(), remove: vi.fn(), insert: vi.fn(),
     comptes: { jour: 0, client: 0 }, laveur: {} as Record<string, unknown> | null,
   }
   const requete = (table: string) => {
@@ -22,6 +22,7 @@ const { m, admin } = vi.hoisted(() => {
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => admin }))
 vi.mock('@/lib/requireWasher', () => ({ requireWasher: vi.fn() }))
 vi.mock('@/lib/demandesDevisServeur', () => ({ devisPropose: m.propose, liensPhotos: vi.fn() }))
+vi.mock('@/lib/zone', () => ({ verdictZone: m.zone }))
 vi.mock('@/lib/antiRobot', () => ({ refusAntiRobot: m.robot, MESSAGE_REFUS_ROBOT: 'robot' }))
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: m.limite, cleanupRateLimit: vi.fn(), clientIp: () => '1.2.3.4' }))
 vi.mock('@/lib/push', () => ({ notifierLaveur: vi.fn().mockResolvedValue(undefined) }))
@@ -46,6 +47,7 @@ beforeEach(() => {
   m.propose.mockResolvedValue(true)
   m.robot.mockResolvedValue(null)
   m.limite.mockReturnValue({ ok: true })
+  m.zone.mockResolvedValue({ allowed: true })
   m.upload.mockResolvedValue({ error: null })
   m.remove.mockResolvedValue({ error: null })
   m.insert.mockResolvedValue({ error: null })
@@ -85,6 +87,16 @@ describe('POST /api/demandes-devis', () => {
     expect((await envoyer()).status).toBe(429)
     m.comptes = { jour: 30, client: 0 }
     expect((await envoyer()).status).toBe(429)
+    expect(m.insert).not.toHaveBeenCalled()
+  })
+
+  it('adresse hors de la zone du laveur : refusée, rien n’est gardé', async () => {
+    const zone_config = { enabled: true, type: 'road', radius_km: 50 }
+    m.laveur = { ...m.laveur, zone_config }
+    m.zone.mockResolvedValueOnce({ allowed: false, distance_km: 160 })
+    expect((await envoyer()).status).toBe(409)
+    expect(m.zone.mock.calls[0].slice(0, 2)).toEqual([zone_config, '1 rue des Lilas, Cergy'])
+    expect(m.upload).not.toHaveBeenCalled()
     expect(m.insert).not.toHaveBeenCalled()
   })
 

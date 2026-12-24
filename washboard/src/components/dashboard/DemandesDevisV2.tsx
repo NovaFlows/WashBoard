@@ -5,8 +5,9 @@ import { Mail, Phone } from 'lucide-react'
 import PhotosDemande from '@/components/booking/PhotosDemande'
 import { Feuille, BOUTON, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
-import { aTraiter, type DemandeDevis } from '@/lib/demandesDevis'
-import { formatPhone } from '@/lib/phone'
+import { confirmerEnvoi, annoncerApresRetour } from '@/lib/confirmationEnvoi'
+import { aTraiter, messageRefus, type DemandeDevis } from '@/lib/demandesDevis'
+import { formatPhone, whatsappDigits } from '@/lib/phone'
 import type { Document } from '@/lib/documents'
 import { IconeWhatsapp } from '@/components/dashboard/FeuilleActionsDocumentV2'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
@@ -24,7 +25,7 @@ async function lireDemandes(parametres = ''): Promise<DemandeDevis[] | null> {
   } catch { return null }
 }
 
-export const refuserDemande = (id: string): Promise<ResultatApi<unknown>> => appeler('enregistrer', 'PATCH', `/api/demandes-devis/${id}`, { action: 'refuser' })
+export const refuserDemande = (id: string, canal: 'email' | 'whatsapp'): Promise<ResultatApi<unknown>> => appeler('enregistrer', 'PATCH', `/api/demandes-devis/${id}`, { action: 'refuser', canal })
 export const rattacherDevis = (id: string, documentId: string, dureeMinutes: number): Promise<ResultatApi<unknown>> =>
   appeler('enregistrer', 'PATCH', `/api/demandes-devis/${id}`, { action: 'rattacher', documentId, dureeMinutes })
 
@@ -43,8 +44,10 @@ export function useDemandesDevis(actif: boolean) {
   return { demandes, echec, charger }
 }
 
-export default function DemandesDevisV2({ demandes, echec, ouvrir, onFaireDevis, onChange }: {
+export default function DemandesDevisV2({ demandes, nomLaveur, echec, ouvrir, onFaireDevis, onChange }: {
   demandes: DemandeDevis[]
+  /** Signature du message WhatsApp de refus. */
+  nomLaveur: string
   echec: boolean
   /** Demande à montrer tout de suite (`?demande=` de la notification et de l'e-mail). */
   ouvrir: string | null
@@ -59,16 +62,23 @@ export default function DemandesDevisV2({ demandes, echec, ouvrir, onFaireDevis,
   const [erreur, setErreur] = useState<string | null>(null)
   const attente = demandes.filter(aTraiter)
   const ouverte = attente.find(d => d.id === ouverteId) ?? null
-  const recue = (d: DemandeDevis) => new Date(d.created_at).toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const recue = (d: DemandeDevis) => dateRecue(d, loc)
 
   const fermer = () => { setOuverteId(null); setConfirmation(false); setErreur(null) }
 
-  async function refuser(d: DemandeDevis) {
+  async function refuser(d: DemandeDevis, canal: 'email' | 'whatsapp') {
     if (occupe) return
     setOccupe(true)
-    const r = await refuserDemande(d.id)
+    setErreur(null)
+    if (canal === 'whatsapp') {
+      annoncerApresRetour({ titre: t('Message envoyé'), detail: t('{name} est prévenu.', { name: d.nom }) })
+      // Ouvert dans le geste même : après une attente, l'iPhone bloquerait la fenêtre.
+      window.open(`https://wa.me/${whatsappDigits(d.telephone)}?text=${encodeURIComponent(messageRefus(d.nom, nomLaveur))}`, '_blank', 'noopener')
+    }
+    const r = await refuserDemande(d.id, canal)
     setOccupe(false)
     if (!r.ok) { setErreur(r.message); return }
+    if (canal === 'email') confirmerEnvoi({ titre: t('Demande refusée'), detail: t('{name} est prévenu.', { name: d.nom }) })
     fermer()
     await onChange()
   }
@@ -103,27 +113,79 @@ export default function DemandesDevisV2({ demandes, echec, ouvrir, onFaireDevis,
       onClose={fermer}
       pied={confirmation
         ? <div>
-          <p className={`mb-2.5 text-[13.5px] ${corps}`}>{t('Refuser cette demande ? Le client reçoit un e-mail poli lui disant que vous ne donnez pas suite.')}</p>
-          <div className="flex gap-2.5">
-            <button type="button" onClick={() => setConfirmation(false)} className={`${BOUTON} flex-1 border border-[color:var(--v2-filet-fort)] ${GRIS}`} style={PRESSION}>{t('Retour')}</button>
-            <button type="button" disabled={occupe} onClick={() => void refuser(ouverte)} className={`${BOUTON} flex-[1.4] text-white`} style={{ background: 'var(--v2-color-rouge)', ...PRESSION }}>{t('Oui, refuser')}</button>
-          </div>
+          <p className={`text-[15px] ${corpsFort}`}>{t('Refuser et prévenir le client')}</p>
+          <p className={`mb-2.5 mt-0.5 text-[13px] leading-snug ${corps} ${GRIS}`}>{t('Il reçoit un message poli lui disant que vous ne pouvez pas donner suite.')}</p>
+          {erreur && <div className="mb-2.5"><Constat ton="rouge" role="alert">{erreur}</Constat></div>}
+          <ChoixEnvoi email={ouverte.email} telephone={ouverte.telephone} occupe={occupe} onEmail={() => void refuser(ouverte, 'email')} onWhatsapp={() => void refuser(ouverte, 'whatsapp')} />
+          <button type="button" disabled={occupe} onClick={() => { setConfirmation(false); setErreur(null) }} className={`${BOUTON} mt-1 w-full ${GRIS}`} style={PRESSION}>{t('Retour')}</button>
         </div>
         : <div className="flex gap-2.5">
           <button type="button" onClick={() => setConfirmation(true)} className={`${BOUTON} flex-1 border border-[color:var(--v2-filet-fort)] ${GRIS}`} style={PRESSION}>{t('Refuser')}</button>
           <button type="button" onClick={() => { const d = ouverte; fermer(); onFaireDevis(d) }} className={`${BOUTON} flex-[1.4] text-white`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>{t('Faire le devis')}</button>
         </div>}
     >
-      <PhotosDemande photos={ouverte.photos} arrondi="rounded-[var(--v2-radius-carte)]" />
-      {ouverte.besoin && <p className={`mt-4 whitespace-pre-line text-[14.5px] leading-snug ${corps}`}>{ouverte.besoin}</p>}
-      <dl className={`mt-4 divide-y divide-[color:var(--v2-filet)] rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] px-4 text-[14px] ${corps}`}>
-        {[[t('Adresse'), ouverte.adresse], [t('Téléphone'), formatPhone(ouverte.telephone)], [t('Email'), ouverte.email]].map(([a, b]) =>
-          <div key={a} className="flex justify-between gap-4 py-3"><dt className={GRIS}>{a}</dt><dd className="min-w-0 break-words text-right">{b}</dd></div>)}
-      </dl>
-      <a href={`tel:${ouverte.telephone}`} className={`${BOUTON} mt-3 w-full gap-2 border border-[color:var(--v2-filet-fort)]`} style={PRESSION}><Phone size={16} strokeWidth={2} aria-hidden />{t('Appeler')}</a>
-      {erreur && <div className="mt-3"><Constat ton="rouge" role="alert">{erreur}</Constat></div>}
+      <ContenuDemande demande={ouverte} />
     </Feuille>}
   </section>
+}
+
+const dateRecue = (d: DemandeDevis, loc: string) => new Date(d.created_at).toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+function ContenuDemande({ demande: d }: { demande: DemandeDevis }) {
+  const t = useT()
+  return <>
+    <PhotosDemande photos={d.photos} arrondi="rounded-[var(--v2-radius-carte)]" />
+    {d.besoin && <p className={`mt-4 whitespace-pre-line text-[14.5px] leading-snug ${corps}`}>{d.besoin}</p>}
+    <dl className={`mt-4 divide-y divide-[color:var(--v2-filet)] rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] px-4 text-[14px] ${corps}`}>
+      {[[t('Adresse'), d.adresse], [t('Téléphone'), formatPhone(d.telephone)], [t('Email'), d.email]].map(([a, b]) =>
+        <div key={a} className="flex justify-between gap-4 py-3"><dt className={GRIS}>{a}</dt><dd className="min-w-0 break-words text-right">{b}</dd></div>)}
+    </dl>
+    <a href={`tel:${d.telephone}`} className={`${BOUTON} mt-3 w-full gap-2 border border-[color:var(--v2-filet-fort)]`} style={PRESSION}><Phone size={16} strokeWidth={2} aria-hidden />{t('Appeler')}</a>
+  </>
+}
+
+/** Les demandes auxquelles le laveur n'a pas donné suite : sans devis, elles n'ont pas de ligne dans la liste des documents. */
+export function DemandesRefuseesV2({ demandes }: { demandes: DemandeDevis[] }) {
+  const t = useT()
+  const loc = useLocale()
+  const [ouverteId, setOuverteId] = useState<string | null>(null)
+  const ouverte = demandes.find(d => d.id === ouverteId) ?? null
+  if (demandes.length === 0) return null
+  return <section aria-label={t('Demandes refusées')} className="mt-[26px]">
+    <h2 className={`px-0.5 pb-1.5 text-[19px] leading-tight ${titre}`}>{t('Demandes refusées')}</h2>
+    <div className="overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
+      <ul className="divide-y divide-[color:var(--v2-filet)] px-4">
+        {demandes.map(d => <li key={d.id}>
+          <button type="button" onClick={() => setOuverteId(d.id)} className="flex min-h-[62px] w-full items-center gap-3 py-2.5 text-left">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className={`truncate text-[15px] ${corpsFort}`}>{d.nom}</span>
+              <span className={`truncate text-[12.5px] ${corps} ${GRIS}`}>{d.objet} · {dateRecue(d, loc)}</span>
+            </span>
+            <span className={`flex shrink-0 items-center gap-1.5 text-[12px] ${corps} ${GRIS}`}><span className="h-[6px] w-[6px] rounded-full" style={{ background: 'var(--v2-color-gris)' }} aria-hidden />{t('Refusé')}</span>
+          </button>
+        </li>)}
+      </ul>
+    </div>
+    {ouverte && <Feuille titre={t('Demande de {name}', { name: ouverte.nom })} sousTitre={`${ouverte.objet} · ${dateRecue(ouverte, loc)} · ${t('Refusé')}`} onClose={() => setOuverteId(null)}>
+      <ContenuDemande demande={ouverte} />
+    </Feuille>}
+  </section>
+}
+
+/** « Par e-mail » / « Par WhatsApp » : envoi d'un devis, et refus d'une demande. */
+function ChoixEnvoi({ email, telephone, occupe, onEmail, onWhatsapp }: { email?: string | null; telephone?: string | null; occupe: boolean; onEmail: () => void; onWhatsapp: () => void }) {
+  const t = useT()
+  const choix = `${BOUTON} h-auto! min-h-14 w-full justify-start! gap-3 px-4 py-2.5 text-left disabled:opacity-60`
+  return <div className="flex flex-col gap-2.5">
+    {email && <button type="button" disabled={occupe} onClick={onEmail} className={`${choix} text-white`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>
+      <Mail size={19} strokeWidth={2} className="shrink-0" aria-hidden />
+      <span className="min-w-0"><span className="block">{occupe ? t('Envoi en cours…') : t('Par e-mail')}</span><span className={`block truncate text-[12.5px] opacity-85 ${corps}`}>{email}</span></span>
+    </button>}
+    {telephone && <button type="button" disabled={occupe} onClick={onWhatsapp} className={`${choix} border border-[color:var(--v2-filet-fort)]`} style={PRESSION}>
+      <span className="shrink-0"><IconeWhatsapp taille={19} /></span>
+      <span className="min-w-0"><span className="block">{t('Par WhatsApp')}</span><span className={`block truncate text-[12.5px] ${corps} ${GRIS}`}>{formatPhone(telephone)}</span></span>
+    </button>}
+  </div>
 }
 
 /** Dernière étape de la réponse : le devis est prêt, par où part-il ? Fermée sans choix, il reste « à envoyer » dans la liste. */
@@ -145,17 +207,9 @@ export function FeuilleEnvoiDevisV2({ document: d, onEmail, onWhatsapp, onClose 
     setErreur(await onEmail())
     setOccupe(false)
   }
-  const choix = `${BOUTON} h-auto! min-h-14 w-full justify-start! gap-3 px-4 py-2.5 text-left disabled:opacity-60`
   return <Feuille titre={t('Comment l’envoyer ?')} sousTitre={t('Le client reçoit un lien pour accepter le devis et choisir son créneau.')} onClose={onClose}>
     <div className="flex flex-col gap-2.5">
-      {email && <button type="button" disabled={occupe} onClick={() => void parEmail()} className={`${choix} text-white`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>
-        <Mail size={19} strokeWidth={2} className="shrink-0" aria-hidden />
-        <span className="min-w-0"><span className="block">{occupe ? t('Envoi en cours…') : t('Par e-mail')}</span><span className={`block truncate text-[12.5px] opacity-85 ${corps}`}>{email}</span></span>
-      </button>}
-      {telephone && <button type="button" disabled={occupe} onClick={onWhatsapp} className={`${choix} border border-[color:var(--v2-filet-fort)]`} style={PRESSION}>
-        <span className="shrink-0"><IconeWhatsapp taille={19} /></span>
-        <span className="min-w-0"><span className="block">{t('Par WhatsApp')}</span><span className={`block truncate text-[12.5px] ${corps} ${GRIS}`}>{formatPhone(telephone)}</span></span>
-      </button>}
+      <ChoixEnvoi email={email} telephone={telephone} occupe={occupe} onEmail={() => void parEmail()} onWhatsapp={onWhatsapp} />
       {!email && !telephone && <p className={`text-[14px] ${corps}`}>{t('Ce devis n’a ni e-mail ni téléphone.')}</p>}
       {erreur && <Constat ton="rouge" role="alert">{erreur}</Constat>}
     </div>

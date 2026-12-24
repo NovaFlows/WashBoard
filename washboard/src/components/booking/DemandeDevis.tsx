@@ -51,6 +51,9 @@ export default function DemandeDevis({ laveur, objets, accent }: { laveur: Laveu
   const [photoErreur, setPhotoErreur] = useState<string | null>(null)
   const [besoin, setBesoin] = useState('')
   const [adresse, setAdresse] = useState('')
+  // Dernière réponse de la vérification de zone, avec l'adresse qu'elle concerne : une adresse modifiée depuis n'est plus vérifiée.
+  const [zone, setZone] = useState<{ adresse: string; etat: 'dedans' | 'dehors' | 'panne' } | null>(null)
+  const [essai, setEssai] = useState(0)
   const [nom, setNom] = useState('')
   const [email, setEmail] = useState('')
   const [tel, setTel] = useState<Resultat>({ valeur: '', canonique: null, valide: false })
@@ -70,8 +73,24 @@ export default function DemandeDevis({ laveur, objets, accent }: { laveur: Laveu
   const choix = [...new Set([...(objets.length > 0 ? objets : ['Véhicule']), 'Autre'])]
   const nomObjet = (o: string) => (o === 'Autre' || o === 'Véhicule' ? t(o) : o)
   const besoinOk = !!objet && (photos.length > 0 || besoin.trim().length >= 3) && !preparation
-  const adresseOk = adresse.trim().length > 5
+  const adresseSaisie = adresse.trim()
+  const adresseComplete = adresseSaisie.length > 5
+  const etatZone = zone?.adresse === adresseSaisie ? zone.etat : null
+  const adresseOk = adresseComplete && etatZone === 'dedans'
   const contactOk = nom.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && tel.valide
+
+  // Même vérification que la réservation, une fois la saisie posée. Une réponse arrivée trop tard est ignorée.
+  useEffect(() => {
+    if (!adresseComplete) return
+    let perimee = false
+    const attente = setTimeout(() => {
+      fetch(`/api/zone/check?washer_id=${laveur.id}&address=${encodeURIComponent(adresseSaisie)}`)
+        .then(r => { if (!r.ok) throw new Error(); return r.json() as Promise<{ allowed?: boolean }> })
+        .then(v => { if (!perimee) setZone({ adresse: adresseSaisie, etat: v.allowed === true ? 'dedans' : 'dehors' }) })
+        .catch(() => { if (!perimee) setZone({ adresse: adresseSaisie, etat: 'panne' }) })
+    }, 800)
+    return () => { perimee = true; clearTimeout(attente) }
+  }, [adresseSaisie, adresseComplete, laveur.id, essai])
 
   function aller(n: Etape) {
     setEtape(n)
@@ -181,8 +200,12 @@ export default function DemandeDevis({ laveur, objets, accent }: { laveur: Laveu
       <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed mb-5">{t('Le laveur en a besoin pour calculer son prix, déplacement compris.')}</p>
       <label htmlFor="devis-adresse" className={ETIQUETTE}>{t('Adresse du lavage')}</label>
       <AddressAutocomplete id="devis-adresse" value={adresse} onChange={setAdresse} placeholder={t('Numéro, rue, ville')} allowGeolocation className={CHAMP} />
+      {adresseComplete && (etatZone === null ? <p role="status" className="text-sm text-zinc-500 mt-3">{t('Vérification de votre adresse…')}</p>
+        : etatZone === 'dedans' ? <p className="text-sm text-emerald-700 dark:text-emerald-400 mt-3">{t('● Dans le secteur du laveur')}</p>
+        : etatZone === 'dehors' ? <p role="alert" className="text-sm text-red-600 mt-3">{t('Cette adresse est hors de la zone d’intervention de {name}.', { name: laveur.name })}</p>
+        : <p role="alert" className="text-sm text-red-600 mt-3">{t('Impossible de vérifier cette adresse. Réessayez.')} <button type="button" className="underline" onClick={() => { setZone(null); setEssai(n => n + 1) }}>{t('Réessayer')}</button></p>)}
       <BookingAction target={etape === 2 ? cible : null} accent={accent} disabled={!adresseOk} onClick={() => aller(3)}>
-        {adresseOk ? t('Continuer') : t('Indiquez votre adresse')}
+        {adresseOk ? t('Continuer') : !adresseComplete ? t('Indiquez votre adresse') : etatZone === null ? t('Vérification en cours…') : etatZone === 'dehors' ? t('Adresse hors zone d’intervention') : t('Vérifiez votre adresse')}
       </BookingAction>
     </SectionCard>
 

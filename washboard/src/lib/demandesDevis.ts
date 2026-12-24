@@ -48,6 +48,21 @@ export function aTraiter(d: Pick<DemandeDevis, 'statut' | 'document_id'>): boole
   return d.statut === 'nouvelle' || (d.statut === 'devis_envoye' && !d.document_id)
 }
 
+/** Refusée sans devis à montrer. Un devis refusé par le client reste, lui, dans la liste des devis avec son état « Refusé ». */
+export function demandeRefusee(d: Pick<DemandeDevis, 'statut' | 'document_id'>): boolean {
+  return d.statut === 'refusee_laveur' || (d.statut === 'refusee_client' && !d.document_id)
+}
+
+/** Ce que le client lit quand le laveur ne donne pas suite : même texte par e-mail et par WhatsApp. */
+export const TEXTE_REFUS = [
+  'Merci pour votre demande de devis. Malheureusement, nous ne pouvons pas y donner suite cette fois-ci.',
+  'N’hésitez pas à nous recontacter pour un autre besoin.',
+]
+
+export function messageRefus(nomClient: string, nomLaveur: string): string {
+  return [`Bonjour ${nomClient},`, '', ...TEXTE_REFUS, '', 'Bonne journée,', nomLaveur].join('\n')
+}
+
 /** Le vrai type du fichier, lu dans ses premiers octets : le type annoncé par le navigateur ne prouve rien. */
 export function typePhoto(octets: Uint8Array): { type: string; extension: string } | null {
   if (octets.length < 12) return null

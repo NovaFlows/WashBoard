@@ -16,6 +16,9 @@ import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
 import { devisPropose, liensPhotos } from '@/lib/demandesDevisServeur'
 import { BESOIN_MAX, BUCKET_DEMANDES_DEVIS, MAX_PHOTOS, POIDS_MAX_PHOTO, devisEnLigneOuvert, typePhoto } from '@/lib/demandesDevis'
 import { uuidValide } from '@/lib/uuid'
+import { verdictZone } from '@/lib/zone'
+import { getMapsApiKey } from '@/lib/googleMaps'
+import type { ZoneConfig } from '@/types'
 import { lienDevis } from '@/lib/bookingToken'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
 
@@ -98,7 +101,7 @@ export const POST = withErrorHandling('demandes_devis.post', async (req: Request
   const admin = createAdminClient()
   const { data: laveur, error: errLaveur } = await admin
     .from('washers')
-    .select('id, user_id, name, slug, account_status, is_preview, plan, grandfathered, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au')
+    .select('id, user_id, name, slug, account_status, is_preview, plan, grandfathered, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, zone_config')
     .eq('id', washerId)
     .maybeSingle()
   if (errLaveur) return errorResponse('demandes_devis.post.washer', errLaveur, { washerId })
@@ -120,6 +123,13 @@ export const POST = withErrorHandling('demandes_devis.post', async (req: Request
   if ((duJour.count ?? 0) >= PAR_JOUR_ET_LAVEUR) {
     logger.warn('demandes_devis.plafond_du_jour', { washerId, ip })
     return NextResponse.json({ error: 'Ce prestataire a reçu trop de demandes aujourd’hui. Réessayez demain.' }, { status: 429 })
+  }
+
+  // Même règle que la réservation. Le formulaire prévient déjà pendant la saisie : ici, c'est le vrai contrôle.
+  const zone = await verdictZone(laveur.zone_config as ZoneConfig | null, demande.adresse, getMapsApiKey(), { washerId })
+  if (!zone.allowed) {
+    logger.warn('demandes_devis.hors_zone', { washerId, distanceKm: zone.distance_km, departement: zone.department })
+    return NextResponse.json({ error: 'Cette adresse est en dehors de la zone desservie par ce prestataire.' }, { status: 409 })
   }
 
   const id = randomUUID()

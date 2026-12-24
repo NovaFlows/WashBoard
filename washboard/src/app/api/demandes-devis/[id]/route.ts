@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireWasher } from '@/lib/requireWasher'
 import { errorResponse } from '@/lib/apiError'
-import { apresReponse } from '@/lib/apresReponse'
 import { logger } from '@/lib/logger'
 import { uuidValide } from '@/lib/uuid'
 import { sendDevisDecline } from '@/lib/email'
@@ -10,7 +9,7 @@ import { aTraiter, dureeDevisValide, type StatutDemande } from '@/lib/demandesDe
 
 const DEJA_REPONDU = 'Vous avez déjà répondu à cette demande.'
 
-/** Réponse du laveur : `{ action: 'refuser' }`, ou `{ action: 'rattacher', documentId, dureeMinutes }` une fois le devis créé. */
+/** Réponse du laveur : `{ action: 'refuser', canal }` (WhatsApp : le message part de son téléphone, rien à envoyer ici), ou `{ action: 'rattacher', documentId, dureeMinutes }` une fois le devis créé. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 })
@@ -26,7 +25,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const statut = demande.statut as StatutDemande
   if (!aTraiter({ statut, document_id: demande.document_id })) return NextResponse.json({ error: DEJA_REPONDU }, { status: 409 })
 
-  const corps = await req.json().catch(() => null) as { action?: unknown; documentId?: unknown; dureeMinutes?: unknown } | null
+  const corps = await req.json().catch(() => null) as { action?: unknown; canal?: unknown; documentId?: unknown; dureeMinutes?: unknown } | null
   // Le statut lu est redit à l'écriture : deux appuis ne comptent qu'une fois.
   const ecrire = (valeurs: Record<string, unknown>) => admin
     .from('demandes_devis').update({ ...valeurs, updated_at: new Date().toISOString() })
@@ -36,11 +35,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { data: maj, error: errMaj } = await ecrire({ statut: 'refusee_laveur' })
     if (errMaj) return errorResponse('demandes_devis.patch.refuser', errMaj, { washerId })
     if (!maj?.length) return NextResponse.json({ error: DEJA_REPONDU }, { status: 409 })
-    await apresReponse('demandes_devis.refus.email_failed', async () => {
-      const { data: laveur } = await admin.from('washers').select('name').eq('id', washerId).maybeSingle()
-      const { error: errEmail } = await sendDevisDecline({ to: demande.email, clientName: demande.nom, washerName: laveur?.name ?? 'Votre laveur' })
-      if (errEmail) throw errEmail
-    })
+    if (corps.canal !== 'whatsapp') {
+      try {
+        const { data: laveur } = await admin.from('washers').select('name').eq('id', washerId).maybeSingle()
+        const { error: errEmail } = await sendDevisDecline({ to: demande.email, clientName: demande.nom, washerName: laveur?.name ?? 'Votre laveur' })
+        if (errEmail) throw errEmail
+      } catch (e) {
+        logger.error('demandes_devis.refus.email_failed', { demandeId: id, washerId }, e)
+        // Le client n'est pas prévenu : la demande revient « à chiffrer », le laveur peut réessayer ou passer par WhatsApp.
+        const { error: errRetour } = await admin.from('demandes_devis').update({ statut }).eq('id', id).eq('washer_id', washerId).eq('statut', 'refusee_laveur')
+        if (errRetour) return errorResponse('demandes_devis.patch.refus_retour', errRetour, { washerId })
+        return NextResponse.json({ error: 'L’e-mail n’est pas parti. Réessayez, ou prévenez le client par WhatsApp.' }, { status: 422 })
+      }
+    }
     return NextResponse.json({ statut: 'refusee_laveur' })
   }
 

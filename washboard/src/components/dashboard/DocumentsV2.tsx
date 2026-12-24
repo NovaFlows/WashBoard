@@ -13,8 +13,8 @@ import type { PrestationDevis } from '@/lib/prestationsDevis'
 import { garderPlanification, planificationDepuisDevis } from '@/lib/devisVersAgenda'
 import { cleClient } from '@/lib/clientProfile'
 import FeuilleDocumentV2 from '@/components/dashboard/FeuilleDocumentV2'
-import DemandesDevisV2, { FeuilleEnvoiDevisV2, rattacherDevis, useDemandesDevis } from '@/components/dashboard/DemandesDevisV2'
-import type { DemandeDevis } from '@/lib/demandesDevis'
+import DemandesDevisV2, { DemandesRefuseesV2, FeuilleEnvoiDevisV2, rattacherDevis, useDemandesDevis } from '@/components/dashboard/DemandesDevisV2'
+import { demandeRefusee, type DemandeDevis } from '@/lib/demandesDevis'
 import FeuilleActionsDocumentV2, { IconeWhatsapp } from '@/components/dashboard/FeuilleActionsDocumentV2'
 import {
   devisExpire, libelleGenre, libelleStatut, messageWhatsapp, nomFichierDocument, partagerPdf,
@@ -671,7 +671,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
   const [filtreClient, setFiltreClient] = useState('')
   const [filtreMontantMin, setFiltreMontantMin] = useState('')
   const [filtreMontantMax, setFiltreMontantMax] = useState('')
-  const [filtreMobile, setFiltreMobile] = useState<'tous' | 'devis' | 'facture' | 'impayees'>('tous')
+  const [filtreMobile, setFiltreMobile] = useState<'tous' | 'devis' | 'facture' | 'impayees' | 'refuses'>('tous')
 
   // Le plus récent en tête — même ordre que la maquette (planche Documents).
   const tousDocuments = useMemo(
@@ -689,10 +689,25 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
     () => [...new Set(tousDocuments.map(nomAffiche))].sort((a, b) => a.localeCompare(b, 'fr')),
     [tousDocuments],
   )
+  // Demandes refusées avant tout devis : ni numéro ni montant, elles ont leur propre bloc sous la liste.
+  const refusees = useMemo(() => demandes.filter(demandeRefusee), [demandes])
   const etatsOptions = useMemo(
-    () => [...new Set(tousDocuments.map(d => statutAffiche(d, aujourdhui).label))],
-    [tousDocuments, aujourdhui],
+    () => [...new Set([...tousDocuments.map(d => statutAffiche(d, aujourdhui).label), ...(refusees.length > 0 ? ['Refusé'] : [])])],
+    [tousDocuments, refusees, aujourdhui],
   )
+  const dansPeriode = useCallback((iso: string) => {
+    if (!filtrePeriode) return true
+    // Comparaison en jour civil du navigateur, comme le reste de cet écran (`jourCourt`,
+    // plus haut) : pas le jour de Paris exact de `aujourdhui` à quelques heures près, une
+    // précision inutile pour un filtre « ce mois-ci »/« cette année ».
+    const date = new Date(iso)
+    const [ay, am] = aujourdhui.split('-').map(Number)
+    const dy = date.getFullYear()
+    const dm = date.getMonth() + 1
+    if (filtrePeriode === 'mois') return dy === ay && dm === am
+    if (filtrePeriode === 'mois-1') return dy === (am === 1 ? ay - 1 : ay) && dm === (am === 1 ? 12 : am - 1)
+    return dy === ay
+  }, [filtrePeriode, aujourdhui])
   const documentsFiltres = useMemo(() => {
     const q = rechercheDoc.trim().toLowerCase()
     const min = filtreMontantMin.trim() ? Number(filtreMontantMin) : null
@@ -707,25 +722,13 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
       if (filtreClient && nomAffiche(d) !== filtreClient) return false
       if (min !== null && !Number.isNaN(min) && d.contenu.totaux.ttc < min) return false
       if (max !== null && !Number.isNaN(max) && d.contenu.totaux.ttc > max) return false
-      if (filtrePeriode) {
-        // Comparaison en jour civil du navigateur, comme le reste de cet écran (`jourCourt`,
-        // plus haut) : pas le jour de Paris exact de `aujourdhui` à quelques heures près, une
-        // précision inutile pour un filtre « ce mois-ci »/« cette année ».
-        const date = new Date(d.emis_le ?? d.created_at)
-        const [ay, am] = aujourdhui.split('-').map(Number)
-        const dy = date.getFullYear()
-        const dm = date.getMonth() + 1
-        if (filtrePeriode === 'mois' && !(dy === ay && dm === am)) return false
-        if (filtrePeriode === 'mois-1') {
-          const pm = am === 1 ? 12 : am - 1
-          const py = am === 1 ? ay - 1 : ay
-          if (!(dy === py && dm === pm)) return false
-        }
-        if (filtrePeriode === 'annee' && dy !== ay) return false
-      }
-      return true
+      return dansPeriode(d.emis_le ?? d.created_at)
     })
-  }, [tousDocuments, rechercheDoc, filtreType, filtreEtat, filtreClient, filtreMontantMin, filtreMontantMax, filtrePeriode, aujourdhui])
+  }, [tousDocuments, rechercheDoc, filtreType, filtreEtat, filtreClient, filtreMontantMin, filtreMontantMax, dansPeriode, aujourdhui])
+  const refuseesFiltrees = refusees.filter(d =>
+    (!rechercheDoc.trim() || d.nom.toLowerCase().includes(rechercheDoc.trim().toLowerCase()))
+    && filtreType !== 'facture' && (!filtreEtat || filtreEtat === 'Refusé') && (!filtreClient || d.nom === filtreClient)
+    && !filtreMontantMin.trim() && !filtreMontantMax.trim() && dansPeriode(d.created_at))
   const totalFiltre = documentsFiltres.reduce((s, d) => s + d.contenu.totaux.ttc, 0)
   // Les devis n'entrent jamais dans « impayés » : ils ne réclament rien (même principe que
   // `estPayee()`, qui n'existe que pour une facture).
@@ -738,7 +741,11 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
   const documentsMobile = documentsFiltres.filter(d =>
     filtreMobile === 'tous' ? true
       : filtreMobile === 'impayees' ? d.genre === 'facture' && !d.paye_le
-        : d.genre === filtreMobile)
+        : filtreMobile === 'refuses' ? d.genre === 'devis' && d.statut === 'refuse'
+          : d.genre === filtreMobile)
+  const refuseesMobile = filtreMobile === 'facture' || filtreMobile === 'impayees' ? [] : refuseesFiltrees
+  const filtresMobile: [typeof filtreMobile, string][] = [['tous', 'Tous'], ['devis', 'Devis'], ['facture', 'Factures'], ['impayees', tr('Impayées')]]
+  if (refusees.length > 0 || tousDocuments.some(d => d.statut === 'refuse')) filtresMobile.push(['refuses', tr('Refusés')])
   const devisMobile = documentsMobile.filter(d => d.genre === 'devis')
   const facturesMobile = documentsMobile.filter(d => d.genre === 'facture')
   const rechercheMobileActive = rechercheDoc.trim() !== '' || filtreMobile !== 'tous'
@@ -746,7 +753,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
   // Communes aux deux présentations : la feuille de saisie (centrée par `Feuille` dès 640px de
   // large, sans rien à changer ici), la question du paiement et la confirmation de suppression.
   const blocDemandes = demandesDevis && (
-    <DemandesDevisV2 key={demandeUrl ?? ''} demandes={demandes} echec={demandesEnEchec} ouvrir={demandeUrl} onFaireDevis={setReponse} onChange={chargerDemandes} />
+    <DemandesDevisV2 key={demandeUrl ?? ''} demandes={demandes} nomLaveur={nomLaveur} echec={demandesEnEchec} ouvrir={demandeUrl} onFaireDevis={setReponse} onChange={chargerDemandes} />
   )
 
   const sheets = (
@@ -1020,6 +1027,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
                 </div>
               </div>
             )}
+            <DemandesRefuseesV2 demandes={refuseesFiltrees} />
           </>
         )}
 
@@ -1059,7 +1067,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
       {blocDemandes}
       {documents === null ? (
         <p className={`py-10 text-center text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Chargement…')}</p>
-      ) : documents.length === 0 ? (
+      ) : documents.length === 0 && refusees.length === 0 ? (
         <div className="mt-4 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-7">
           <p className={`text-[15px] ${corpsFort}`}>{tr('Rien pour l’instant')}</p>
           <p className={`mt-1.5 text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
@@ -1099,7 +1107,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
               />
             </div>
             <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-0.5 sm:-mx-4 sm:px-4" role="radiogroup" aria-label={tr('Afficher')}>
-              {([['tous', 'Tous'], ['devis', 'Devis'], ['facture', 'Factures'], ['impayees', tr('Impayées')]] as const).map(([valeur, libelle]) => (
+              {filtresMobile.map(([valeur, libelle]) => (
                 <button
                   key={valeur}
                   type="button"
@@ -1112,12 +1120,12 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
                 </button>
               ))}
             </div>
-            {rechercheMobileActive && (
+            {rechercheMobileActive && documentsMobile.length > 0 && (
               <p className={`px-0.5 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`} role="status">{tr('{length} document{v1} · {v2}', { length: documentsMobile.length, v1: documentsMobile.length > 1 ? 's' : '', v2: euros.format(documentsMobile.reduce((t, d) => t + d.contenu.totaux.ttc, 0)) })}</p>
             )}
           </div>
 
-          {documentsMobile.length === 0 && (
+          {documentsMobile.length === 0 && refuseesMobile.length === 0 && (
             <p className={`mt-6 text-center text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
               {tr('Aucun document ne correspond.')}
             </p>
@@ -1156,6 +1164,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
               </div>
             </section>
           ))}
+          <DemandesRefuseesV2 demandes={refuseesMobile} />
         </>
       )}
 

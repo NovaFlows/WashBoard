@@ -1,3 +1,4 @@
+import { TEXTE_REFUS } from '@/lib/demandesDevis'
 import { Resend } from 'resend'
 import type { VehicleItem } from '@/types'
 import { escapeHtml } from '@/lib/escapeHtml'
@@ -487,7 +488,9 @@ export async function sendDevisDecline({ to, clientName, washerName }: { to: str
       contenu: `
 ${titre({ texte: 'Votre demande de devis' })}
 ${paragraphe(`Bonjour <strong>${escapeHtml(clientName)}</strong>,`, { marge: '0 0 8px' })}
-${paragraphe(`<strong>${escapeHtml(washerName)}</strong> ne peut pas donner suite à votre demande de devis. Merci de l’avoir contacté.`, { marge: '0' })}`,
+${paragraphe(TEXTE_REFUS[0], { marge: '0 0 8px' })}
+${paragraphe(TEXTE_REFUS[1], { marge: '0 0 8px' })}
+${paragraphe(`Bonne journée,<br/><strong>${escapeHtml(washerName)}</strong>`, { marge: '0' })}`,
       pied: `Message envoyé via WashBoard pour le compte de ${escapeHtml(washerName)}`,
     }),
   })
