@@ -43,7 +43,7 @@ export async function deposerPhotos(washerId: string, photos: File[]): Promise<D
     const illisible = { ok: false, statut: 400, erreur: 'Une photo n’a pas pu être lue. Essayez en JPEG ou en PNG.' } as const
     if (!typePhoto(octets)) return illisible
     try {
-      images.push(await sharp(octets, { limitInputPixels: 40_000_000 }).rotate()
+      images.push(await sharp(octets, { limitInputPixels: 25_000_000 }).rotate()
         .resize({ width: COTE_MAX_PHOTO_SUPPORT, height: COTE_MAX_PHOTO_SUPPORT, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer())
     } catch {
       return illisible
@@ -97,8 +97,11 @@ export async function purgerPhotosAnciennes(admin: SupabaseClient, maintenant: D
     }
     const lot = (data ?? []) as unknown as { id: string; photos: string[]; support_questions: { washer_id: string } | null }[]
     if (lot.length === 0) return
-    // Seulement dans le dossier du laveur du fil, comme pour l'affichage.
-    if (!await retirerPhotos(lot.flatMap(m => m.photos.filter(c => dansLeDossier(m.support_questions?.washer_id, c))))) return
+    // Seulement dans le dossier du laveur du fil, comme pour l'affichage, et quatre par message : une colonne remplie à la
+    // main par un laveur ne doit pas bloquer l'effacement des photos des autres.
+    const aRetirer = (m: typeof lot[number]) =>
+      m.photos.slice(0, MAX_PHOTOS_SUPPORT).filter(c => c.length < 200 && dansLeDossier(m.support_questions?.washer_id, c))
+    if (!await retirerPhotos(lot.flatMap(aRetirer))) return
     const { error: erreurMaj } = await admin.from('support_messages').update({ photos: [] }).in('id', lot.map(m => m.id))
     if (erreurMaj) { logger.error('support.photos.purge_update_failed', {}, erreurMaj); return }
   }

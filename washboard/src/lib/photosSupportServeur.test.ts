@@ -100,6 +100,13 @@ describe('effacement', () => {
     expect(remove).toHaveBeenCalledWith(['w1/a/1.webp'])
     expect(maj).toEqual([{ photos: [] }])
   })
+  it('une colonne remplie à la main ne bloque pas l’effacement', async () => {
+    const photos = Array.from({ length: 5000 }, (_, i) => `w1/${i}/1.webp`)
+    requete.mockResolvedValueOnce({ data: [{ id: 'm1', photos, support_questions: { washer_id: 'w1' } }], error: null }).mockResolvedValueOnce({ data: [], error: null })
+    await purgerPhotosAnciennes(admin)
+    expect(remove.mock.calls[0][0]).toHaveLength(4)
+    expect(maj).toEqual([{ photos: [] }])
+  })
   it('compte supprimé : tout son dossier, et `false` si le stockage refuse', async () => {
     list.mockResolvedValue({ data: [{ name: 'a' }], error: null })
     expect(await purgerPhotosDuLaveur(admin, 'w1')).toBe(true)
