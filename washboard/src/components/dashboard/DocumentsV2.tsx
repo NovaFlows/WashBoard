@@ -756,7 +756,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
           aujourdhui={aujourdhui}
           prestations={prestations}
           genreInitial="devis"
-          pourDemande
+          demande={reponse}
           prefill={{ clientNom: reponse.nom, clientEmail: reponse.email, clientTelephone: reponse.telephone, clientAdresse: reponse.adresse, lieu: reponse.adresse }}
           onEnregistrer={(saisie, duree) => repondreDemande(reponse, saisie, duree)}
           onClose={() => setReponse(null)}
@@ -770,6 +770,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
           aujourdhui={aujourdhui}
           prestations={prestations}
           genreInitial={feuilleNouveau}
+          parCategorie={demandesDevis}
           prefill={prefill}
           onEnregistrer={async saisie => {
             const r = await creerDocument(saisie)

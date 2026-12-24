@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Minus, Plus, Trash2 } from 'lucide-react'
 import { Feuille, BOUTON, CHAMP, ETIQUETTE, PRESSION, corps, corpsFort, puce } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
 import { Bloc } from '@/components/dashboard/ReglageAutomatismeV2'
@@ -14,8 +14,10 @@ import {
 import { useT } from '@/components/i18n/I18nProvider'
 import ChampTelephone from '@/components/ui/ChampTelephone'
 import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
-import { designationLigne, type PrestationDevis } from '@/lib/prestationsDevis'
-import { DUREES_DEVIS } from '@/lib/demandesDevis'
+import { categoriesDesPrestations, designationLigne, devisPourCategorie, type PrestationDevis } from '@/lib/prestationsDevis'
+import { DUREES_DEVIS, type DemandeDevis } from '@/lib/demandesDevis'
+import type { ObjetReservation } from '@/lib/objetReservation'
+import PhotosDemande from '@/components/booking/PhotosDemande'
 import { formatDureeFr } from '@/lib/pricing'
 
 // « Nouveau devis · Nouvelle facture » — feuille du bas de l'écran Devis et factures (PWA).
@@ -31,13 +33,23 @@ const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR
 
 type Prestation = PrestationDevis
 
+/** Les mots du formulaire selon ce qu'on nettoie. */
+const MOTS: Record<ObjetReservation, { exemple: string; lequel: string }> = {
+  vehicule: { exemple: 'Lavage intérieur et extérieur', lequel: 'Pour quel véhicule ?' },
+  canape: { exemple: 'Nettoyage canapé 3 places', lequel: 'Pour quel canapé ?' },
+  matelas: { exemple: 'Nettoyage matelas 2 personnes', lequel: 'Pour quel matelas ?' },
+  tapis: { exemple: 'Nettoyage tapis 2 × 3 m', lequel: 'Pour quel tapis ?' },
+  autre: { exemple: 'Nettoyage en profondeur', lequel: 'Pour quel type ?' },
+}
+
 /** Une ligne du document : désignation large, quantité et prix serrés à droite. */
 function LigneSaisieV2({
-  ligne, index, seule, onChange, onRetirer,
+  ligne, index, seule, exemple, onChange, onRetirer,
 }: {
   ligne: LigneSaisie
   index: number
   seule: boolean
+  exemple: string
   onChange: (l: LigneSaisie) => void
   onRetirer: () => void
 }) {
@@ -54,7 +66,7 @@ function LigneSaisieV2({
           type="text"
           value={ligne.designation}
           onChange={e => onChange({ ...ligne, designation: e.target.value })}
-          placeholder={t('Nettoyage canapé 3 places')}
+          placeholder={t(exemple)}
           aria-label={t('Désignation de la ligne {v0}', { v0: index + 1 })}
           className={CHAMP}
         />
@@ -114,7 +126,7 @@ function LigneSaisieV2({
 }
 
 export default function FeuilleDocumentV2({
-  aujourdhui, prestations, genreInitial, prefill, pourDemande = false, onEnregistrer, onClose,
+  aujourdhui, prestations, genreInitial, prefill, demande, parCategorie = false, onEnregistrer, onClose,
 }: {
   /** Jour de Paris, `AAAA-MM-JJ`. */
   aujourdhui: string
@@ -126,13 +138,21 @@ export default function FeuilleDocumentV2({
    *  pas : les lignes, la remise, la validité restent celles d'un document tout neuf. */
   prefill?: Partial<SaisieDocument>
   /** Réponse à une demande de devis en ligne : toujours un devis, sans date (le client choisit son créneau), avec la durée à bloquer. */
-  pourDemande?: boolean
+  demande?: Pick<DemandeDevis, 'objet' | 'besoin' | 'photos'>
+  /** Demander d'abord ce qu'on chiffre (voiture, canapé…) quand le laveur a plusieurs catégories. */
+  parCategorie?: boolean
   /** `null` quand c'est émis, sinon la phrase à afficher — la feuille reste ouverte. */
   onEnregistrer: (saisie: SaisieDocument, dureeMinutes: number) => Promise<string | null>
   onClose: () => void
 }) {
   const t = useT()
   const indicatifLaveur = useIndicatifLaveur()
+  const pourDemande = !!demande
+  const categories = parCategorie && !pourDemande ? categoriesDesPrestations(prestations) : []
+  const [categorie, setCategorie] = useState<string | null>(demande?.objet ?? categories[0] ?? null)
+  const { prestations: proposees, objet } = devisPourCategorie(prestations, categorie)
+  const avecVehicule = objet === null || objet === 'vehicule'
+  const nomCategorie = (c: string) => (c === 'Autre' || c === 'Véhicule' ? t(c) : c)
   const [saisie, setSaisie] = useState<SaisieDocument>(() => ({ ...saisieNeuve(genreInitial, aujourdhui), ...prefill }))
   const [remise, setRemise] = useState('')
   const [duree, setDuree] = useState(60)
@@ -216,7 +236,8 @@ export default function FeuilleDocumentV2({
     if (enCours) return
     // « Entrée » sur une étape intermédiaire passe à la suivante, ne crée rien.
     if (etape < 2) { suivant(); return }
-    const complet: SaisieDocument = { ...saisie, remiseTtc: montantNombre(remise) || 0 }
+    // Un véhicule tapé avant de passer à « Canapé » ne doit pas s'imprimer sur le devis.
+    const complet: SaisieDocument = { ...saisie, clientVehicule: avecVehicule ? saisie.clientVehicule : '', remiseTtc: montantNombre(remise) || 0 }
     const refus = validerDocument(complet, aujourdhui)
     if (refus) {
       // Le refus peut venir d'une étape précédente (ex. la date de validité n'est jamais
@@ -235,8 +256,8 @@ export default function FeuilleDocumentV2({
 
   return (
     <Feuille
-      titre={devis ? t('Nouveau devis') : t('Nouvelle facture')}
-      sousTitre={devis
+      titre={demande ? t('Devis · {objet}', { objet: nomCategorie(demande.objet) }) : devis ? t('Nouveau devis') : t('Nouvelle facture')}
+      sousTitre={demande ? t('Pour {name}', { name: saisie.clientNom }) : devis
         ? t('Un prix engageant, valable un temps donné. Il ne compte pas tant que le client n’a pas dit oui.')
         : t('Une facture pour un travail fait hors de votre page de réservation.')}
       onClose={onClose}
@@ -274,6 +295,12 @@ export default function FeuilleDocumentV2({
           ))}
         </div>
 
+        {/* Ce que le client a demandé reste sous les yeux pendant qu'on chiffre. */}
+        {demande && etape < 2 && (demande.photos.length > 0 || demande.besoin) && <Bloc titre={t('Sa demande')}>
+          <PhotosDemande photos={demande.photos} arrondi="rounded-[var(--v2-radius-carte)]" />
+          {demande.besoin && <p className={`${demande.photos.length > 0 ? 'mt-2.5 ' : ''}whitespace-pre-line text-[14px] leading-snug ${corps}`}>{demande.besoin}</p>}
+        </Bloc>}
+
         {etape === 0 && (<>
         {!pourDemande && <div className="flex gap-2 pb-3" role="group" aria-label={t('Type de document')}>
           {(['devis', 'facture'] as const).map(g => (
@@ -289,6 +316,14 @@ export default function FeuilleDocumentV2({
             </button>
           ))}
         </div>}
+
+        {categories.length > 1 && <Bloc titre={t('Que faut-il laver ?')}>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('Que faut-il laver ?')}>
+            {[...categories.filter(c => c !== 'Autre'), 'Autre'].map(c => (
+              <button key={c} type="button" aria-pressed={categorie === c} onClick={() => { setCategorie(c); setAChoisir(null) }} className={puce(categorie === c)} style={PRESSION}>{nomCategorie(c)}</button>
+            ))}
+          </div>
+        </Bloc>}
 
         <Bloc titre={t('Le client')}>
           <input
@@ -329,8 +364,8 @@ export default function FeuilleDocumentV2({
             className={`mt-2 flex h-10 items-center gap-1.5 text-[13.5px] ${corpsFort}`}
             style={{ color: 'var(--v2-color-accent)' }}
           >
-            <Plus size={16} strokeWidth={2.4} aria-hidden />
-            {plusClient ? t('Moins de détails') : t('Plus de détails (adresse, véhicule, pro)')}
+            {plusClient ? <Minus size={16} strokeWidth={2.4} aria-hidden /> : <Plus size={16} strokeWidth={2.4} aria-hidden />}
+            {plusClient ? t('Moins de détails') : avecVehicule ? t('Plus de détails (adresse, véhicule, pro)') : t('Plus de détails (adresse, pro)')}
           </button>
           {plusClient && (<>
           {/* Même champ d'adresse que le reste de la PWA (`AdresseV2`) : suggestions Google
@@ -346,14 +381,14 @@ export default function FeuilleDocumentV2({
           {/* Même besoin que la réservation publique (StepService.tsx, qui le demande déjà au
               client) : un devis ou une facture écrits à la main n'ont personne d'autre à qui
               le demander (Alexandre, 2026-09-28). */}
-          <input
+          {avecVehicule && <input
             type="text"
             value={saisie.clientVehicule}
             onChange={e => modifier({ clientVehicule: e.target.value })}
             placeholder={t('Véhicule (facultatif) — Peugeot 208 grise')}
             aria-label={t('Véhicule du client')}
             className={`${CHAMP} mt-2`}
-          />
+          />}
           <button
             type="button"
             aria-pressed={saisie.professionnel}
@@ -390,9 +425,9 @@ export default function FeuilleDocumentV2({
 
         {etape === 1 && (<>
         <Bloc titre={t('Les lignes')} aide={t('Prix TTC')}>
-          {prestations.length > 0 && (
+          {proposees.length > 0 && (
             <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('Ajouter une de mes prestations')}>
-              {prestations.slice(0, 6).map(p => (
+              {proposees.slice(0, 6).map(p => (
                 <button
                   key={p.id}
                   type="button"
@@ -406,8 +441,8 @@ export default function FeuilleDocumentV2({
             </div>
           )}
           {aChoisir?.types && (
-            <div className="mb-3" role="group" aria-label={t('Pour quel véhicule ?')}>
-              <p className={`${ETIQUETTE} mb-2`}>{t('Pour quel véhicule ?')} · {aChoisir.name}</p>
+            <div className="mb-3" role="group" aria-label={t(MOTS[aChoisir.objet ?? 'vehicule'].lequel)}>
+              <p className={`${ETIQUETTE} mb-2`}>{t(MOTS[aChoisir.objet ?? 'vehicule'].lequel)} · {aChoisir.name}</p>
               <div className="flex flex-wrap gap-2">
                 {aChoisir.types.map(ty => (
                   <button
@@ -430,6 +465,7 @@ export default function FeuilleDocumentV2({
                 ligne={l}
                 index={i}
                 seule={saisie.lignes.length === 1}
+                exemple={MOTS[objet ?? 'canape'].exemple}
                 onChange={maj => modifier({ lignes: saisie.lignes.map((x, j) => (j === i ? maj : x)) })}
                 onRetirer={() => modifier({ lignes: saisie.lignes.filter((_, j) => j !== i) })}
               />

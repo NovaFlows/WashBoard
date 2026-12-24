@@ -81,7 +81,10 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
     </main>
   </div>
   // ?mode=documents : « Devis et factures » avec ses demandes reçues (les API sont interceptées par le test navigateur).
-  if (mode === 'documents') return <div className="wb-dashboard-shell min-h-screen bg-[color:var(--v2-color-fond)] px-3 pt-6"><DocumentsV2 prestations={services.map(s => ({ id: s.id, name: s.name, price: s.price }))} nomLaveur="Brillance Mobile" demandesDevis /></div>
+  if (mode === 'documents') return <div className="wb-dashboard-shell min-h-screen bg-[color:var(--v2-color-fond)] px-3 pt-6"><DocumentsV2 prestations={[
+    ...services.map(s => ({ id: s.id, name: s.name, price: s.price, categorie: 'Voitures', objet: 'vehicule' as const })),
+    { id: 'canape', name: 'Nettoyage canapé', price: 80, categorie: 'Canapés', objet: 'canape', types: [{ id: '2p', nom: '2 places', prix: 80 }, { id: '3p', nom: '3 places', prix: 110 }] },
+  ]} nomLaveur="Brillance Mobile" demandesDevis /></div>
   if (mode === 'promotions') return <PromotionsV2 slug="demo" services={services.map(s => ({ id: s.id, name: s.name }))} liste={{ nom: 'Brillance Mobile', slug: 'demo', plan: 'business', grandfathered: false }} />
   // ?mode=centre-auto : la feuille « Centre auto » de Mon profil.
   if (mode === 'centre-auto') return <CentreAutoDemo multi={centre === '3'} />

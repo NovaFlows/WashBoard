@@ -12,6 +12,7 @@ import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import BookingAction from './BookingAction'
 import SectionCard, { allerALaCarte } from './SectionCard'
 import { useVerificationRobot } from './useVerificationRobot'
+import { objetDeCategorie, type ObjetReservation } from '@/lib/objetReservation'
 import './booking.css'
 
 // Onglet « Demander un devis » : trois cartes, comme la réservation. Aucun prix n'est affiché ni promis : c'est le laveur qui le fixe.
@@ -22,6 +23,13 @@ type Photo = { id: string; fichier: File; apercu: string }
 type Etape = 1 | 2 | 3
 
 const CHAMP = 'w-full min-h-12 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-3 bg-white dark:bg-zinc-900 outline-none focus:border-zinc-500'
+const EXEMPLES: Record<ObjetReservation, string> = {
+  vehicule: 'Ex. voiture très sale après un chantier, boue sur les bas de caisse, intérieur à aspirer.',
+  canape: 'Ex. canapé 3 places en tissu, taches de café sur deux coussins.',
+  matelas: 'Ex. matelas 2 personnes, taches anciennes des deux côtés.',
+  tapis: 'Ex. tapis en laine de 2 × 3 m, poils de chien et une tache de vin.',
+  autre: 'Ex. ce qu’il faut nettoyer, sa taille, sa matière et les taches à enlever.',
+}
 const ETIQUETTE = 'block text-sm font-medium mb-2'
 
 /** Photo prête à partir : réduite sur le téléphone (une photo brute pèse 4 à 8 Mo), JPEG. `null` si illisible ou encore trop lourde. */
@@ -162,7 +170,7 @@ export default function DemandeDevis({ laveur, objets, accent }: { laveur: Laveu
       {photoErreur && <p role="alert" className="text-sm text-red-600 mt-2">{photoErreur}</p>}
       <label htmlFor="devis-besoin" className={ETIQUETTE + ' mt-5'}>{t('Expliquez votre besoin')}</label>
       <textarea id="devis-besoin" rows={4} maxLength={BESOIN_MAX} value={besoin} onChange={e => setBesoin(e.target.value)} className={CHAMP}
-        placeholder={t('Ex. voiture très sale après un chantier, boue sur les bas de caisse, intérieur à aspirer.')} />
+        placeholder={t(EXEMPLES[objet === null ? 'vehicule' : objetDeCategorie(objet, [])])} />
       <BookingAction target={etape === 1 ? cible : null} accent={accent} disabled={!besoinOk} onClick={() => aller(2)}>
         {!objet ? t('Choisissez ce qu’il faut laver') : preparation ? t('Préparation des photos…') : besoinOk ? t('Continuer') : t('Ajoutez une photo ou une explication')}
       </BookingAction>

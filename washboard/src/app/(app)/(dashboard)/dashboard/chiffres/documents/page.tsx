@@ -30,7 +30,7 @@ export default async function DocumentsPage() {
   // Le type de véhicule change le prix : on lit aussi les prix par type et le nom de chaque type.
   const [{ data: prestations, error }, { data: categories }] = await Promise.all([
     supabase.from('services').select('id, name, price, vehicle_types, vehicle_price_overrides, category_id').eq('washer_id', washer.id).order('name'),
-    supabase.from('service_categories').select('id, types').eq('washer_id', washer.id),
+    supabase.from('service_categories').select('id, name, types').eq('washer_id', washer.id).order('display_order'),
   ])
   // Sans elles, l'écran marche : on tape la désignation à la main.
   if (error) logger.warn('documents.services.read_failed', { washerId: washer.id }, error)

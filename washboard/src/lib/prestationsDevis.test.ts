@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { designationLigne, prestationPourDevis } from './prestationsDevis'
+import { categoriesDesPrestations, designationLigne, devisPourCategorie, prestationPourDevis } from './prestationsDevis'
 
 const base = { id: 's1', name: 'Intérieur', price: 35, vehicle_types: ['citadine', 'suv'], vehicle_price_overrides: {} }
 
@@ -28,5 +28,26 @@ describe('designationLigne', () => {
   it('ajoute le type quand on en a choisi un', () => {
     expect(designationLigne('Intérieur', 'SUV')).toBe('Intérieur — SUV')
     expect(designationLigne('Intérieur')).toBe('Intérieur')
+  })
+})
+
+describe('devisPourCategorie', () => {
+  const auto = prestationPourDevis(base, { name: 'Voitures', types: [] })
+  const canape = prestationPourDevis({ ...base, id: 's2', name: 'Canapé 3 places' }, { name: 'Canapés', types: [] })
+  const toutes = [auto, canape]
+
+  it('un devis de canapé ne propose que les prestations de canapé', () => {
+    expect(devisPourCategorie(toutes, 'Canapés')).toEqual({ prestations: [canape], objet: 'canape' })
+    expect(devisPourCategorie(toutes, 'Voitures')).toEqual({ prestations: [auto], objet: 'vehicule' })
+  })
+  it('une catégorie sans prestation n’en propose aucune, plutôt que celles des voitures', () => {
+    expect(devisPourCategorie(toutes, 'Tapis')).toEqual({ prestations: [], objet: 'tapis' })
+  })
+  it('« Autre » et l’absence de catégorie proposent tout', () => {
+    expect(devisPourCategorie(toutes, 'Autre')).toEqual({ prestations: toutes, objet: 'autre' })
+    expect(devisPourCategorie(toutes, null)).toEqual({ prestations: toutes, objet: null })
+  })
+  it('liste les catégories une seule fois', () => {
+    expect(categoriesDesPrestations([auto, canape, auto])).toEqual(['Voitures', 'Canapés'])
   })
 })
