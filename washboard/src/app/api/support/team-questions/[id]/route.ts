@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@/lib/logger'
+import { deposerPhotos, lireMessageSupport, retirerPhotos } from '@/lib/photosSupportServeur'
 import { exigerEquipeApi } from '@/lib/equipeApi'
 import { mapConversationRow, uiStatusToDb, assistanceThreadUrl, type SupportWasherInfo } from '@/lib/supportMapping'
 import { notifierLaveur } from '@/lib/push'
@@ -37,8 +38,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if ('erreur' in ctx) return ctx.erreur
   const { user, admin } = ctx
 
-  const body = await request.json().catch(() => null)
-  const text = typeof body?.text === 'string' ? body.text.trim() : ''
+  const { text, photos } = await lireMessageSupport(request)
   if (!text) return NextResponse.json({ error: 'Le message ne peut pas être vide.' }, { status: 400 })
   if (text.length > MAX_MESSAGE_LENGTH) {
     return NextResponse.json({ error: 'Message trop long.' }, { status: 400 })
@@ -53,12 +53,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
   if (!question) return NextResponse.json({ error: 'Question introuvable.' }, { status: 404 })
 
+  // Rangées dans le dossier du laveur du fil : c'est lui qui doit pouvoir les ouvrir.
+  const depot = await deposerPhotos(question.washer_id, photos)
+  if (!depot.ok) return NextResponse.json({ error: depot.erreur }, { status: depot.statut })
+
   const { error: insertError } = await admin
     .from('support_messages')
-    .insert({ question_id: id, author_type: 'team', created_by: user.id, body: text })
+    .insert({ question_id: id, author_type: 'team', created_by: user.id, body: text, ...(depot.chemins.length > 0 ? { photos: depot.chemins } : {}) })
 
   if (insertError) {
     logger.error('support.team-questions.id.reply_failed', { questionId: id }, insertError)
+    await retirerPhotos(depot.chemins)
     return NextResponse.json({ error: 'Impossible d’envoyer la réponse. Réessayez.' }, { status: 503 })
   }
 
