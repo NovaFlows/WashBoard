@@ -10,7 +10,7 @@
  *   TEST_WASHER_SLUG, TEST_CLIENT_EMAIL
  */
 import { test, expect } from '@playwright/test'
-import { reserverCommeClient } from './helpers'
+import { attendrePageReservation, reserverCommeClient } from './helpers'
 
 const SLUG         = process.env.TEST_WASHER_SLUG ?? ''
 const CLIENT_EMAIL = process.env.TEST_CLIENT_EMAIL ?? 'e2e-client@washboard-test.fr'
@@ -45,7 +45,7 @@ test.describe('Page réservation — états de base', () => {
   test('Page de réservation se charge', async ({ page }) => {
     await page.goto(`/book/${SLUG}`)
     await expect(page.locator('text=Application error')).not.toBeVisible()
-    await expect(page.locator('input[name="booking-service"]').first()).toBeVisible({ timeout: 15_000 })
+    await attendrePageReservation(page)
   })
 
   test('Slug inexistant → 404 gracieuse', async ({ page }) => {
