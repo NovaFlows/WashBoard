@@ -61,6 +61,11 @@ describe('verifierFiche', () => {
     ['une panne', null, 'panne'],
   ])('%s', async (_nom, reponse, attendu) => {
     fetchPlaces.mockResolvedValue(reponse)
-    expect(await verifierFiche('a')).toBe(attendu)
+    expect(await verifierFiche('ChIJ3ZJDzvYZ2EURMjh3k2Dj7jQ')).toBe(attendu)
+  })
+
+  it.each(['..', 'a/b', 'court', 'x'.repeat(201)])('« %s » est refusé sans appeler Google', async id => {
+    expect(await verifierFiche(id)).toBe('invalide')
+    expect(fetchPlaces).not.toHaveBeenCalled()
   })
 })

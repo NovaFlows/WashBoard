@@ -68,7 +68,11 @@ export async function proposerFiches(nom: string, telephone: string | null): Pro
   return [...parNumero, ...parNom.filter(f => !parNumero.some(n => n.id === f.id))].slice(0, FICHES_MAX)
 }
 
+/** Lettres, chiffres, tiret et souligné : rien qui puisse changer l'adresse appelée chez Google. */
+const FORMAT_ID = /^[A-Za-z0-9_-]{10,200}$/
+
 export async function verifierFiche(id: string): Promise<'ok' | 'invalide' | 'panne'> {
+  if (!FORMAT_ID.test(id)) return 'invalide'
   const r = await fetchPlaces<Lieu>(`places/${encodeURIComponent(id)}`, 'id,types', 'places.verification')
   if (!r) return 'panne'
   return 'data' in r && estEntreprise(r.data.types) ? 'ok' : 'invalide'

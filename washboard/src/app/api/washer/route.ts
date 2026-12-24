@@ -4,6 +4,7 @@ import { errorResponse } from '@/lib/apiError'
 import { getMapsApiKey } from '@/lib/googleMaps'
 import { logger } from '@/lib/logger'
 import { verifierFiche } from '@/lib/ficheGoogle'
+import { rateLimit } from '@/lib/rateLimit'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logoDuCompte } from '@/lib/imagesLaveur'
@@ -144,6 +145,9 @@ export async function PATCH(request: NextRequest) {
   // Fiche Google contrôlée avant d'être enregistrée. Un identifiant inchangé passe : l'ancien formulaire le renvoie
   // avec chaque enregistrement.
   if (placeIdNettoye && placeIdNettoye !== profil.google_place_id) {
+    if (!rateLimit(`fiche-google-verif:${user.id}`, 10, 10 * 60_000).ok) {
+      return NextResponse.json({ error: 'Trop d’essais en peu de temps. Réessayez dans quelques minutes.' }, { status: 429 })
+    }
     const verdict = await verifierFiche(placeIdNettoye)
     if (verdict !== 'ok') {
       return NextResponse.json(
