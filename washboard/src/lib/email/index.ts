@@ -3,7 +3,6 @@ import { Resend } from 'resend'
 import type { VehicleItem } from '@/types'
 import { escapeHtml } from '@/lib/escapeHtml'
 import { formatPhone } from '@/lib/phone'
-import { mentionFranchiseTva, paysFacturation } from '@/lib/facture'
 import { FUSEAU } from '@/lib/dateUtils'
 import { adresseAvecLieu, libelleAdresse } from '@/lib/centreAuto'
 import { trustedOrigin } from '@/lib/appOrigin'
@@ -159,18 +158,18 @@ export async function sendBookingRequest(params: SendRequestParams) {
 ${titre({ texte: 'Demande reçue', sousTitre: `En attente de confirmation par ${escapeHtml(params.washerName)}` })}
 ${paragraphe(`Bonjour <strong>${escapeHtml(params.clientName)}</strong>,`, { marge: '0 0 8px' })}
 ${paragraphe(`Votre demande de réservation a bien été reçue. <strong>${escapeHtml(params.washerName)}</strong> va la confirmer dans les plus brefs délais.
-Vous recevrez un email avec votre reçu dès que c&apos;est accepté.`, { marge: '0 0 20px' })}
+Vous recevrez un email de confirmation dès que c&apos;est accepté.`, { marge: '0 0 20px' })}
 ${details(lignes)}
 ${acompte}
 ${fidelite}
 ${paragraphe(`Référence de votre demande : <strong style="font-family:${MONO};color:${COULEUR.encre};">${ref}</strong>`, { ton: 'gris', marge: '0' })}
 ${phraseLienAnnulation(params.lienAnnulation)}`,
-      pied: 'Ce message est un accusé de réception automatique. Votre reçu vous sera envoyé à la confirmation.',
+      pied: 'Ce message est un accusé de réception automatique. Un email de confirmation suivra si votre prestataire accepte.',
     }),
   })
 }
 
-// ── Email 2 : reçu professionnel (statut confirmed) ───────────────────────
+// ── Email 2 : rendez-vous confirmé (statut confirmed) ───────────────────────
 type SendConfirmationParams = {
   to: string
   /** Fuseau du laveur (lib/fuseaux.ts) ; absent = Paris. */
@@ -191,6 +190,8 @@ type SendConfirmationParams = {
   lieu?: string | null
   scheduledAt: string
   bookingId: string
+  /** Acompte déjà versé : déduit de ce qui reste à régler sur place. */
+  acompteRegle?: number
   /** Jeton d'accès au PDF (voir bookingToken). Requis et non optionnel : un appel qui
    *  l'oublierait enverrait un lien que le client ne pourra plus ouvrir si la réservation
    *  est verrouillée — mieux vaut que ça ne compile pas. `null` seulement si la clé manque. */
@@ -215,6 +216,7 @@ export async function sendBookingConfirmation(params: SendConfirmationParams) {
   const finalPrice = params.isSmartSlot && discount > 0
     ? Math.max(0, params.servicePrice - discount)
     : params.servicePrice
+  const acompte = Math.min(finalPrice, Math.max(0, params.acompteRegle ?? 0))
   const finalPriceStr = Number.isInteger(finalPrice) ? String(finalPrice) : finalPrice.toFixed(2)
   const basePriceStr  = Number.isInteger(params.servicePrice) ? String(params.servicePrice) : params.servicePrice.toFixed(2)
 
@@ -238,8 +240,14 @@ ${etiquette(libelle, '0 0 6px')}
 ${corps}
 </td>`
 
+  const ligneMontant = (libelle: string, montant: string) => `
+  <tr>
+    <td style="padding:9px 12px 9px 0;font-size:14px;color:${COULEUR.gris};">${libelle}</td>
+    <td style="padding:9px 0;text-align:right;white-space:nowrap;font-size:14px;font-weight:600;color:${COULEUR.encre};">${montant}</td>
+  </tr>`
+
   const contenu = `
-${titre({ surtitre: `Réf. ${ref}`, texte: 'Reçu de prestation de service' })}
+${titre({ surtitre: `Réf. ${ref}`, texte: 'Rendez-vous confirmé' })}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:4px 0 26px;"><tr>
 ${colonne('Prestataire', `<p style="margin:0;font-size:14px;font-weight:700;color:${COULEUR.encre};">${nom}</p>${tel ? `<p style="margin:3px 0 0;font-size:13px;color:${COULEUR.gris};">${tel}</p>` : ''}`, false)}
 ${colonne('Client', `<p style="margin:0;font-size:14px;font-weight:700;color:${COULEUR.encre};">${escapeHtml(params.clientName)}</p><p style="margin:3px 0 0;font-size:13px;color:${COULEUR.gris};word-break:break-all;">${escapeHtml(params.clientEmail)}</p>`, true)}
@@ -249,7 +257,7 @@ ${colonne('Date d&apos;émission', `<p style="margin:0;font-size:14px;font-weigh
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:${POLICE};">
   <tr>
     <td style="padding:0 0 8px;border-bottom:1px solid ${COULEUR.filet};">${etiquette('Désignation', '0')}</td>
-    <td style="padding:0 0 8px;border-bottom:1px solid ${COULEUR.filet};text-align:right;white-space:nowrap;">${etiquette('Montant TTC', '0')}</td>
+    <td style="padding:0 0 8px;border-bottom:1px solid ${COULEUR.filet};text-align:right;white-space:nowrap;">${etiquette('Montant', '0')}</td>
   </tr>
   <tr>
     <td style="padding:16px 12px 16px 0;vertical-align:top;border-bottom:1px solid ${COULEUR.filet};">
@@ -265,29 +273,26 @@ ${colonne('Date d&apos;émission', `<p style="margin:0;font-size:14px;font-weigh
         : `<p style="margin:0;font-size:15px;font-weight:700;color:${COULEUR.encre};">${finalPriceStr}€</p>`}
     </td>
   </tr>
-  <tr>
-    <td colspan="2" style="padding:10px 0;font-size:12.5px;font-style:italic;color:${COULEUR.grisPetit};">${mentionFranchiseTva(paysFacturation({ phone: params.washerPhone })).replace(/.$/, '')}</td>
-  </tr>
-  <tr>
-    <td style="padding:14px 12px 0 0;border-top:2px solid ${COULEUR.encre};font-size:12.5px;font-weight:700;line-height:1.35;letter-spacing:.06em;color:${COULEUR.encre};">TOTAL À RÉGLER SUR PLACE</td>
-    <td style="padding:12px 0 0;border-top:2px solid ${COULEUR.encre};text-align:right;white-space:nowrap;font-size:24px;font-weight:700;letter-spacing:-0.02em;font-stretch:108%;color:${COULEUR.encre};">${finalPriceStr}€</td>
+${acompte > 0 ? `${ligneMontant('Total', `${finalPriceStr}€`)}${ligneMontant('Acompte réglé', `−${formatEuros(acompte)}€`)}` : ''}  <tr>
+    <td style="padding:14px 12px 0 0;border-top:2px solid ${COULEUR.encre};font-size:12.5px;font-weight:700;line-height:1.35;letter-spacing:.06em;color:${COULEUR.encre};">${acompte > 0 ? 'RESTE' : 'TOTAL'} À RÉGLER SUR PLACE</td>
+    <td style="padding:12px 0 0;border-top:2px solid ${COULEUR.encre};text-align:right;white-space:nowrap;font-size:24px;font-weight:700;letter-spacing:-0.02em;font-stretch:108%;color:${COULEUR.encre};">${acompte > 0 ? formatEuros(Math.max(0, finalPrice - acompte)) : finalPriceStr}€</td>
   </tr>
 </table>
-${paragraphe('Mode de règlement : paiement comptant sur place', { ton: 'petit', marge: '10px 0 24px', style: 'text-align:right;' })}
+<div style="height:24px;line-height:24px;font-size:0;">&nbsp;</div>
 ${params.notes ? bloc(`${etiquette('Notes du client', '0 0 4px')}<p style="margin:0;font-size:14px;line-height:1.5;font-style:italic;color:${COULEUR.encre};">${escapeHtml(params.notes)}</p>`) : ''}
-${encadre(`<strong>Justificatif de prestation — facture</strong><br><span style="font-weight:400;color:${COULEUR.gris};">Ce document fait office de reçu de prestation de service. Référence : <strong style="color:${COULEUR.encre};">${ref}</strong> · Émis le ${today}</span>`, 'neutre')}
+${encadre(`<strong>Cet email n’est pas une facture</strong><br><span style="font-weight:400;color:${COULEUR.gris};">Votre prestataire établit la facture une fois la prestation réalisée. Référence : <strong style="color:${COULEUR.encre};">${ref}</strong> · Émis le ${today}</span>`, 'neutre')}
 ${bouton('Télécharger la confirmation PDF', pdfUrl, 'sombre', '0')}
 ${phraseLienAnnulation(params.lienAnnulation)}`
 
   return resend.emails.send({
     from: `WashBoard <noreply@washboard.fr>`,
     to: params.to,
-    subject: `Reçu de réservation #${ref} — ${escapeHtml(params.washerName)}`,
+    subject: `Rendez-vous confirmé — ${params.washerName} (Réf. ${ref})`,
     html: page({
-      titre: 'Reçu de réservation',
+      titre: 'Rendez-vous confirmé',
       entete: enteteLaveur(nom, `Prestataire de nettoyage et d'entretien à domicile${tel ? `<br>${tel}` : ''}`),
       contenu,
-      pied: 'Ce reçu a été généré automatiquement par WashBoard · Réservation de prestations à domicile',
+      pied: 'Cet email a été généré automatiquement par WashBoard · Réservation de prestations à domicile',
     }),
   })
 }
@@ -1128,7 +1133,7 @@ export async function sendPrestationModifiee({
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:${POLICE};margin:0 0 8px;">
   <tr>
     <td style="padding:0 0 8px;border-bottom:1px solid ${COULEUR.filet};">${etiquette('Prestations', '0')}</td>
-    <td style="padding:0 0 8px;border-bottom:1px solid ${COULEUR.filet};text-align:right;white-space:nowrap;">${avecMontants ? etiquette('Montant TTC', '0') : ''}</td>
+    <td style="padding:0 0 8px;border-bottom:1px solid ${COULEUR.filet};text-align:right;white-space:nowrap;">${avecMontants ? etiquette('Montant', '0') : ''}</td>
   </tr>
   ${rangs.join('\n  ')}
   <tr>
@@ -1142,7 +1147,7 @@ export async function sendPrestationModifiee({
 
   const base = appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
   const recu = jeton !== undefined && jeton !== null
-    ? bouton('Télécharger le reçu à jour', `${base}/api/bookings/${bookingId}/pdf?jeton=${jeton}`, 'sombre', '24px 0 0')
+    ? bouton('Télécharger la confirmation à jour', `${base}/api/bookings/${bookingId}/pdf?jeton=${jeton}`, 'sombre', '24px 0 0')
     : ''
 
   const contact = tel

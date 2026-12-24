@@ -251,7 +251,7 @@ export async function PATCH(
         }
       }
 
-      // 2. Email reçu professionnel — sans adresse (rendez-vous pris par téléphone), rien à envoyer.
+      // 2. Email « Rendez-vous confirmé » — sans adresse (rendez-vous pris par téléphone), rien à envoyer.
       if (booking.client_email?.trim()) await apresReponse('bookings.update.email_failed', async () => sendBookingConfirmation({
         to:            booking.client_email,
         clientName:    booking.client_name,
@@ -266,6 +266,7 @@ export async function PATCH(
         servicePrice:  Number(booking.booked_price ?? svc?.price ?? 0),
         isSmartSlot:   booking.is_smart_slot,
         smartDiscount: Number(booking.smart_discount ?? 0),
+        acompteRegle:  booking.acompte_statut === 'recu' ? Number(booking.acompte_montant ?? 0) : 0,
         address:       booking.address,
         lieu:          booking.lieu ?? null,
         scheduledAt:   booking.scheduled_at,
