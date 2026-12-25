@@ -92,6 +92,9 @@ export default function DemandeDevis({ laveur, objets, accent, voulu = null }: {
   const adresseComplete = adresseSaisie.length > 5
   const etatZone = zone?.adresse === adresseSaisie ? zone.etat : null
   const adresseOk = adresseComplete && etatZone === 'dedans'
+  // Le numéro bloque l'envoi : le client doit voir pourquoi, dès le premier chiffre manquant.
+  const numeroNu = siret.replace(/[\s.-]/g, '')
+  const numeroFaux = estPro && numeroNu !== '' && !lirePro({ entreprise: 'xx', siret }).ok
   const contactOk = nom.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && tel.valide && (!estPro || lirePro({ entreprise, siret }).ok)
 
   // Même vérification que la réservation, une fois la saisie posée. Une réponse arrivée trop tard est ignorée.
@@ -241,7 +244,9 @@ export default function DemandeDevis({ laveur, objets, accent, voulu = null }: {
             <input id="devis-entreprise" autoComplete="organization" maxLength={120} value={entreprise} onChange={e => setEntreprise(e.target.value)} className={CHAMP} /></div>
           <div><label className={ETIQUETTE} htmlFor="devis-siret">{t('SIRET, n° BCE (Belgique) ou n° IDE (Suisse)')}</label>
             <input id="devis-siret" maxLength={40} value={siret} onChange={e => setSiret(e.target.value)} className={CHAMP} />
-            {siret.replace(/\W/g, '').length >= 14 && !lirePro({ entreprise: 'xx', siret }).ok && <p role="alert" className="mt-2 text-sm text-red-600">{t('Ce numéro d’entreprise n’est pas valide.')}</p>}</div>
+            {numeroFaux && <p role="status" className="mt-2 text-sm text-red-600 dark:text-red-400">{/^\d{1,13}$/.test(numeroNu)
+              ? t('Numéro incomplet ({length} chiffres : 10 pour un n° BCE, 14 pour un SIRET)', { length: numeroNu.length })
+              : t('Ce numéro d’entreprise n’est pas valide.')}</p>}</div>
         </>}
         <div aria-hidden="true" className="absolute w-px h-px overflow-hidden -left-[9999px]"><label>{t('Ne pas remplir ce champ')}
           <input name="wb-confirm-c7f3" tabIndex={-1} autoComplete="off" data-lpignore="true" data-1p-ignore="true" value={hp} onChange={e => setHp(e.target.value)} /></label></div>
@@ -253,7 +258,7 @@ export default function DemandeDevis({ laveur, objets, accent, voulu = null }: {
       {etape === 3 ? robot.zone : null}
       {erreur && <p role="alert" className="mt-4 p-3 rounded-xl bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300 text-sm">{erreur}</p>}
       <BookingAction target={etape === 3 ? cible : null} accent={accent} disabled={!contactOk || envoi} onClick={() => void envoyer()}>
-        {envoi ? t('Envoi en cours…') : contactOk ? t('Envoyer ma demande') : t('Complétez vos coordonnées')}
+        {envoi ? t('Envoi en cours…') : contactOk ? t('Envoyer ma demande') : numeroFaux ? t('Vérifiez le numéro d’entreprise') : t('Complétez vos coordonnées')}
       </BookingAction>
     </SectionCard>
 

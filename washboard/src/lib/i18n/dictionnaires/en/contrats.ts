@@ -224,4 +224,5 @@ export const contrats: Dictionnaire = {
   'Date, nom et fonction du signataire': 'Date, name and position of signatory',
   'Signature et cachet de l’entreprise': 'Company signature and stamp',
   'Devis professionnel': 'Business quote',
+  'Vérifiez le numéro d’entreprise': 'Check the company number',
 }
