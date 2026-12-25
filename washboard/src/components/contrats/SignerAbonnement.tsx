@@ -10,16 +10,16 @@ import LireEtSigner, { CARTE_CLIENT } from './LireEtSigner'
 import '@/components/booking/booking.css'
 
 /** « Votre abonnement » : le client choisit son rythme, lit le contrat et le signe. */
-export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prestation, plein, offres, proPossible = true, proInitial = null }: {
+export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prestation, plein, offres, proInitial = null }: {
   id: string; jeton: string; accent: string; fuseau: string; nom: string; prestation: string; plein: number; offres: OffreAbonnement[]
-  /** Le laveur accepte les professionnels ; `proInitial` : ce que le client a déjà dit en réservant. */
-  proPossible?: boolean; proInitial?: InfosPro | null
+  /** Ce que le client a déjà dit en réservant. */
+  proInitial?: InfosPro | null
 }) {
   const t = useT()
   const loc = useLocale()
   const [rythme, setRythme] = useState<Rythme>((offres.find(o => o.rythme === 'mois') ?? offres[0]).rythme)
   const [mois, setMois] = useState<number | null>(null)
-  const [estPro, setEstPro] = useState(proPossible && !!proInitial)
+  const [estPro, setEstPro] = useState(!!proInitial)
   const [infos, setInfos] = useState<InfosPro>(proInitial ?? { entreprise: '', siret: '', facturation: '', fonction: '' })
   const [lecture, setLecture] = useState(false)
   const [envoi, setEnvoi] = useState(false)
@@ -121,7 +121,7 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
       </div>)}</div>
       <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{t('Le {jour} à {heure}. Vous pourrez déplacer chaque date.', { jour: jour(offre.dates[0], { weekday: 'long' }), heure })}</p>
     </section>
-    {proPossible && <section className={CARTE_CLIENT}>
+    <section className={CARTE_CLIENT}>
       <label className="flex min-h-11 cursor-pointer items-center gap-3">
         <input type="checkbox" checked={estPro} onChange={e => { setEstPro(e.target.checked); setErreur(null) }} className="wb-booking-checkbox h-5 w-5 shrink-0" style={{ accentColor: accent }} />
         <span><span className="block text-[15px] font-semibold">{t('Je suis un professionnel')}</span>
@@ -133,7 +133,7 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
         {champ('facturation', t('Adresse de facturation'), { maxLength: 300, autoComplete: 'street-address', placeholder: t('Adresse du lavage si vide') }, true)}
         {champ('fonction', t('Votre fonction'), { maxLength: 80, autoComplete: 'organization-title', placeholder: t('Ex. gérant, responsable du parc') }, true)}
       </div>}
-    </section>}
+    </section>
     {erreur && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">{erreur}</p>}
     <div className="wb-booking-footer">
       <div className="mb-2"><p className="text-xs text-zinc-500 dark:text-zinc-400">{t('Par lavage, à régler sur place')}</p><p className="text-[28px] font-bold leading-tight tracking-tight">{euros(offre.prix)}</p></div>

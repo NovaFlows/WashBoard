@@ -54,7 +54,6 @@ export const POST = withErrorHandling('abonnement.signer', async (req: Request, 
   const { booking, laveur, fuseau } = p
   const lu = corps.pro ? lirePro(corps.pro) : null
   if (lu && !lu.ok) return non(lu.erreur, 400)
-  if (lu && laveur.clients_pro === false) return non('Ce prestataire ne travaille pas avec les professionnels.', 400)
   const pro = lu?.ok ? lu.pro : null
   const contratId = randomUUID()
   const maintenant = new Date().toISOString()

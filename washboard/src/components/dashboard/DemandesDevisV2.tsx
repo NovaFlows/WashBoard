@@ -98,7 +98,7 @@ export default function DemandesDevisV2({ demandes, nomLaveur, echec, ouvrir, on
             {d.photos[0] && <img src={d.photos[0]} alt="" className="h-11 w-11 shrink-0 rounded-[var(--v2-radius-carte)] object-cover" />}
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className={`truncate text-[15px] ${corpsFort}`}>{d.nom}</span>
-              <span className={`truncate text-[12.5px] ${corps} ${GRIS}`}>{[d.objet, d.photos.length > 1 ? t('{n} photos', { n: d.photos.length }) : d.photos.length === 1 ? t('1 photo') : null].filter(Boolean).join(' · ')}</span>
+              <span className={`truncate text-[12.5px] ${corps} ${GRIS}`}>{[d.entreprise, d.objet, d.photos.length > 1 ? t('{n} photos', { n: d.photos.length }) : d.photos.length === 1 ? t('1 photo') : null].filter(Boolean).join(' · ')}</span>
             </span>
             <span className="flex shrink-0 flex-col items-end gap-0.5">
               <span className={`flex items-center gap-1.5 text-[12px] ${corpsFort}`}><span className="h-[6px] w-[6px] rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden />{t('À chiffrer')}</span>
@@ -139,7 +139,7 @@ function ContenuDemande({ demande: d }: { demande: DemandeDevis }) {
     <PhotosDemande photos={d.photos} arrondi="rounded-[var(--v2-radius-carte)]" />
     {d.besoin && <p className={`mt-4 whitespace-pre-line text-[14.5px] leading-snug ${corps}`}>{d.besoin}</p>}
     <dl className={`mt-4 divide-y divide-[color:var(--v2-filet)] rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] px-4 text-[14px] ${corps}`}>
-      {[[t('Adresse'), d.adresse], [t('Téléphone'), formatPhone(d.telephone)], [t('Email'), d.email]].map(([a, b]) =>
+      {[...(d.entreprise ? [[t('Entreprise'), d.entreprise]] : []), ...(d.siret ? [['SIRET', d.siret]] : []), [t('Adresse'), d.adresse], [t('Téléphone'), formatPhone(d.telephone)], [t('Email'), d.email]].map(([a, b]) =>
         <div key={a} className="flex justify-between gap-4 py-3"><dt className={GRIS}>{a}</dt><dd className="min-w-0 break-words text-right">{b}</dd></div>)}
     </dl>
     <a href={`tel:${d.telephone}`} className={`${BOUTON} mt-3 w-full gap-2 border border-[color:var(--v2-filet-fort)]`} style={PRESSION}><Phone size={16} strokeWidth={2} aria-hidden />{t('Appeler')}</a>

@@ -219,5 +219,4 @@ export const contrats: Dictionnaire = {
   'Ex. gérant, responsable du parc': 'E.g. manager, fleet manager',
   'Indiquez le nom de votre entreprise.': 'Enter your company’s name.',
   'Ce numéro d’entreprise n’est pas valide.': 'This company number is not valid.',
-  'Ce prestataire ne travaille pas avec les professionnels.': 'This provider does not work with businesses.',
 }

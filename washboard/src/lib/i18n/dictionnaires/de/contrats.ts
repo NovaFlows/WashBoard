@@ -219,5 +219,4 @@ export const contrats: Dictionnaire = {
   'Ex. gérant, responsable du parc': 'Z. B. Geschäftsführer, Fuhrparkleiter',
   'Indiquez le nom de votre entreprise.': 'Gib den Namen deines Unternehmens an.',
   'Ce numéro d’entreprise n’est pas valide.': 'Diese Unternehmensnummer ist nicht gültig.',
-  'Ce prestataire ne travaille pas avec les professionnels.': 'Dieser Anbieter arbeitet nicht mit Geschäftskunden.',
 }

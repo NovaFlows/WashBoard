@@ -219,5 +219,4 @@ export const contrats: Dictionnaire = {
   'Ex. gérant, responsable du parc': 'Ej.: gerente, responsable de flota',
   'Indiquez le nom de votre entreprise.': 'Indica el nombre de tu empresa.',
   'Ce numéro d’entreprise n’est pas valide.': 'Este número de empresa no es válido.',
-  'Ce prestataire ne travaille pas avec les professionnels.': 'Este profesional no trabaja con empresas.',
 }

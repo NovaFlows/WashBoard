@@ -71,6 +71,13 @@ describe('POST /api/devis/[id]', () => {
     expect(notifier).toHaveBeenCalledOnce()
   })
 
+  it('professionnel : le SIRET donné dans la demande suit jusqu’au rendez-vous', async () => {
+    etat.demande.siret = '73282932000074'
+    etat.document = { ...etat.document, contenu: { ...(etat.document!.contenu as object), client: { entreprise: 'Garage du Parc', professionnel: true } } }
+    expect((await envoyer({ action: 'accepter', scheduled_at: CRENEAU })).status).toBe(201)
+    expect(rpc.mock.calls[0][1].p_booking).toMatchObject({ is_professional: true, company_name: 'Garage du Parc', siret: '73282932000074' })
+  })
+
   it('un second envoi ne crée pas un second rendez-vous', async () => {
     await envoyer({ action: 'accepter', scheduled_at: CRENEAU })
     expect((await envoyer({ action: 'accepter', scheduled_at: CRENEAU })).status).toBe(409)

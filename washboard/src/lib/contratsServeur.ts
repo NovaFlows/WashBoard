@@ -26,7 +26,7 @@ import {
 export type LaveurContrat = AbonnementInfo & InfosFacturation & {
   id: string; user_id: string; name: string; phone?: string | null; slug?: string | null; account_status?: string | null
   logo_url?: string | null; brand_color?: string | null
-  google_refresh_token?: string | null; team_size?: number | null; reservation_jour_meme?: boolean | null; clients_pro?: boolean | null
+  google_refresh_token?: string | null; team_size?: number | null; reservation_jour_meme?: boolean | null
 }
 
 /** Ce que chaque lavage du contrat recopie dans l'agenda ; le prix et la date se calculent passage par passage. */
@@ -156,7 +156,7 @@ export async function chargerProposition(admin: SupabaseClient, bookingId: strin
       durees: dureesProposees(rythme).map(mois => {
         const fin = mois === null ? null : finDuContrat(suivants[0].date, mois)
         // Le nom saisi par le client arrive ensuite (papierPourPro) ; les articles, eux, n'en dépendent pas.
-        return { mois, fin, articles: feuille(fin).articles, articlesPro: laveur.clients_pro === false ? [] : feuille(fin, 'pro').articles }
+        return { mois, fin, articles: feuille(fin).articles, articlesPro: feuille(fin, 'pro').articles }
       }),
     }
   })

@@ -41,6 +41,9 @@ export type DemandeDevis = {
   adresse: string
   objet: string
   besoin: string
+  /** Client professionnel ; vides pour un particulier. */
+  entreprise?: string | null
+  siret?: string | null
   /** Liens temporaires vers les photos. */
   photos: string[]
   document_id: string | null

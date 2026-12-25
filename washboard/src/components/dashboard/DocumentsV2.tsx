@@ -770,7 +770,8 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
           prestations={prestations}
           genreInitial="devis"
           demande={reponse}
-          prefill={{ clientNom: reponse.nom, clientEmail: reponse.email, clientTelephone: reponse.telephone, clientAdresse: reponse.adresse, lieu: reponse.adresse }}
+          prefill={{ clientNom: reponse.nom, clientEmail: reponse.email, clientTelephone: reponse.telephone, clientAdresse: reponse.adresse, lieu: reponse.adresse,
+            ...(reponse.entreprise ? { professionnel: true, entreprise: reponse.entreprise, siret: reponse.siret ?? '' } : {}) }}
           onEnregistrer={(saisie, duree) => repondreDemande(reponse, saisie, duree)}
           onClose={() => setReponse(null)}
         />

@@ -11,7 +11,7 @@ type Admin = ReturnType<typeof createAdminClient>
 export async function chargerDevisClient(admin: Admin, demandeId: string) {
   const { data: demande, error } = await admin
     .from('demandes_devis')
-    .select('id, washer_id, statut, nom, email, telephone, adresse, objet, besoin, photos, document_id, booking_id, duree_minutes')
+    .select('*')
     .eq('id', demandeId)
     .maybeSingle()
   if (error) { logger.error('devis_client.demande.read_failed', { demandeId }, error); return null }

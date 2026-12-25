@@ -61,6 +61,17 @@ describe('POST /api/demandes-devis', () => {
     expect(ligne.photos).toEqual([`${LAVEUR}/${ligne.id}/1.jpg`, `${LAVEUR}/${ligne.id}/2.jpg`])
   })
 
+  it('professionnel : entreprise et SIRET gardés, un faux numéro est refusé, et rien n’est perdu avant le SQL', async () => {
+    const pro = { entreprise: 'Garage du Parc', siret: '732 829 320 00074' }
+    expect((await envoyer([], { ...pro, siret: '12' })).status).toBe(400)
+    expect((await envoyer([], pro)).status).toBe(201)
+    expect(m.insert.mock.calls[0][0]).toMatchObject({ entreprise: 'Garage du Parc', siret: '73282932000074', besoin: 'Très sale' })
+    m.insert.mockResolvedValueOnce({ error: { code: 'PGRST204', message: 'x' } })
+    expect((await envoyer([], pro)).status).toBe(201)
+    expect(m.insert.mock.lastCall![0]).not.toHaveProperty('entreprise')
+    expect(m.insert.mock.lastCall![0].besoin).toBe('Professionnel : Garage du Parc, SIRET 73282932000074\nTrès sale')
+  })
+
   it('un champ de trop envoyé par le navigateur n’est jamais écrit', async () => {
     await envoyer([], { statut: 'acceptee', booking_id: LAVEUR })
     expect(m.insert.mock.calls[0][0]).not.toHaveProperty('statut')

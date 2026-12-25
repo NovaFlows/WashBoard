@@ -16,6 +16,7 @@ import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
 import { devisPropose, liensPhotos } from '@/lib/demandesDevisServeur'
 import { BESOIN_MAX, BUCKET_DEMANDES_DEVIS, MAX_PHOTOS, POIDS_MAX_PHOTO, devisEnLigneOuvert, typePhoto } from '@/lib/demandesDevis'
 import { uuidValide } from '@/lib/uuid'
+import { lirePro } from '@/lib/contrats'
 import { verdictZone } from '@/lib/zone'
 import { getMapsApiKey } from '@/lib/googleMaps'
 import type { ZoneConfig } from '@/types'
@@ -28,8 +29,6 @@ const PAR_JOUR_ET_LAVEUR = 30
 /** Demandes sans réponse qu'un même client peut avoir chez un laveur. */
 const EN_ATTENTE_PAR_CLIENT = 3
 
-const COLONNES = 'id, statut, nom, email, telephone, adresse, objet, besoin, photos, document_id, booking_id, created_at'
-
 const Demande = z.object({
   washer_id: z.string().uuid(),
   nom: z.string().trim().min(2).max(100),
@@ -38,6 +37,8 @@ const Demande = z.object({
   adresse: z.string().trim().min(6).max(300),
   objet: z.string().trim().min(1).max(60),
   besoin: z.string().trim().max(BESOIN_MAX),
+  entreprise: z.string().max(120).optional(),
+  siret: z.string().max(40).optional(),
   preuve_ouverture: z.string().max(200).optional(),
   preuve_humain: z.string().max(4096).optional(),
 })
@@ -65,7 +66,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ aTraiter: count ?? 0 }, { headers: { 'Cache-Control': 'no-store' } })
   }
 
-  const base = admin.from('demandes_devis').select(COLONNES).eq('washer_id', washerId)
+  const base = admin.from('demandes_devis').select('*').eq('washer_id', washerId)
   const { data, error } = await (rdv ? base.eq('booking_id', rdv) : base).order('created_at', { ascending: false }).limit(200)
   if (error) {
     if (migrationEnAttente(error)) return NextResponse.json({ demandes: [] })
@@ -97,7 +98,11 @@ export const POST = withErrorHandling('demandes_devis.post', async (req: Request
   const champs = Object.fromEntries([...formulaire.entries()].filter(([, v]) => typeof v === 'string'))
   const lu = Demande.safeParse(champs)
   if (!lu.success) return NextResponse.json({ error: 'Vérifiez vos coordonnées et votre adresse.' }, { status: 400 })
-  const { preuve_ouverture, preuve_humain, washer_id: washerId, ...demande } = lu.data
+  const { preuve_ouverture, preuve_humain, washer_id: washerId, entreprise, siret, ...demande } = lu.data
+  // Vide : un particulier. Même contrôle que l'abonnement d'un professionnel.
+  const luPro = entreprise || siret ? lirePro({ entreprise, siret }) : null
+  if (luPro && !luPro.ok) return NextResponse.json({ error: luPro.erreur }, { status: 400 })
+  const pro = luPro?.ok ? { entreprise: luPro.pro.entreprise, siret: luPro.pro.siret } : null
 
   const fichiers = formulaire.getAll('photos').filter((f): f is File => f instanceof File && f.size > 0)
   if (fichiers.length > MAX_PHOTOS) return NextResponse.json({ error: 'Six photos au maximum.' }, { status: 400 })
@@ -166,25 +171,31 @@ export const POST = withErrorHandling('demandes_devis.post', async (req: Request
     return errorResponse('demandes_devis.post.photos', errEnvoi, { washerId })
   }
 
-  const { error } = await admin.from('demandes_devis').insert({ id, washer_id: washerId, ...demande, telephone, photos: chemins })
+  const ligne = { id, washer_id: washerId, ...demande, telephone, photos: chemins }
+  let { error } = await admin.from('demandes_devis').insert(pro ? { ...ligne, ...pro } : ligne)
+  // Colonnes pas encore créées : l'entreprise rejoint l'explication, la demande n'est pas perdue.
+  if (pro && error && migrationEnAttente(error)) {
+    ({ error } = await admin.from('demandes_devis').insert({ ...ligne, besoin: `Professionnel : ${pro.entreprise}, SIRET ${pro.siret}\n${demande.besoin}`.slice(0, BESOIN_MAX) }))
+  }
   if (error) {
     await retirer()
     return errorResponse('demandes_devis.post.insert', error, { washerId })
   }
   logger.info('demandes_devis.recue', { demandeId: id, washerId, photos: photos.length })
 
+  const qui = pro ? `${demande.nom} (${pro.entreprise})` : demande.nom
   await apresReponse('demandes_devis.prevenir.failed', async () => {
     const quoi = photos.length > 0 ? `${demande.objet} · ${photos.length} photo${photos.length > 1 ? 's' : ''}` : demande.objet
     await Promise.all([
       notifierLaveur(washerId, {
-        title: '📷 Demande de devis', body: `👤 ${demande.nom}\n${quoi}`,
+        title: '📷 Demande de devis', body: `👤 ${qui}\n${quoi}`,
         url: `/dashboard/chiffres/documents?demande=${id}`, tag: `devis-${id}`,
       }).catch(e => logger.error('demandes_devis.push_failed', { demandeId: id }, e)),
       (async () => {
         const { data: { user } } = await admin.auth.admin.getUserById(laveur.user_id)
         if (!user?.email) return
         const { error: errEmail } = await sendLaveurDemandeDevis({
-          to: user.email, washerName: laveur.name, demandeId: id, clientName: demande.nom, clientPhone: telephone,
+          to: user.email, washerName: laveur.name, demandeId: id, clientName: qui, clientPhone: telephone,
           adresse: demande.adresse, objet: demande.objet, besoin: demande.besoin, photos: photos.length,
         })
         if (errEmail) throw errEmail

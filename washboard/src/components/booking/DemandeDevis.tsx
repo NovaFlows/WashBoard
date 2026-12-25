@@ -12,6 +12,7 @@ import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import BookingAction from './BookingAction'
 import SectionCard, { allerALaCarte } from './SectionCard'
 import { useVerificationRobot } from './useVerificationRobot'
+import { lirePro } from '@/lib/contrats'
 import { objetDeCategorie, type ObjetReservation } from '@/lib/objetReservation'
 import './booking.css'
 
@@ -63,6 +64,9 @@ export default function DemandeDevis({ laveur, objets, accent, voulu = null }: {
   const [nom, setNom] = useState('')
   const [email, setEmail] = useState('')
   const [tel, setTel] = useState<Resultat>({ valeur: '', canonique: null, valide: false })
+  const [estPro, setEstPro] = useState(false)
+  const [entreprise, setEntreprise] = useState('')
+  const [siret, setSiret] = useState('')
   const [hp, setHp] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -88,7 +92,7 @@ export default function DemandeDevis({ laveur, objets, accent, voulu = null }: {
   const adresseComplete = adresseSaisie.length > 5
   const etatZone = zone?.adresse === adresseSaisie ? zone.etat : null
   const adresseOk = adresseComplete && etatZone === 'dedans'
-  const contactOk = nom.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && tel.valide
+  const contactOk = nom.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && tel.valide && (!estPro || lirePro({ entreprise, siret }).ok)
 
   // Même vérification que la réservation, une fois la saisie posée. Une réponse arrivée trop tard est ignorée.
   useEffect(() => {
@@ -134,7 +138,7 @@ export default function DemandeDevis({ laveur, objets, accent, voulu = null }: {
     setErreur(null)
     try {
       const corps = new FormData()
-      const champs = { washer_id: laveur.id, objet, besoin: besoin.trim(), adresse: adresse.trim(), nom: nom.trim(), email: email.trim(), telephone: tel.canonique, hp, ...await robot.preuves() }
+      const champs = { washer_id: laveur.id, objet, besoin: besoin.trim(), adresse: adresse.trim(), nom: nom.trim(), email: email.trim(), telephone: tel.canonique, ...(estPro ? { entreprise: entreprise.trim(), siret: siret.trim() } : {}), hp, ...await robot.preuves() }
       for (const [cle, valeur] of Object.entries(champs)) corps.append(cle, valeur)
       for (const p of photos) corps.append('photos', p.fichier)
       const res = await fetch('/api/demandes-devis', { method: 'POST', body: corps })
@@ -230,6 +234,15 @@ export default function DemandeDevis({ laveur, objets, accent, voulu = null }: {
           <ChampTelephone id="devis-telephone" variante="public" valeurInitiale={tel.canonique} codeParDefaut={laveur.indicatif_defaut ?? 'FR'} accent={accent} onChange={setTel} /></div>
         <div><label className={ETIQUETTE} htmlFor="devis-email">{t('Email')} <span className="font-normal text-zinc-500">{t('pour recevoir le devis')}</span></label>
           <input id="devis-email" autoComplete="email" type="email" maxLength={200} value={email} onChange={e => setEmail(e.target.value)} className={CHAMP} /></div>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+          <input type="checkbox" checked={estPro} onChange={e => setEstPro(e.target.checked)} className="wb-booking-checkbox" />{t('Je suis un professionnel')}</label>
+        {estPro && <>
+          <div><label className={ETIQUETTE} htmlFor="devis-entreprise">{t('Nom de l’entreprise')}</label>
+            <input id="devis-entreprise" autoComplete="organization" maxLength={120} value={entreprise} onChange={e => setEntreprise(e.target.value)} className={CHAMP} /></div>
+          <div><label className={ETIQUETTE} htmlFor="devis-siret">{t('SIRET, n° BCE (Belgique) ou n° IDE (Suisse)')}</label>
+            <input id="devis-siret" maxLength={40} value={siret} onChange={e => setSiret(e.target.value)} className={CHAMP} />
+            {siret.replace(/\W/g, '').length >= 14 && !lirePro({ entreprise: 'xx', siret }).ok && <p role="alert" className="mt-2 text-sm text-red-600">{t('Ce numéro d’entreprise n’est pas valide.')}</p>}</div>
+        </>}
         <div aria-hidden="true" className="absolute w-px h-px overflow-hidden -left-[9999px]"><label>{t('Ne pas remplir ce champ')}
           <input name="wb-confirm-c7f3" tabIndex={-1} autoComplete="off" data-lpignore="true" data-1p-ignore="true" value={hp} onChange={e => setHp(e.target.value)} /></label></div>
         <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">{t('Envoyer ma demande')}</button>
