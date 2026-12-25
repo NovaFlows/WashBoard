@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ChevronLeft, Plus, Trash2 } from 'lucide-react'
@@ -26,6 +26,7 @@ import { resumeZone } from '@/lib/zoneForm'
 import { enregistrerZoneCreneaux } from '@/lib/zoneApi'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
+import { CLE_ANNONCE_DEVIS } from '@/lib/demandesDevis'
 import { contientDuSurDevis, prestationSurDevis } from '@/lib/surDevis'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -533,7 +534,24 @@ export default function PrestationsV2({
   // Deux vues : l'accueil de « Prestations et prix » (trois entrées) et la liste des
   // prestations. `?vue=prestations` est une vraie adresse : le geste « retour » du
   // téléphone ramène à l'accueil, comme n'importe quelle application.
-  const vueListe = useSearchParams().get('vue') === 'prestations'
+  const parametres = useSearchParams()
+  const vueListe = parametres.get('vue') === 'prestations'
+
+  // `?voir=devis` (notification, bandeau « Nouveauté ») : le réglage des devis arrive au milieu de l'écran.
+  const voirDevis = parametres.get('voir') === 'devis'
+  const refDevis = useRef<HTMLElement>(null)
+  const [devisNouveau, setDevisNouveau] = useState(false)
+  useEffect(() => {
+    if (!vueListe || !refDevis.current) return
+    let vu = false
+    try { vu = !!localStorage.getItem(CLE_ANNONCE_DEVIS); localStorage.setItem(CLE_ANNONCE_DEVIS, '1') } catch { /* badge montré quand même */ }
+     
+    if (!vu || voirDevis) setDevisNouveau(true)
+    if (!voirDevis) return
+    // Après la mise en page : au montage, les blocs du dessus n'ont pas encore leur hauteur.
+    const attente = setTimeout(() => refDevis.current?.scrollIntoView({ block: 'center' }), 80)
+    return () => clearTimeout(attente)
+  }, [voirDevis, vueListe])
 
   const enteteListe = (
     <div className="flex items-center gap-1 pb-2">
@@ -822,11 +840,14 @@ export default function PrestationsV2({
           </section>
 
           {/* « Demander un devis » (2026-12-24) : éteint par défaut, chaque laveur l'allume lui-même. */}
-          {demandesDevis !== null && <section aria-label={t('Demandes de devis')} className="mt-[22px]">
+          {demandesDevis !== null && <section ref={refDevis} aria-label={t('Demandes de devis')} className="mt-[22px]">
             <CarteListe>
               <div className="flex items-center gap-1">
                 <div className="min-w-0 flex-1 py-3">
-                  <p className={`text-[15.5px] ${nom}`}>{t('Demandes de devis')}</p>
+                  <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[15.5px] ${nom}`}>
+                    {t('Demandes de devis')}
+                    {devisNouveau && <span className={`rounded-full px-2 py-0.5 text-[11.5px] text-white ${corpsFort}`} style={{ background: 'var(--v2-color-accent)' }}>{t('Nouveauté')}</span>}
+                  </p>
                   <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
                     {devis
                       ? t('Votre page propose « Demander un devis » : le client envoie ses photos, vous fixez le prix, il choisit son créneau.')

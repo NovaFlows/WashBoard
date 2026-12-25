@@ -9,6 +9,11 @@ export function devisEnLigneOuvert(slug: string | null | undefined): boolean {
   return !!slug && (DEVIS_OUVERT_A_TOUS || DEVIS_COMPTES_TEST.includes(slug))
 }
 
+/** Le réglage « Demandes de devis », amené sous les yeux : la notification et le bandeau « Nouveau » y mènent. */
+export const URL_REGLAGE_DEVIS = '/dashboard/parametres/prestations?vue=prestations&voir=devis'
+/** Annonce vue ou fermée, retenue sur l'appareil : le bandeau et le badge « Nouveauté » ne reviennent pas. */
+export const CLE_ANNONCE_DEVIS = 'wb_annonce_devis_fermee'
+
 export const BUCKET_DEMANDES_DEVIS = 'demandes-devis'
 export const MAX_PHOTOS = 6
 /** Par photo. Six photos à ce poids passent sous la limite de 4,5 Mo d'une requête Vercel. */
