@@ -139,6 +139,20 @@ describe('abonnement après une réservation', () => {
     expect(notifier).toHaveBeenCalledOnce()
   })
 
+  it('durée choisie : la date de fin est sur la feuille signée et plus rien ne se pose après elle', async () => {
+    expect((await signerAbonnement({ mois: 7 })).status).toBe(400)
+    expect((await signerAbonnement({ mois: 3 })).status).toBe(201)
+    // Trois mois depuis le premier lavage de l'abonnement, le 13 février.
+    expect(contrat().fin_le).toBe('2027-05-12')
+    const rythme = (contrat().papier as { articles: { titre: string; texte: string }[] }).articles.find(a => a.titre === 'Rythme')!.texte
+    expect(rythme).toContain('jusqu’au mercredi 12 mai 2027')
+    vi.setSystemTime(new Date('2027-04-20T08:00:00.000Z'))
+    await poserTousLesPassages(admin as never, new Date('2027-04-20T08:00:00.000Z'))
+    expect(datesPosees().every(d => String(d) <= '2027-05-12')).toBe(true)
+    // Une durée n'enferme pas le particulier : il arrête quand il veut.
+    expect((await parClient(contrat().id as string, { action: 'arreter' })).status).toBe(200)
+  })
+
   it('refuse un mauvais jeton, un prix qui a changé, une case non cochée, une signature vide et un second envoi', async () => {
     expect((await signerAbonnement({}, 'faux')).status).toBe(403)
     expect((await signerAbonnement({ prix: 1 })).status).toBe(409)

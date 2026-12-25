@@ -1,5 +1,5 @@
 import { Document, Image, Page, Path, StyleSheet, Svg, Text, View } from '@react-pdf/renderer'
-import { SIGNATURE_HAUTEUR, SIGNATURE_LARGEUR, type Papier } from '@/lib/contrats'
+import { SIGNATURE_HAUTEUR, SIGNATURE_LARGEUR, tailleNom, type Papier } from '@/lib/contrats'
 
 // Le contrat signé, rendu depuis la feuille figée à l'envoi (`contrats.papier`). Même mise en page que `PapierContrat` à l'écran.
 
@@ -9,7 +9,7 @@ const s = StyleSheet.create({
   page: { fontFamily: 'Helvetica', fontSize: 10, color: ENCRE, paddingTop: 44, paddingBottom: 64, paddingHorizontal: 52, lineHeight: 1.45 },
   entete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: 14, borderBottomWidth: 2 },
   logo: { width: 54, height: 54, objectFit: 'contain', marginRight: 12 },
-  nom: { fontSize: 15, fontFamily: 'Helvetica-Bold' },
+  nom: { fontFamily: 'Helvetica-Bold', flex: 1, lineHeight: 1.2 },
   coord: { fontSize: 8.5, color: GRIS, textAlign: 'right' },
   titre: { fontSize: 20, fontFamily: 'Helvetica-Bold', marginTop: 24, lineHeight: 1.2 },
   entre: { fontSize: 9.5, color: GRIS, marginTop: 6 },
@@ -37,7 +37,7 @@ export default function ContratPDF({ papier, logo, signature, signeNom, signeLe,
         <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 20 }}>
           {/* eslint-disable-next-line jsx-a11y/alt-text -- image d'un PDF, sans attribut alt */}
           {logo ? <Image style={s.logo} src={{ data: logo, format: 'png' }} /> : null}
-          <Text style={s.nom}>{vendeur.nom}</Text>
+          <Text style={[s.nom, { fontSize: tailleNom(vendeur.nom, 180, 17) }]} hyphenationCallback={mot => [mot]}>{vendeur.nom}</Text>
         </View>
         <View style={{ maxWidth: 220 }}>
           {vendeur.adresse ? <Text style={s.coord}>{vendeur.adresse}</Text> : null}

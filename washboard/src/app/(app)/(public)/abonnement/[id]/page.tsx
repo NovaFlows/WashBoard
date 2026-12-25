@@ -17,6 +17,6 @@ export default async function PageAbonnement({ params, searchParams }: { params:
   if (!p) return <LienInvalide titre={t('Votre abonnement')} texte={t('Cette proposition n’est plus disponible. Si vous avez déjà signé, le lien de votre abonnement est dans votre e-mail.')} />
   return <PageClientLaveur laveur={p.laveur} message={t('Votre abonnement')}>
     <SignerAbonnement id={id} jeton={jeton} accent={habillage(p.laveur).accent} fuseau={p.fuseau} nom={p.booking.client_name} prestation={p.prestation} plein={p.plein}
-      offres={p.offres.map(o => ({ rythme: o.rythme, prix: o.prix, dates: o.dates, papier: o.papier }))} />
+      offres={p.offres.map(o => ({ rythme: o.rythme, prix: o.prix, dates: o.dates, papier: o.papier, durees: o.durees }))} />
   </PageClientLaveur>
 }

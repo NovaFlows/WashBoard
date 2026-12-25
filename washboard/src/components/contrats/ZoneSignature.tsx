@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { SIGNATURE_HAUTEUR, SIGNATURE_LARGEUR, signatureValide, traceSignature } from '@/lib/contrats'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -14,6 +14,17 @@ export default function ZoneSignature({ initiale = null, onChange, libelle }: { 
   const traits = useRef<Point[][]>([])
   const enCours = useRef(false)
   const [trace, setTrace] = useState(initiale ?? '')
+
+  // Safari sur iPhone fait défiler la page malgré `touch-action: none` : seul un écouteur non passif l'en empêche, et React
+  // pose les siens en passif.
+  useEffect(() => {
+    const cadre = svg.current
+    if (!cadre) return
+    const retenir = (e: TouchEvent) => { if (e.cancelable) e.preventDefault() }
+    cadre.addEventListener('touchstart', retenir, { passive: false })
+    cadre.addEventListener('touchmove', retenir, { passive: false })
+    return () => { cadre.removeEventListener('touchstart', retenir); cadre.removeEventListener('touchmove', retenir) }
+  }, [])
 
   const point = (e: PointerEvent): Point => {
     const r = svg.current!.getBoundingClientRect()
@@ -47,7 +58,7 @@ export default function ZoneSignature({ initiale = null, onChange, libelle }: { 
     onChange(null)
   }
 
-  return <div>
+  return <div className="select-none [-webkit-touch-callout:none]">
     <div className="mb-1 flex min-h-11 items-center justify-between gap-3 text-sm">
       <span className="font-medium">{libelle ?? t('Signez avec le doigt')}</span>
       {trace && <button type="button" onClick={effacer} className="min-h-11 px-1 underline underline-offset-2 opacity-70">{t('Effacer')}</button>}

@@ -6,7 +6,7 @@ import ContratClient from '@/components/contrats/ContratClient'
 import EncartAbonnement from '@/components/contrats/EncartAbonnement'
 import SignerAbonnement from '@/components/contrats/SignerAbonnement'
 import PageClientLaveur from '@/components/contrats/PageClientLaveur'
-import { composerPapier, lireModele, passages, type ContratListe, type GenreContrat } from '@/lib/contrats'
+import { composerPapier, dureesProposees, finDuContrat, lireModele, passages, type ContratListe, type GenreContrat } from '@/lib/contrats'
 
 // Banc d'essai des contrats : les écrans, sans base. Les appels aux API échouent, sauf interception par le test navigateur.
 
@@ -31,6 +31,8 @@ export default function ContratsDemo({ etape }: { etape: string }) {
   const iso = premier.toISOString()
   const dates = passages(iso, 'mois', { max: 4 }).slice(1).map(p => p.debut)
 
+  const durees = dureesProposees('mois').map(mois => ({ mois, fin: mois === null ? null : finDuContrat(dates[0].slice(0, 10), mois), articles: papier('particulier').articles }))
+
   if (etape === 'liste' || etape === 'vide') {
     const c = (id: string, champs: Partial<ContratListe>): ContratListe => ({
       id, genre: 'particulier', statut: 'actif', nom: 'Camille Durand', entreprise: null, email: 'camille@exemple.fr', telephone: '+33639981234', prestation: 'Lavage complet', rythme: 'mois', prix: 76, forfait: false,
@@ -49,7 +51,7 @@ export default function ContratsDemo({ etape }: { etape: string }) {
   }
   if (etape === 'encart') return <div className="mx-auto max-w-md bg-white p-4 text-center"><EncartAbonnement bookingId={ID} jeton={null} accent="#7c3aed" essai={{ rythme: 'mois', prix: 76, plein: 80, lien: '#' }} /></div>
   if (etape === 'abonnement') return <PageClientLaveur laveur={laveur} message="Votre abonnement"><SignerAbonnement id={ID} jeton="x" accent="#7c3aed" fuseau="Europe/Paris" nom="Camille Durand" prestation="Lavage complet" plein={80}
-    offres={[{ rythme: 'quinzaine', prix: 72, dates, papier: papier('particulier') }, { rythme: 'mois', prix: 76, dates, papier: papier('particulier') }]} /></PageClientLaveur>
+    offres={[{ rythme: 'quinzaine', prix: 72.25, dates, durees, papier: papier('particulier') }, { rythme: 'mois', prix: 76, dates, durees, papier: papier('particulier') }]} /></PageClientLaveur>
   const genre: GenreContrat = etape === 'signer' ? 'entreprise' : 'particulier'
   return <PageClientLaveur laveur={laveur} message={genre === 'particulier' ? 'Votre abonnement' : 'Votre contrat'}><ContratClient id={ID} jeton="x" accent="#7c3aed" statut={etape === 'signer' ? 'envoye' : etape === 'arrete' ? 'arrete' : 'actif'} fini={false} particulier={genre === 'particulier'}
     nom="Camille Durand" prestation="Lavage complet" rythme="mois" prix={76} forfait={false} adresse={adresse} dureeMinutes={120} papier={papier(genre)} signature={etape === 'signer' ? null : TRACE} signeNom={etape === 'signer' ? null : 'Camille Durand'} fin={null} arretEnLigne

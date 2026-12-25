@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  arretEnLigne, composerPapier, contratFini, contratsOuverts, dateDuPassage, finDuContrat, lireModele, lireSaisie, manqueAuModele,
+  arretEnLigne, composerPapier, dureesProposees, euros, tailleNom, contratFini, contratsOuverts, dateDuPassage, finDuContrat, lireModele, lireSaisie, manqueAuModele,
   modeleParDefaut, moisDeForfait, passages, prixAbonnement, prixDuPassage, signatureValide, traceSignature, TEXTE_RETRACTATION,
 } from './contrats'
 
@@ -89,7 +89,23 @@ describe('feuille', () => {
   })
 })
 
+describe('nom du laveur en tête de feuille', () => {
+  it('garde sa taille s’il est court, rétrécit s’il a un mot long, sans descendre sous le minimum', () => {
+    expect(tailleNom('AutoNett', 195, 22)).toBe(22)
+    const long = tailleNom('Prestige Nettoyageautomobile', 195, 22)
+    expect(long).toBeLessThan(22)
+    expect(long).toBeGreaterThan(9)
+    expect(tailleNom('X'.repeat(80), 195, 22)).toBe(9)
+    expect(tailleNom('', 195, 22)).toBe(22)
+  })
+})
+
 describe('prix de l’abonnement', () => {
+  it('s’écrit à la française', () => expect(euros(114.75)).toBe('114,75 €'))
+  it('ne propose pas 3 mois pour un lavage tous les 3 mois', () => {
+    expect(dureesProposees('mois')).toEqual([3, 6, 12, null])
+    expect(dureesProposees('trimestre')).toEqual([6, 12, null])
+  })
   it('repart du prix habituel et ne réduit pas le déplacement', () => {
     expect(prixAbonnement({ booked_price: 65, travel_fee: 10, promo_remise: 5 }, 10)).toEqual({ plein: 70, prix: 64, remise: 6 })
     expect(prixAbonnement({ booked_price: 65, travel_fee: null }, 0)).toEqual({ plein: 65, prix: 65, remise: 0 })

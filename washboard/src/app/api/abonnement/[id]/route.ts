@@ -36,7 +36,7 @@ export const POST = withErrorHandling('abonnement.signer', async (req: Request, 
   if (!uuidValide(id)) return non('Lien invalide', 404)
   if (!rateLimit(`abonnement-signer:${clientIp(req)}`, 20, 10 * 60 * 1000).ok) return non('Trop de requêtes. Réessayez dans quelques minutes.', 429)
   if (!jetonAbonnementValide(id, new URL(req.url).searchParams.get('j'))) return non('Lien invalide', 403)
-  const corps = await req.json().catch(() => null) as { rythme?: unknown; prix?: unknown; signature?: unknown; accord?: unknown } | null
+  const corps = await req.json().catch(() => null) as { rythme?: unknown; mois?: unknown; prix?: unknown; signature?: unknown; accord?: unknown } | null
   const signature = signatureValide(corps?.signature)
   if (!signature) return non('Signez dans le cadre pour continuer.', 400)
   if (corps?.accord !== true) return non('Cochez la case pour accepter le contrat.', 400)
@@ -46,6 +46,8 @@ export const POST = withErrorHandling('abonnement.signer', async (req: Request, 
   if (!p) return non('Cette proposition n’est plus disponible.', 409)
   const offre = p.offres.find(o => o.rythme === corps.rythme)
   if (!offre) return non('Choisissez un rythme.', 400)
+  const duree = offre.durees.find(d => d.mois === (corps.mois ?? null))
+  if (!duree) return non('Choisissez une durée.', 400)
   // Il signe ce qu'il a lu : un prix changé entre-temps par le laveur ne passe pas en silence.
   if (Number(corps.prix) !== offre.prix) return non('Le contrat vient de changer. Rechargez la page pour le relire.', 409)
 
@@ -57,8 +59,8 @@ export const POST = withErrorHandling('abonnement.signer', async (req: Request, 
     id: contratId, washer_id: laveur.id, genre: 'particulier', statut: 'actif', nom: booking.client_name, entreprise: booking.company_name ?? null,
     email: booking.client_email.trim().toLowerCase(), telephone: booking.client_phone ?? '', adresse: booking.address,
     prestation: p.prestation, rythme: offre.rythme, prix: offre.prix, forfait: false, duree_minutes: p.dureeMinutes,
-    premier_le: booking.scheduled_at, fin_le: null, genere_jusquau: premier, a_placer: [], booking_origine: id,
-    papier: offre.papier, signature, signe_nom: booking.client_name, signe_le: maintenant,
+    premier_le: booking.scheduled_at, fin_le: duree.fin, genere_jusquau: premier, a_placer: [], booking_origine: id,
+    papier: { ...offre.papier, articles: duree.articles }, signature, signe_nom: booking.client_name, signe_le: maintenant,
     rendez_vous: {
       service_id: booking.service_id, vehicle_count: booking.vehicle_count ?? 1, vehicles_detail: booking.vehicles_detail ?? null,
       selected_addons: p.options, travel_fee: Number(booking.travel_fee ?? 0), remise_laveur: offre.remise,

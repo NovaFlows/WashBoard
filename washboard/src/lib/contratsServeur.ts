@@ -7,7 +7,6 @@ import { notifierLaveur } from '@/lib/push'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { dateStrParis, saisieDe } from '@/lib/dateUtils'
 import { formatPhone } from '@/lib/phone'
-import { formatPrice } from '@/lib/pricing'
 import { libellePrestations } from '@/lib/detailRendezVous'
 import { verifierCreneau } from '@/lib/creneauServeur'
 import { createCalendarEvent, deleteCalendarEvent, patchCalendarEvent } from '@/lib/google-calendar'
@@ -17,7 +16,7 @@ import { verdictAnnulation } from '@/lib/annulationClient'
 import { lienContrat } from '@/lib/bookingToken'
 import type { ServiceAddon } from '@/types'
 import {
-  HORIZON_JOURS, RYTHMES, composerPapier, contratsOuverts, lireModele, manqueAuModele, moisDeForfait, passages, prixAbonnement, prixDuPassage,
+  HORIZON_JOURS, RYTHMES, composerPapier, contratsOuverts, dureesProposees, euros, finDuContrat, lireModele, manqueAuModele, moisDeForfait, passages, prixAbonnement, prixDuPassage,
   type ContratListe, type GenreContrat, type ModeleContrat, type OffreAbonnement, type Papier, type Rythme, type StatutContrat,
 } from '@/lib/contrats'
 
@@ -133,12 +132,17 @@ export async function chargerProposition(admin: SupabaseClient, bookingId: strin
   const offres = RYTHMES.filter(r => modele.rythmes[r].actif).map(rythme => {
     const { prix, remise } = prixAbonnement(origine, modele.rythmes[rythme].remise)
     const suivants = passages(booking.scheduled_at, rythme, { apres: premier, max: 3, fuseau })
+    const feuille = (fin: string | null) => composerPapier(modele, {
+      genre: 'particulier', prestation, adresse: booking.address, rythme, prix, prixPlein: plein, forfait: false,
+      premier: dateEnLettres(suivants[0].date), fin: fin && dateEnLettres(fin),
+    }, vendeurDe(laveur), { nom: booking.client_name, entreprise: booking.is_professional ? booking.company_name ?? null : null, adresse: booking.address })
     return {
-      rythme, prix, remise, dates: suivants.map(p => p.debut),
-      papier: composerPapier(modele, {
-        genre: 'particulier', prestation, adresse: booking.address, rythme, prix, prixPlein: plein, forfait: false,
-        premier: dateEnLettres(suivants[0].date), fin: null,
-      }, vendeurDe(laveur), { nom: booking.client_name, entreprise: booking.is_professional ? booking.company_name ?? null : null, adresse: booking.address }),
+      rythme, prix, remise, dates: suivants.map(p => p.debut), papier: feuille(null),
+      // La durée court depuis le premier lavage de l'abonnement, pas depuis la réservation d'origine.
+      durees: dureesProposees(rythme).map(mois => {
+        const fin = mois === null ? null : finDuContrat(suivants[0].date, mois)
+        return { mois, fin, articles: feuille(fin).articles }
+      }),
     }
   })
   const fin = booking.ends_at ? new Date(booking.ends_at).getTime() : debut.getTime() + Number(booking.services?.duration_minutes ?? 60) * 60_000
@@ -360,7 +364,7 @@ export async function listerContrats(admin: SupabaseClient, washerId: string): P
   }) as ContratListe)
 }
 
-export const resumePrix = (c: Pick<Contrat, 'prix' | 'forfait'>) => `${formatPrice(c.prix)}${c.forfait ? ' par mois' : ' par passage'}`
+export const resumePrix = (c: Pick<Contrat, 'prix' | 'forfait'>) => `${euros(c.prix)}${c.forfait ? ' par mois' : ' par passage'}`
 
 // ── Passage quotidien ─────────────────────────────────────────────────────
 

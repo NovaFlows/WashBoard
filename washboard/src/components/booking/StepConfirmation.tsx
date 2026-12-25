@@ -40,7 +40,10 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
   const service = services.find(s => s.id === form.service_id)
   const date = form.scheduled_at ? new Date(form.scheduled_at) : null
   const displayPrice = form.booked_price ?? service?.price ?? 0
-  const total = displayPrice + (form.travel_fee ?? 0) - remise - (form.is_smart_slot ? Number(form.smart_discount ?? 0) : 0)
+  // `booked_price` comprend déjà les options, listées à part plus bas : la ligne « Prestation » les retire.
+  const prixPrestation = Math.max(0, displayPrice - (form.selected_addons ?? []).reduce((s, a) => s + Number(a.price ?? 0), 0))
+  const recompense = fidelite?.remise ?? 0
+  const total = displayPrice + (form.travel_fee ?? 0) - remise - (form.is_smart_slot ? Number(form.smart_discount ?? 0) : 0) - recompense
 
   const [source, setSource] = useState<SourceDecouverte | null>(null)
   const [sourceEnvoi, setSourceEnvoi] = useState<'repos' | 'envoi' | 'fait' | 'erreur'>('repos')
@@ -112,8 +115,8 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
             label={t('Prestation')}
             value={
               form.is_smart_slot && Number(form.smart_discount) > 0
-                ? `${service.name} — ${formatPrice(displayPrice - Number(form.smart_discount))} ★`
-                : `${service.name} — ${displayPrice}€`
+                ? `${service.name} — ${formatPrice(prixPrestation - Number(form.smart_discount))} ★`
+                : `${service.name} — ${formatPrice(prixPrestation)}`
             }
           />
         )}
@@ -143,7 +146,8 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
         {remise > 0 && (
           <Row label={nomPromotion ? `Promotion ${nomPromotion}` : t('Promotion')} value={`−${formatPrice(remise)}`} />
         )}
-        {((form.travel_fee != null && form.travel_fee > 0) || remise > 0) && (
+        {recompense > 0 && <Row label={t('Récompense fidélité')} value={`−${formatPrice(recompense)}`} />}
+        {((form.travel_fee != null && form.travel_fee > 0) || remise > 0 || recompense > 0 || (form.selected_addons?.length ?? 0) > 0) && (
           <div className="flex justify-between text-sm gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
             <span className="font-semibold text-slate-700 dark:text-slate-300">{t('Total')}</span>
             <span className="font-bold text-slate-900 dark:text-slate-100">{formatPrice(total)}</span>

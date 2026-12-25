@@ -199,7 +199,15 @@ export type Papier = {
   signatureLaveur: string | null
 }
 
-export const euros = (n: number) => formatPrice(n).replace(/\s?€$/, ' €')
+export const euros = (n: number) => formatPrice(n).replace('.', ',').replace(/\s?€$/, ' €')
+
+/** Taille du nom du laveur en tête de feuille : un mot n'est jamais coupé et le tout tient sur deux lignes. Largeur d'une lettre
+ *  en gras estimée large (capitale 0,74, autre 0,6 de la taille). */
+export function tailleNom(nom: string, largeur: number, max: number, min = 9): number {
+  const mesure = (m: string) => [...m].reduce((n, c) => n + (c !== c.toLowerCase() ? 0.74 : 0.6), 0)
+  const motLePlusLong = Math.max(...nom.split(/\s+/).map(mesure), 1)
+  return Math.max(min, Math.min(max, Math.floor(largeur / motLePlusLong), Math.floor(1.8 * largeur / Math.max(mesure(nom), 1))))
+}
 
 export type DetailsContrat = {
   genre: GenreContrat
@@ -221,7 +229,7 @@ export const TEXTE_RETRACTATION = 'Le client peut changer d’avis sans donner d
 
 function texteAuto(id: string, d: DetailsContrat): string {
   if (id === 'prestation') return `${d.prestation}. Lieu : ${d.adresse}.`
-  if (id === 'rythme') return `${LIBELLE_RYTHME[d.rythme]}, à partir du ${d.premier}${d.fin ? `, jusqu’au ${d.fin}` : ''}. Chaque date peut être déplacée d’un commun accord.`
+  if (id === 'rythme') return `${LIBELLE_RYTHME[d.rythme]}, à partir du ${d.premier}${d.fin ? `, jusqu’au ${d.fin}` : ''}. ${d.fin && d.genre === 'particulier' ? 'L’abonnement s’arrête de lui-même à cette date. ' : ''}Chaque date peut être déplacée d’un commun accord.`
   if (d.forfait) return `Forfait de ${euros(d.prix)} par mois, à régler au premier lavage de chaque mois.`
   return `${euros(d.prix)} par passage${d.prixPlein && d.prixPlein > d.prix ? ` au lieu de ${euros(d.prixPlein)}` : ''}, à régler une fois le lavage terminé.`
 }
@@ -255,7 +263,11 @@ export function prixAbonnement(b: PrixOrigine, remisePourcent: number): { plein:
 }
 
 /** Ce que la page d'abonnement montre pour un rythme. */
-export type OffreAbonnement = { rythme: Rythme; prix: number; dates: string[]; papier: Papier }
+export type OffreAbonnement = { rythme: Rythme; prix: number; dates: string[]; papier: Papier; durees: DureeAbonnement[] }
+/** Une durée au choix du client : `mois` à `null`, sans date de fin. Seuls les articles changent d'une durée à l'autre. */
+export type DureeAbonnement = { mois: number | null; fin: string | null; articles: Papier['articles'] }
+/** Tous les 3 mois pendant 3 mois ne ferait qu'un lavage : durée non proposée. */
+export const dureesProposees = (r: Rythme): (number | null)[] => [...DUREES_MOIS.filter(m => r !== 'trimestre' || m > 3), null]
 
 // ── Contrat d'entreprise écrit par le laveur ──────────────────────────────
 

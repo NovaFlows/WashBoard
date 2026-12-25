@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Download } from 'lucide-react'
 import { LIBELLE_RYTHME, euros, type OffreAbonnement, type Rythme } from '@/lib/contrats'
+import { saisieDe } from '@/lib/dateUtils'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { Coche } from '@/components/booking/DemandeDevis'
 import LireEtSigner, { CARTE_CLIENT } from './LireEtSigner'
@@ -15,11 +16,16 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
   const t = useT()
   const loc = useLocale()
   const [rythme, setRythme] = useState<Rythme>((offres.find(o => o.rythme === 'mois') ?? offres[0]).rythme)
+  const [mois, setMois] = useState<number | null>(null)
   const [lecture, setLecture] = useState(false)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [lien, setLien] = useState<string | null>(null)
   const offre = offres.find(o => o.rythme === rythme) ?? offres[0]
+  // Une durée absente du nouveau rythme retombe sur « sans date de fin », jamais sur une durée qu'il n'a pas choisie.
+  const duree = offre.durees.find(d => d.mois === mois) ?? offre.durees.find(d => d.mois === null)!
+  const dates = offre.dates.filter(d => !duree.fin || saisieDe(new Date(d), fuseau).date <= duree.fin)
+  const fin = duree.fin && new Date(`${duree.fin}T12:00:00Z`).toLocaleDateString(loc, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
   const jour = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleDateString(loc, { timeZone: fuseau, ...o })
   const heure = new Date(offre.dates[0]).toLocaleTimeString(loc, { timeZone: fuseau, hour: '2-digit', minute: '2-digit' })
 
@@ -27,7 +33,7 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
     setEnvoi(true)
     setErreur(null)
     try {
-      const res = await fetch(`/api/abonnement/${id}?j=${encodeURIComponent(jeton)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rythme, prix: offre.prix, signature: s.signature, accord: s.accord }) })
+      const res = await fetch(`/api/abonnement/${id}?j=${encodeURIComponent(jeton)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rythme, mois: duree.mois, prix: offre.prix, signature: s.signature, accord: s.accord }) })
       const json = await res.json().catch(() => null) as { error?: string; lien?: string } | null
       if (!res.ok || !json?.lien) throw new Error(json?.error)
       setLien(json.lien)
@@ -44,7 +50,8 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
     const lignes = [
       [t('Prestation'), `${prestation}, ${euros(offre.prix)}`], [t('Rythme'), t(LIBELLE_RYTHME[rythme])],
       [t('Prochain lavage'), `${jour(offre.dates[0], { weekday: 'long', day: 'numeric', month: 'long' })}, ${heure}`],
-      [t('Puis'), offre.dates.slice(1).map(d => jour(d, { day: 'numeric', month: 'long' })).join(', ')],
+      ...(dates.length > 1 ? [[t('Puis'), dates.slice(1).map(d => jour(d, { day: 'numeric', month: 'long' })).join(', ')]] : []),
+      ...(fin ? [[t('Jusqu’au'), fin]] : []),
     ]
     return <div className={`wb-booking text-center ${CARTE_CLIENT}`}>
       <Coche />
@@ -60,8 +67,8 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
   }
 
   if (lecture) return <div className="wb-booking flex flex-col gap-2.5">
-    <button type="button" onClick={() => { setLecture(false); setErreur(null) }} className="min-h-11 self-start px-1 text-sm underline underline-offset-2">{t('Changer de rythme')}</button>
-    <LireEtSigner papier={offre.papier} nom={nom} bouton={t('Signer mon abonnement')} accent={accent} envoi={envoi} erreur={erreur} onSigner={s => void signer(s)} />
+    <button type="button" onClick={() => { setLecture(false); setErreur(null) }} className="min-h-11 self-start px-1 text-sm underline underline-offset-2">{t('Changer de rythme ou de durée')}</button>
+    <LireEtSigner papier={{ ...offre.papier, articles: duree.articles }} nom={nom} bouton={t('Signer mon abonnement')} accent={accent} envoi={envoi} erreur={erreur} onSigner={s => void signer(s)} />
   </div>
 
   return <div className="wb-booking flex flex-col gap-2.5">
@@ -78,8 +85,16 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
           <span className="text-right">{o.prix < plein && <s className="mr-2 text-sm text-zinc-400">{euros(plein)}</s>}<b className="text-[15px]">{euros(o.prix)}</b></span>
         </button>
       })}</div>
+      <p id="abo-duree" className="mt-5 mb-2 text-sm font-medium">{t('Pendant combien de temps ?')}</p>
+      <div role="radiogroup" aria-labelledby="abo-duree" className="grid grid-cols-2 gap-2">{offre.durees.map(d => {
+        const choisi = d.mois === duree.mois
+        return <button key={d.mois ?? 'sans'} type="button" role="radio" aria-checked={choisi} onClick={() => setMois(d.mois)}
+          className="min-h-12 rounded-xl border-2 border-zinc-200 px-2 text-sm font-semibold dark:border-zinc-700"
+          style={choisi ? { borderColor: accent, background: `color-mix(in srgb, ${accent} 12%, transparent)` } : undefined}>{d.mois ? t('{n} mois', { n: d.mois }) : t('Sans date de fin')}</button>
+      })}</div>
+      <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{fin ? t('Jusqu’au {date}. Vous pouvez arrêter avant, quand vous voulez.', { date: fin }) : t('Vous arrêtez quand vous voulez.')}</p>
       <p className="mt-5 mb-2 text-sm font-medium">{t('Vos prochains lavages')}</p>
-      <div className="grid grid-cols-3 gap-2">{offre.dates.map(d => <div key={d} className="rounded-xl bg-zinc-100 py-2.5 text-center dark:bg-zinc-800">
+      <div className="grid grid-cols-3 gap-2">{dates.map(d => <div key={d} className="rounded-xl bg-zinc-100 py-2.5 text-center dark:bg-zinc-800">
         <p className="text-xl font-bold leading-none">{jour(d, { day: 'numeric' })}</p><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{jour(d, { month: 'long' })}</p>
       </div>)}</div>
       <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{t('Le {jour} à {heure}. Vous pourrez déplacer chaque date.', { jour: jour(offre.dates[0], { weekday: 'long' }), heure })}</p>
