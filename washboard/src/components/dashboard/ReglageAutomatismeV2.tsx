@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import {
   Feuille, BOUTON, CHAMP, PRESSION, corps, corpsFort,
 } from '@/components/dashboard/FeuilleV2'
@@ -109,6 +110,53 @@ function ChoixCanal({
   )
 }
 
+/** Nom d'expéditeur des SMS, replié : le même réglage dans les trois feuilles (avis, relance, rappel).
+ *  Déplié sur place, pour ne pas perdre ce qui est en cours de saisie autour. */
+export function VoletExpediteur({ nom, statut, parEmail, children }: {
+  nom: string
+  statut: string | null
+  /** Le message de cette feuille part toujours par email : on dit à quoi sert ce nom. */
+  parEmail?: boolean
+  children: React.ReactNode
+}) {
+  const t = useT()
+  const [ouvert, setOuvert] = useState(false)
+  const id = useId()
+  const etat = !nom ? null
+    : statut === 'approuve' ? t('approuvé')
+    : statut === 'en_attente' ? t('en attente')
+    : statut === 'refuse' ? t('refusé') : null
+  return (
+    <section className="mb-5 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)]">
+      <button
+        type="button"
+        onClick={() => setOuvert(o => !o)}
+        aria-expanded={ouvert}
+        aria-controls={ouvert ? id : undefined}
+        className={`flex min-h-[60px] w-full items-center gap-3 rounded-[var(--v2-radius-surface)] px-4 py-2.5 text-left ${FOCUS}`}
+      >
+        <span className="min-w-0 flex-1">
+          <span className={`block text-[14.5px] ${corpsFort}`}>{t('Nom d’expéditeur des SMS')}</span>
+          <span className={`mt-0.5 block text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+            {nom || 'WashBoard'}{etat && ` · ${etat}`}
+          </span>
+        </span>
+        <ChevronDown size={18} aria-hidden className={`shrink-0 text-[color:var(--v2-color-gris)] transition-transform motion-reduce:transition-none ${ouvert ? 'rotate-180' : ''}`} />
+      </button>
+      {ouvert && (
+        <div id={id} className="px-4 pb-1 pt-1">
+          <p className={`mb-4 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)] leading-[1.55]`}>
+            {parEmail
+              ? t('Ce rappel part par email. Ce nom sert pour vos demandes d’avis et vos relances envoyées par SMS.')
+              : t('Le même nom sert pour vos demandes d’avis et vos relances envoyées par SMS.')}
+          </p>
+          {children}
+        </div>
+      )}
+    </section>
+  )
+}
+
 export function Erreur({ texte }: { texte: string | null }) {
   if (!texte) return null
   return (
@@ -153,7 +201,7 @@ function lienCourt(lien: string): string {
 }
 
 export function ReglageAvisV2({
-  reglages, canal: canalInitial, smsAutorise, activer, nomLaveur, champExpediteur, onClose, enregistrer,
+  reglages, canal: canalInitial, smsAutorise, activer, nomLaveur, expediteur, onClose, enregistrer,
 }: {
   reglages: ReglagesMessages
   canal: Canal
@@ -162,7 +210,8 @@ export function ReglageAvisV2({
   activer: boolean
   nomLaveur: string
   /** Nom d'expéditeur SMS et SMS de test, affichés directement dans la fiche. */
-  champExpediteur: React.ReactNode
+  /** Volet « Nom d’expéditeur des SMS » (absent si le plan n’a pas les SMS). */
+  expediteur?: React.ReactNode
   onClose: () => void
   enregistrer: Enregistrer
 }) {
@@ -419,7 +468,7 @@ export function ReglageAvisV2({
           </p>
         </Bloc>
 
-        {smsAutorise && champExpediteur}
+        {expediteur}
 
         <Erreur texte={erreur} />
       </form>
@@ -432,7 +481,7 @@ export function ReglageAvisV2({
 const PRESETS_RELANCE = [30, 60, 90, 180] as const
 
 export function ReglageRelanceV2({
-  reglages, canal: canalInitial, smsAutorise, activer, messageSuggere, rdvs, maintenant, lectureIncomplete, onClose, enregistrer,
+  reglages, canal: canalInitial, smsAutorise, activer, messageSuggere, rdvs, maintenant, lectureIncomplete, expediteur, onClose, enregistrer,
 }: {
   reglages: ReglagesMessages
   canal: Canal
@@ -443,6 +492,7 @@ export function ReglageRelanceV2({
   rdvs: RdvMessage[]
   maintenant: number
   lectureIncomplete: boolean
+  expediteur?: React.ReactNode
   onClose: () => void
   enregistrer: Enregistrer
 }) {
@@ -590,6 +640,8 @@ export function ReglageRelanceV2({
           <ChoixCanal canal={canal} onChange={setCanal} smsAutorise={smsAutorise} cible={t('la demande d’avis')} />
         </Bloc>
 
+        {expediteur}
+
         <Erreur texte={erreur} />
       </form>
     </Feuille>
@@ -601,9 +653,10 @@ export function ReglageRelanceV2({
 const PRESETS_RAPPEL = [1, 2, 3, 24, 48] as const
 
 export function ReglageRappelV2({
-  reglages, onClose, enregistrer,
+  reglages, expediteur, onClose, enregistrer,
 }: {
   reglages: ReglagesMessages
+  expediteur?: React.ReactNode
   onClose: () => void
   enregistrer: Enregistrer
 }) {
@@ -703,6 +756,8 @@ export function ReglageRappelV2({
             </p>
           </div>
         </Bloc>
+
+        {expediteur}
 
         <Erreur texte={erreur} />
       </form>
