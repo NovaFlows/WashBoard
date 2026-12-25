@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import AdresseV2 from '@/components/dashboard/AdresseV2'
 import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import type { ServiceFull } from '@/components/dashboard/calendrierTypes'
 import { VEHICLE_TYPES, refusClientRendezVous, refusSiretRendezVous, type ManualBooking } from '@/hooks/useRendezVousManuel'
@@ -370,13 +371,11 @@ export default function RendezVousManuelV2({
                   />
                 </Champ>
                 <Champ id="rdvm-facturation" label={tr('Adresse de facturation')}>
-                  <input
+                  <AdresseV2
                     id="rdvm-facturation"
-                    type="text"
                     placeholder={tr('Identique à l’adresse d’intervention si vide')}
-                    value={form.billing_address}
-                    onChange={e => maj('billing_address', e.target.value)}
-                    className={CHAMP}
+                    valeur={form.billing_address}
+                    onChange={v => maj('billing_address', v)}
                   />
                 </Champ>
               </div>

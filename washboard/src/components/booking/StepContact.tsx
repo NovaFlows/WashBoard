@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Spinner } from '@/components/ui/Spinner'
 import { formatPhone } from '@/lib/phone'
 import type { CodePaysChamp, Resultat } from '@/lib/phoneChamp'
+import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import ChampTelephone from '@/components/ui/ChampTelephone'
 import EncartAcompte from './EncartAcompte'
 import RecapReservation from './RecapReservation'
@@ -160,10 +161,9 @@ export default function StepContact({ isProfessional, loading, error, onSubmit, 
 
           <div>
             <label className={labelClass}>{t('Adresse de facturation')} <span className="text-slate-400 font-normal">{t('(optionnel)')}</span></label>
-            <input
-              type="text"
+            <AddressAutocomplete
               value={billingAddress}
-              onChange={e => setBillingAddress(e.target.value)}
+              onChange={setBillingAddress}
               placeholder={t('Identique à l\'adresse d\'intervention si vide')}
               className={inputClass}
               style={{ '--tw-ring-color': accent } as React.CSSProperties}

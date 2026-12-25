@@ -5,6 +5,7 @@ import { Download } from 'lucide-react'
 import { LIBELLE_RYTHME, euros, lirePro, papierPourPro, type InfosPro, type OffreAbonnement, type Rythme } from '@/lib/contrats'
 import { saisieDe } from '@/lib/dateUtils'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
+import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import { Coche } from '@/components/booking/DemandeDevis'
 import LireEtSigner, { CARTE_CLIENT } from './LireEtSigner'
 import '@/components/booking/booking.css'
@@ -130,7 +131,11 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
       {estPro && <div className="mt-4 space-y-4">
         {champ('entreprise', t('Nom de l’entreprise'), { maxLength: 120, autoComplete: 'organization' })}
         {champ('siret', t('SIRET, n° BCE (Belgique) ou n° IDE (Suisse)'), { maxLength: 40, autoComplete: 'off' })}
-        {champ('facturation', t('Adresse de facturation'), { maxLength: 300, autoComplete: 'street-address', placeholder: t('Adresse du lavage si vide') }, true)}
+        <div>
+          <label className="mb-1.5 block text-sm font-medium" htmlFor="abo-facturation">{t('Adresse de facturation')} <span className="font-normal text-zinc-500">{t('facultatif')}</span></label>
+          <AddressAutocomplete id="abo-facturation" value={infos.facturation} onChange={v => { setInfos(i => ({ ...i, facturation: v.slice(0, 300) })); setErreur(null) }}
+            placeholder={t('Adresse du lavage si vide')} className="h-12 w-full rounded-xl border border-zinc-300 bg-transparent px-3 text-base dark:border-zinc-700" />
+        </div>
         {champ('fonction', t('Votre fonction'), { maxLength: 80, autoComplete: 'organization-title', placeholder: t('Ex. gérant, responsable du parc') }, true)}
       </div>}
     </section>

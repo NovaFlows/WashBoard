@@ -6,6 +6,7 @@ import { formatPrice } from '@/lib/pricing'
 import EncartAcompte from './EncartAcompte'
 import { formatPhone } from '@/lib/phone'
 import type { CodePaysChamp, Resultat } from '@/lib/phoneChamp'
+import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import ChampTelephone from '@/components/ui/ChampTelephone'
 import BookingAction from './BookingAction'
 import RecapReservation from './RecapReservation'
@@ -119,7 +120,7 @@ export default function ContactDetails({ isProfessional, clientsProAutorises, fa
         <div><label className={label} htmlFor="booking-company">{t('Nom de l’entreprise')}</label><input id="booking-company" autoComplete="organization" required minLength={2} value={company} onChange={e => setCompany(e.target.value)} className={input} />
           <p className="text-xs text-zinc-500 mt-2">{factureApresPrestation ? t('La facture sera établie à ce nom.') : t('Le récapitulatif sera établi à ce nom.')}</p></div>
         <div><label className={label} htmlFor="booking-siret">{t('SIRET, n° BCE (Belgique) ou n° IDE (Suisse)')}</label><input id="booking-siret" required value={siret} onChange={e => setSiret(e.target.value)} className={input} /><p className="text-xs text-zinc-500 mt-2">{t('14 chiffres pour identifier votre entreprise (Suisse : CHE-123.456.789).')}</p></div>
-        <div><label className={label} htmlFor="booking-billing">{t('Adresse de facturation')} <span className="text-zinc-500 font-normal">{t('facultatif')}</span></label><input id="booking-billing" value={billing} onChange={e => setBilling(e.target.value)} className={input} placeholder={t('Adresse du lavage si vide')} /></div>
+        <div><label className={label} htmlFor="booking-billing">{t('Adresse de facturation')} <span className="text-zinc-500 font-normal">{t('facultatif')}</span></label><AddressAutocomplete id="booking-billing" value={billing} onChange={setBilling} className={input} placeholder={t('Adresse du lavage si vide')} /></div>
       </>}
       <details><summary className="text-sm underline underline-offset-2 cursor-pointer py-2">{t('Ajouter une précision pour le laveur')}</summary><label className="sr-only" htmlFor="booking-notes">{t('Note pour le laveur')}</label><textarea id="booking-notes" value={notes} maxLength={1000} onChange={e => setNotes(e.target.value)} className={input} placeholder={t('Code portail, accès…')} rows={3} /></details>
     </div>

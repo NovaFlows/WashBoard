@@ -3,6 +3,7 @@
 import { useState, type InputHTMLAttributes } from 'react'
 import { Check, Eye, Plus, Send, X } from 'lucide-react'
 import { CHAMP, ETIQUETTE, Feuille, PRESSION, corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
+import AdresseV2 from '@/components/dashboard/AdresseV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import PapierContrat from '@/components/contrats/PapierContrat'
@@ -135,7 +136,10 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
     {client.entreprise.trim() && champ('siret', t('SIRET (facultatif)'), { maxLength: 40 })}
     {champ('nom', t('Personne à contacter'), { maxLength: 120 })}
     <div className="grid grid-cols-2 gap-3">{champ('email', t('E-mail'), { type: 'email', autoCapitalize: 'none' })}{champ('telephone', t('Téléphone'), { type: 'tel' })}</div>
-    {champ('adresse', t('Adresse des lavages'), { maxLength: 300 })}
+    <div className="mb-3 min-w-0">
+      <label className={ETIQUETTE} htmlFor="contrat-adresse">{t('Adresse des lavages')}</label>
+      <AdresseV2 id="contrat-adresse" valeur={client.adresse} onChange={v => setClient(c => ({ ...c, adresse: v.slice(0, 300) }))} />
+    </div>
 
     <p className={ETIQUETTE}>{t('À chaque passage')}</p>
     {prestations.length > 0 && <div className="mb-2 -mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
