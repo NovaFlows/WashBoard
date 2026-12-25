@@ -12,14 +12,14 @@ import { composerPapier, dureesProposees, finDuContrat, lireModele, passages, ty
 
 const ID = '00000000-0000-4000-8000-000000000001'
 const TRACE = 'M20 80L40 30L55 70L70 25L90 85L120 50L160 60L210 40L280 70'
-const vendeur = { nom: 'Éclat Mobile', adresse: '8 rue des Ateliers, 75000 Paris', siret: '000 000 000 00000', telephone: '06 39 98 12 34', logoUrl: null, couleur: '#7c3aed' }
+const vendeur = { nom: 'Éclat Mobile', adresse: '8 rue des Ateliers, 75000 Paris', siret: '000 000 000 00000', telephone: '06 39 98 12 34', logoUrl: null, couleur: '#7c3aed', nomLegal: 'Sam Petit EI', tva: 'TVA non applicable, art. 293 B du CGI.', retard: 'En cas de retard de paiement : pénalités au taux de trois fois le taux d’intérêt légal, et indemnité forfaitaire de 40 € pour frais de recouvrement (art. L441-10 du Code de commerce).' }
 const laveur = { name: 'Éclat Mobile', phone: '+33639981234', plan: 'pro' as const, brand_color: '#7c3aed', grandfathered: true }
 const adresse = '12 rue des Lilas, 75000 Paris'
 const modele = (g: GenreContrat, signature: string | null) => lireModele(g, { ...lireModele(g, null), signature })
-const papier = (g: GenreContrat) => composerPapier(modele(g, TRACE), {
+const papier = (g: GenreContrat, pro = g === 'entreprise') => composerPapier(modele(g, TRACE), {
   genre: g, prestation: g === 'particulier' ? 'Lavage complet' : '3 × Lavage extérieur à 35 € l’unité', adresse, rythme: 'mois', prix: g === 'particulier' ? 76 : 105, prixPlein: g === 'particulier' ? 80 : null,
   forfait: false, premier: 'samedi 23 janvier 2027', fin: null,
-}, vendeur, { nom: 'Camille Durand', entreprise: g === 'entreprise' ? 'Garage du Parc' : null, adresse })
+}, vendeur, { nom: 'Camille Durand', entreprise: pro ? 'Garage du Parc' : null, adresse })
 
 export default function ContratsDemo({ etape }: { etape: string }) {
   const [maintenant, setMaintenant] = useState<number | null>(null)
@@ -31,7 +31,7 @@ export default function ContratsDemo({ etape }: { etape: string }) {
   const iso = premier.toISOString()
   const dates = passages(iso, 'mois', { max: 4 }).slice(1).map(p => p.debut)
 
-  const durees = dureesProposees('mois').map(mois => ({ mois, fin: mois === null ? null : finDuContrat(dates[0].slice(0, 10), mois), articles: papier('particulier').articles }))
+  const durees = dureesProposees('mois').map(mois => ({ mois, fin: mois === null ? null : finDuContrat(dates[0].slice(0, 10), mois), articles: papier('particulier').articles, articlesPro: papier('particulier', true).articles }))
 
   if (etape === 'liste' || etape === 'vide') {
     const c = (id: string, champs: Partial<ContratListe>): ContratListe => ({

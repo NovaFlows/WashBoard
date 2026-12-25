@@ -73,12 +73,12 @@ export const POST = withErrorHandling('contrats.post', async (req: Request) => {
     duree_minutes: saisie.dureeMinutes, premier_le: saisie.premierLe, fin_le: fin, a_placer: [],
     rendez_vous: {
       service_id: null, vehicle_count: 1, vehicles_detail: null, selected_addons: [ligneRendezVous(id, prestation, prix, saisie.dureeMinutes)],
-      travel_fee: 0, remise_laveur: 0, company_name: saisie.entreprise || null, siret: null, billing_address: null, is_professional: !!saisie.entreprise,
+      travel_fee: 0, remise_laveur: 0, company_name: saisie.entreprise || null, siret: saisie.siret || null, billing_address: null, is_professional: !!saisie.entreprise,
     },
     papier: composerPapier(modele, {
       genre: 'entreprise', prestation: detailLignes(saisie.lignes, forfait), adresse: saisie.adresse, rythme: saisie.rythme, prix, forfait,
       premier: dateEnLettres(premier), fin: fin && dateEnLettres(fin),
-    }, vendeurDe(laveur), { nom: saisie.nom, entreprise: saisie.entreprise || null, adresse: saisie.adresse }),
+    }, vendeurDe(laveur), { nom: saisie.nom, entreprise: saisie.entreprise || null, siret: saisie.siret || null, adresse: saisie.adresse }),
   }
   const { data, error } = await admin.from('contrats').insert(ligne).select('*').single()
   if (error) {

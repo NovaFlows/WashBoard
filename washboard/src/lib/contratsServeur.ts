@@ -12,6 +12,7 @@ import { verifierCreneau } from '@/lib/creneauServeur'
 import { createCalendarEvent, deleteCalendarEvent, patchCalendarEvent } from '@/lib/google-calendar'
 import { evenementApresAnnulation, evenementApresDeplacement } from '@/lib/agendaEmploye'
 import { estSupplement } from '@/lib/supplement'
+import { mentionFranchiseTva, mentionRetardPaiement, nomLegalAffiche, paysFacturation, type InfosFacturation } from '@/lib/facture'
 import { verdictAnnulation } from '@/lib/annulationClient'
 import { lienContrat } from '@/lib/bookingToken'
 import type { ServiceAddon } from '@/types'
@@ -22,10 +23,10 @@ import {
 
 // Contrats : lectures et écritures. Tout passe par la clé serveur : les tables ne sont ouvertes ni au visiteur ni au navigateur du laveur.
 
-export type LaveurContrat = AbonnementInfo & {
+export type LaveurContrat = AbonnementInfo & InfosFacturation & {
   id: string; user_id: string; name: string; phone?: string | null; slug?: string | null; account_status?: string | null
-  logo_url?: string | null; brand_color?: string | null; facture_adresse?: string | null; facture_siret?: string | null
-  google_refresh_token?: string | null; team_size?: number | null; reservation_jour_meme?: boolean | null
+  logo_url?: string | null; brand_color?: string | null
+  google_refresh_token?: string | null; team_size?: number | null; reservation_jour_meme?: boolean | null; clients_pro?: boolean | null
 }
 
 /** Ce que chaque lavage du contrat recopie dans l'agenda ; le prix et la date se calculent passage par passage. */
@@ -74,7 +75,20 @@ export async function chargerContrat(admin: SupabaseClient, id: string): Promise
   return { contrat: { ...contrat, prix: Number(contrat.prix), a_placer: contrat.a_placer ?? [] } as Contrat, laveur, fuseau: fuseauDuLaveur(laveur) }
 }
 
+/** Ce qu'on attend d'un contrat entre professionnels, tiré de ses réglages de facturation. Rien n'est supposé : un réglage vide
+ *  n'écrit rien, et la phrase de retard ne sort que pour les pays dont on connaît le texte. */
+function mentionsPro(w: LaveurContrat): Pick<Papier['vendeur'], 'nomLegal' | 'societe' | 'tva' | 'retard'> {
+  const pays = paysFacturation(w), societe = w.facture_statut === 'societe'
+  return {
+    nomLegal: w.facture_nom_legal?.trim() ? nomLegalAffiche(w.facture_nom_legal, societe ? 'societe' : 'ei') : null,
+    societe: (societe && [w.facture_forme_juridique?.trim(), w.facture_capital?.trim() && `capital ${w.facture_capital.trim()}`, w.facture_immatriculation?.trim()].filter(Boolean).join(', ')) || null,
+    tva: w.facture_regime_tva === 'assujetti' ? 'Les prix sont toutes taxes comprises.' : w.facture_regime_tva === 'franchise' ? mentionFranchiseTva(pays) : null,
+    retard: ['FR', 'DE', 'ES'].includes(pays) ? mentionRetardPaiement(pays) : null,
+  }
+}
+
 export const vendeurDe = (w: LaveurContrat): Papier['vendeur'] => ({
+  ...mentionsPro(w),
   nom: w.name,
   // Seulement l'adresse de facturation, qu'il a choisi de montrer : son adresse de départ est souvent son domicile.
   adresse: w.facture_adresse?.trim() || null,
@@ -132,16 +146,17 @@ export async function chargerProposition(admin: SupabaseClient, bookingId: strin
   const offres = RYTHMES.filter(r => modele.rythmes[r].actif).map(rythme => {
     const { prix, remise } = prixAbonnement(origine, modele.rythmes[rythme].remise)
     const suivants = passages(booking.scheduled_at, rythme, { apres: premier, max: 3, fuseau })
-    const feuille = (fin: string | null) => composerPapier(modele, {
+    const feuille = (fin: string | null, entreprise: string | null = null) => composerPapier(modele, {
       genre: 'particulier', prestation, adresse: booking.address, rythme, prix, prixPlein: plein, forfait: false,
       premier: dateEnLettres(suivants[0].date), fin: fin && dateEnLettres(fin),
-    }, vendeurDe(laveur), { nom: booking.client_name, entreprise: booking.is_professional ? booking.company_name ?? null : null, adresse: booking.address })
+    }, vendeurDe(laveur), { nom: booking.client_name, entreprise, adresse: booking.address })
     return {
       rythme, prix, remise, dates: suivants.map(p => p.debut), papier: feuille(null),
       // La durée court depuis le premier lavage de l'abonnement, pas depuis la réservation d'origine.
       durees: dureesProposees(rythme).map(mois => {
         const fin = mois === null ? null : finDuContrat(suivants[0].date, mois)
-        return { mois, fin, articles: feuille(fin).articles }
+        // Le nom saisi par le client arrive ensuite (papierPourPro) ; les articles, eux, n'en dépendent pas.
+        return { mois, fin, articles: feuille(fin).articles, articlesPro: laveur.clients_pro === false ? [] : feuille(fin, 'pro').articles }
       }),
     }
   })

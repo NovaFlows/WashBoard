@@ -1,5 +1,5 @@
 import { FUSEAU, instantSaisi, saisieDe } from '@/lib/dateUtils'
-import { arrondi } from '@/lib/facture'
+import { arrondi, identifiantAffiche, normaliserSiret, siretValide } from '@/lib/facture'
 import { formatPrice } from '@/lib/pricing'
 
 // Contrats et abonnements (Alexandre, 2026-12-25) : le laveur compose son contrat, le particulier s'abonne après sa
@@ -193,8 +193,14 @@ export function traceSignature(traits: { x: number; y: number }[][]): string {
 export type Papier = {
   version: 1
   titre: string
-  vendeur: { nom: string; adresse: string | null; siret: string | null; telephone: string | null; logoUrl: string | null; couleur: string | null }
-  client: { nom: string; entreprise: string | null; adresse: string }
+  /** Client professionnel : parties détaillées, conditions entre professionnels. Absent des feuilles signées avant. */
+  pro?: boolean
+  vendeur: {
+    nom: string; adresse: string | null; siret: string | null; telephone: string | null; logoUrl: string | null; couleur: string | null
+    /** Seulement montrés à un professionnel : nom légal, forme et immatriculation, phrase sur la TVA, phrase sur le retard. */
+    nomLegal?: string | null; societe?: string | null; tva?: string | null; retard?: string | null
+  }
+  client: { nom: string; entreprise: string | null; adresse: string; siret?: string | null; facturation?: string | null; fonction?: string | null }
   articles: { titre: string; texte: string }[]
   signatureLaveur: string | null
 }
@@ -234,13 +240,66 @@ function texteAuto(id: string, d: DetailsContrat): string {
   return `${euros(d.prix)} par passage${d.prixPlein && d.prixPlein > d.prix ? ` au lieu de ${euros(d.prixPlein)}` : ''}, à régler une fois le lavage terminé.`
 }
 
+const TITRE_PRO = 'Contrat d’entretien de véhicules'
+
+/** Un client avec une entreprise reçoit la feuille entre professionnels : facturation, retard, litiges, et pas de rétractation. */
 export function composerPapier(modele: ModeleContrat, d: DetailsContrat, vendeur: Papier['vendeur'], client: Papier['client']): Papier {
-  const articles = modele.articles.filter(a => a.actif).map(a => ({ titre: a.titre, texte: estArticleAuto(a.id) ? texteAuto(a.id, d) : a.texte }))
-  if (d.genre === 'particulier') articles.push({ titre: 'Droit de rétractation', texte: TEXTE_RETRACTATION })
+  const pro = !!client.entreprise
+  const joindre = (...t: (string | null | undefined)[]) => t.filter(Boolean).join(' ')
+  const articles = modele.articles.filter(a => a.actif).map(a => {
+    const texte = estArticleAuto(a.id) ? texteAuto(a.id, d) : a.texte
+    if (pro && a.id === 'prix') return { titre: 'Prix et facturation', texte: joindre(texte, vendeur.tva, `Le prestataire établit une facture au nom de l’entreprise pour chaque ${d.forfait ? 'mois' : 'passage'}.`) }
+    if (pro && a.id === 'retard') return { titre: a.titre, texte: joindre(texte, vendeur.retard) }
+    return { titre: a.titre, texte }
+  })
+  if (pro) {
+    if (vendeur.retard && !modele.articles.some(a => a.id === 'retard' && a.actif)) articles.push({ titre: 'Retard de paiement', texte: vendeur.retard })
+    articles.push(
+      { titre: 'Litiges', texte: 'En cas de désaccord, les parties cherchent d’abord une solution amiable. À défaut, le litige est porté devant le tribunal compétent.' },
+      { titre: 'Signature', texte: 'La personne qui signe pour le client déclare avoir le pouvoir d’engager l’entreprise. Le contrat est signé en ligne ; chaque partie peut en télécharger un exemplaire.' },
+    )
+  } else if (d.genre === 'particulier') articles.push({ titre: 'Droit de rétractation', texte: TEXTE_RETRACTATION })
   return {
-    version: 1, titre: d.genre === 'particulier' ? 'Contrat d’abonnement' : 'Contrat d’entretien de véhicules',
+    version: 1, titre: d.genre === 'particulier' && !pro ? 'Contrat d’abonnement' : TITRE_PRO, ...(pro ? { pro } : {}),
     vendeur, client, articles: articles.filter(a => a.texte), signatureLaveur: modele.signature,
   }
+}
+
+// ── Client professionnel ──────────────────────────────────────────────────
+
+/** Ce que le client saisit après « Je suis un professionnel ». */
+export type InfosPro = { entreprise: string; siret: string; facturation: string; fonction: string }
+
+export function lirePro(brut: unknown): { ok: true; pro: InfosPro } | { ok: false; erreur: string } {
+  const b = (brut ?? {}) as Record<string, unknown>
+  const entreprise = texteCourt(b.entreprise, 120), siret = normaliserSiret(texteCourt(b.siret, 40))
+  if (entreprise.length < 2) return { ok: false, erreur: 'Indiquez le nom de votre entreprise.' }
+  if (!siretValide(siret)) return { ok: false, erreur: 'Ce numéro d’entreprise n’est pas valide.' }
+  return { ok: true, pro: { entreprise, siret, facturation: texteCourt(b.facturation, 300), fonction: texteCourt(b.fonction, 80) } }
+}
+
+/** La feuille du particulier passée au nom de l'entreprise ; même calcul à l'écran et au moment d'enregistrer. */
+export const papierPourPro = (papier: Papier, articles: Papier['articles'], p: InfosPro): Papier => ({
+  ...papier, titre: TITRE_PRO, pro: true, articles,
+  client: { ...papier.client, entreprise: p.entreprise, siret: p.siret, facturation: p.facturation || null, fonction: p.fonction || null },
+})
+
+export type Partie = { role: string; nom: string; lignes: string[] }
+/** Les deux parties d'un contrat entre professionnels, pour l'écran et pour le PDF. */
+export function partiesDuContrat({ vendeur: v, client: c }: Papier): [Partie, Partie] {
+  const garder = (l: (string | null | undefined | false)[]) => l.filter((x): x is string => !!x)
+  const numero = (n: string) => {
+    const m = /^(\d{3})(\d{3})(\d{3})(\d{5})$/.exec(normaliserSiret(n))
+    return m ? `SIRET ${m.slice(1).join(' ')}` : `N° d’entreprise ${identifiantAffiche(n)}`
+  }
+  const legal = v.nomLegal && v.nomLegal.toLowerCase() !== v.nom.toLowerCase() ? v.nomLegal : null
+  return [
+    { role: 'Le prestataire', nom: legal ?? v.nom, lignes: garder([legal && `Nom commercial : ${v.nom}`, v.societe, v.adresse, v.siret && numero(v.siret), v.telephone]) },
+    {
+      role: 'Le client', nom: c.entreprise || c.nom,
+      lignes: garder([c.facturation || c.adresse, c.siret && numero(c.siret), c.entreprise !== c.nom && `Représenté par ${c.nom}${c.fonction ? `, ${c.fonction}` : ''}`]),
+    },
+  ]
 }
 
 // ── Offre au particulier ──────────────────────────────────────────────────
@@ -265,7 +324,7 @@ export function prixAbonnement(b: PrixOrigine, remisePourcent: number): { plein:
 /** Ce que la page d'abonnement montre pour un rythme. */
 export type OffreAbonnement = { rythme: Rythme; prix: number; dates: string[]; papier: Papier; durees: DureeAbonnement[] }
 /** Une durée au choix du client : `mois` à `null`, sans date de fin. Seuls les articles changent d'une durée à l'autre. */
-export type DureeAbonnement = { mois: number | null; fin: string | null; articles: Papier['articles'] }
+export type DureeAbonnement = { mois: number | null; fin: string | null; articles: Papier['articles']; articlesPro: Papier['articles'] }
 /** Tous les 3 mois pendant 3 mois ne ferait qu'un lavage : durée non proposée. */
 export const dureesProposees = (r: Rythme): (number | null)[] => [...DUREES_MOIS.filter(m => r !== 'trimestre' || m > 3), null]
 
@@ -276,7 +335,7 @@ export const LIGNES_MAX = 12
 export const DUREES_MOIS: readonly number[] = [3, 6, 12]
 
 export type SaisieContrat = {
-  nom: string; entreprise: string; email: string; telephone: string; adresse: string
+  nom: string; entreprise: string; siret: string; email: string; telephone: string; adresse: string
   lignes: LigneContrat[]
   rythme: Rythme
   forfait: number | null
@@ -300,6 +359,8 @@ export function lireSaisie(brut: unknown, maintenant: Date = new Date()): { ok: 
   const entreprise = texteCourt(b.entreprise, 120), nom = texteCourt(b.nom, 120)
   const email = texteCourt(b.email, 200).toLowerCase(), telephone = texteCourt(b.telephone, 30), adresse = texteCourt(b.adresse, 300)
   if (!entreprise && !nom) return non('Indiquez le nom du client.')
+  const siret = entreprise ? normaliserSiret(texteCourt(b.siret, 40)) : ''
+  if (siret && !siretValide(siret)) return non('Ce numéro d’entreprise n’est pas valide.')
   if (email && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email)) return non('Cette adresse e-mail n’est pas valide.')
   if (!email && !telephone) return non('Indiquez un e-mail ou un téléphone.')
   if (!adresse) return non('Indiquez l’adresse des lavages.')
@@ -328,7 +389,7 @@ export function lireSaisie(brut: unknown, maintenant: Date = new Date()): { ok: 
   return {
     ok: true,
     saisie: {
-      nom: nom || entreprise, entreprise, email, telephone, adresse, lignes, rythme: b.rythme,
+      nom: nom || entreprise, entreprise, siret, email, telephone, adresse, lignes, rythme: b.rythme,
       forfait: forfait === null ? null : arrondi(forfait), dureeMinutes, premierLe: premier.toISOString(), mois,
     },
   }

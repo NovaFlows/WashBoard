@@ -31,7 +31,7 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
 }) {
   const t = useT()
   const loc = useLocale()
-  const [client, setClient] = useState({ entreprise: '', nom: '', email: '', telephone: '', adresse: '' })
+  const [client, setClient] = useState({ entreprise: '', siret: '', nom: '', email: '', telephone: '', adresse: '' })
   const [lignes, setLignes] = useState<LigneSaisie[]>([{ cle: 0, designation: '', quantite: '1', prix: '' }])
   const [rythme, setRythme] = useState<Rythme>('mois')
   const [forfait, setForfait] = useState<string | null>(null)
@@ -76,7 +76,7 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
     setApercu(composerPapier(modele, {
       genre: 'entreprise', prestation: detailLignes(s.lignes, s.forfait !== null), adresse: s.adresse, rythme: s.rythme,
       prix: s.forfait ?? totalLignes(s.lignes), forfait: s.forfait !== null, premier: enLettres(premier), fin: s.mois ? enLettres(finDuContrat(premier, s.mois)) : null,
-    }, vendeur, { nom: s.nom, entreprise: s.entreprise || null, adresse: s.adresse }))
+    }, vendeur, { nom: s.nom, entreprise: s.entreprise || null, siret: s.siret || null, adresse: s.adresse }))
   }
   async function creer(par: 'email' | 'whatsapp') {
     const s = lire()
@@ -132,6 +132,7 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
     </div>
   </>}>
     {champ('entreprise', t('Entreprise'), { maxLength: 120 })}
+    {client.entreprise.trim() && champ('siret', t('SIRET (facultatif)'), { maxLength: 40 })}
     {champ('nom', t('Personne à contacter'), { maxLength: 120 })}
     <div className="grid grid-cols-2 gap-3">{champ('email', t('E-mail'), { type: 'email', autoCapitalize: 'none' })}{champ('telephone', t('Téléphone'), { type: 'tel' })}</div>
     {champ('adresse', t('Adresse des lavages'), { maxLength: 300 })}

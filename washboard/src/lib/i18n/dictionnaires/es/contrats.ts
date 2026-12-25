@@ -213,4 +213,11 @@ export const contrats: Dictionnaire = {
   'Vous arrêtez quand vous voulez.': 'Puede terminar cuando quiera.',
   'Vous aviez déjà rempli une carte : votre récompense est utilisée ici. Voici où en est votre carte suivante.': 'Ya había completado una tarjeta: su recompensa se usa aquí. Así va su siguiente tarjeta.',
   'Devis, factures, contrats': 'Presupuestos, facturas, contratos',
+  'Je suis un professionnel': 'Soy profesional',
+  'Le contrat est fait au nom de votre entreprise.': 'El contrato se hace a nombre de tu empresa.',
+  'Votre fonction': 'Tu cargo',
+  'Ex. gérant, responsable du parc': 'Ej.: gerente, responsable de flota',
+  'Indiquez le nom de votre entreprise.': 'Indica el nombre de tu empresa.',
+  'Ce numéro d’entreprise n’est pas valide.': 'Este número de empresa no es válido.',
+  'Ce prestataire ne travaille pas avec les professionnels.': 'Este profesional no trabaja con empresas.',
 }

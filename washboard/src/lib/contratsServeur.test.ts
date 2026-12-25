@@ -153,6 +153,19 @@ describe('abonnement après une réservation', () => {
     expect((await parClient(contrat().id as string, { action: 'arreter' })).status).toBe(200)
   })
 
+  it('professionnel : contrat et lavages au nom de l’entreprise, PDF compris ; refusé si le laveur n’en veut pas', async () => {
+    const pro = { entreprise: 'Garage du Parc', siret: '732 829 320 00074', facturation: '3 avenue du Parc', fonction: 'gérante' }
+    expect((await signerAbonnement({ pro: { ...pro, siret: '12' } })).status).toBe(400)
+    base.tables.washers[0].clients_pro = false
+    expect((await signerAbonnement({ pro })).status).toBe(400)
+    Object.assign(base.tables.washers[0], { clients_pro: true, facture_statut: 'societe', facture_nom_legal: 'Éclat', facture_forme_juridique: 'SASU', facture_capital: '1 000 €', facture_regime_tva: 'assujetti' })
+    expect((await signerAbonnement({ pro })).status).toBe(201)
+    expect(contrat()).toMatchObject({ entreprise: 'Garage du Parc', papier: { pro: true, client: { siret: '73282932000074', fonction: 'gérante' }, vendeur: { societe: 'SASU, capital 1 000 €' } } })
+    expect(JSON.stringify(contrat().papier)).toContain('toutes taxes comprises')
+    expect(lavages()[0]).toMatchObject({ is_professional: true, company_name: 'Garage du Parc', siret: '73282932000074', billing_address: '3 avenue du Parc' })
+    expect((await pdf(new Request('http://localhost/x'), ctx(String(contrat().id)))).status).toBe(200)
+  })
+
   it('refuse un mauvais jeton, un prix qui a changé, une case non cochée, une signature vide et un second envoi', async () => {
     expect((await signerAbonnement({}, 'faux')).status).toBe(403)
     expect((await signerAbonnement({ prix: 1 })).status).toBe(409)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  arretEnLigne, composerPapier, dureesProposees, euros, tailleNom, contratFini, contratsOuverts, dateDuPassage, finDuContrat, lireModele, lireSaisie, manqueAuModele,
+  arretEnLigne, composerPapier, dureesProposees, lirePro, papierPourPro, partiesDuContrat, euros, tailleNom, contratFini, contratsOuverts, dateDuPassage, finDuContrat, lireModele, lireSaisie, manqueAuModele,
   modeleParDefaut, moisDeForfait, passages, prixAbonnement, prixDuPassage, signatureValide, traceSignature, TEXTE_RETRACTATION,
 } from './contrats'
 
@@ -83,9 +83,39 @@ describe('feuille', () => {
   })
   it('entreprise : forfait, durée, pas de rétractation', () => {
     const p = composerPapier(modeleParDefaut('entreprise'), { ...d, genre: 'entreprise', forfait: true, fin: '22 juillet 2027' }, vendeur, { nom: 'Garage', entreprise: 'Garage', adresse: 'x' })
-    expect(p.articles.find(a => a.titre === 'Prix')?.texte).toContain('Forfait')
+    expect(p.articles.find(a => a.titre === 'Prix et facturation')?.texte).toContain('Forfait')
     expect(p.articles.find(a => a.titre === 'Rythme')?.texte).toContain('22 juillet 2027')
     expect(p.articles.some(a => a.texte === TEXTE_RETRACTATION)).toBe(false)
+  })
+})
+
+describe('client professionnel', () => {
+  const d = { genre: 'particulier' as const, prestation: 'Lavage complet', adresse: '12 rue des Lilas', rythme: 'mois' as const, prix: 60, forfait: false, premier: 'samedi 23 janvier 2027', fin: null }
+  const vendeur = { nom: 'Éclat Mobile', adresse: '8 rue des Ateliers', siret: '73282932000074', telephone: null, logoUrl: null, couleur: null, nomLegal: 'Sam Petit EI', tva: 'TVA non applicable.', retard: 'Pénalités de retard.' }
+  const infos = { entreprise: ' Garage du Parc ', siret: '732 829 320 00074', facturation: '', fonction: 'gérante' }
+  it('facturation, retard et litiges remplacent la rétractation', () => {
+    const p = composerPapier(modeleParDefaut('particulier'), d, vendeur, { nom: 'Julie', entreprise: 'Garage', adresse: 'x' })
+    expect(p).toMatchObject({ pro: true, titre: 'Contrat d’entretien de véhicules' })
+    expect(p.articles.find(a => a.titre === 'Prix et facturation')?.texte).toMatch(/TVA non applicable\. .*chaque passage/)
+    expect(p.articles.map(a => a.titre)).toEqual(expect.arrayContaining(['Retard de paiement', 'Litiges', 'Signature']))
+    expect(p.articles.some(a => a.texte === TEXTE_RETRACTATION)).toBe(false)
+  })
+  it('la partie « retard » du laveur est gardée et complétée, jamais doublée', () => {
+    const m = modeleParDefaut('particulier')
+    m.articles.find(a => a.id === 'retard')!.actif = true
+    const r = composerPapier(m, d, vendeur, { nom: 'Julie', entreprise: 'Garage', adresse: 'x' }).articles.filter(a => a.titre === 'Retard de paiement')
+    expect(r).toHaveLength(1)
+    expect(r[0].texte).toMatch(/suspendre.*Pénalités de retard/)
+  })
+  it('passe la feuille au nom de l’entreprise et présente les deux parties', () => {
+    expect(lirePro({ ...infos, entreprise: '' }).ok).toBe(false)
+    expect(lirePro({ ...infos, siret: '12345678901234' }).ok).toBe(false)
+    const lu = lirePro(infos)
+    if (!lu.ok) throw new Error(lu.erreur)
+    const base = composerPapier(modeleParDefaut('particulier'), d, vendeur, { nom: 'Julie', entreprise: null, adresse: '12 rue des Lilas' })
+    const [presta, client] = partiesDuContrat(papierPourPro(base, base.articles, lu.pro))
+    expect(presta).toMatchObject({ nom: 'Sam Petit EI', lignes: ['Nom commercial : Éclat Mobile', '8 rue des Ateliers', 'SIRET 732 829 320 00074'] })
+    expect(client).toEqual({ role: 'Le client', nom: 'Garage du Parc', lignes: ['12 rue des Lilas', 'SIRET 732 829 320 00074', 'Représenté par Julie, gérante'] })
   })
 })
 
@@ -124,7 +154,7 @@ describe('contrat d’entreprise', () => {
     [{ lignes: [] }, 'ligne'], [{ lignes: [{ designation: '', quantite: 1, prix: 1 }] }, 'nom'], [{ lignes: [{ designation: 'a', quantite: 1.5, prix: 1 }] }, 'quantité'],
     [{ lignes: [{ designation: 'a', quantite: 1, prix: -1 }] }, 'prix'], [{ lignes: Array(13).fill(ok.lignes[0]) }, 'Trop'], [{ rythme: 'jour' }, 'rythme'],
     [{ forfait: 0 }, 'forfait'], [{ forfait: 100, rythme: 'trimestre' }, 'forfait'], [{ lignes: [{ designation: 'a', quantite: 1, prix: 0 }] }, 'total'],
-    [{ dureeMinutes: 5 }, 'durée'], [{ premierLe: '2026-12-01T08:00:00Z' }, 'à venir'], [{ premierLe: '2029-12-01T08:00:00Z' }, 'loin'], [{ mois: 7 }, 'durée'],
+    [{ dureeMinutes: 5 }, 'durée'], [{ premierLe: '2026-12-01T08:00:00Z' }, 'à venir'], [{ premierLe: '2029-12-01T08:00:00Z' }, 'loin'], [{ mois: 7 }, 'durée'], [{ siret: '123' }, 'numéro d’entreprise'],
   ])('refuse %j', (champs, mot) => {
     const r = lireSaisie({ ...ok, ...champs }, maintenant)
     expect(r.ok).toBe(false)

@@ -213,4 +213,11 @@ export const contrats: Dictionnaire = {
   'Vous arrêtez quand vous voulez.': 'You stop whenever you like.',
   'Vous aviez déjà rempli une carte : votre récompense est utilisée ici. Voici où en est votre carte suivante.': 'You had already filled a card: your reward is used here. This is your next card so far.',
   'Devis, factures, contrats': 'Quotes, invoices, contracts',
+  'Je suis un professionnel': 'I am a business',
+  'Le contrat est fait au nom de votre entreprise.': 'The contract is made out in your company’s name.',
+  'Votre fonction': 'Your position',
+  'Ex. gérant, responsable du parc': 'E.g. manager, fleet manager',
+  'Indiquez le nom de votre entreprise.': 'Enter your company’s name.',
+  'Ce numéro d’entreprise n’est pas valide.': 'This company number is not valid.',
+  'Ce prestataire ne travaille pas avec les professionnels.': 'This provider does not work with businesses.',
 }
