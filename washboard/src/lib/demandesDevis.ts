@@ -11,9 +11,9 @@ export function devisEnLigneOuvert(slug: string | null | undefined): boolean {
   return !!slug && slug !== SLUG_DEMO && (DEVIS_OUVERT_A_TOUS || DEVIS_COMPTES_TEST.includes(slug))
 }
 
-/** Le réglage « Demandes de devis », amené sous les yeux : la notification et le bandeau « Nouveau » y mènent. */
+/** Le réglage « Demandes de devis », amené sous les yeux : la notification et la fiche d'arrivée y mènent. */
 export const URL_REGLAGE_DEVIS = '/dashboard/parametres/prestations?vue=prestations&voir=devis'
-/** Annonce vue ou fermée, retenue sur l'appareil : le bandeau et le badge « Nouveauté » ne reviennent pas. */
+/** Annonce vue ou fermée, retenue sur l'appareil : la fiche d'arrivée et le badge « Nouveauté » ne reviennent pas. */
 export const CLE_ANNONCE_DEVIS = 'wb_annonce_devis_fermee'
 
 export const BUCKET_DEMANDES_DEVIS = 'demandes-devis'

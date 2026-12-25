@@ -537,7 +537,7 @@ export default function PrestationsV2({
   const parametres = useSearchParams()
   const vueListe = parametres.get('vue') === 'prestations'
 
-  // `?voir=devis` (notification, bandeau « Nouveauté ») : le réglage des devis arrive au milieu de l'écran.
+  // `?voir=devis` (notification, fiche d'arrivée) : le réglage des devis arrive au milieu de l'écran.
   const voirDevis = parametres.get('voir') === 'devis'
   const refDevis = useRef<HTMLElement>(null)
   const [devisNouveau, setDevisNouveau] = useState(false)

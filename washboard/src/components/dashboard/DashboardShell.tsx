@@ -10,6 +10,7 @@ import GesteRefuseV2 from './GesteRefuseV2'
 import RetourGesteV2 from './RetourGesteV2'
 import VisiteGuidee from './VisiteGuidee'
 import NouveauLienCourtV2 from './NouveauLienCourtV2'
+import NouveauDevisV2 from './NouveauDevisV2'
 import WashE from '@/components/washE/WashE'
 import { SupportBadgesContext } from './SupportBadgesContext'
 import { VisiteContext, type SignalDeVisite } from './VisiteContext'
@@ -22,7 +23,7 @@ import { useSupportUnreadBadge } from '@/lib/useSupportUnreadBadge'
 import { useSupportUnreadTeamBadge } from '@/lib/useSupportUnreadTeamBadge'
 import { useDemandesDevisATraiter } from '@/hooks/useDemandesDevisATraiter'
 import { usePastilleIcone } from '@/hooks/usePastilleIcone'
-import { CLE_ANNONCE_DEVIS, URL_REGLAGE_DEVIS, devisEnLigneOuvert } from '@/lib/demandesDevis'
+import { devisEnLigneOuvert } from '@/lib/demandesDevis'
 import { useEstEquipeSupport } from '@/lib/useEstEquipeSupport'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
 import { usePwaStandalone } from '@/hooks/usePwaStandalone'
@@ -801,15 +802,14 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // `estBandeauActif` ci-dessous ne laisse passer que le premier disponible dans cet ordre.
   // Priorité : l'essai/la facturation (ça touche à l'argent) d'abord, puis les annonces
   // produit, dans l'ordre où elles apparaissaient déjà.
-  const ORDRE_BANDEAUX = ['trial', 'notifPwa', 'devis', 'offres2026', 'rappelsRdv', 'appBeta'] as const
+  const ORDRE_BANDEAUX = ['trial', 'notifPwa', 'offres2026', 'rappelsRdv', 'appBeta'] as const
   const [dispoBandeaux, setDispoBandeaux] = useState<Record<(typeof ORDRE_BANDEAUX)[number], boolean>>({
-    trial: false, notifPwa: false, devis: false, offres2026: false, rappelsRdv: false, appBeta: false,
+    trial: false, notifPwa: false, offres2026: false, rappelsRdv: false, appBeta: false,
   })
   // Identité stable (deps vides) : sans ça, chaque bandeau recevrait une fonction différente à
   // chaque rendu de DashboardShell et redéclencherait son effet de signalement en boucle.
   const rapporterTrial = useCallback((d: boolean) => setDispoBandeaux(s => (s.trial === d ? s : { ...s, trial: d })), [])
   const rapporterNotifPwa = useCallback((d: boolean) => setDispoBandeaux(s => (s.notifPwa === d ? s : { ...s, notifPwa: d })), [])
-  const rapporterDevis = useCallback((d: boolean) => setDispoBandeaux(s => (s.devis === d ? s : { ...s, devis: d })), [])
   const rapporterOffres2026 = useCallback((d: boolean) => setDispoBandeaux(s => (s.offres2026 === d ? s : { ...s, offres2026: d })), [])
   const rapporterRappelsRdv = useCallback((d: boolean) => setDispoBandeaux(s => (s.rappelsRdv === d ? s : { ...s, rappelsRdv: d })), [])
   const rapporterAppBeta = useCallback((d: boolean) => setDispoBandeaux(s => (s.appBeta === d ? s : { ...s, appBeta: d })), [])
@@ -829,12 +829,6 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
         bureau={showRailBureau} actif={estBandeauActif('trial')} onDisponibiliteChange={rapporterTrial}
       />
       <NotificationsPwaBanner bureau={showRailBureau} actif={estBandeauActif('notifPwa')} onDisponibiliteChange={rapporterNotifPwa} createdAt={createdAt} />
-      {/* Seulement si l'offre ouvre les devis : le lien mènerait sinon à un réglage absent. */}
-      {devisEnLigneOuvert(slug) && hasFeature(fiche, 'facturation') && <AnnonceFermable
-        cle={CLE_ANNONCE_DEVIS} etiquette={t('Nouveauté')} lien={URL_REGLAGE_DEVIS} libelleLien={t('Découvrir')}
-        texte={t('Vos clients peuvent vous demander un devis avec photos, depuis votre page de réservation.')}
-        bureau={showRailBureau} actif={estBandeauActif('devis')} onDisponibiliteChange={rapporterDevis}
-      />}
       <AnnonceFermable
         cle={CLE_FERMEE_OFFRES_2026} etiquette={t('Nouveau')} lien="/dashboard/abonnement" libelleLien={t('Voir les offres')}
         texte={t('WashBoard passe à 4 offres — Découverte, Starter, Pro, Business.')}
@@ -930,6 +924,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
         <VisiteGuidee aFaire={visite?.aFaire} avancement={visite?.avancement} bureau={showRailBureau} />
       )}
       {(isPwa || showRailBureau) && slug && <NouveauLienCourtV2 slug={slug} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
+      {(isPwa || showRailBureau) && slug && devisEnLigneOuvert(slug) && hasFeature(fiche, 'facturation') && <NouveauDevisV2 slug={slug} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
       {(isPwa || showRailBureau) && <WashE slug={slug ?? null} bureau={showRailBureau} offre={complet ? t('Accès complet') : PLAN_LABELS[offreEffective]} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
 
     </div>
