@@ -1,7 +1,7 @@
 import type { GuideSection } from '@/lib/guide'
 import { GUIDE_WASH_E } from './complements'
 import { LIENS_ETAT_COMPTE } from './etatCompte'
-import { FICHE_PRODUIT } from './ficheProduit'
+import { FICHE_CONTRATS, FICHE_PRODUIT } from './ficheProduit'
 
 // Ce qu'on dit à Claude Haiku pour qu'il joue Wash-E. Tout est ici, en un seul endroit, pour que l'équipe relise ce que l'assistant a le droit de faire.
 // Le texte est STABLE d'une question à l'autre (le guide en fait l'essentiel) : c'est ce qui permet à Anthropic de le garder en cache, donc de ne le facturer
@@ -45,15 +45,16 @@ function guideEnTexte(guide: GuideSection[]): string {
     .join('\n\n')
 }
 
-export function consignes(guide: GuideSection[] = GUIDE_WASH_E): string {
-  return `${REGLES}\n\n# FICHE PRODUIT WASHBOARD${FICHE_PRODUIT}\n# GUIDE D'AIDE WASHBOARD\n\n${guideEnTexte(guide)}`
+/** `contrats` : ce laveur a les contrats et abonnements. Deux textes possibles seulement, chacun gardé en cache. */
+export function consignes({ contrats = false, guide = GUIDE_WASH_E }: { contrats?: boolean; guide?: GuideSection[] } = {}): string {
+  return `${REGLES}\n\n# FICHE PRODUIT WASHBOARD${FICHE_PRODUIT}${contrats ? FICHE_CONTRATS : ''}\n# GUIDE D'AIDE WASHBOARD\n\n${guideEnTexte(guide)}`
 }
 
 /** Les chemins que Wash-E a le droit de citer : ceux du guide, rien d'autre. */
 export function liensAutorises(guide: GuideSection[] = GUIDE_WASH_E): Set<string> {
   const liens = new Set<string>()
   for (const s of guide) for (const e of s.entries) for (const m of e.answer.matchAll(/\]\(([^)]+)\)/g)) liens.add(m[1])
-  for (const m of FICHE_PRODUIT.matchAll(/\]\(([^)]+)\)/g)) liens.add(m[1])
+  for (const m of (FICHE_PRODUIT + FICHE_CONTRATS).matchAll(/\]\(([^)]+)\)/g)) liens.add(m[1])
   for (const l of LIENS_ETAT_COMPTE) liens.add(l)
   return liens
 }

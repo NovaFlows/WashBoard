@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { chargerDonneesLaveur, questionSurSesDonnees } from '@/lib/washE/donneesLaveur'
 import { chargerEtatCompte } from '@/lib/washE/etatCompte'
+import { contratsOuverts } from '@/lib/contrats'
 import { washEOuvert } from '@/lib/washE/ouverture'
 import { MAX_QUESTION, MODELE_WASH_E, SCHEMA_REPONSE, consignes, construireMessages, nettoyerLiens, type Tour } from '@/lib/washE/consignes'
 
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
       model: MODELE_WASH_E,
       max_tokens: 3000,
       // Le guide est le même à chaque question : mis en cache, il n'est facturé plein tarif que la première fois.
-      system: [{ type: 'text', text: consignes(), cache_control: { type: 'ephemeral' } }],
+      system: [{ type: 'text', text: consignes({ contrats: contratsOuverts(washer?.slug) }), cache_control: { type: 'ephemeral' } }],
       messages,
       // Réflexion adaptative (le défaut) et effort moyen : sans elle, Haiku se réfugiait dans « je passe à l'équipe » dès qu'il fallait relier deux passages du guide.
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA_REPONSE as unknown as Record<string, unknown> } },

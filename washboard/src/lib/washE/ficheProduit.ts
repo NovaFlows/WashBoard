@@ -14,7 +14,6 @@ export const FICHE_PRODUIT = `
 
 ## Prestations et réservation
 - Plusieurs prestations par réservation : réglage en bas de l'écran Prestations (« Plusieurs prestations par réservation »), éteint par défaut. Une fois allumé, le client coche plusieurs prestations pour un même véhicule ; prix et durée s'additionnent. Limite : une prestation ajoutée n'a pas ses propres options, seules celles de la première comptent.
-- Demandes de devis en ligne (offres Starter, Pro et Business) : réglage « Demandes de devis » en bas de l'écran [Prestations](/dashboard/parametres/prestations?vue=prestations&voir=devis), éteint par défaut. Une fois allumé, la page de réservation montre un deuxième onglet « Demander un devis » : le client décrit son besoin, joint jusqu'à 6 photos et laisse ses coordonnées. Le laveur est prévenu par notification et par e-mail, et retrouve la demande dans [Devis et factures](/dashboard/chiffres/documents). Il y répond par un devis envoyé par e-mail ou WhatsApp, ou refuse. Le client accepte en ligne en choisissant son créneau, et le rendez-vous arrive dans l'agenda ; il peut aussi refuser.
 - Prestation « Sur devis » : dans la fiche d'une prestation, le bouton « Sur devis » enlève le prix ; le client ne peut plus la réserver, il voit « Faire mon devis ». Cela allume tout seul « Demandes de devis », qu'on ne peut pas éteindre tant qu'une prestation est sur devis. Un seul type de véhicule peut aussi être sur devis : lui mettre 0 €.
 - Type de véhicule : l'interrupteur « Demander le type de véhicule » (écran Prestations) est allumé par défaut. Éteint, le client choisit seulement la prestation et le nombre de véhicules, au prix principal, sans citadine/berline/SUV.
 - Silhouette du véhicule : sur la page de réservation, la vraie voiture apparaît quand le client choisit son type. Deux réglages : « Afficher la silhouette du véhicule » et « Silhouette en couleur » (le camping-car reste grisé). Elle n'apparaît que si le type de véhicule est demandé.
@@ -23,6 +22,16 @@ export const FICHE_PRODUIT = `
 - Une prestation peut être limitée à un lieu (« Où se fait-elle ? » : domicile ou centre, seulement si le laveur propose les deux), à certains centres (« Dans quels centres ? », à partir de deux centres) et à certaines heures de début (« Heures de début », par demi-heure entre 6 h et 21 h 30, les mêmes tous les jours de la semaine, pas de réglage par jour).
 - Le laveur peut aussi saisir lui-même un rendez-vous dans l'agenda (bouton « + » / Nouveau) pour un client qui l'a appelé.
 - Frais de déplacement : facturés au client (voir le guide). Zone d'intervention et trajets : calculés depuis l'adresse de départ du laveur.
+
+## Demandes de devis en ligne (offres Starter, Pro et Business)
+- À quoi ça sert : le client décrit ce qu'il veut faire laver au lieu de réserver directement. Utile pour un canapé, un camping-car, une voiture très sale, une flotte.
+- L'activer : réglage « Demandes de devis » en bas de l'écran [Prestations](/dashboard/parametres/prestations?vue=prestations&voir=devis), éteint par défaut. La page de réservation montre alors un deuxième onglet « Demander un devis ».
+- Côté client : il choisit quoi laver, décrit son besoin, joint jusqu'à 6 photos, donne son adresse (elle doit être dans la zone d'intervention) puis ses coordonnées. S'il coche « Je suis un professionnel », il indique le nom de son entreprise et son SIRET (14 chiffres ; n° BCE en Belgique, n° IDE en Suisse) : un numéro incomplet ou faux bloque l'envoi, et la page le dit.
+- Recevoir et répondre : le laveur est prévenu par notification et par e-mail. La demande est dans [Devis et factures](/dashboard/chiffres/documents), sous « Demandes reçues ». Il l'ouvre, touche « Faire le devis » (coordonnées, entreprise et SIRET déjà remplis), met ses lignes, ses prix et la durée, puis choisit de l'envoyer par e-mail ou par WhatsApp.
+- Le client ouvre son lien, accepte en choisissant son créneau et le rendez-vous arrive dans l'agenda ; il peut aussi refuser. Il ne paie rien en ligne.
+- Refuser une demande : « Refuser et prévenir le client » envoie un message poli. La demande reste dans « Demandes refusées », et « Reprendre la demande » la remet à traiter sans prévenir le client.
+- Devis d'un professionnel : il s'intitule « Devis professionnel », avec l'entreprise, « À l'attention de », le numéro d'entreprise, la mention de retard de paiement et une place pour le cachet. Pour un devis écrit à la main, cocher « C'est un professionnel » dans les détails du client. Un devis déjà enregistré en particulier ne change pas tout seul : il faut le refaire.
+- Un devis se transforme en facture (« Transformer en facture »), se télécharge en PDF ou se renvoie depuis [Devis et factures](/dashboard/chiffres/documents).
 
 ## Compte et connexion
 - Le numéro de téléphone du compte est vérifié par SMS à l'inscription. Pour en changer : Mon profil › « Ma connexion » › Téléphone. Il faut le mot de passe actuel, un nouveau mobile (06/07) et le code à 6 chiffres reçu par SMS sur ce nouveau numéro.
@@ -39,4 +48,21 @@ export const FICHE_PRODUIT = `
 - Aucun paiement en ligne : WashBoard n'encaisse rien. Le client paie le laveur directement (acompte par lien PayPal, Stripe, SumUp, Lydia, virement, Wero…, voir le guide).
 - Pas de photos avant/après, pas d'optimisation de tournée complexe, pas de rappel de rendez-vous par SMS, pas d'envoi de messages groupés libres aux clients.
 - Pas de réglage d'heures de début différent selon le jour de la semaine (les heures de début d'une prestation sont les mêmes tous les jours).
+`
+
+/** Ajoutée aux consignes des seuls laveurs qui ont les contrats (lib/contrats.ts) : Wash-E n'annonce pas à un autre un écran qu'il n'a pas. */
+export const FICHE_CONTRATS = `
+## Contrats et abonnements (offres Starter, Pro et Business)
+- À quoi ça sert : un client signe en ligne un lavage régulier, et ses rendez-vous se placent tout seuls dans l'agenda. Tout est dans [Contrats](/dashboard/chiffres/contrats) (écran Documents, onglet « Contrats »).
+- Deux modèles, dans « Mes modèles » : « Abonnement particulier », proposé automatiquement au client juste après sa réservation ou un devis accepté, et « Contrat entreprise », que le laveur envoie lui-même.
+- Configurer l'abonnement : ouvrir « Abonnement particulier », choisir les rythmes proposés (chaque semaine, toutes les 2 semaines, chaque mois, tous les 3 mois) et la réduction en % de chacun (0 à 50 %), relire les textes, signer une fois avec le doigt, puis allumer « Proposer après une réservation ». Sans signature du laveur ou sans rythme, il ne peut pas être proposé. Il est éteint tant que le laveur ne l'allume pas.
+- Le prix : c'est celui de la prestation réservée, moins la réduction. Exemple : 80 € avec 10 % donne 72 € à chaque passage. Les frais de déplacement ne changent pas.
+- Le contenu du contrat : chaque partie (report, eau et électricité, arrêt, retard de paiement, autres conditions) se modifie, se déplace, s'allume ou s'éteint. Prestation, rythme et prix s'écrivent tout seuls. Logo, nom, adresse et SIRET viennent du profil. Le délai légal de 14 jours pour changer d'avis est ajouté d'office pour un particulier. Le texte du contrat est en français uniquement.
+- Côté client : il choisit son rythme et sa durée (3, 6, 12 mois ou sans date de fin), lit le contrat et signe avec le doigt. Il reçoit le contrat en PDF par e-mail. S'il coche « Je suis un professionnel », le contrat est fait au nom de son entreprise (SIRET, facturation, nom de la personne qui signe), sans délai de rétractation.
+- Contrat d'entreprise : bouton « + Contrat ». Le laveur saisit l'entreprise, le contact, l'adresse, ce qui est lavé à chaque passage, le rythme, le prix par passage ou un forfait par mois, le premier passage et la durée, puis envoie par e-mail ou WhatsApp. Le client signe ou refuse depuis son lien. Le forfait au mois n'existe que là, pas pour l'abonnement du particulier.
+- L'agenda : les lavages se placent 60 jours à l'avance, puis au fur et à mesure chaque nuit, à la même heure. Si un créneau est pris ou un jour fermé, la date apparaît dans « Dates à placer » et le laveur choisit un autre moment.
+- Sauter ou déplacer un lavage : le client le fait depuis le lien de son contrat, jusqu'à 24 heures avant. Le laveur reçoit une notification.
+- Arrêter : le client arrête son abonnement en ligne quand il veut, même s'il a choisi une durée. Le laveur peut aussi l'arrêter en ouvrant le contrat (« Arrêter ce contrat »). Les prochains lavages sortent de l'agenda ; si c'est le client qui arrête, un lavage prévu dans les 24 heures est gardé. Un contrat d'entreprise avec une durée fixée ne s'arrête pas en ligne côté client : il appelle le laveur.
+- Paiement : rien n'est prélevé. Le client règle après chaque lavage ; au forfait, au premier lavage du mois.
+- Que faut-il écrire dans le contrat, est-il valable dans tel cas : c'est une question juridique, passe-la à l'équipe.
 `

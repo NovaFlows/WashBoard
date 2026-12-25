@@ -55,4 +55,9 @@ describe('fiche produit', () => {
     expect(consignes()).toContain('Rappel de rendez-vous par e-mail')
     expect(liensAutorises().has('/dashboard/clients/messages')).toBe(true)
   })
+  it('les contrats ne sont expliqués qu’aux laveurs qui les ont', () => {
+    expect(consignes()).not.toContain('Abonnement particulier')
+    expect(consignes({ contrats: true })).toContain('Abonnement particulier')
+    expect(liensAutorises().has('/dashboard/chiffres/contrats')).toBe(true)
+  })
 })
