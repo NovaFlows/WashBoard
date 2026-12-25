@@ -5,7 +5,7 @@ import type { MutableRefObject, RefObject } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { CalendarX2, ChevronLeft, ChevronRight, Mail, Navigation, Phone, Plus, TriangleAlert, Users2, X } from 'lucide-react'
 import MoisV2 from '@/components/dashboard/MoisV2'
-import { effectiveDuration, addonsDuration, formatPrice } from '@/lib/pricing'
+import { dureeRdv, formatPrice } from '@/lib/pricing'
 import { PhotosDuRendezVous } from '@/components/dashboard/DemandesDevisV2'
 import { detailUtile, lignesDetailPrix, nomsPrestations } from '@/lib/detailRendezVous'
 import { toDateStr } from '@/lib/dateUtils'
@@ -279,7 +279,7 @@ function debutDuSuivant(b: Booking, tous: Booking[], teamSize: number): string |
 }
 
 function finRendezVous(b: Booking): Date {
-  const duree = effectiveDuration((b.services?.duration_minutes ?? 60) + addonsDuration(b.selected_addons), b.vehicle_count)
+  const duree = dureeRdv(b)
   return new Date(new Date(b.scheduled_at).getTime() + duree * 60_000)
 }
 

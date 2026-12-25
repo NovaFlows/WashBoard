@@ -9,7 +9,7 @@ import { estReservationDeTest } from '@/lib/e2e'
 import { formatHeure } from '@/lib/dateUtils'
 import { lireFuseauLaveur } from '@/lib/fuseauLaveur'
 import { computeTravelFee } from '@/lib/travelFee'
-import { vehiclePrice, dureeTotale, optionsParVehicule, finalDisplayPrice, formatPrice, smartDiscountAmount } from '@/lib/pricing'
+import { vehiclePrice, dureeReservation, optionsParVehicule, finalDisplayPrice, formatPrice, smartDiscountAmount } from '@/lib/pricing'
 import { optionsAuCatalogue, nombreVehicules, MAX_VEHICULES } from '@/lib/optionsReservation'
 import { analyserJournee, dateDuJour, verdictsCreneaux } from '@/lib/trajetsJournee'
 import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
@@ -233,7 +233,9 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // Session, fiche et prestation (email, calcul du prix) lues ensemble.
   const [{ data: washer }, { data: service }, authUser] = await Promise.all([
     supabase.from('washers').select('name, phone, user_id, google_refresh_token, team_size, plan, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, grandfathered, zone_config, is_preview, reservation_jour_meme').eq('id', bookingData.washer_id).single(),
-    supabase.from('services').select('name, price, vehicle_price_overrides, duration_minutes, addons, washer_id').eq('id', bookingData.service_id).single(),
+    // `*` plutôt qu'une liste : `vehicle_duration_overrides` (posée le 2026-12-24) est lue si elle
+    // existe, sans faire échouer TOUTES les réservations si le code part avant la colonne.
+    supabase.from('services').select('*').eq('id', bookingData.service_id).single(),
     utilisateurConnecte(),
   ])
 
@@ -269,7 +271,8 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   if (idsSupp.length > 0) {
     const [{ data: reglage, error: errReglage }, { data: lignes, error: errLignes }] = await Promise.all([
       supabase.from('washers').select('plusieurs_prestations').eq('id', bookingData.washer_id).maybeSingle(),
-      supabase.from('services').select('id, name, price, vehicle_price_overrides, duration_minutes, vehicle_types, washer_id, en_veille').in('id', idsSupp),
+      // `*` : la durée par type (`vehicle_duration_overrides`) est lue si la colonne existe.
+      supabase.from('services').select('*').in('id', idsSupp),
     ])
     if (errReglage && !migrationEnAttente(errReglage)) logger.error('bookings.plusieurs_prestations.read_failed', { washerId: bookingData.washer_id }, errReglage)
     if (errLignes) {
@@ -560,11 +563,17 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // fin du créneau en base (colonne `ends_at`, cf. réservation atomique).
   // Règle unique, qui lit les deux formes : options rattachées à chaque
   // véhicule (depuis le 20/09/2026) ou liste commune à toute la commande.
-  const dureeMinutes = dureeTotale(
-    service?.duration_minutes ?? 60,
+  // Durée propre au type de chaque véhicule (SUV plus long qu'une citadine),
+  // calquée sur le calcul du prix plus bas. Figée sur le rendez-vous via `ends_at`.
+  const dureeMinutes = dureeReservation(
+    {
+      duration_minutes: service?.duration_minutes ?? 60,
+      vehicle_duration_overrides: service?.vehicle_duration_overrides ?? null,
+    },
     vehicles_detail,
     selected_addons,
     vehicle_count ?? 1,
+    vehicle_type,
   )
   const debutMs = new Date(bookingData.scheduled_at).getTime()
   const finMs   = debutMs + dureeMinutes * 60_000

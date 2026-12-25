@@ -7,7 +7,7 @@ import type { Availability } from '@/types'
 import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import { filtrerHeures } from '@/lib/heuresPrestation'
 import { generateSlots, countOverlaps, effectiveTeamSize as computeEffectiveTeamSize, capaciteCreneau, dureeIncompatible, slotEstPasse, debutCreneauIso } from '@/lib/slots'
-import { effectiveDuration, addonsDuration, smartDiscountAmount, formatDureeFr } from '@/lib/pricing'
+import { dureeRdv, smartDiscountAmount, formatDureeFr } from '@/lib/pricing'
 import BookingAction from './BookingAction'
 import { toDateStr, aujourdhuiParis, FUSEAU } from '@/lib/dateUtils'
 import { centreParAdresse, centresDe, lieuParDefaut, lieuxPossibles, centreRestreint, type CentreAutoPublic, type Lieu, type LieuRestreint } from '@/lib/centreAuto'
@@ -231,7 +231,7 @@ export default function StepSlot({
 
   const overlapBookings = existingBookings.map(b => ({
     scheduled_at: b.scheduled_at,
-    durationMin: effectiveDuration(embedDuration(b.services) + addonsDuration(b.selected_addons), b.vehicle_count),
+    durationMin: dureeRdv({ ...b, services: null }, embedDuration(b.services)),
   }))
 
   const dayAvailabilities = selectedDate

@@ -54,7 +54,7 @@ async function modifier(request: NextRequest, { params }: { params: Promise<{ id
   const admin = createAdminClient()
   const { data: booking, error: errBooking } = await admin
     .from('bookings')
-    .select('*, services(name, price, duration_minutes)')
+    .select('*, services(*)') // `*` : la durée par type est lue si la colonne existe
     .eq('id', id)
     .eq('washer_id', washer.id)
     .single()
@@ -74,7 +74,7 @@ async function modifier(request: NextRequest, { params }: { params: Promise<{ id
     // Relue en base, chez ce laveur seulement : ni le prix ni le nom ne viennent du navigateur.
     const { data: prestation, error: errPrestation } = await admin
       .from('services')
-      .select('id, washer_id, name, price, vehicle_price_overrides, duration_minutes, vehicle_types, en_veille')
+      .select('*') // `*` : la durée par type (`vehicle_duration_overrides`) est lue si la colonne existe
       .eq('id', serviceId)
       .eq('washer_id', washer.id)
       .maybeSingle()

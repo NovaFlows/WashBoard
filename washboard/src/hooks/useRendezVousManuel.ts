@@ -1,7 +1,7 @@
 'use client'
 
 import { type Dispatch, type SetStateAction, useState } from 'react'
-import { effectiveDuration, addonsDuration } from '@/lib/pricing'
+import { dureeRdv, vehicleDuration } from '@/lib/pricing'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
 import { haversineKm, estimateTravelMinutes } from '@/lib/geo'
 import { dateStrParis, formatHeure, instantSaisi, saisieDe, toDateStr } from '@/lib/dateUtils'
@@ -227,7 +227,9 @@ export function useRendezVousManuel({
     // ── Vérification de disponibilité ──────────────────────────────────────
     const selectedStart = instantSaisi(manualModal.date, manualModal.time, fuseau)
     const svcCheck      = services.find(s => s.id === manualModal.service_id)
-    const durationMs    = (svcCheck?.duration_minutes ?? 60) * Math.max(1, manualModal.vehicle_count) * 60_000
+    // Durée propre au type de véhicule choisi (même règle que le serveur, qui fige `ends_at`).
+    const dureeUnitaire = svcCheck ? vehicleDuration(svcCheck, manualModal.vehicle_type) : 60
+    const durationMs    = dureeUnitaire * Math.max(1, manualModal.vehicle_count) * 60_000
     const selectedEnd   = new Date(selectedStart.getTime() + durationMs)
     const dayStr        = manualModal.date
 
@@ -247,7 +249,7 @@ export function useRendezVousManuel({
     const overlapping = bookings.filter(b => {
       if (b.status === 'cancelled') return false
       const bStart = new Date(b.scheduled_at).getTime()
-      const bEnd   = bStart + effectiveDuration((b.services?.duration_minutes ?? 60) + addonsDuration(b.selected_addons), b.vehicle_count) * 60_000
+      const bEnd   = bStart + dureeRdv(b) * 60_000
       return bStart < selectedEnd.getTime() && bEnd > selectedStart.getTime()
     })
 
@@ -266,7 +268,7 @@ export function useRendezVousManuel({
 
       for (const b of sameDayActive) {
         const bStart  = new Date(b.scheduled_at).getTime()
-        const bEnd    = bStart + effectiveDuration((b.services?.duration_minutes ?? 60) + addonsDuration(b.selected_addons), b.vehicle_count) * 60_000
+        const bEnd    = bStart + dureeRdv(b) * 60_000
         const newStart = selectedStart.getTime()
         const newEnd   = selectedEnd.getTime()
 
@@ -366,6 +368,8 @@ export function useRendezVousManuel({
       lat,
       lng,
       scheduled_at,
+      // Même durée que celle figée par le serveur (type de véhicule compris).
+      ends_at:      new Date(new Date(scheduled_at).getTime() + durationMs).toISOString(),
       status:       manualModal.status,
       notes:        manualModal.notes || null,
       is_smart_slot: false,

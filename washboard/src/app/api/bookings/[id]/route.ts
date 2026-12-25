@@ -15,7 +15,7 @@ import { genererJetonReservation, lienAnnulation } from '@/lib/bookingToken'
 import { colonnesMontantEncaisse, lireMontant, montantPrevu } from '@/lib/cloture'
 import { prevenirTampon } from '@/lib/fideliteServeur'
 import { avisJoignable } from '@/lib/messagesAutomatiques'
-import { dureeTotale } from '@/lib/pricing'
+import { dureeRdv } from '@/lib/pricing'
 import { lireFuseauLaveur } from '@/lib/fuseauLaveur'
 import { libellePrestations } from '@/lib/detailRendezVous'
 import { PROLONGATIONS_ACOMPTE, echeanceProlongee } from '@/lib/acompte'
@@ -115,7 +115,8 @@ export async function PATCH(
   // Durée réellement bloquée, même règle qu'à la création (POST /api/bookings) : options et
   // nombre de véhicules compris.
   const svcDuree = booking.services as { duration_minutes: number | null } | null
-  const dureeMinutes = dureeTotale(svcDuree?.duration_minutes ?? 60, booking.vehicles_detail, booking.selected_addons, booking.vehicle_count ?? 1)
+  // La durée figée à la réservation (`ends_at`, type de véhicule compris) est conservée au déplacement.
+  const dureeMinutes = dureeRdv(booking, svcDuree?.duration_minutes ?? 60)
 
   // Mettre à jour le statut / les notes / l'horaire
   const updates: Record<string, unknown> = {}

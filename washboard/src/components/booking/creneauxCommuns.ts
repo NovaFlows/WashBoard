@@ -5,7 +5,7 @@
 
 // Supabase peut renvoyer l'embed `services` en objet OU en tableau → on gère les deux
 export type EmbedService = { duration_minutes: number } | { duration_minutes: number }[] | null
-export type ExistingBooking  = { scheduled_at: string; vehicle_count: number | null; selected_addons?: { duration_minutes?: number }[] | null; services: EmbedService }
+export type ExistingBooking  = { scheduled_at: string; ends_at?: string | null; vehicle_count: number | null; selected_addons?: { duration_minutes?: number }[] | null; services: EmbedService }
 
 export function embedDuration(services: EmbedService): number {
   const dm = Array.isArray(services) ? services[0]?.duration_minutes : services?.duration_minutes

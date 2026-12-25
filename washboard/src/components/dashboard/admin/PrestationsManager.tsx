@@ -10,11 +10,11 @@ import { champsManquants, estReservable, estEnVeille, aMettreEnVeille, messageMa
 import { joursDureeIncompatible } from '@/lib/slots'
 import { formatDureeFr } from '@/lib/pricing'
 import { DESCRIPTION_OPTION_MAX } from '@/lib/optionsRubriques'
-import { DESCRIPTION_PRESTATION_MAX } from '@/lib/prestationForm'
+import { DESCRIPTION_PRESTATION_MAX, changerDureeType, type FormulairePrestation } from '@/lib/prestationForm'
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 
-type FormData = { category_id: string; name: string; description: string; price: string; duration_minutes: string; vehicle_types: string[]; vehicle_price_overrides: Record<string, number>; addons: ServiceAddon[] }
+type FormData = { category_id: string; name: string; description: string; price: string; duration_minutes: string; vehicle_types: string[]; vehicle_price_overrides: Record<string, number>; vehicle_duration_overrides?: Record<string, number>; addons: ServiceAddon[] }
 const EMPTY: FormData = { category_id: '', name: '', description: '', price: '', duration_minutes: '', vehicle_types: [], vehicle_price_overrides: {}, addons: [] }
 
 const NOTE_BLOQUANTE = 'text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2'
@@ -82,7 +82,7 @@ function ServiceForm({ form, categories, sansCategorie, availabilities, onChange
     // n'en avaient pas) rend leurs types d'origine : les vider sans prévenir
     // laissait une prestation impossible à réserver.
     if (!catId) {
-      onChange({ ...form, category_id: '', ...(sansCategorie ?? { vehicle_types: [], vehicle_price_overrides: {} }) })
+      onChange({ ...form, category_id: '', ...(sansCategorie ?? { vehicle_types: [], vehicle_price_overrides: {} }), ...(form.vehicle_duration_overrides ? { vehicle_duration_overrides: {} } : {}) })
       return
     }
     const categorie = categories.find(c => c.id === catId)
@@ -91,6 +91,7 @@ function ServiceForm({ form, categories, sansCategorie, availabilities, onChange
       category_id: catId,
       vehicle_types: (categorie?.types ?? []).map(t => t.id),
       vehicle_price_overrides: {},
+      ...(form.vehicle_duration_overrides ? { vehicle_duration_overrides: {} } : {}),
     })
   }
 
@@ -100,7 +101,10 @@ function ServiceForm({ form, categories, sansCategorie, availabilities, onChange
     // ne pas laisser de surcharge « orpheline » qui fausserait le « à partir de ».
     const overrides = { ...form.vehicle_price_overrides }
     if (removing) delete overrides[v]
+    const durees = form.vehicle_duration_overrides ? { ...form.vehicle_duration_overrides } : undefined
+    if (removing && durees) delete durees[v]
     onChange({
+      ...(durees ? { vehicle_duration_overrides: durees } : {}),
       ...form,
       vehicle_types: removing
         ? form.vehicle_types.filter(x => x !== v)
@@ -117,7 +121,11 @@ function ServiceForm({ form, categories, sansCategorie, availabilities, onChange
   // rentrer dans au moins une disponibilité du laveur — pas seulement la
   // durée de base. Averti seulement s'il a déjà configuré des disponibilités
   // (sinon rien à comparer, et ça ne doit pas bloquer un tout nouveau compte).
-  const dureeBase = Number(form.duration_minutes || 0)
+  // Le type le plus long fait foi (durée par type de véhicule).
+  const dureeBase = Math.max(
+    Number(form.duration_minutes || 0),
+    ...form.vehicle_types.map(t => form.vehicle_duration_overrides?.[t] ?? 0),
+  )
   const dureeAvecOptions = dureeBase
     + form.addons.reduce((somme, a) => somme + (a.duration_minutes ?? 0), 0)
   // Un laveur peut avoir des horaires très inégaux selon le jour (3h le lundi,
@@ -250,8 +258,8 @@ function ServiceForm({ form, categories, sansCategorie, availabilities, onChange
       {form.vehicle_types.length > 0 && (
         <div>
           <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-            Prix par type
-            <span className="ml-1 text-slate-400 font-normal">(optionnel — laissez vide pour utiliser le prix de base)</span>
+            Prix et durée par type
+            <span className="ml-1 text-slate-400 font-normal">(optionnel — laissez vide pour garder le prix et la durée de base)</span>
           </label>
           <div className="space-y-1.5">
             {form.vehicle_types.map(v => {
@@ -271,9 +279,22 @@ function ServiceForm({ form, categories, sansCategorie, availabilities, onChange
                       onChange({ ...form, vehicle_price_overrides: overrides })
                     }}
                     placeholder={form.price || 'Prix de base'}
+                    aria-label={`Prix ${t?.name ?? v}`}
                     className={inputClass}
                   />
                   <span className="text-xs text-slate-400 shrink-0">€</span>
+                  <input
+                    type="number"
+                    min="15"
+                    max={DUREE_MAX_MINUTES}
+                    step="15"
+                    value={form.vehicle_duration_overrides?.[v] ?? ''}
+                    onChange={e => onChange(changerDureeType(form as FormulairePrestation, v, e.target.value) as FormData)}
+                    placeholder={form.duration_minutes || 'Durée de base'}
+                    aria-label={`Durée ${t?.name ?? v} (minutes)`}
+                    className={inputClass}
+                  />
+                  <span className="text-xs text-slate-400 shrink-0">min</span>
                 </div>
               )
             })}
@@ -584,6 +605,7 @@ export default function PrestationsManager({ services: initialServices, categori
       duration_minutes: String(svc.duration_minutes),
       vehicle_types: [...svc.vehicle_types],
       vehicle_price_overrides: { ...(svc.vehicle_price_overrides ?? {}) },
+      ...(svc.vehicle_duration_overrides == null ? {} : { vehicle_duration_overrides: { ...svc.vehicle_duration_overrides } }),
       addons: [...(svc.addons ?? [])],
     })
     setEditId(svc.id)
@@ -605,6 +627,7 @@ export default function PrestationsManager({ services: initialServices, categori
       duration_minutes: Number(form.duration_minutes),
       vehicle_types: form.vehicle_types,
       vehicle_price_overrides: form.vehicle_price_overrides,
+      ...(form.vehicle_duration_overrides === undefined ? {} : { vehicle_duration_overrides: form.vehicle_duration_overrides }),
       addons: form.addons,
     }
   }
@@ -644,7 +667,7 @@ export default function PrestationsManager({ services: initialServices, categori
       return
     }
     setServices(s => s.map(svc => svc.id === editId
-      ? { ...svc, category_id: form.category_id || null, name: form.name, description: form.description.trim() || null, price: Number(form.price), duration_minutes: Number(form.duration_minutes), vehicle_types: form.vehicle_types, vehicle_price_overrides: form.vehicle_price_overrides, addons: form.addons }
+      ? { ...svc, category_id: form.category_id || null, name: form.name, description: form.description.trim() || null, price: Number(form.price), duration_minutes: Number(form.duration_minutes), vehicle_types: form.vehicle_types, vehicle_price_overrides: form.vehicle_price_overrides, ...(form.vehicle_duration_overrides === undefined ? {} : { vehicle_duration_overrides: form.vehicle_duration_overrides }), addons: form.addons }
       : svc
     ))
     cancelForm()

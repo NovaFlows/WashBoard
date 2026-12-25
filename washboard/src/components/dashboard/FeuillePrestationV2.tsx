@@ -11,7 +11,7 @@ import { identifiantsCentresValides } from '@/lib/centreAuto'
 import { HEURES_PROPOSEES, MAX_HEURES_DEBUT, heuresDebutValides, libelleHeure, resumeHeures } from '@/lib/heuresPrestation'
 import { champsManquants, messageManques, DUREE_MAX_MINUTES, ERREUR_DUREE_MAX, ERREUR_SANS_TYPE } from '@/lib/prestation'
 import {
-  DESCRIPTION_PRESTATION_MAX, basculerType, categoriesOptionProposees, categorieOptionNormalisee, changerCategorie, changerPrixType, nomDuType, nouvelleOption, phrasesDuree,
+  DESCRIPTION_PRESTATION_MAX, basculerType, categoriesOptionProposees, categorieOptionNormalisee, changerCategorie, changerDureeType, changerPrixType, nomDuType, nouvelleOption, phrasesDuree,
   resumeDescription, resumeOptions, resumePrixParType, retirerOrphelins, sansCategorieDe, typesOrphelins,
   type BrouillonOption, type FormulairePrestation,
 } from '@/lib/prestationForm'
@@ -359,7 +359,7 @@ export default function FeuillePrestationV2({
           )}
         </section>
 
-        {!surDevis && <Repliable id="presta-prix-type" titre={tr('Prix par type')} resume={resumePrixParType(form)} ouvert={ouvert.prix} onBascule={() => basculer('prix')}>
+        {!surDevis && <Repliable id="presta-prix-type" titre={tr('Prix et durée par type')} resume={resumePrixParType(form)} ouvert={ouvert.prix} onBascule={() => basculer('prix')}>
           {!typeDemande && (
             <p className={`mb-2 text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
               {tr('Pas utilisés tant que vous ne demandez pas le type de véhicule. Ils reviennent si vous le redemandez.')}
@@ -370,7 +370,7 @@ export default function FeuillePrestationV2({
           ) : (
             <div className="space-y-2">
               <p className={`text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
-                {tr('Laissez vide pour appliquer le prix de base.')}{devis ? ` ${tr('Mettez 0 pour un type sur devis.')}` : ''}
+                {tr('Laissez vide pour garder le prix et la durée de base.')} {tr('Un SUV prend plus de temps ? Indiquez sa durée en minutes : l’agenda bloquera le bon créneau.')}{devis ? ` ${tr('Mettez 0 pour un type sur devis.')}` : ''}
               </p>
               {form.vehicle_types.map(id => (
                 <div key={id} className="flex items-center gap-3">
@@ -385,9 +385,24 @@ export default function FeuillePrestationV2({
                     value={form.vehicle_price_overrides[id] ?? ''}
                     onChange={e => setForm(f => changerPrixType(f, id, e.target.value))}
                     placeholder={form.price || tr('Base')}
-                    className={`${CHAMP} !w-28 shrink-0 tabular-nums`}
+                    aria-label={`${tr('Prix')} ${nomDuType(id, categorie)}`}
+                    className={`${CHAMP} !w-20 shrink-0 tabular-nums`}
                   />
                   <span className={`w-3 shrink-0 text-[14px] ${corps} text-[color:var(--v2-color-gris)]`}>€</span>
+                  <input
+                    id={`duree-${id}`}
+                    type="number"
+                    inputMode="numeric"
+                    min="15"
+                    max={DUREE_MAX_MINUTES}
+                    step="15"
+                    value={form.vehicle_duration_overrides?.[id] ?? ''}
+                    onChange={e => setForm(f => changerDureeType(f, id, e.target.value))}
+                    placeholder={form.duration_minutes || tr('Base')}
+                    aria-label={`${tr('Durée (min)')} ${nomDuType(id, categorie)}`}
+                    className={`${CHAMP} !w-20 shrink-0 tabular-nums`}
+                  />
+                  <span className={`w-7 shrink-0 text-[14px] ${corps} text-[color:var(--v2-color-gris)]`}>min</span>
                 </div>
               ))}
             </div>
