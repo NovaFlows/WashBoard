@@ -36,7 +36,7 @@ export const POST = withErrorHandling('abonnement.signer', async (req: Request, 
   if (!uuidValide(id)) return non('Lien invalide', 404)
   if (!rateLimit(`abonnement-signer:${clientIp(req)}`, 20, 10 * 60 * 1000).ok) return non('Trop de requêtes. Réessayez dans quelques minutes.', 429)
   if (!jetonAbonnementValide(id, new URL(req.url).searchParams.get('j'))) return non('Lien invalide', 403)
-  const corps = await req.json().catch(() => null) as { rythme?: unknown; mois?: unknown; prix?: unknown; signature?: unknown; accord?: unknown; pro?: unknown } | null
+  const corps = await req.json().catch(() => null) as { rythme?: unknown; mois?: unknown; prix?: unknown; signature?: unknown; accord?: unknown; pro?: unknown; nom?: unknown } | null
   const signature = signatureValide(corps?.signature)
   if (!signature) return non('Signez dans le cadre pour continuer.', 400)
   if (corps?.accord !== true) return non('Cochez la case pour accepter le contrat.', 400)
@@ -55,6 +55,9 @@ export const POST = withErrorHandling('abonnement.signer', async (req: Request, 
   const lu = corps.pro ? lirePro(corps.pro) : null
   if (lu && !lu.ok) return non(lu.erreur, 400)
   const pro = lu?.ok ? lu.pro : null
+  // Une réservation d'entreprise porte souvent le nom de la société : la personne qui signe donne le sien.
+  const saisi = pro && typeof corps.nom === 'string' ? corps.nom.trim().slice(0, 120) : ''
+  const signataire = saisi.length >= 2 ? saisi : booking.client_name
   const contratId = randomUUID()
   const maintenant = new Date().toISOString()
   const premier = saisieDe(new Date(booking.scheduled_at), fuseau).date
@@ -63,7 +66,7 @@ export const POST = withErrorHandling('abonnement.signer', async (req: Request, 
     email: booking.client_email.trim().toLowerCase(), telephone: booking.client_phone ?? '', adresse: booking.address,
     prestation: p.prestation, rythme: offre.rythme, prix: offre.prix, forfait: false, duree_minutes: p.dureeMinutes,
     premier_le: booking.scheduled_at, fin_le: duree.fin, genere_jusquau: premier, a_placer: [], booking_origine: id,
-    papier: pro ? papierPourPro(offre.papier, duree.articlesPro, pro) : { ...offre.papier, articles: duree.articles }, signature, signe_nom: booking.client_name, signe_le: maintenant,
+    papier: pro ? papierPourPro(offre.papier, duree.articlesPro, pro, signataire) : { ...offre.papier, articles: duree.articles }, signature, signe_nom: signataire, signe_le: maintenant,
     rendez_vous: {
       service_id: booking.service_id, vehicle_count: booking.vehicle_count ?? 1, vehicles_detail: booking.vehicles_detail ?? null,
       selected_addons: p.options, travel_fee: Number(booking.travel_fee ?? 0), remise_laveur: offre.remise,

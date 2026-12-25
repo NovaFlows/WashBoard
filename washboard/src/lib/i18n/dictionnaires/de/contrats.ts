@@ -225,4 +225,5 @@ export const contrats: Dictionnaire = {
   'Signature et cachet de l’entreprise': 'Unterschrift und Stempel des Unternehmens',
   'Devis professionnel': 'Angebot für Geschäftskunden',
   'Vérifiez le numéro d’entreprise': 'Unternehmensnummer prüfen',
+  'Indiquez le nom de la personne qui signe.': 'Gib den Namen der unterschreibenden Person an.',
 }

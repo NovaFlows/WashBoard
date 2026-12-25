@@ -22,6 +22,8 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
   const [mois, setMois] = useState<number | null>(null)
   const [estPro, setEstPro] = useState(!!proInitial)
   const [infos, setInfos] = useState<InfosPro>(proInitial ?? { entreprise: '', siret: '', facturation: '', fonction: '' })
+  // Une réservation d'entreprise porte souvent le nom de la société : c'est une personne qui signe.
+  const [signataire, setSignataire] = useState(nom)
   const [lecture, setLecture] = useState(false)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -36,11 +38,12 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
 
   const lu = estPro ? lirePro(infos) : null
   const pro = lu?.ok ? lu.pro : null
-  const papier = pro ? papierPourPro(offre.papier, duree.articlesPro, pro) : { ...offre.papier, articles: duree.articles }
+  const papier = pro ? papierPourPro(offre.papier, duree.articlesPro, pro, signataire.trim()) : { ...offre.papier, articles: duree.articles }
 
   function lire() {
-    setErreur(lu && !lu.ok ? t(lu.erreur) : null)
-    if (lu && !lu.ok) return
+    const probleme = lu && !lu.ok ? lu.erreur : pro && signataire.trim().length < 2 ? 'Indiquez le nom de la personne qui signe.' : null
+    setErreur(probleme && t(probleme))
+    if (probleme) return
     setLecture(true)
     window.scrollTo({ top: 0 })
   }
@@ -49,7 +52,7 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
     setEnvoi(true)
     setErreur(null)
     try {
-      const res = await fetch(`/api/abonnement/${id}?j=${encodeURIComponent(jeton)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rythme, mois: duree.mois, prix: offre.prix, signature: s.signature, accord: s.accord, pro }) })
+      const res = await fetch(`/api/abonnement/${id}?j=${encodeURIComponent(jeton)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rythme, mois: duree.mois, prix: offre.prix, signature: s.signature, accord: s.accord, pro, ...(pro ? { nom: signataire.trim() } : {}) }) })
       const json = await res.json().catch(() => null) as { error?: string; lien?: string } | null
       if (!res.ok || !json?.lien) throw new Error(json?.error)
       setLien(json.lien)
@@ -85,7 +88,7 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
 
   if (lecture) return <div className="wb-booking flex flex-col gap-2.5">
     <button type="button" onClick={() => { setLecture(false); setErreur(null) }} className="min-h-11 self-start px-1 text-sm underline underline-offset-2">{t('Changer de rythme ou de durée')}</button>
-    <LireEtSigner papier={papier} nom={nom} bouton={t('Signer mon abonnement')} accent={accent} envoi={envoi} erreur={erreur} onSigner={s => void signer(s)} />
+    <LireEtSigner papier={papier} nom={pro ? signataire.trim() : nom} bouton={t('Signer mon abonnement')} accent={accent} envoi={envoi} erreur={erreur} onSigner={s => void signer(s)} />
   </div>
 
   const champ = (cle: keyof InfosPro, libelle: string, props: InputHTMLAttributes<HTMLInputElement>, facultatif = false) => <div>
@@ -135,6 +138,11 @@ export default function SignerAbonnement({ id, jeton, accent, fuseau, nom, prest
           <label className="mb-1.5 block text-sm font-medium" htmlFor="abo-facturation">{t('Adresse de facturation')} <span className="font-normal text-zinc-500">{t('facultatif')}</span></label>
           <AddressAutocomplete id="abo-facturation" value={infos.facturation} onChange={v => { setInfos(i => ({ ...i, facturation: v.slice(0, 300) })); setErreur(null) }}
             placeholder={t('Adresse du lavage si vide')} className="h-12 w-full rounded-xl border border-zinc-300 bg-transparent px-3 text-base dark:border-zinc-700" />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-sm font-medium" htmlFor="abo-signataire">{t('Nom de la personne qui signe')}</label>
+          <input id="abo-signataire" value={signataire} onChange={e => { setSignataire(e.target.value); setErreur(null) }} maxLength={120} autoComplete="name"
+            className="h-12 w-full rounded-xl border border-zinc-300 bg-transparent px-3 text-base dark:border-zinc-700" />
         </div>
         {champ('fonction', t('Votre fonction'), { maxLength: 80, autoComplete: 'organization-title', placeholder: t('Ex. gérant, responsable du parc') }, true)}
       </div>}

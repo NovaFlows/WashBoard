@@ -225,4 +225,5 @@ export const contrats: Dictionnaire = {
   'Signature et cachet de l’entreprise': 'Firma y sello de la empresa',
   'Devis professionnel': 'Presupuesto profesional',
   'Vérifiez le numéro d’entreprise': 'Comprueba el número de empresa',
+  'Indiquez le nom de la personne qui signe.': 'Indica el nombre de la persona que firma.',
 }

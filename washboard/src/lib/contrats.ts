@@ -282,9 +282,9 @@ export function lirePro(brut: unknown): { ok: true; pro: InfosPro } | { ok: fals
 }
 
 /** La feuille du particulier passée au nom de l'entreprise ; même calcul à l'écran et au moment d'enregistrer. */
-export const papierPourPro = (papier: Papier, articles: Papier['articles'], p: InfosPro): Papier => ({
+export const papierPourPro = (papier: Papier, articles: Papier['articles'], p: InfosPro, signataire?: string): Papier => ({
   ...papier, titre: TITRE_PRO, pro: true, articles,
-  client: { ...papier.client, entreprise: p.entreprise, siret: p.siret, facturation: p.facturation || null, fonction: p.fonction || null },
+  client: { ...papier.client, nom: signataire || papier.client.nom, entreprise: p.entreprise, siret: p.siret, facturation: p.facturation || null, fonction: p.fonction || null },
 })
 
 export type Partie = { role: string; nom: string; lignes: string[] }

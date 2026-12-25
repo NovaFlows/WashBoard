@@ -114,6 +114,7 @@ describe('client professionnel', () => {
     const lu = lirePro(infos)
     if (!lu.ok) throw new Error(lu.erreur)
     const base = composerPapier(modeleParDefaut('particulier'), d, vendeur, { nom: 'Julie', entreprise: null, adresse: '12 rue des Lilas' })
+    expect(papierPourPro(base, base.articles, lu.pro, 'Inès Roy').client.nom).toBe('Inès Roy')
     const [presta, client] = partiesDuContrat(papierPourPro(base, base.articles, lu.pro))
     expect(presta).toMatchObject({ nom: 'Sam Petit EI', lignes: ['Nom commercial : Éclat Mobile', '8 rue des Ateliers', 'SIRET 732 829 320 00074'] })
     expect(client).toEqual({ role: 'Le client', nom: 'Garage du Parc', lignes: ['12 rue des Lilas', 'SIRET 732 829 320 00074', 'Représenté par Julie, gérante'] })
