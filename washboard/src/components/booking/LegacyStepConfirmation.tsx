@@ -5,6 +5,7 @@ import type { FormState } from './LegacyBookingForm'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
 import { formatPrice } from '@/lib/pricing'
 import { remisePromotion, type PromotionPublique } from '@/lib/promotion'
+import EncartAbonnement from '@/components/contrats/EncartAbonnement'
 import EncartAcompte, { type AcompteDu } from './EncartAcompte'
 import CarteApresReservation, { type FideliteDue } from './CarteApresReservation'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
@@ -32,6 +33,9 @@ export default function LegacyStepConfirmation({ washerName, bookingId, jeton, f
   // Même calcul que le serveur (api/bookings) : la remise porte sur la prestation et ses options.
   const remise = remisePromotion(promotion, form.service_id, displayPrice)
   const frais = form.travel_fee ?? 0
+  // `booked_price` comprend déjà les options, listées à part plus bas : la ligne « Prestation » les retire.
+  const prixPrestation = Math.max(0, displayPrice - (form.selected_addons ?? []).reduce((s, a) => s + Number(a.price ?? 0), 0))
+  const recompense = fidelite?.remise ?? 0
 
   return (
     <div className="text-center py-2">
@@ -59,8 +63,8 @@ export default function LegacyStepConfirmation({ washerName, bookingId, jeton, f
             label={t('Prestation')}
             value={
               form.is_smart_slot && Number(form.smart_discount) > 0
-                ? `${service.name} — ${formatPrice(displayPrice - Number(form.smart_discount))} ★`
-                : `${service.name} — ${displayPrice}€`
+                ? `${service.name} — ${formatPrice(prixPrestation - Number(form.smart_discount))} ★`
+                : `${service.name} — ${formatPrice(prixPrestation)}`
             }
           />
         )}
@@ -90,11 +94,12 @@ export default function LegacyStepConfirmation({ washerName, bookingId, jeton, f
         {remise > 0 && promotion && (
           <Row label={`Promotion ${promotion.nom}`} value={`−${formatPrice(remise)}`} />
         )}
-        {(frais > 0 || remise > 0) && (
+        {recompense > 0 && <Row label={t('Récompense fidélité')} value={`−${formatPrice(recompense)}`} />}
+        {(frais > 0 || remise > 0 || recompense > 0 || (form.selected_addons?.length ?? 0) > 0) && (
           <div className="flex justify-between text-sm gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
             <span className="font-semibold text-slate-700 dark:text-slate-300">{t('Total')}</span>
             <span className="font-bold text-slate-900 dark:text-slate-100">
-              {formatPrice(displayPrice + frais - remise - (form.is_smart_slot ? Number(form.smart_discount ?? 0) : 0))}
+              {formatPrice(displayPrice + frais - remise - recompense - (form.is_smart_slot ? Number(form.smart_discount ?? 0) : 0))}
             </span>
           </div>
         )}
@@ -107,6 +112,8 @@ export default function LegacyStepConfirmation({ washerName, bookingId, jeton, f
         {form.address && <Row label={form.lieu === 'centre' ? t('En centre auto') : t('Adresse')} value={form.address} right />}
         {form.notes && <Row label={t('Note')} value={form.notes} right />}
       </div>
+
+      <EncartAbonnement bookingId={bookingId} jeton={jeton} accent={accent} />
 
       <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg mb-5">
         <span className="text-xs text-slate-500 dark:text-slate-400">{t('Référence')}</span>

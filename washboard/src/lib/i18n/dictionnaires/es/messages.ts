@@ -43,7 +43,6 @@ export const messages: Dictionnaire = {
   'Ce choix vaut aussi pour {cible}. WhatsApp n’est pas encore proposé.': 'Esta elección también vale para {cible}. WhatsApp aún no está disponible.',
   'Annuler': 'Cancelar',
   'Indiquez un nombre d’heures entre 0 et {max}.': 'Indique un número de horas entre 0 y {max}.',
-  'Collez votre lien d’avis Google : sans lui, aucune demande ne peut partir.': 'Pegue su enlace de reseñas de Google: sin él no se puede enviar ninguna solicitud.',
   'Ce lien doit commencer par https://': 'Este enlace debe empezar por https://',
   'Un message après chaque prestation terminée': 'Un mensaje después de cada servicio terminado',
   'Enregistrer et activer': 'Guardar y activar',

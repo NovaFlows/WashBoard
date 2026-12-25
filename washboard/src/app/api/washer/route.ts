@@ -3,6 +3,9 @@ import { migrationEnAttente } from '@/lib/migrationEnAttente'
 import { errorResponse } from '@/lib/apiError'
 import { getMapsApiKey } from '@/lib/googleMaps'
 import { logger } from '@/lib/logger'
+import { verifierFiche } from '@/lib/ficheGoogle'
+import { ficheDuLien, lienAvisDeFiche } from '@/lib/lienAvis'
+import { rateLimit } from '@/lib/rateLimit'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logoDuCompte } from '@/lib/imagesLaveur'
@@ -130,7 +133,7 @@ export async function PATCH(request: NextRequest) {
   // Signalé par un audit externe le 2026-09-05.
   const { data: profil, error: profilError } = await supabase
     .from('washers')
-    .select('name, phone, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, facture_prochain_numero, sms_sender, sms_sender_statut')
+    .select('name, phone, plan, grandfathered, slug, created_at, subscription_status, trial_ends_at, subscription_ends_at, pro_offert_jusqu_au, facture_prochain_numero, sms_sender, sms_sender_statut, google_place_id, google_review_url')
     .eq('user_id', user.id).single()
 
   if (profilError || !profil) {
@@ -138,6 +141,23 @@ export async function PATCH(request: NextRequest) {
     // reviendrait à offrir le Pro dès qu'une lecture échoue.
     logger.error('washer.plan_read_failed', { userId: user.id }, profilError)
     return NextResponse.json({ error: 'Profil introuvable' }, { status: 404 })
+  }
+
+  // Fiche Google contrôlée avant d'être enregistrée. Un identifiant inchangé passe : l'ancien formulaire le renvoie
+  // avec chaque enregistrement.
+  if (placeIdNettoye && placeIdNettoye !== profil.google_place_id) {
+    if (!rateLimit(`fiche-google-verif:${user.id}`, 10, 10 * 60_000).ok) {
+      return NextResponse.json({ error: 'Trop d’essais en peu de temps. Réessayez dans quelques minutes.' }, { status: 429 })
+    }
+    const verdict = await verifierFiche(placeIdNettoye)
+    if (verdict !== 'ok') {
+      return NextResponse.json(
+        verdict === 'panne'
+          ? { error: 'Google ne répond pas pour le moment. Réessayez dans un instant.' }
+          : { error: 'Google ne reconnaît pas cette fiche. Cherchez votre entreprise par son nom dans « Ma note Google ».' },
+        { status: verdict === 'panne' ? 502 : 400 },
+      )
+    }
   }
 
   // Le nom ne dit plus « Pro » : depuis la grille 2026, le palier requis
@@ -307,6 +327,11 @@ export async function PATCH(request: NextRequest) {
   if (review_enabled !== undefined) updates.review_enabled = Boolean(review_enabled)
   if (review_delay_hours !== undefined) updates.review_delay_hours = Math.min(168, Math.max(0, Math.floor(Number(review_delay_hours)) || 0))
   if (google_review_url !== undefined) updates.google_review_url = google_review_url?.trim() || null
+  // Fiche choisie dans « Ma note Google » : le lien des demandes d'avis suit, sauf si le laveur a collé le sien.
+  else if (placeIdNettoye && placeIdNettoye !== profil.google_place_id
+    && (!profil.google_review_url || ficheDuLien(profil.google_review_url) !== null)) {
+    updates.google_review_url = lienAvisDeFiche(placeIdNettoye)
+  }
   if (review_channel !== undefined && ['email', 'sms'].includes(review_channel)) updates.review_channel = review_channel
   // Expéditeur SMS : refusé plutôt que tronqué.
   //

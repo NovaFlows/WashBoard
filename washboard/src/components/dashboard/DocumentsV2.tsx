@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ChevronLeft, FileText, MapPin, Phone, Plus, Search } from 'lucide-react'
+import OngletsDocuments from '@/components/dashboard/OngletsDocuments'
 import { useOffre } from '@/components/dashboard/OffreContext'
 import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
@@ -436,6 +437,8 @@ type PropsDocuments = {
   nomLaveur: string
   /** « Demander un devis » ouvert pour ce laveur (lib/demandesDevis.ts) : la page montre ses demandes reçues. */
   demandesDevis?: boolean
+  /** Contrats ouverts pour ce laveur (lib/contrats.ts) : l'écran devient « Documents », en deux volets. */
+  contrats?: boolean
 }
 
 /** La facturation conforme fait partie de l'offre Pro (comme `/dashboard/factures`
@@ -462,7 +465,7 @@ export default function DocumentsV2(props: PropsDocuments) {
   )
 }
 
-function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: PropsDocuments) {
+function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, contrats = false }: PropsDocuments) {
   const loc = useLocale()
   const tr = useT()
   const [aujourdhui] = useState(() => aujourdhuiParis(Date.now()))
@@ -843,6 +846,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
             {tr('Nouveau')}
           </button>
         </div>
+        {contrats && !seulementDevis && <OngletsDocuments actif="documents" />}
 
         {erreur && <Constat ton="rouge" role="alert">{erreur}</Constat>}
         {message && (
@@ -1044,10 +1048,10 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
       <div className="flex items-center gap-1 pb-2">
         <FlecheRetourDocuments />
         <div className="min-w-0 flex-1">
-          <h1 className={`text-[24px] leading-none ${titre}`}>{tr('Devis et factures')}</h1>
-          <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
+          <h1 className={`text-[24px] leading-none ${titre}`}>{contrats ? tr('Documents') : tr('Devis et factures')}</h1>
+          {!contrats && <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
             {tr('Écrits à la main, sans rendez-vous')}
-          </p>
+          </p>}
         </div>
         <button
           type="button"
@@ -1059,6 +1063,8 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false }: P
           <Plus size={22} strokeWidth={2.4} aria-hidden />
         </button>
       </div>
+
+      {contrats && <OngletsDocuments actif="documents" />}
 
       {erreur && <div className="mt-2"><Constat ton="rouge" role="alert">{erreur}</Constat></div>}
       {message && (

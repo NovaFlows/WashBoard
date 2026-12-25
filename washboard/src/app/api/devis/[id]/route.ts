@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { jetonDevisValide, lienAnnulation } from '@/lib/bookingToken'
+import { genererJetonReservation, jetonDevisValide, lienAnnulation } from '@/lib/bookingToken'
 import { uuidValide } from '@/lib/uuid'
 import { rateLimit, clientIp } from '@/lib/rateLimit'
 import { chargerDevisClient } from '@/lib/devisClient'
@@ -129,5 +129,5 @@ export const POST = withErrorHandling('devis_client.post', async (req: Request, 
       }).catch(e => logger.error('devis_client.push_failed', { bookingId }, e)),
     ])
   })
-  return NextResponse.json({ ok: true, bookingId }, { status: 201 })
+  return NextResponse.json({ ok: true, bookingId, jeton: genererJetonReservation(bookingId) }, { status: 201 })
 })

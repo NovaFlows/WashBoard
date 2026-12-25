@@ -5,6 +5,7 @@ import { sendSms, expediteurPour } from '@/lib/sms'
 import { smsClientAutorise } from '@/lib/smsDestination'
 import { hasFeature, quotaSmsMensuel, graceEnded } from '@/lib/plan'
 import { isAuthorizedCron, createAdminClient, parseTestMode } from '@/lib/cronRequest'
+import { lienAvisPourSms } from '@/lib/lienAvisSms'
 import { logger } from '@/lib/logger'
 import { cleClient } from '@/lib/clientProfile'
 import { notifierEquipe } from '@/lib/push'
@@ -176,7 +177,7 @@ export async function GET(request: NextRequest) {
             await sendSms({
               to: b.client_phone,
               sender,
-              content: `Bonjour ${b.client_name}, ici ${washer.name}. Merci pour votre confiance ! Un avis nous aiderait beaucoup : ${washer.google_review_url}`,
+              content: `Bonjour ${b.client_name}, ici ${washer.name}. Merci pour votre confiance ! Un avis nous aiderait beaucoup : ${lienAvisPourSms(washer.google_review_url)}`,
             })
             await admin.from('bookings').update({ review_sms_sent_at: nowIso }).eq('id', b.id)
             smsSent++

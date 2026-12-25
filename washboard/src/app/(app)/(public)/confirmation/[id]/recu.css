@@ -1,4 +1,4 @@
-/* Reçu de réservation vu par le client du laveur (refonte 2026). Mêmes jetons --v2-* que les
+/* Récapitulatif de réservation vu par le client du laveur (refonte 2026). Mêmes jetons --v2-* que les
    écrans d'entrée. Le reçu s'imprime ou s'enregistre en PDF : en impression tout repasse en
    noir sur blanc, quel que soit le thème. */
 .wb-recu {
@@ -45,13 +45,13 @@
 .wb-recu-ligne .prix { text-align: right; white-space: nowrap; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .wb-recu-ligne .prix s { display: block; font-size: 14px; font-weight: 450; color: var(--v2-color-gris); }
 .wb-recu-ligne .prix .promo { font-size: 17px; font-weight: 650; margin-top: 0; }
-.wb-recu-tva { padding: 12px 0; font-size: 13px; font-style: italic; color: var(--v2-color-gris); }
+.wb-recu-sous { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; font-size: 14px; color: var(--v2-color-gris); }
 .wb-recu-total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 20px 28px; border-top: 1px solid var(--v2-color-encre); }
 .wb-recu-total .lib { font-weight: 600; font-size: 14px; }
 .wb-recu-total .montant { font-size: 34px; font-weight: var(--v2-type-hero-poids); font-stretch: var(--v2-type-hero-largeur); letter-spacing: var(--v2-type-hero-tracking); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wb-recu-reglement { padding: 0 28px 20px; text-align: right; font-size: 13px; color: var(--v2-color-gris); }
 .wb-recu-just { margin: 0 28px 24px; padding: 2px 0 2px 16px; border-left: 2px solid var(--v2-color-gris); font-size: 14px; color: var(--v2-color-gris); }
-.wb-recu-just b { display: block; color: var(--v2-color-encre); font-weight: 600; margin-bottom: 2px; }
+.wb-recu-sous b { color: var(--v2-color-encre); font-weight: 600; }
 .wb-recu-pied { padding: 16px 28px; border-top: 1px solid var(--v2-filet); text-align: center; font-size: 13px; color: var(--v2-color-gris); }
 @media (max-width: 520px) {
   .wb-recu-kicker, .wb-recu-tete, .wb-recu-lignes, .wb-recu-total, .wb-recu-pied { padding-inline: 20px; }

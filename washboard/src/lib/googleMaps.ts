@@ -89,3 +89,38 @@ export async function fetchGoogleMaps<T extends { status?: string; error_message
     return null
   }
 }
+
+/**
+ * Appelle Places API (New). L'ancienne API ne connaît pas les fiches sans adresse publique — le cas de la plupart
+ * des laveurs mobiles : elle répondait NOT_FOUND à un identifiant pourtant bon (constaté le 2026-12-24).
+ *
+ * `introuvable` distingue un identifiant refusé d'une panne (`null`), déjà tracée.
+ */
+export async function fetchPlaces<T>(
+  chemin: string,
+  champs: string,
+  event: string,
+  init?: RequestInit,
+): Promise<{ data: T } | { introuvable: true } | null> {
+  const key = getMapsApiKey()
+  if (!key) {
+    logger.error(`${event}.no_api_key`, {})
+    return null
+  }
+  try {
+    const res = await fetch(`https://places.googleapis.com/v1/${chemin}`, {
+      ...init,
+      headers: { ...init?.headers, 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': champs },
+    })
+    if (res.ok) return { data: (await res.json()) as T }
+    const corps = (await res.json().catch(() => null)) as { error?: { status?: string; message?: string } } | null
+    const status = corps?.error?.status ?? String(res.status)
+    logger.error(`${event}.google_error`, { status, message: corps?.error?.message ?? null })
+    // INVALID_ARGUMENT : un identifiant mal formé (mais aussi une clé refusée, dont le message parle de « API key »).
+    const cleRefusee = /api key/i.test(corps?.error?.message ?? '')
+    return res.status === 404 || (res.status === 400 && !cleRefusee) ? { introuvable: true } : null
+  } catch (e) {
+    logger.error(`${event}.fetch_failed`, {}, e)
+    return null
+  }
+}

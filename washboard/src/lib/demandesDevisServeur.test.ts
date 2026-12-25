@@ -46,10 +46,11 @@ beforeEach(() => {
 
 describe('devisPropose', () => {
   const laveur = { id: 'w', slug: 'autonettoyage', plan: 'pro', subscription_status: 'active', trial_ends_at: null } as Parameters<typeof devisPropose>[1]
-  it('suit le réglage, et reste fermé en cas de panne ou pour un autre laveur', async () => {
+  it('suit le réglage, et reste fermé en cas de panne ou sur la démo', async () => {
     tables.washers = { data: { demandes_devis: true }, error: null }
     expect(await devisPropose(admin, laveur)).toBe(true)
-    expect(await devisPropose(admin, { ...laveur, slug: 'autre' })).toBe(false)
+    expect(await devisPropose(admin, { ...laveur, slug: 'autre' })).toBe(true)
+    expect(await devisPropose(admin, { ...laveur, slug: 'demo-eclat-mobile' })).toBe(false)
     tables.washers = { data: { demandes_devis: false }, error: null }
     expect(await devisPropose(admin, laveur)).toBe(false)
     tables.washers = panne

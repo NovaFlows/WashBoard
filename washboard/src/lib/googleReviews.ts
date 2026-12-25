@@ -1,4 +1,4 @@
-import { fetchGoogleMaps } from '@/lib/googleMaps'
+import { fetchPlaces } from '@/lib/googleMaps'
 import { lookup } from 'dns/promises'
 import { adresseIpPrivee, versionIp } from '@/lib/adresseIp'
 import { isPublicHttpUrl } from '@/lib/urlPublique'
@@ -198,12 +198,6 @@ function chercherAggregateRating(noeud: unknown, profondeur = 0): { value: numbe
   return null
 }
 
-type DetailsPlaceReponse = {
-  status?: string
-  error_message?: string
-  result?: { rating?: number; user_ratings_total?: number }
-}
-
 /** Note officielle d'un laveur sur Google, via l'API Places — seulement s'il a
  *  renseigné l'identifiant de sa fiche (`google_place_id`). Mise en cache 24 h
  *  comme `scrapeWebsiteReviews` : une note ne change pas d'une visite à
@@ -211,16 +205,26 @@ type DetailsPlaceReponse = {
  *
  *  `null` si l'identifiant est vide, si Google ne renvoie rien d'exploitable
  *  (fiche sans avis, identifiant invalide), ou en cas de panne — déjà tracée
- *  par `fetchGoogleMaps` (REQUEST_DENIED, clé absente...), même leçon que
+ *  par `fetchPlaces` (REQUEST_DENIED, clé absente...), même leçon que
  *  l'incident de facturation du 2026-08-26 sur les autres API Maps. */
 export async function fetchGooglePlaceRating(placeId: string): Promise<{ value: number; count: number } | null> {
-  const url =
-    `https://maps.googleapis.com/maps/api/place/details/json` +
-    `?place_id=${encodeURIComponent(placeId)}&fields=rating,user_ratings_total&language=fr`
-  const data = await fetchGoogleMaps<DetailsPlaceReponse>(url, 'places.rating', { next: { revalidate: 86400 } })
-  const { rating, user_ratings_total } = data?.result ?? {}
-  if (typeof rating !== 'number' || typeof user_ratings_total !== 'number' || user_ratings_total <= 0) return null
-  return { value: rating, count: Math.round(user_ratings_total) }
+  const r = await lireFiche(placeId)
+  if (!r) return null
+  const { rating, userRatingCount } = r
+  if (typeof rating !== 'number' || typeof userRatingCount !== 'number' || userRatingCount <= 0) return null
+  return { value: rating, count: Math.round(userRatingCount) }
+}
+
+/** Nom de la fiche enregistrée, pour l'écran « Ma note Google ». Même appel que la note, donc même cache. */
+export async function nomFicheGoogle(placeId: string): Promise<string | null> {
+  return (await lireFiche(placeId))?.displayName?.text ?? null
+}
+
+async function lireFiche(placeId: string) {
+  const r = await fetchPlaces<{ displayName?: { text?: string }; rating?: number; userRatingCount?: number }>(
+    `places/${encodeURIComponent(placeId)}?languageCode=fr`, 'displayName,rating,userRatingCount', 'places.rating', { next: { revalidate: 86400 } },
+  )
+  return r && 'data' in r ? r.data : null
 }
 
 /** Avis à afficher sur la page de réservation d'un laveur : Google en

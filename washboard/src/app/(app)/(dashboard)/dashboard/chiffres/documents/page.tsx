@@ -5,6 +5,7 @@ import DocumentsV2 from '@/components/dashboard/DocumentsV2'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { logger } from '@/lib/logger'
 import { prestationPourDevis } from '@/lib/prestationsDevis'
+import { contratsOuverts } from '@/lib/contrats'
 import { devisEnLigneOuvert } from '@/lib/demandesDevis'
 
 // Refonte 2026 — « Devis et factures » : écrire un devis ou une facture sans rendez-vous
@@ -44,6 +45,7 @@ export default async function DocumentsPage() {
           prestations={(prestations ?? []).map(p => prestationPourDevis(p, (categories ?? []).find(c => c.id === p.category_id)))}
           nomLaveur={washer.name}
           demandesDevis={devisEnLigneOuvert(washer.slug)}
+          contrats={contratsOuverts(washer.slug)}
         />
       </Suspense>
     </>

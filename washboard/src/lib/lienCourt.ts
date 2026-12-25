@@ -51,3 +51,6 @@ export function adresseDestination(slug: string, source: TrafficSourceKey | null
   const suite = q.toString()
   return `/book/${slug}${suite ? `?${suite}` : ''}`
 }
+
+/** Clé de l'appareil : l'annonce du lien court a été vue. */
+export const CLE_LIEN_COURT_VUE = 'wb-nouveaute-lien-court'

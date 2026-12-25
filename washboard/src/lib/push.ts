@@ -28,6 +28,8 @@ export type PushPayload = {
    *  personnalisées. Sur iPhone, la notification reste donc simplement
    *  cliquable, ce qui ouvre la fiche du rendez-vous. */
   bookingId?: string
+  /** `false` : n'ajoute pas 1 au chiffre rouge de l'icône (lib/pastilleIcone.ts). */
+  pastille?: boolean
 }
 
 function configurer(): boolean {

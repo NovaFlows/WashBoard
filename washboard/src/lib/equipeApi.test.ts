@@ -68,13 +68,15 @@ describe('routes api/support réservées à l\'équipe', () => {
   const COTE_LAVEUR = ['grant/route.ts', 'non-lues/route.ts', 'questions/route.ts', 'questions/[id]/route.ts']
   // Répond `{ membre: false }` au lieu de refuser : un 401 casserait `useEstEquipeSupport`.
   const SANS_REFUS = ['est-equipe/route.ts']
+  /** Ouverte au laveur du fil ET à l'équipe : garde propre, testée dans son `route.test.ts`. */
+  const LES_DEUX = ['photos/[message]/[index]/route.ts']
   // Handlers qui passent par une fonction locale, elle-même construite sur la garde.
   const GARDE_LOCALE: Record<string, string> = { 'team-questions/[id]/route.ts': 'equipeConnectee(' }
 
   it('chaque route est classée : côté laveur, sans refus, ou gardée', () => {
     expect(routes.length).toBeGreaterThan(20)
     for (const f of routes) {
-      if (COTE_LAVEUR.includes(f) || SANS_REFUS.includes(f)) continue
+      if ([...COTE_LAVEUR, ...SANS_REFUS, ...LES_DEUX].includes(f)) continue
       const source = fs.readFileSync(path.join(racine, f), 'utf8')
       expect(source, f).toContain('exigerEquipeApi(')
       expect(source, `${f} : la garde ne doit pas être refaite à la main`).not.toContain('isSupportMember(')
@@ -83,7 +85,7 @@ describe('routes api/support réservées à l\'équipe', () => {
 
   it('chaque handler appelle la garde avant de lire le corps ou d\'ouvrir le client admin', () => {
     for (const f of routes) {
-      if (COTE_LAVEUR.includes(f) || SANS_REFUS.includes(f)) continue
+      if ([...COTE_LAVEUR, ...SANS_REFUS, ...LES_DEUX].includes(f)) continue
       const source = fs.readFileSync(path.join(racine, f), 'utf8')
       const garde = GARDE_LOCALE[f] ?? 'exigerEquipeApi('
       const departs = [...source.matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)\(/g)]

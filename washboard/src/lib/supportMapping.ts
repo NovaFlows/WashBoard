@@ -7,6 +7,7 @@
 // perdent jamais dans la traduction.
 
 import type { SupportConversationEquipe, SupportMessage, SupportThread } from './support'
+import { adressePhotoSupport } from './photosSupport'
 
 export type SupportQuestionStatusDb = 'open' | 'resolved'
 export type SupportAuthorTypeDb = 'washer' | 'team'
@@ -16,6 +17,8 @@ export type SupportMessageRow = {
   author_type: SupportAuthorTypeDb
   body: string
   created_at: string
+  /** Chemins dans le stockage privé ; absent tant que la colonne n'existe pas en base. */
+  photos?: string[] | null
 }
 
 export type SupportQuestionRow = {
@@ -62,6 +65,8 @@ export function mapMessageRow(row: SupportMessageRow): SupportMessage {
     from: dbAuthorToUi(row.author_type),
     text: row.body,
     createdAt: row.created_at,
+    // Jamais les chemins : l'adresse de la route qui vérifie le droit de voir la photo.
+    ...(row.photos?.length ? { photos: row.photos.map((_, i) => adressePhotoSupport(row.id, i)) } : {}),
   }
 }
 

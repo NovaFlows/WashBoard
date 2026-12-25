@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import type { Service, ServiceCategory, Availability, BookingFormData } from '@/types'
 import { dureeReservation, formatPrice, prixOptions } from '@/lib/pricing'
 import { resumeCreneau, resumePrestation } from '@/lib/bookingSummary'
@@ -9,6 +9,8 @@ import { limitesCombinees, prestationsChoisies } from '@/lib/plusieursPrestation
 import { trackFunnelStep, type FunnelStep, resolveCampagne, resolveCreation } from '@/lib/funnelTracking'
 import { accordPourServeur, evenementPixel } from '@/lib/metaPixel'
 import StepService from './StepService'
+import { useDemanderDevis } from './OngletsReservation'
+import { separerSurDevis } from '@/lib/surDevis'
 import { estAuCentre } from '@/lib/lieuAdapte'
 import StepOptions from './StepOptions'
 import StepSlot from './LegacyStepSlot'
@@ -132,8 +134,14 @@ export type WasherPublic = {
 export type FormState = Partial<BookingFormData>
 
 // step 1 = Prestation, 2 = Options (si dispo), 3 = Créneau, 4 = Coordonnées, 5 = Confirmation
-export default function LegacyBookingForm({ washer, services, categories, availabilities, disponibilites, accent = '#2563eb', promotion = null, acompte = null, fideliteProposee = false, centreAuto = null }: Props) {
+export default function LegacyBookingForm({ washer, services: catalogue, categories, availabilities, disponibilites, accent = '#2563eb', promotion = null, acompte = null, fideliteProposee = false, centreAuto = null }: Props) {
   const tr = useT()
+  // Laveur qui propose le devis en ligne : ce qui n'a pas de prix ne se réserve pas, un bouton mène à l'onglet devis (voir BookingForm).
+  const demanderDevis = useDemanderDevis()
+  const { reservables: services, surDevis } = useMemo(
+    () => demanderDevis ? separerSurDevis(catalogue) : { reservables: catalogue, surDevis: [] },
+    [catalogue, demanderDevis],
+  )
   const [step, setStep] = useState(1)
   const [form, setForm] = useState<FormState>({})
   // Code promo accepté par le serveur et téléphone tapé (le code ne sert qu'une fois par numéro).
@@ -388,6 +396,8 @@ export default function LegacyBookingForm({ washer, services, categories, availa
         {step === 1 && (
           <StepService
             services={services}
+            surDevis={surDevis}
+            onDevis={demanderDevis}
             categories={categories}
             factureApresPrestation={washer.facturation_prete === true}
             clientsProAutorises={washer.clients_pro !== false}

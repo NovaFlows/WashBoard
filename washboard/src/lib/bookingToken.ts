@@ -90,3 +90,32 @@ export function lienDevis(demandeId: string, origine: string): string | null {
   const jeton = genererJetonDevis(demandeId)
   return jeton ? `${origine.replace(/\/$/, '')}/devis/${demandeId}?j=${jeton}` : null
 }
+
+// Clés des contrats (lib/contrats.ts, 2026-12-25). « contrat: » ouvre un contrat, pour le signer puis le gérer. « abonnement: »
+// ouvre la proposition d'abonnement d'une réservation : distincte du jeton du PDF, qui se transmet à un tiers.
+
+type UsageContrat = 'contrat' | 'abonnement'
+
+function signer(usage: UsageContrat, id: string): string | null {
+  const secret = cle()
+  return secret ? createHmac('sha256', secret).update(`${usage}:${id}`).digest('base64url') : null
+}
+
+function verifier(usage: UsageContrat, id: string, jeton: string | null | undefined): boolean {
+  if (!jeton) return false
+  const attendu = signer(usage, id)
+  if (!attendu) return false
+  const recu = Buffer.from(jeton)
+  const ref = Buffer.from(attendu)
+  return recu.length === ref.length && timingSafeEqual(recu, ref)
+}
+
+function lienSigne(usage: UsageContrat, id: string, origine: string): string | null {
+  const jeton = signer(usage, id)
+  return jeton ? `${origine.replace(/\/$/, '')}/${usage}/${id}?j=${jeton}` : null
+}
+
+export const jetonContratValide = (id: string, jeton: string | null | undefined) => verifier('contrat', id, jeton)
+export const jetonAbonnementValide = (id: string, jeton: string | null | undefined) => verifier('abonnement', id, jeton)
+export const lienContrat = (id: string, origine: string) => lienSigne('contrat', id, origine)
+export const lienAbonnement = (bookingId: string, origine: string) => lienSigne('abonnement', bookingId, origine)

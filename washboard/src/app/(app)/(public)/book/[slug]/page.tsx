@@ -313,12 +313,15 @@ export default async function BookingPage({ params }: Props) {
     avecCodesPromo = (codes?.length ?? 0) > 0
   }
 
+  // « Demander un devis » (lib/demandesDevis.ts) : fonction ouverte pour ce laveur et réglage allumé, sinon la page reste telle quelle.
+  const avecDevis = washer.is_preview !== true && await devisPropose(admin, washer)
+
   if (bookingPageMode(washer.booking_page_mode) === 'custom') {
     return <LegacyBookingPage washer={{ ...washer, codes_promo: avecCodesPromo }} services={prestationsReservables} categories={categories ?? []}
       availabilities={availabilities ?? []} plafondAtteint={plafondAtteint} facturationPrete={facturationPrete} pixelId={pixelId} conversions={conversions}
       promotion={promotion} acompte={acompte} fideliteProposee={fideliteProposee} centreAuto={centreAuto}
       plusieursPrestations={plusieursPrestations} silhouettesCouleur={silhouettesCouleur} rechercheVoiture={rechercheVoiture} fuseau={fuseau}
-      besoinPrise={besoinPrise} besoinEau={besoinEau} />
+      besoinPrise={besoinPrise} besoinEau={besoinEau} avecDevis={avecDevis} />
   }
 
   const personnalisee = hasFeature(washer, 'page_personnalisee')
@@ -340,9 +343,6 @@ export default async function BookingPage({ params }: Props) {
   const waHref = washer.phone && !plafondAtteint
     ? `https://wa.me/${whatsappDigits(washer.phone)}`
     : null
-
-  // « Demander un devis » (lib/demandesDevis.ts) : fonction ouverte pour ce laveur et réglage allumé, sinon la page reste telle quelle.
-  const avecDevis = washer.is_preview !== true && await devisPropose(admin, washer)
 
   const formulaire = (
     <BookingForm

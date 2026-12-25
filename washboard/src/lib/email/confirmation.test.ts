@@ -15,7 +15,8 @@ const envoyer = async (nom: string, autres: Partial<Parameters<typeof sendBookin
   })
   const e = sendMock.mock.calls.at(-1)![0] as { subject: string; html: string }
   if (process.env.WB_EMAIL_OUT) writeFileSync(`${process.env.WB_EMAIL_OUT}/${nom}.html`, e.html)
-  return e
+  // Séparateurs invisibles posés contre les liens automatiques de Gmail (sansLiens.test.ts) : retirés pour lire le texte.
+  return { ...e, html: e.html.replace(/&zwnj;/g, '') }
 }
 
 describe('email « Rendez-vous confirmé »', () => {

@@ -31,7 +31,7 @@ describe('sendPrestationModifiee', () => {
     expect(html).toContain('Réf. 6F1C2A4E')
     expect(html).toContain('lundi 23 novembre 2026')
     expect(html).toContain('16:00')
-    expect(html).toContain('1 rue de Paris')
+    expect(html.replace(/&zwnj;/g, '')).toContain('1 rue de Paris')
     expect(html).toMatch(/Lavage extérieur<\/td>\s*<td[^>]*>55 €/)
     expect(html).toMatch(/Lavage Entier<span[^>]*>Ajoutée<\/span><\/td>\s*<td[^>]*>100 €/)
     expect(html).toContain('NOUVEAU TOTAL')

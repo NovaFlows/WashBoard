@@ -551,13 +551,9 @@ export default function IdentiteForm({ washer }: { washer: WasherNavigateur }) {
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">
             Affiche votre vraie note Google (ex. « ★ 4,9 · 37 avis ») au lieu de celle
             trouvée sur votre site, si vous en avez un.{' '}
-            <a
-              href="https://developers.google.com/maps/documentation/places/web-service/place-id"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline underline-offset-2"
-            >
-              Trouver l’identifiant de votre fiche
+Le plus simple :{' '}
+            <a href="/dashboard/parametres/apparence" className="underline underline-offset-2">
+              choisissez votre fiche par son nom dans « Ma note Google »
             </a>.
           </p>
         </div>

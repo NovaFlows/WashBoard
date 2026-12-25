@@ -4,9 +4,10 @@ import { genererJetonAnnulation, genererJetonDevis, jetonDevisValide, lienDevis 
 import { lignesFacture } from './facture'
 
 describe('demandes de devis : règles', () => {
-  it('ouvert à AutoNett seul', () => {
+  it('ouvert à tous depuis le 2026-12-25, sauf la démo publique', () => {
     expect(devisEnLigneOuvert('autonettoyage')).toBe(true)
-    expect(devisEnLigneOuvert('un-autre')).toBe(false)
+    expect(devisEnLigneOuvert('un-autre')).toBe(true)
+    expect(devisEnLigneOuvert('demo-eclat-mobile')).toBe(false)
     expect(devisEnLigneOuvert(null)).toBe(false)
   })
 

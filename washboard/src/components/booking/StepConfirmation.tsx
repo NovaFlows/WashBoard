@@ -5,6 +5,7 @@ import type { Service } from '@/types'
 import type { FormState } from './BookingForm'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
 import { formatPrice, dureeReservation } from '@/lib/pricing'
+import EncartAbonnement from '@/components/contrats/EncartAbonnement'
 import EncartAcompte, { type AcompteDu } from './EncartAcompte'
 import CarteApresReservation, { type FideliteDue } from './CarteApresReservation'
 import { buildIcs } from '@/lib/ics'
@@ -39,7 +40,10 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
   const service = services.find(s => s.id === form.service_id)
   const date = form.scheduled_at ? new Date(form.scheduled_at) : null
   const displayPrice = form.booked_price ?? service?.price ?? 0
-  const total = displayPrice + (form.travel_fee ?? 0) - remise - (form.is_smart_slot ? Number(form.smart_discount ?? 0) : 0)
+  // `booked_price` comprend déjà les options, listées à part plus bas : la ligne « Prestation » les retire.
+  const prixPrestation = Math.max(0, displayPrice - (form.selected_addons ?? []).reduce((s, a) => s + Number(a.price ?? 0), 0))
+  const recompense = fidelite?.remise ?? 0
+  const total = displayPrice + (form.travel_fee ?? 0) - remise - (form.is_smart_slot ? Number(form.smart_discount ?? 0) : 0) - recompense
 
   const [source, setSource] = useState<SourceDecouverte | null>(null)
   const [sourceEnvoi, setSourceEnvoi] = useState<'repos' | 'envoi' | 'fait' | 'erreur'>('repos')
@@ -112,8 +116,8 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
             label={t('Prestation')}
             value={
               form.is_smart_slot && Number(form.smart_discount) > 0
-                ? `${service.name} — ${formatPrice(displayPrice - Number(form.smart_discount))} ★`
-                : `${service.name} — ${displayPrice}€`
+                ? `${service.name} — ${formatPrice(prixPrestation - Number(form.smart_discount))} ★`
+                : `${service.name} — ${formatPrice(prixPrestation)}`
             }
           />
         )}
@@ -143,7 +147,8 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
         {remise > 0 && (
           <Row label={nomPromotion ? `Promotion ${nomPromotion}` : t('Promotion')} value={`−${formatPrice(remise)}`} />
         )}
-        {((form.travel_fee != null && form.travel_fee > 0) || remise > 0) && (
+        {recompense > 0 && <Row label={t('Récompense fidélité')} value={`−${formatPrice(recompense)}`} />}
+        {((form.travel_fee != null && form.travel_fee > 0) || remise > 0 || recompense > 0 || (form.selected_addons?.length ?? 0) > 0) && (
           <div className="flex justify-between text-sm gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
             <span className="font-semibold text-slate-700 dark:text-slate-300">{t('Total')}</span>
             <span className="font-bold text-slate-900 dark:text-slate-100">{formatPrice(total)}</span>
@@ -158,6 +163,8 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
         {form.address && <Row label={form.lieu === 'centre' ? t('En centre auto') : t('Adresse')} value={form.address} right />}
         {form.notes && <Row label={t('Note')} value={form.notes} right />}
       </div>
+
+      <EncartAbonnement bookingId={bookingId} jeton={jeton} accent={accent} />
 
       <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg mb-5">
         <span className="text-xs text-slate-500 dark:text-slate-400">{t('Référence')}</span>
@@ -210,7 +217,7 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
           (voir lib/sourceDecouverte) — jamais un champ de texte libre. */}
       <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4 text-left">
         <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t('Comment avez-vous connu {washerName} ?', { washerName })}</h3>
-        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 mb-3">{t('Facultatif, un seul geste.')}</p>
+        <p className="text-xs text-slate-500 dark:text-slate-300 mt-0.5 mb-3">{t('Facultatif, un seul geste.')}</p>
         <div className="flex flex-wrap gap-2">
           {SOURCES_DECOUVERTE.map(s => {
             const selected = source === s.valeur
@@ -221,13 +228,11 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
                 aria-pressed={selected}
                 onClick={() => choisirSource(s.valeur)}
                 disabled={sourceEnvoi === 'fait' && !selected}
-                className="min-h-[36px] px-3.5 py-1.5 rounded-full border text-sm font-medium transition-colors disabled:opacity-40"
-                style={selected
-                  ? { backgroundColor: '#0f172a', borderColor: '#0f172a', color: '#fff' }
-                  : { backgroundColor: 'transparent', borderColor: '#e2e8f0', color: '#475569' }
-                }
+                className={`min-h-11 px-3.5 py-1.5 rounded-full border text-sm font-medium transition-colors disabled:opacity-40 ${selected
+                  ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900'
+                  : 'border-slate-300 bg-white text-slate-700 dark:border-slate-500 dark:bg-slate-700 dark:text-white'}`}
               >
-                {s.label}
+                {t(s.label)}
               </button>
             )
           })}

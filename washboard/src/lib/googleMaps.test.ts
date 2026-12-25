@@ -12,7 +12,7 @@ vi.mock('@/lib/logger', () => ({
   },
 }))
 
-const { fetchGoogleMaps, getMapsApiKey } = await import('./googleMaps')
+const { fetchGoogleMaps, fetchPlaces, getMapsApiKey } = await import('./googleMaps')
 
 function repond(body: unknown) {
   vi.stubGlobal('fetch', vi.fn(async () => ({ json: async () => body })))
@@ -118,5 +118,42 @@ describe('fetchGoogleMaps', () => {
     spy.mockClear()
     await fetchGoogleMaps('https://x?a=1', 'test')
     expect(spy.mock.calls[0][1]).toBeUndefined()
+  })
+})
+
+describe('fetchPlaces (nouvelle API)', () => {
+  const reponse = (status: number, corps: unknown) => {
+    const f = vi.fn(async (..._: unknown[]) => new Response(JSON.stringify(corps), { status }))
+    vi.stubGlobal('fetch', f)
+    return f
+  }
+
+  it('envoie la clé et les champs en en-têtes, jamais dans l’adresse', async () => {
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'cle-test')
+    const f = reponse(200, { rating: 5 })
+    expect(await fetchPlaces('places/abc', 'rating', 'test', { next: { revalidate: 60 } })).toEqual({ data: { rating: 5 } })
+    const [url, init] = f.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('https://places.googleapis.com/v1/places/abc')
+    expect(init.headers).toMatchObject({ 'X-Goog-Api-Key': 'cle-test', 'X-Goog-FieldMask': 'rating' })
+    expect(errors).toHaveLength(0)
+  })
+
+  it('identifiant inconnu ou mal formé : introuvable, et tracé', async () => {
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'cle-test')
+    reponse(404, { error: { status: 'NOT_FOUND', message: 'x' } })
+    expect(await fetchPlaces('places/abc', 'id', 'test')).toEqual({ introuvable: true })
+    reponse(400, { error: { status: 'INVALID_ARGUMENT', message: 'Not a valid Place ID' } })
+    expect(await fetchPlaces('places/abc', 'id', 'test')).toEqual({ introuvable: true })
+    expect(errors.map(e => e.event)).toEqual(['test.google_error', 'test.google_error'])
+  })
+
+  it('panne, clé refusée ou absente : null, jamais « introuvable »', async () => {
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', 'cle-test')
+    for (const [status, message] of [[403, 'denied'], [400, 'API key not valid'], [500, 'x']] as const) {
+      reponse(status, { error: { status: 'E', message } })
+      expect(await fetchPlaces('places/abc', 'id', 'test')).toBeNull()
+    }
+    vi.stubEnv('GOOGLE_MAPS_API_KEY', '')
+    expect(await fetchPlaces('places/abc', 'id', 'test')).toBeNull()
   })
 })

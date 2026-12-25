@@ -61,6 +61,9 @@ import { washE } from './de/washE'
 import { horairesCentres } from './de/horairesCentres'
 import { demandesDevis } from './de/demandesDevis'
 import { recapitulatifPdf } from './de/recapitulatifPdf'
+import { noteGoogle } from './de/noteGoogle'
+import { photosSupport } from './de/photosSupport'
+import { contrats } from './de/contrats'
 
 // Une partie par fichier : pour traduire un nouvel écran, ajouter `./de/<partie>.ts` ici.
-export const de: Dictionnaire = { ...commun, ...landing, ...tableau, ...reglages, ...meteo, ...messages, ...landing2, ...faq, ...landing3, ...demo, ...demo2, ...demo3, ...tb0, ...tb1, ...tb2, ...tb3, ...tb4, ...tb5, ...tc0, ...td0, ...te0, ...tf0, ...tg0, ...th0, ...ti0, ...tj0, ...tk0, ...tl0, ...tl1, ...tm0, ...tn0, ...tn1, ...tn2, ...tp0, ...tp1, ...tq0, ...tr0, ...parrainage, ...optionsRubriques, ...prestationsRdv, ...paiementsAVenir, ...plusTuiles, ...pixelMeta, ...gestesImmediats, ...objetReservation, ...inscriptionOutreMer, ...documentsEtapes, ...antiRobot, ...eq0, ...eq1, ...eq2, ...da0, ...pr0, ...etiquettesClients, ...rg0, ...pm0, ...champTelephone, ...changerEmail, ...washE, ...horairesCentres, ...demandesDevis, ...recapitulatifPdf }
+export const de: Dictionnaire = { ...commun, ...landing, ...tableau, ...reglages, ...meteo, ...messages, ...landing2, ...faq, ...landing3, ...demo, ...demo2, ...demo3, ...tb0, ...tb1, ...tb2, ...tb3, ...tb4, ...tb5, ...tc0, ...td0, ...te0, ...tf0, ...tg0, ...th0, ...ti0, ...tj0, ...tk0, ...tl0, ...tl1, ...tm0, ...tn0, ...tn1, ...tn2, ...tp0, ...tp1, ...tq0, ...tr0, ...parrainage, ...optionsRubriques, ...prestationsRdv, ...paiementsAVenir, ...plusTuiles, ...pixelMeta, ...gestesImmediats, ...objetReservation, ...inscriptionOutreMer, ...documentsEtapes, ...antiRobot, ...eq0, ...eq1, ...eq2, ...da0, ...pr0, ...etiquettesClients, ...rg0, ...pm0, ...champTelephone, ...changerEmail, ...washE, ...horairesCentres, ...demandesDevis, ...recapitulatifPdf, ...noteGoogle, ...photosSupport, ...contrats }

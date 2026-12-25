@@ -1,5 +1,4 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import { mentionFranchiseTva, paysFacturation } from '@/lib/facture'
 import { notFound } from 'next/navigation'
 import { logger } from '@/lib/logger'
 import { quotaReservations } from '@/lib/plan'
@@ -7,11 +6,11 @@ import { estVerrouillee, seuilsVerrouillage } from '@/lib/reservationsVerrouille
 import './recu.css'
 import { adresseAvecLieu } from '@/lib/centreAuto'
 import { libellePrestations } from '@/lib/detailRendezVous'
-import { FUSEAU } from '@/lib/dateUtils'
+import { fuseauDuLaveur } from '@/lib/fuseaux'
+import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
 import { getLangue } from '@/lib/i18n/serveur'
 import { LOCALES_INTL } from '@/lib/i18n/langues'
 import { getT } from '@/lib/i18n/serveur'
-import { trans } from '@/lib/i18n/trans'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -28,7 +27,7 @@ export default async function ConfirmationPage({ params }: Props) {
 
   const { data: booking } = await supabase
     .from('bookings')
-    .select('*, services(name, duration_minutes), washers(name, phone, logo_url)')
+    .select('*, services(name, duration_minutes), washers(name, phone, logo_url, base_address)')
     .eq('id', id)
     .single()
 
@@ -51,20 +50,31 @@ export default async function ConfirmationPage({ params }: Props) {
   const seuils = await seuilsVerrouillage(supabase, laveur, quotaReservations(laveur))
   if (estVerrouillee(booking, seuils)) notFound()
 
-  const washer  = booking.washers as { name: string; phone: string | null; logo_url: string | null }
+  const washer  = booking.washers as { name: string; phone: string | null; logo_url: string | null; base_address: string | null }
   const service = booking.services as { name: string; duration_minutes: number } | null
 
+  const fuseau       = fuseauDuLaveur(washer)
   const date         = new Date(booking.scheduled_at)
-  const formattedDate = date.toLocaleDateString(loc, { timeZone: FUSEAU, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-  const time          = date.toLocaleTimeString(loc, { timeZone: FUSEAU, hour: '2-digit', minute: '2-digit' })
-  const today         = new Date().toLocaleDateString(loc, { timeZone: FUSEAU, day: 'numeric', month: 'long', year: 'numeric' })
+  const formattedDate = date.toLocaleDateString(loc, { timeZone: fuseau, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const time          = date.toLocaleTimeString(loc, { timeZone: fuseau, hour: '2-digit', minute: '2-digit' })
+  const today         = new Date().toLocaleDateString(loc, { timeZone: fuseau, day: 'numeric', month: 'long', year: 'numeric' })
   const ref           = booking.id.slice(0, 8).toUpperCase()
 
   const discount   = Number(booking.smart_discount ?? 0)
   const basePrice  = Number(booking.booked_price ?? 0)
   const finalPrice = booking.is_smart_slot && discount > 0 ? Math.max(0, basePrice - discount) : basePrice
-  const finalStr   = Number.isInteger(finalPrice) ? String(finalPrice) : finalPrice.toFixed(2)
-  const baseStr    = Number.isInteger(basePrice) ? String(basePrice) : basePrice.toFixed(2)
+  const montant    = (n: number) => Number.isInteger(n) ? String(n) : n.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const finalStr   = montant(finalPrice)
+  const baseStr    = montant(basePrice)
+
+  // Mêmes règles que le PDF (components/pdf/BookingPDF.tsx) : pas de somme à régler sur un rendez-vous annulé ou
+  // terminé, acompte déjà versé déduit.
+  const statut  = booking.status as 'pending' | 'confirmed' | 'cancelled' | 'done'
+  const titre   = { pending: t('Demande de rendez-vous'), confirmed: t('Rendez-vous confirmé'), cancelled: t('Rendez-vous annulé'), done: t('Récapitulatif du rendez-vous') }[statut] ?? t('Récapitulatif du rendez-vous')
+  const actif   = statut === 'pending' || statut === 'confirmed'
+  const verse   = Math.min(finalPrice, Math.max(0, Number(booking.acompte_montant ?? 0)))
+  const acompte = actif && booking.acompte_statut === 'recu' ? verse : 0
+  const attendu = actif && booking.acompte_statut === 'en_attente' ? verse : 0
 
   return (
     <div className="wb-recu">
@@ -72,7 +82,7 @@ export default async function ConfirmationPage({ params }: Props) {
 
         {/* Barre d'actions */}
         <div className="no-print wb-recu-barre">
-          <p>{t('Confirmation de réservation · Réf.')} <b>{ref}</b></p>
+          <p>{titre} · {t('Réf.')} <b>{ref}</b></p>
           <a
             href={`/api/bookings/${booking.id}/pdf`}
             download={`confirmation-${ref}.pdf`}
@@ -88,7 +98,7 @@ export default async function ConfirmationPage({ params }: Props) {
         {/* Document */}
         <div className="wb-recu-doc">
           <div className="wb-recu-kicker">
-            <span>{t('Reçu de prestation de service')}</span>
+            <span>{titre}</span>
             <b>{t('Réf. {ref}', { ref })}</b>
           </div>
 
@@ -132,16 +142,16 @@ export default async function ConfirmationPage({ params }: Props) {
               <div>
                 <p className="titre">
                   {libellePrestations({ services: service, vehicles_detail: booking.vehicles_detail, selected_addons: booking.selected_addons }, 'Lavage automobile')}
-                  {booking.vehicle_type && <span> — {booking.vehicle_type}</span>}
+                  {booking.vehicle_type && <span> — {VEHICLE_LABELS[booking.vehicle_type] ? t(VEHICLE_LABELS[booking.vehicle_type]) : booking.vehicle_type}</span>}
                 </p>
-                <p className="petit">{formattedDate} à {time}</p>
+                <p className="petit">{t('{date} à {heure}', { date: formattedDate, heure: time })}</p>
                 <p className="petit">{adresseAvecLieu(booking.address, booking.lieu)}</p>
                 {booking.is_smart_slot && discount > 0 && (
-                  <p className="promo">{t('★ Créneau optimisé (remise de {discount}€)', { discount })}</p>
+                  <p className="promo">{t('Créneau optimisé')} (−{montant(discount)}€)</p>
                 )}
               </div>
               <div className="prix">
-                <span className="vh">{t('Montant TTC :')} </span>
+                <span className="vh">{t('Montant')} </span>
                 {booking.is_smart_slot && discount > 0 ? (
                   <>
                     <s>{baseStr}€</s>
@@ -152,19 +162,27 @@ export default async function ConfirmationPage({ params }: Props) {
                 )}
               </div>
             </div>
-            <p className="wb-recu-tva">{mentionFranchiseTva(paysFacturation({ phone: washer.phone })).replace(/.$/, '')}</p>
+            {acompte > 0 && (
+              <>
+                <div className="wb-recu-sous"><span>{t('Total')}</span><b>{finalStr}€</b></div>
+                <div className="wb-recu-sous"><span>{t('Acompte réglé')}</span><b>−{montant(acompte)}€</b></div>
+              </>
+            )}
           </div>
 
           <div className="wb-recu-total">
-            <span className="lib">{t('Total à régler sur place')}</span>
-            <span className="montant">{finalStr}€</span>
+            <span className="lib">{!actif || attendu > 0 ? t('Total') : acompte > 0 ? t('Reste à régler sur place') : t('Total à régler sur place')}</span>
+            <span className="montant">{montant(finalPrice - acompte)}€</span>
           </div>
-          <p className="wb-recu-reglement">{t('Mode de règlement : paiement comptant sur place')}</p>
+          {attendu > 0 && <p className="wb-recu-reglement">{t('Acompte de {montant} en attente de règlement', { montant: `${montant(attendu)} €` })}</p>}
 
-          {/* Encart justificatif */}
-          <div className="wb-recu-just">{trans(t, '{e0}Ce document fait office de reçu de prestation de service et peut être utilisé pour une facture. Référence : {e1} · Émis le {e2}', { e0: <b>{t('Justificatif de prestation — facture')}</b>, e1: <strong>{ref}</strong>, e2: today })}</div>
+          <div className="wb-recu-just">
+            {statut === 'cancelled'
+              ? t('Ce document n’est pas une facture.')
+              : t('Ce document n’est pas une facture. Votre prestataire établit la facture une fois la prestation réalisée.')}
+          </div>
 
-          <div className="wb-recu-pied">{trans(t, 'Ce reçu a été généré automatiquement par {e0} · Plateforme de réservation de prestations à domicile', { e0: <strong>{t('WashBoard')}</strong> })}</div>
+          <div className="wb-recu-pied">{t('Ce récapitulatif a été généré automatiquement par WashBoard · Plateforme de réservation de prestations à domicile')}</div>
         </div>
       </div>
     </div>

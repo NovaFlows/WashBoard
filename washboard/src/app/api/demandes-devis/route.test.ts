@@ -121,8 +121,8 @@ describe('GET /api/demandes-devis?compte=1 (pastille du menu)', () => {
     expect(m.filtre).toHaveBeenCalledWith('statut.eq.nouvelle,and(statut.eq.devis_envoye,document_id.is.null)')
   })
 
-  it('zéro, sans rien compter, pour un laveur à qui la fonction n’est pas ouverte', async () => {
-    m.laveur = { ...m.laveur, slug: 'autre' }
+  it('zéro, sans rien compter, pour la démo publique, à qui la fonction n’est pas ouverte', async () => {
+    m.laveur = { ...m.laveur, slug: 'demo-eclat-mobile' }
     expect(await compter()).toEqual({ aTraiter: 0 })
     expect(m.filtre).not.toHaveBeenCalled()
   })

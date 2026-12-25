@@ -10,6 +10,9 @@ import { shouldSendOnEnter, estClavierTactile } from '@/lib/composerKeyboard'
 import { DELAI_ANNULATION_ARCHIVAGE_MS, estUnGlissementDArchivage } from '@/lib/supportArchive'
 import { UnreadCountBadge, unreadLabel } from '@/components/ui/UnreadCountBadge'
 import AccesRapide from '@/components/dashboard/AccesRapide'
+import { BoutonJoindrePhotoV2, NotePhotosV2, usePhotosJointes, VignettesAvantEnvoiV2 } from '@/components/dashboard/JoindrePhotosV2'
+import { PhotosMessageV2 } from '@/components/dashboard/PhotosMessageV2'
+import { TEXTE_PHOTOS_SEULES } from '@/lib/photosSupport'
 
 /**
  * Même précaution que `fusionnerFilsAvecServeur` côté laveur
@@ -94,16 +97,27 @@ function ConversationRow({
   conv: SupportConversationEquipe
   ouverte: boolean
   onToggle: () => void
-  onReply: (texte: string) => void
+  onReply: (texte: string, photos: File[]) => void
   onToggleStatus: () => void
   /** Archivage réversible de CE fil — bouton toujours présent (voir plus bas)
    *  et, sur écran tactile, aussi accessible par glissement vers la gauche. */
   onArchive: () => void
   /** Échec du dernier envoi pour CETTE conversation — texte à restituer et message à afficher. */
-  erreur?: { message: string; texte: string } | null
+  erreur?: { message: string; texte: string; photos?: File[] } | null
   onDismissErreur: () => void
 }) {
   const [texte, setTexte] = useState('')
+  const champ = useRef<HTMLTextAreaElement>(null)
+  // Même hauteur que les boutons au repos, puis grandit avec le texte.
+  useEffect(() => {
+    const c = champ.current
+    if (!c) return
+    c.style.height = 'auto'
+    c.style.height = `${Math.min(c.scrollHeight + 2, 200)}px`
+  }, [texte, ouverte])
+  const photos = usePhotosJointes()
+  const { restituer } = photos
+  const peutEnvoyer = (texte.trim() !== '' || photos.prets.length > 0) && !photos.enPreparation
   const dernier = conv.messages.at(-1)
   // Nombre plutôt que pastille (demande de Ryan, 2026-09-19) : le gras et la
   // teinte de l'avatar suivent désormais ce nombre, jamais l'inverse — un
@@ -140,11 +154,15 @@ function ConversationRow({
     if (erreur) setTexte(erreur.texte)
   }, [erreur])
 
+  // Photos restituées après un envoi en échec, comme le texte.
+  const photosRestituees = erreur?.photos
+  useEffect(() => { if (photosRestituees?.length) restituer(photosRestituees) }, [photosRestituees, restituer])
+
   function envoyerTexte() {
-    const t = texte.trim()
-    if (!t) return
-    onReply(t)
+    if (!peutEnvoyer) return
+    onReply(texte.trim(), photos.prets)
     setTexte('')
+    photos.vider()
   }
 
   function envoyer(e: React.FormEvent) {
@@ -279,7 +297,10 @@ function ConversationRow({
                       ? 'bg-[#1651E8] text-white rounded-br-sm'
                       : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-bl-sm'
                   }`}>
-                    <p className="text-sm leading-[1.5] whitespace-pre-wrap">{m.text}</p>
+                    {m.photos && m.photos.length > 0 && <PhotosMessageV2 photos={m.photos} />}
+                    {!(m.photos?.length && m.text === TEXTE_PHOTOS_SEULES) && (
+                      <p className="text-sm leading-[1.5] whitespace-pre-wrap">{m.text}</p>
+                    )}
                     <p className={`text-[10px] mt-1 ${m.from === 'equipe' ? 'text-blue-100/80' : 'text-slate-400 dark:text-slate-500'}`}>
                       {formatSupportDate(m.createdAt)}
                     </p>
@@ -310,11 +331,19 @@ function ConversationRow({
             </div>
           )}
 
-          <form onSubmit={envoyer} className="flex items-end gap-2 mt-3">
+          <form
+            onSubmit={envoyer}
+            {...photos.zoneDepot}
+            className={`mt-3 rounded-xl ${photos.survol ? 'ring-2 ring-[#1651E8]/50 ring-offset-2 dark:ring-offset-slate-900' : ''}`}
+          >
+            <VignettesAvantEnvoiV2 photos={photos} />
+            <div className={`flex items-end gap-2 ${photos.items.length > 0 ? 'pt-3' : ''}`}>
+            <BoutonJoindrePhotoV2 photos={photos} equipe />
             <label htmlFor={`reponse-${conv.id}`} className="sr-only">
               Répondre à {conv.washerName}
             </label>
             <textarea
+              ref={champ}
               id={`reponse-${conv.id}`}
               value={texte}
               onChange={e => {
@@ -322,18 +351,21 @@ function ConversationRow({
                 if (erreur) onDismissErreur()
               }}
               onKeyDown={surTouche}
+              onPaste={photos.surColle}
               placeholder={`Répondre à ${conv.washerName}…`}
-              rows={2}
-              className="flex-1 text-sm border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1651E8] resize-none"
+              rows={1}
+              className="flex-1 min-w-0 min-h-11 text-sm leading-[20px] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-[11px] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1651E8] resize-none"
             />
             <button
               type="submit"
-              disabled={!texte.trim()}
+              disabled={!peutEnvoyer}
               aria-label="Envoyer la réponse"
               className="shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-[#1651E8] hover:bg-[#0F4ACC] text-white disabled:opacity-40 transition-colors"
             >
-              <Send size={16} />
+              <Send size={20} />
             </button>
+            </div>
+            <NotePhotosV2 photos={photos} sansConsigne />
           </form>
 
           <button
@@ -431,7 +463,7 @@ export default function SupportInbox({ initialConversations = [] }: { initialCon
   // Échec d'une réponse : affiché dans la ligne concernée, jamais en boîte
   // système. Par conversation, pour ne pas mélanger deux réponses en échec
   // en même temps sur deux laveurs différents.
-  const [erreurs, setErreurs] = useState<Record<string, { message: string; texte: string } | undefined>>({})
+  const [erreurs, setErreurs] = useState<Record<string, { message: string; texte: string; photos?: File[] } | undefined>>({})
 
   // true après démontage : le premier chargement et un refetch déclenché par
   // le focus peuvent tous deux répondre après coup.
@@ -529,32 +561,45 @@ export default function SupportInbox({ initialConversations = [] }: { initialCon
       .finally(() => enCoursDeLecture.current.delete(id))
   }
 
-  function repondre(id: string, texte: string) {
+  function repondre(id: string, texte: string, photos: File[] = []) {
     const messageOptimisteId = crypto.randomUUID()
+    // Aperçus locaux, libérés dès que le serveur a répondu (réussite ou échec).
+    const apercus = photos.map(p => URL.createObjectURL(p))
+    const liberer = () => apercus.forEach(u => URL.revokeObjectURL(u))
     setErreurs(e => ({ ...e, [id]: undefined })) // une nouvelle tentative efface l'erreur précédente
     setConversations(cs => cs.map(c => c.id === id
-      ? { ...c, messages: [...c.messages, { id: messageOptimisteId, from: 'equipe', text: texte, createdAt: new Date().toISOString() }] }
+      ? { ...c, messages: [...c.messages, {
+          id: messageOptimisteId, from: 'equipe', text: texte || TEXTE_PHOTOS_SEULES, createdAt: new Date().toISOString(),
+          ...(apercus.length > 0 ? { photos: apercus } : {}),
+        }] }
       : c))
 
-    fetch(`/api/support/team-questions/${id}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: texte }),
-    })
+    // Sans photo : JSON, comme avant. Avec photos : formulaire, le navigateur pose lui-même l'en-tête.
+    let envoi: RequestInit = { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: texte }) }
+    if (photos.length > 0) {
+      const formulaire = new FormData()
+      formulaire.append('text', texte)
+      for (const p of photos) formulaire.append('photos', p)
+      envoi = { body: formulaire }
+    }
+
+    fetch(`/api/support/team-questions/${id}`, { method: 'POST', ...envoi })
       .then(async res => {
         const json = await res.json().catch(() => null)
         if (!res.ok || !json) throw new Error(json?.error ?? 'Envoi impossible')
         setConversations(cs => cs.map(c => (c.id === id ? json.conversation : c)))
+        liberer()
       })
       .catch(e => {
         logger.error('support.inbox.reply_failed', { questionId: id }, e)
+        liberer()
         // Le message optimiste ne doit pas laisser croire qu'il est parti.
         setConversations(cs => cs.map(c => (c.id === id
           ? { ...c, messages: c.messages.filter(m => m.id !== messageOptimisteId) }
           : c)))
         setErreurs(errs => ({
           ...errs,
-          [id]: { message: 'La réponse n’a pas pu être envoyée. Réessayez.', texte },
+          [id]: { message: 'La réponse n’a pas pu être envoyée. Réessayez.', texte, photos },
         }))
       })
   }
@@ -764,7 +809,7 @@ export default function SupportInbox({ initialConversations = [] }: { initialCon
             conv={conv}
             ouverte={expandedId === conv.id}
             onToggle={() => toggle(conv.id)}
-            onReply={t => repondre(conv.id, t)}
+            onReply={(t, p) => repondre(conv.id, t, p)}
             onToggleStatus={() => basculerStatut(conv.id)}
             onArchive={() => archiver(conv.id)}
             erreur={erreurs[conv.id]}

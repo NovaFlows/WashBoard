@@ -21,6 +21,7 @@ import OngletsReservation from '@/components/booking/OngletsReservation'
 import ReponseDevis from '@/components/booking/ReponseDevis'
 import CentreAutoDemo from './CentreAutoDemo'
 import FeuillePrestationDemo from './FeuillePrestationDemo'
+import ContratsDemo from './ContratsDemo'
 import { lieuxPossibles, type CentreAutoPublic } from '@/lib/centreAuto'
 import type { PromotionPublique } from '@/lib/promotion'
 import { estCodePaysChamp } from '@/lib/phoneChamp'
@@ -85,7 +86,7 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
   if (mode === 'documents') return <div className="wb-dashboard-shell min-h-screen bg-[color:var(--v2-color-fond)] px-3 pt-6"><DocumentsV2 prestations={[
     ...services.map(s => ({ id: s.id, name: s.name, price: s.price, categorie: 'Voitures', objet: 'vehicule' as const })),
     { id: 'canape', name: 'Nettoyage canapé', price: 80, categorie: 'Canapés', objet: 'canape', types: [{ id: '2p', nom: '2 places', prix: 80 }, { id: '3p', nom: '3 places', prix: 110 }] },
-  ]} nomLaveur="Brillance Mobile" demandesDevis /></div>
+  ]} nomLaveur="Brillance Mobile" demandesDevis contrats /></div>
   // ?mode=prestations : « Prestations et prix », devis en ligne ouvert mais pas encore allumé.
   if (mode === 'prestations') return <div className="wb-dashboard-shell min-h-screen bg-[color:var(--v2-color-fond)] px-3 pt-6"><PrestationsV2 services={services} categories={[category]} availabilities={[]} lectureIncomplete={false}
     plafond={null} offre="business" zone={null} adresseDeBase={null} silhouettesVehicules demanderTypeVehicule demandesDevis={false} liste={{ nom: 'Brillance Mobile', slug: 'demo', plan: 'business', grandfathered: false }} /></div>
@@ -94,6 +95,8 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
   if (mode === 'centre-auto') return <CentreAutoDemo multi={centre === '3'} />
   // ?mode=feuille-prestation : la fiche d'une prestation (lieu, heures, centres) d'un laveur à deux centres.
   if (mode === 'feuille-prestation') return <FeuillePrestationDemo />
+  // `?mode=contrats&etape=liste|abonnement|encart|signer|gerer|arrete`
+  if (mode === 'contrats') return <ContratsDemo etape={etape ?? 'liste'} />
   if (mode === 'acompte') return <AcompteV2 slug="demo" liste={{ nom: 'Brillance Mobile', slug: 'demo', plan: 'business', grandfathered: false }} />
   if (mode === 'fidelite') return <FideliteV2 slug="demo" liste={{ nom: 'Brillance Mobile', slug: 'demo', plan: 'business', grandfathered: false }} marque="#7c3aed" />
   // La carte en 3D seule (`?scenario=reservation|tampon|consultation&couleur=0F7A55&tampons=7`).
@@ -114,7 +117,11 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
     liens={[{ libelle: 'PayPal', url: 'https://paypal.me/eclat/16.05EUR', montantExact: true }, { libelle: 'Stripe', url: 'https://buy.stripe.com/test', montantExact: false }]}
     wero={{ telephone: '06 12 34 56 78', lien: 'https://share.weropay.eu/p/1/c/exemple' }}
     virement={{ titulaire: 'Éclat Mobile', iban: 'FR76 3000 6000 0112 3456 7890 189', reference: 'WB-54CF8F67' }} /></div>
-  if (mode === 'custom') return <LegacyBookingPage washer={{ id: washerId, name: 'Brillance Mobile', slug: 'demo', phone: null, logo_url: null, welcome_message: 'Bienvenue chez Brillance Mobile', brand_color: '#7c3aed', background_theme: null, website_url: null, base_address: null, team_size: 1, travel_fee_mode: 'base', travel_fee_tiers: [], reservation_jour_meme: false, plan: 'business', subscription_status: 'active' }} services={services} categories={[category]} availabilities={Array.from({ length: 7 }, (_, i) => ({ id: String(i), washer_id: washerId, day_of_week: i, start_time: '09:00', end_time: '18:00' }))} plafondAtteint={false} facturationPrete={true} pixelId={null} promotion={promotion}
+  // ?devis=1 : « Tapis » entièrement sur devis, et le camping-car du lavage extérieur.
+  const catalogue: Service[] = devis !== '1' ? prestations : [...prestations.map((s, i) => i === 0 ? { ...s, vehicle_price_overrides: { ...s.vehicle_price_overrides, 'camping-car': 0 } } : s),
+    { ...prestations[0], id: '00000000-0000-4000-8000-000000000014', name: 'Nettoyage de tapis', description: 'Selon la taille, la matière et les taches', price: 0, category_id: 'tapis', vehicle_types: ['laine', 'synthetique'], vehicle_price_overrides: {}, lieu_adapte: false }]
+  const categoriesDuBanc: ServiceCategory[] = devis !== '1' ? [category] : [category, { ...category, id: 'tapis', name: 'Tapis', types: [{ id: 'laine', name: 'Laine' }, { id: 'synthetique', name: 'Synthétique' }] }]
+  if (mode === 'custom') return <LegacyBookingPage washer={{ id: washerId, name: 'Brillance Mobile', slug: 'demo', phone: null, logo_url: null, welcome_message: 'Bienvenue chez Brillance Mobile', brand_color: '#7c3aed', background_theme: null, website_url: null, base_address: null, team_size: 1, travel_fee_mode: 'base', travel_fee_tiers: [], reservation_jour_meme: false, plan: 'business', subscription_status: 'active' }} services={catalogue} categories={categoriesDuBanc} avecDevis={devis === '1'} availabilities={Array.from({ length: 7 }, (_, i) => ({ id: String(i), washer_id: washerId, day_of_week: i, start_time: '09:00', end_time: '18:00' }))} plafondAtteint={false} facturationPrete={true} pixelId={null} promotion={promotion}
     // ?multi=1 : le laveur laisse cumuler plusieurs prestations ; ?teinte=1 : silhouette en couleur.
     plusieursPrestations={multi === '1'} silhouettesCouleur={teinte === '1'} rechercheVoiture={voiture === '1'}
     acompte={acompte === '1' ? { type: 'pourcentage', valeur: 30, liens: { sumup: 'https://sumup.me/demo' }, delai_heures: 48, remboursable: true, remboursement_heures: 48, virementPropose: true, weroPropose: false } : null} />
@@ -123,10 +130,8 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
         centre_auto: centrePublic, plusieurs_prestations: multi === '1',
         // ?indicatif=PF : le pays du laveur, celui que la page publique calcule côté serveur.
         indicatif_defaut: estCodePaysChamp(indicatif) ? indicatif : undefined, silhouettes_couleur: teinte === '1', recherche_voiture: voiture === '1' }}
-        // ?devis=1 : « Tapis » entièrement sur devis, et le camping-car du lavage extérieur.
-        services={devis !== '1' ? prestations : [...prestations.map((s, i) => i === 0 ? { ...s, vehicle_price_overrides: { ...s.vehicle_price_overrides, 'camping-car': 0 } } : s),
-          { ...prestations[0], id: '00000000-0000-4000-8000-000000000014', name: 'Nettoyage de tapis', description: 'Selon la taille, la matière et les taches', price: 0, category_id: 'tapis', vehicle_types: ['laine', 'synthetique'], vehicle_price_overrides: {}, lieu_adapte: false }]}
-        categories={devis !== '1' ? [category] : [category, { ...category, id: 'tapis', name: 'Tapis', types: [{ id: 'laine', name: 'Laine' }, { id: 'synthetique', name: 'Synthétique' }] }]} availabilities={Array.from({ length: 7 }, (_, i) => ({ id: String(i), washer_id: washerId, day_of_week: i, start_time: '09:00', end_time: '18:00' }))}
+        services={catalogue}
+        categories={categoriesDuBanc} availabilities={Array.from({ length: 7 }, (_, i) => ({ id: String(i), washer_id: washerId, day_of_week: i, start_time: '09:00', end_time: '18:00' }))}
         // ?scenario=plage-bloquee : « Autre activité » le dimanche 4 octobre 2026 de 9h à 12h.
         disponibilites={{ bookings: [], unavailabilities: scenario === 'plage-bloquee' ? [{ id: 'u-1', start_date: '2026-10-04', end_date: '2026-10-04', team_members_off: 1, start_time: '09:00:00', end_time: '12:00:00' }] : [] }} whatsappHref="https://wa.me/33000000000" promotion={promotion}
         // ?acompte=1 : un laveur qui demande 30 % d'acompte (case des conditions à cocher).

@@ -64,6 +64,8 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => fauxClient }
 // donc par le client admin, la session ne voit que sa propre fiche.
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => fauxClient }))
 vi.mock('@/lib/googleMaps', () => ({ getMapsApiKey: () => null }))
+const verifierFiche = vi.fn(async (_id: string): Promise<'ok' | 'invalide' | 'panne'> => 'ok')
+vi.mock('@/lib/ficheGoogle', () => ({ verifierFiche: (id: string) => verifierFiche(id) }))
 
 const { PATCH } = await import('./route')
 
@@ -435,6 +437,39 @@ describe('PATCH /api/washer — identifiant de fiche Google', () => {
   it('accepte un identifiant valide', async () => {
     await patch({ google_place_id: 'ChIJ3ZJDzvYZ2EURMjh3k2Dj7jQ' })
     expect(updates[0].google_place_id).toBe('ChIJ3ZJDzvYZ2EURMjh3k2Dj7jQ')
+  })
+
+  it.each([['invalide', 400], ['panne', 502]] as const)('fiche %s : rien n’est enregistré', async (verdict, statut) => {
+    verifierFiche.mockResolvedValueOnce(verdict)
+    const { res } = await patch({ google_place_id: '17024124723559966125' })
+    expect(res.status).toBe(statut)
+    expect(updates).toHaveLength(0)
+  })
+
+  it('identifiant inchangé : pas de nouvel appel à Google', async () => {
+    plan.washer = { data: { ...(PRO.data as object), google_place_id: 'ChIJ3ZJDzvYZ2EURMjh3k2Dj7jQ' }, error: null }
+    verifierFiche.mockClear()
+    const { res } = await patch({ google_place_id: 'ChIJ3ZJDzvYZ2EURMjh3k2Dj7jQ' })
+    expect(res.status).toBe(200)
+    expect(verifierFiche).not.toHaveBeenCalled()
+  })
+
+  const A = 'ChIJ3ZJDzvYZ2EURMjh3k2Dj7jQ', B = 'ChIJbUkk4Y64ToQRu2UJ0AhwhGU'
+  const lien = (id: string) => `https://search.google.com/local/writereview?placeid=${id}`
+  it.each([
+    ['aucun lien : il est fabriqué', null, lien(B)],
+    ['lien fabriqué pour l’ancienne fiche : il suit', lien(A), lien(B)],
+    ['lien collé par le laveur : on n’y touche pas', 'https://g.page/r/abc/review', undefined],
+  ])('lien d’avis — %s', async (_cas, avant, attendu) => {
+    plan.washer = { data: { ...(PRO.data as object), google_place_id: A, google_review_url: avant }, error: null }
+    await patch({ google_place_id: B })
+    expect(updates[0].google_review_url).toBe(attendu)
+  })
+
+  it('lien d’avis — retirer la note ne coupe pas les demandes d’avis', async () => {
+    plan.washer = { data: { ...(PRO.data as object), google_place_id: A, google_review_url: lien(A) }, error: null }
+    await patch({ google_place_id: '' })
+    expect(updates[0]).not.toHaveProperty('google_review_url')
   })
 
   it('accepte une valeur vidée (retire la fiche)', async () => {

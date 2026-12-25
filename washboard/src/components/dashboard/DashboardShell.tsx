@@ -10,6 +10,7 @@ import GesteRefuseV2 from './GesteRefuseV2'
 import RetourGesteV2 from './RetourGesteV2'
 import VisiteGuidee from './VisiteGuidee'
 import NouveauLienCourtV2 from './NouveauLienCourtV2'
+import NouveauDevisV2 from './NouveauDevisV2'
 import WashE from '@/components/washE/WashE'
 import { SupportBadgesContext } from './SupportBadgesContext'
 import { VisiteContext, type SignalDeVisite } from './VisiteContext'
@@ -21,6 +22,7 @@ import { isCardRegistered, formatDateFR } from '@/lib/subscription'
 import { useSupportUnreadBadge } from '@/lib/useSupportUnreadBadge'
 import { useSupportUnreadTeamBadge } from '@/lib/useSupportUnreadTeamBadge'
 import { useDemandesDevisATraiter } from '@/hooks/useDemandesDevisATraiter'
+import { usePastilleIcone } from '@/hooks/usePastilleIcone'
 import { devisEnLigneOuvert } from '@/lib/demandesDevis'
 import { useEstEquipeSupport } from '@/lib/useEstEquipeSupport'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
@@ -735,6 +737,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // serveur que pour un compte confirmé de l'équipe (voir useSupportUnreadTeamBadge).
   const unreadTeamCount = useSupportUnreadTeamBadge(estEquipeSupport, slug)
   const devisATraiter = useDemandesDevisATraiter(slug)
+  usePastilleIcone(slug, (devisATraiter ?? 0) + (unreadSupportCount ?? 0))
   const supportBadges = useMemo(
     () => ({ estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe, devisATraiter }),
     [estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe, devisATraiter],
@@ -875,7 +878,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
             offreLabel={complet ? t('Accès complet') : PLAN_LABELS[offreEffective]}
             offreCouleur={complet ? null : PLAN_COULEURS[offreEffective]}
             nonLus={unreadSupportCount}
-            devis={devisEnLigneOuvert(slug)}
+            devis={devisEnLigneOuvert(slug) && hasFeature(fiche, 'facturation')}
             devisATraiter={devisATraiter}
           />
           {/* `min-w-0`/`min-h-0` : sans eux, un enfant flex refuse de rétrécir sous la taille
@@ -921,6 +924,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
         <VisiteGuidee aFaire={visite?.aFaire} avancement={visite?.avancement} bureau={showRailBureau} />
       )}
       {(isPwa || showRailBureau) && slug && <NouveauLienCourtV2 slug={slug} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
+      {(isPwa || showRailBureau) && slug && devisEnLigneOuvert(slug) && hasFeature(fiche, 'facturation') && <NouveauDevisV2 slug={slug} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
       {(isPwa || showRailBureau) && <WashE slug={slug ?? null} bureau={showRailBureau} offre={complet ? t('Accès complet') : PLAN_LABELS[offreEffective]} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
 
     </div>
