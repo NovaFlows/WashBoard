@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { ReglageAvisV2, ReglageRappelV2, ReglageRelanceV2 } from '@/components/dashboard/ReglageAutomatismeV2'
+import { ReglageAvisV2, ReglageRappelV2, ReglageRelanceV2, VoletExpediteur } from '@/components/dashboard/ReglageAutomatismeV2'
 import { Interrupteur } from '@/components/dashboard/PrestationsUiV2'
 import { ChampExpediteurSms } from '@/components/dashboard/FeuillesReglagesV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
@@ -320,6 +320,18 @@ export default function MessagesAutomatiquesV2({
     return null
   }
 
+  const voletExpediteur = (parEmail = false) => smsAutorise && (
+    <VoletExpediteur nom={expediteur} statut={statutExpediteur} parEmail={parEmail}>
+      <ChampExpediteurSms
+        expediteur={expediteur}
+        statut={statutExpediteur}
+        nomEntreprise={nomLaveur}
+        telephone={telephone}
+        onEnregistrer={enregistrerExpediteur}
+      />
+    </VoletExpediteur>
+  )
+
   async function enregistrerDepuisFeuille(champs: Partial<ReglagesMessages>): Promise<string | null> {
     const message = await ecrire(champs)
     if (!message) { setErreur(null); setFeuille(null) }
@@ -507,21 +519,13 @@ export default function MessagesAutomatiquesV2({
           smsAutorise={smsAutorise}
           activer={feuille.activer}
           nomLaveur={nomLaveur}
-          champExpediteur={
-            <ChampExpediteurSms
-              expediteur={expediteur}
-              statut={statutExpediteur}
-              nomEntreprise={nomLaveur}
-              telephone={telephone}
-              onEnregistrer={enregistrerExpediteur}
-            />
-          }
+          expediteur={voletExpediteur()}
           onClose={() => setFeuille(null)}
           enregistrer={enregistrerDepuisFeuille}
         />
       )}
       {feuille?.quoi === 'rappel' && (
-        <ReglageRappelV2 reglages={reglages} onClose={() => setFeuille(null)} enregistrer={enregistrerDepuisFeuille} />
+        <ReglageRappelV2 reglages={reglages} expediteur={voletExpediteur(true)} onClose={() => setFeuille(null)} enregistrer={enregistrerDepuisFeuille} />
       )}
       {feuille?.quoi === 'relance' && (
         <ReglageRelanceV2
@@ -533,6 +537,7 @@ export default function MessagesAutomatiquesV2({
           rdvs={rdvsContactables}
           maintenant={maintenant}
           lectureIncomplete={lectureIncomplete}
+          expediteur={voletExpediteur()}
           onClose={() => setFeuille(null)}
           enregistrer={enregistrerDepuisFeuille}
         />
