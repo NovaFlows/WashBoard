@@ -9,6 +9,7 @@ import { TABLE_PASSAGES } from '@/lib/antiRobotCompteurs'
 import { migrationEnAttente } from '@/lib/migrationEnAttente'
 import { limiteConservation } from '@/lib/demandesAbandonnees'
 import { purgerDemandesDevis } from '@/lib/demandesDevisServeur'
+import { poserTousLesPassages } from '@/lib/contratsServeur'
 
 // Purge définitive des comptes dont la suppression a été demandée il y a plus
 // de 30 jours. Appelée quotidiennement par Vercel Cron (voir vercel.json).
@@ -261,6 +262,9 @@ export async function GET(request: NextRequest) {
     ghostsFailed++
   }
 
+  // Contrats actifs : les lavages des 60 prochains jours entrent dans l'agenda. En dernier : une coupure ici ne touche pas la purge.
+  const contrats = await poserTousLesPassages(admin)
+
   return NextResponse.json({
     ok: failed === 0 && ghostsFailed === 0 && !funnelPurgeError,
     purged,
@@ -268,5 +272,7 @@ export async function GET(request: NextRequest) {
     ghostsPurged,
     ghostsFailed,
     funnelEventsPurged: funnelPurged ?? 0,
+    contratsPoses: contrats.poses,
+    contratsEchecs: contrats.echecs,
   })
 }

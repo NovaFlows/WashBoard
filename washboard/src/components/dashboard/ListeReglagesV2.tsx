@@ -8,6 +8,8 @@ import { CarteListe, Chevron, LIGNE_SELECTIONNEE, Ligne, NonLus, TitreSection } 
 import { IconeAide } from '@/components/dashboard/IconeAide'
 import { PastilleNombre } from '@/components/dashboard/PastilleNombre'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
+import { useOffre } from '@/components/dashboard/OffreContext'
+import { contratsOuverts } from '@/lib/contrats'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
 import Link from 'next/link'
 import { useRef, useState, useEffect } from 'react'
@@ -149,6 +151,8 @@ export default function ListeReglagesV2({
 }: Props) {
   const t = useT()
   const { estEquipeSupport, unreadSupportCount, unreadTeamCount, devisATraiter } = useSupportBadges()
+  const { peut } = useOffre()
+  const contrats = contratsOuverts(slug) && peut('facturation')
   const { etat: etatNotifications } = useNotificationsPush()
   const mobile = useDesignMobile()
   // Conservée telle quelle (voir ParametresFormV2 avant cette passe, 2026-09-27) : la carte
@@ -206,6 +210,7 @@ export default function ListeReglagesV2({
         </div>
 
         <CarteListe>
+          {contrats && <LigneIcone ouvert={ouvert === '/dashboard/chiffres/contrats'} onOuvrir={naviguer} href="/dashboard/chiffres/contrats" icone={ICONES.document} label={t('Contrats')} valeur={t('Abonnements, entreprises')} />}
           <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
           <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
           <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
@@ -288,6 +293,7 @@ export default function ListeReglagesV2({
         <CarteListe>
           <Ligne label={t('Chiffres')} sousLabel={t('Argent, acquisition, clients')} href="/dashboard/chiffres" />
           <Ligne label={t('Devis et factures')} sousLabel={devisATraiter === null ? t('Écrits à la main') : t('Demandes reçues')} href="/dashboard/chiffres/documents" signal={<PastilleNombre n={devisATraiter} />} />
+          {contrats && <Ligne label={t('Contrats')} sousLabel={t('Abonnements, entreprises')} href="/dashboard/chiffres/contrats" />}
           <Ligne label={t('Acompte')} sousLabel={t('À la réservation')} href="/dashboard/parametres/acompte" selected={selection === 'acompte'} />
         </CarteListe>
       </div>

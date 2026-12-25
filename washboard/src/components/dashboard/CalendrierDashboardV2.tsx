@@ -26,6 +26,7 @@ import LigneAcompteV2 from '@/components/dashboard/LigneAcompteV2'
 import LigneRemiseV2 from '@/components/dashboard/LigneRemiseV2'
 import LigneSupplementV2 from '@/components/dashboard/LigneSupplementV2'
 import LigneAttributionV2, { EVENEMENT_ATTRIBUTION } from '@/components/dashboard/LigneAttributionV2'
+import LigneContratRdvV2 from '@/components/dashboard/contrats/LigneContratRdvV2'
 import AvancementRdvV2, { EVENEMENT_AVANCEMENT } from '@/components/dashboard/AvancementRdvV2'
 import { ConfirmationSuppression } from '@/components/dashboard/PrestationsUiV2'
 import { LaveursAgendaCtx, LegendeLaveursV2, type LaveursAgenda, PuceLaveur, laveurDuRdv, useMembresAgenda } from '@/components/dashboard/LaveursAgenda'
@@ -1747,6 +1748,7 @@ function DetailRendezVous({
           {!ro && (
             <>
               <DetailPrixV2 b={b} className="mt-3 space-y-1.5 px-1" />
+              <LigneContratRdvV2 contratId={b.contrat_id} />
 
               {prestations && <LignePrestationsV2 key={b.id} rdv={b} catalogue={prestations.catalogue} debutSuivant={prestations.debutSuivant} onMaj={prestations.onMaj} />}
               {prestations?.supplement && <LigneSupplementV2 key={`s-${b.id}`} rdv={b} onMaj={champs => prestations.onMaj({ vehicles_detail: b.vehicles_detail, ends_at: b.ends_at, ...champs })} />}
@@ -2354,6 +2356,7 @@ function FicheRdvBureauV2({
         {!ro && (
           <>
             <DetailPrixV2 b={b} className="mt-4 space-y-1.5" />
+            <LigneContratRdvV2 contratId={b.contrat_id} />
 
             {prestations && <LignePrestationsV2 key={b.id} rdv={b} catalogue={prestations.catalogue} debutSuivant={prestations.debutSuivant} onMaj={prestations.onMaj} />}
             {prestations?.supplement && <LigneSupplementV2 key={`s-${b.id}`} rdv={b} onMaj={champs => prestations.onMaj({ vehicles_detail: b.vehicles_detail, ends_at: b.ends_at, ...champs })} />}

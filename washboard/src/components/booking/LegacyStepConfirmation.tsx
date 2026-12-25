@@ -5,6 +5,7 @@ import type { FormState } from './LegacyBookingForm'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
 import { formatPrice } from '@/lib/pricing'
 import { remisePromotion, type PromotionPublique } from '@/lib/promotion'
+import EncartAbonnement from '@/components/contrats/EncartAbonnement'
 import EncartAcompte, { type AcompteDu } from './EncartAcompte'
 import CarteApresReservation, { type FideliteDue } from './CarteApresReservation'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
@@ -107,6 +108,8 @@ export default function LegacyStepConfirmation({ washerName, bookingId, jeton, f
         {form.address && <Row label={form.lieu === 'centre' ? t('En centre auto') : t('Adresse')} value={form.address} right />}
         {form.notes && <Row label={t('Note')} value={form.notes} right />}
       </div>
+
+      <EncartAbonnement bookingId={bookingId} jeton={jeton} accent={accent} />
 
       <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg mb-5">
         <span className="text-xs text-slate-500 dark:text-slate-400">{t('Référence')}</span>

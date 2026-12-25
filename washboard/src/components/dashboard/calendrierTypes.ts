@@ -40,6 +40,8 @@ export type Booking = {
   // pour dire ce qui va se passer, et le badge « Délai dépassé » pour s'afficher.
   /** Laveur (employé) à qui le manager a attribué ce rendez-vous (offre Business), sinon null. */
   assigned_member_id?: string | null
+  /** Lavage posé par un contrat (lib/contrats.ts). */
+  contrat_id?: string | null
   /** Avancement sur le terrain (offre Business) : arrivée du laveur, fin du lavage, durée réelle en minutes. */
   arrivee_at?: string | null
   lavage_termine_at?: string | null

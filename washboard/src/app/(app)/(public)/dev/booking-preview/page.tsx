@@ -21,6 +21,7 @@ import OngletsReservation from '@/components/booking/OngletsReservation'
 import ReponseDevis from '@/components/booking/ReponseDevis'
 import CentreAutoDemo from './CentreAutoDemo'
 import FeuillePrestationDemo from './FeuillePrestationDemo'
+import ContratsDemo from './ContratsDemo'
 import { lieuxPossibles, type CentreAutoPublic } from '@/lib/centreAuto'
 import type { PromotionPublique } from '@/lib/promotion'
 import { estCodePaysChamp } from '@/lib/phoneChamp'
@@ -94,6 +95,8 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
   if (mode === 'centre-auto') return <CentreAutoDemo multi={centre === '3'} />
   // ?mode=feuille-prestation : la fiche d'une prestation (lieu, heures, centres) d'un laveur à deux centres.
   if (mode === 'feuille-prestation') return <FeuillePrestationDemo />
+  // `?mode=contrats&etape=liste|abonnement|encart|signer|gerer|arrete`
+  if (mode === 'contrats') return <ContratsDemo etape={etape ?? 'liste'} />
   if (mode === 'acompte') return <AcompteV2 slug="demo" liste={{ nom: 'Brillance Mobile', slug: 'demo', plan: 'business', grandfathered: false }} />
   if (mode === 'fidelite') return <FideliteV2 slug="demo" liste={{ nom: 'Brillance Mobile', slug: 'demo', plan: 'business', grandfathered: false }} marque="#7c3aed" />
   // La carte en 3D seule (`?scenario=reservation|tampon|consultation&couleur=0F7A55&tampons=7`).

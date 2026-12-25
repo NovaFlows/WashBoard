@@ -5,6 +5,7 @@ import type { Service } from '@/types'
 import type { FormState } from './BookingForm'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
 import { formatPrice, dureeTotale } from '@/lib/pricing'
+import EncartAbonnement from '@/components/contrats/EncartAbonnement'
 import EncartAcompte, { type AcompteDu } from './EncartAcompte'
 import CarteApresReservation, { type FideliteDue } from './CarteApresReservation'
 import { buildIcs } from '@/lib/ics'
@@ -157,6 +158,8 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
         {form.address && <Row label={form.lieu === 'centre' ? t('En centre auto') : t('Adresse')} value={form.address} right />}
         {form.notes && <Row label={t('Note')} value={form.notes} right />}
       </div>
+
+      <EncartAbonnement bookingId={bookingId} jeton={jeton} accent={accent} />
 
       <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg mb-5">
         <span className="text-xs text-slate-500 dark:text-slate-400">{t('Référence')}</span>

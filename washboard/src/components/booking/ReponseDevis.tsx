@@ -8,6 +8,7 @@ import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import BookingAction from './BookingAction'
 import SectionCard, { allerALaCarte } from './SectionCard'
 import StepSlot from './StepSlot'
+import EncartAbonnement from '@/components/contrats/EncartAbonnement'
 import PhotosDemande from './PhotosDemande'
 import { Coche } from './DemandeDevis'
 import type { ExistingBooking, UnavailabilityItem } from './creneauxCommuns'
@@ -37,6 +38,7 @@ export default function ReponseDevis({ id, jeton, etat: etatInitial, accent, lav
   const [etat, setEtat] = useState<EtatDevisClient>(etatInitial)
   const [creneau, setCreneau] = useState(false)
   const [confirme, setConfirme] = useState<string | null>(null)
+  const [rdv, setRdv] = useState<{ bookingId: string; jeton: string | null } | null>(null)
   const [refus, setRefus] = useState(false)
   const [cible, setCible] = useState<HTMLDivElement | null>(null)
   const [dispos, setDispos] = useState<Dispos | null>(null)
@@ -64,13 +66,16 @@ export default function ReponseDevis({ id, jeton, etat: etatInitial, accent, lav
     setErreur(null)
     try {
       const res = await fetch(`/api/devis/${id}?j=${encodeURIComponent(jeton)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) })
-      const json = await res.json().catch(() => null) as { error?: string; etat?: EtatDevisClient } | null
+      const json = await res.json().catch(() => null) as { error?: string; etat?: EtatDevisClient; bookingId?: string; jeton?: string | null } | null
       if (!res.ok) {
         if (json?.etat) setEtat(json.etat)
         else if (corps.action === 'accepter') setVersion(v => v + 1)
         throw new Error(json?.error)
       }
-      if (corps.action === 'accepter') setConfirme(corps.scheduled_at)
+      if (corps.action === 'accepter') {
+        setConfirme(corps.scheduled_at)
+        if (json?.bookingId) setRdv({ bookingId: json.bookingId, jeton: json.jeton ?? null })
+      }
       else setEtat('refuse')
       window.scrollTo({ top: 0 })
     } catch (e) {
@@ -97,7 +102,8 @@ export default function ReponseDevis({ id, jeton, etat: etatInitial, accent, lav
           [t('Adresse'), adresse], [t('Total'), formatPrice(devis.total)],
         ].map(([a, b]) => <div key={a} className="flex justify-between gap-3"><dt className="text-slate-500 dark:text-slate-400 shrink-0">{a}</dt><dd className="font-medium text-right">{b}</dd></div>)}
       </dl>
-      <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{t('Rien à payer maintenant')}</p>
+      <p className="my-4 text-sm text-zinc-500 dark:text-zinc-400">{t('Rien à payer maintenant')}</p>
+      {rdv && <EncartAbonnement bookingId={rdv.bookingId} jeton={rdv.jeton} accent={accent} />}
     </div>
   }
 
