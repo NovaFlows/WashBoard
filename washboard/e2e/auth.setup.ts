@@ -24,5 +24,7 @@ setup('authentification laveur', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('wb-nouveaute-lien-court', '1'))
   // Même chose pour la présentation de Wash-E (ouvert à tous depuis le 2026-12-23).
   await page.evaluate(() => localStorage.setItem('wb-wash-e-intro-vue', '1'))
+  // Et pour l'annonce des devis en ligne (NouveauDevisV2, 2026-12-25).
+  await page.evaluate(() => localStorage.setItem('wb_annonce_devis_fermee', '1'))
   await page.context().storageState({ path: SESSION_FILE })
 })
