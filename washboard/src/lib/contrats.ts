@@ -1,3 +1,4 @@
+import { COMPTES_ESSAI } from '@/lib/comptesEssai'
 import { FUSEAU, instantSaisi, saisieDe } from '@/lib/dateUtils'
 import { arrondi, identifiantAffiche, normaliserSiret, siretValide } from '@/lib/facture'
 import { formatPrice } from '@/lib/pricing'
@@ -8,7 +9,7 @@ import { formatPrice } from '@/lib/pricing'
 
 /** Essai : AutoNett seul. Avant `true` : relecture du modèle par un juriste, résiliation en ligne, délai de 14 jours. */
 const CONTRATS_OUVERTS_A_TOUS = false
-const CONTRATS_COMPTES_TEST = ['autonettoyage']
+const CONTRATS_COMPTES_TEST = COMPTES_ESSAI
 
 export function contratsOuverts(slug: string | null | undefined): boolean {
   return !!slug && (CONTRATS_OUVERTS_A_TOUS || CONTRATS_COMPTES_TEST.includes(slug))

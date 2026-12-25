@@ -1,3 +1,4 @@
+import { COMPTES_ESSAI } from '@/lib/comptesEssai'
 import { lireMontant, montantPrevu } from '@/lib/cloture'
 import { refusModification } from '@/lib/prestationsRendezVous'
 import type { ServiceAddon } from '@/types'
@@ -8,7 +9,7 @@ import type { ServiceAddon } from '@/types'
 
 /** Essai : AutoNett seul. Mettre `true` pour ouvrir à tous. */
 const SUPPLEMENT_OUVERT_A_TOUS = false
-const SUPPLEMENT_COMPTES_TEST = ['autonettoyage']
+const SUPPLEMENT_COMPTES_TEST = COMPTES_ESSAI
 
 export function supplementOuvert(slug: string | null | undefined): boolean {
   return !!slug && (SUPPLEMENT_OUVERT_A_TOUS || SUPPLEMENT_COMPTES_TEST.includes(slug))

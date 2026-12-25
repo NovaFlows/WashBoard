@@ -5,11 +5,12 @@
 //
 // Aucun titre, lieu ni participant ne sort d'ici : seulement des jours et des heures.
 
+import { COMPTES_ESSAI } from '@/lib/comptesEssai'
 import type { DayUnavailability } from '@/lib/slots'
 
 /** Comptes pour lesquels la lecture est ouverte. Essai demandé par Alexandre le 2026-12-14 : d'abord AutoNett seul, car
  *  un blocage à tort fait perdre des réservations. Pour ouvrir à tous : remplacer par `true` dans `lectureGoogleOuverte`. */
-const SLUGS_ESSAI_LECTURE_GOOGLE: readonly string[] = ['autonettoyage']
+const SLUGS_ESSAI_LECTURE_GOOGLE: readonly string[] = COMPTES_ESSAI
 
 export function lectureGoogleOuverte(slug: string | null | undefined): boolean {
   return SLUGS_ESSAI_LECTURE_GOOGLE.includes(slug ?? '')

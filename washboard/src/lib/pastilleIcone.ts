@@ -1,3 +1,5 @@
+import { COMPTES_ESSAI } from '@/lib/comptesEssai'
+
 // Chiffre rouge sur l'icône de l'application installée (Alexandre, 2026-12-24) : chaque notification reçue ajoute 1
 // (public/sw.js), sauf le rappel de 22 h. Ouvrir l'application le ramène à ce qui attend encore une réponse.
 // Le compte vit sur l'appareil, dans un cache que la page et le service worker lisent tous les deux : aucun SQL.
@@ -5,7 +7,7 @@
 
 /** Essai : AutoNett seul. Avant d'ouvrir à tous : l'équipe qui entre chez un laveur ne doit pas prendre son chiffre. */
 const PASTILLE_ICONE_OUVERTE_A_TOUS = false
-const PASTILLE_ICONE_COMPTES_TEST = ['autonettoyage']
+const PASTILLE_ICONE_COMPTES_TEST = COMPTES_ESSAI
 
 export function pastilleIconeOuverte(slug: string | null | undefined): boolean {
   return !!slug && (PASTILLE_ICONE_OUVERTE_A_TOUS || PASTILLE_ICONE_COMPTES_TEST.includes(slug))
