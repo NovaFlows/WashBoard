@@ -160,7 +160,7 @@ export function ComposerReponseV2({ texte, onChange, onEnvoyer, photosRestituees
   const { restituer } = photos
   const nbItems = photos.items.length
   const peutEnvoyer = (texte.trim() !== '' || photos.prets.length > 0) && !photos.enPreparation
-  // Grandit avec le texte (deux lignes au départ, environ huit au plus, puis défile) : on relit ce qu'on écrit.
+  // Grandit avec le texte (une ligne au départ, à la hauteur des boutons, environ huit au plus, puis défile) : on relit ce qu'on écrit.
   useEffect(() => {
     const c = champ.current
     if (!c) return
@@ -189,7 +189,7 @@ export function ComposerReponseV2({ texte, onChange, onEnvoyer, photosRestituees
       className={`rounded-[var(--v2-radius-bouton)] ${photos.survol ? 'ring-2 ring-[color:var(--v2-color-accent)]/50 ring-offset-4 ring-offset-[color:var(--v2-color-surface)]' : ''}`}
     >
       <VignettesAvantEnvoiV2 photos={photos} />
-      <div className="flex items-end gap-2.5 pt-1">
+      <div className={`flex items-end gap-2 ${nbItems > 0 ? 'pt-3' : 'pt-1'}`}>
         <BoutonJoindrePhotoV2 photos={photos} />
         <label htmlFor="assistance-reponse" className="sr-only">{tr('Votre message')}</label>
         <textarea
@@ -200,17 +200,17 @@ export function ComposerReponseV2({ texte, onChange, onEnvoyer, photosRestituees
           onKeyDown={auTouche}
           onPaste={photos.surColle}
           placeholder={tr('Votre message…')}
-          rows={2}
-          className={`${CHAMP} h-auto min-h-[3.25rem] resize-none py-2.5 leading-snug`}
+          rows={1}
+          className={`${CHAMP} h-auto min-h-12 resize-none py-3 leading-[22px]`}
         />
         <button
           type="submit"
           disabled={!peutEnvoyer}
           aria-label={tr('Envoyer')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-[.94] disabled:opacity-40 motion-reduce:transition-none"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--v2-radius-bouton)] text-white transition-transform active:scale-[.94] disabled:opacity-40 motion-reduce:transition-none"
           style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
         >
-          <Send size={18} strokeWidth={2.2} aria-hidden />
+          <Send size={20} strokeWidth={2} aria-hidden />
         </button>
       </div>
       <NotePhotosV2 photos={photos} />

@@ -147,7 +147,7 @@ export function BoutonJoindrePhotoV2({ photos, avecLibelle = false, equipe = fal
           ? 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1651E8] dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
           : avecLibelle
           ? `inline-flex h-11 items-center gap-2 rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] px-3.5 text-[14px] ${corpsFort} text-[color:var(--v2-color-encre)] transition-transform active:scale-[.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--v2-color-accent)]/50`
-          : 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[color:var(--v2-color-gris)] transition-colors hover:bg-[color:var(--v2-filet)] hover:text-[color:var(--v2-color-encre)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--v2-color-accent)]/50'}
+          : 'flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] text-[color:var(--v2-color-gris)] transition-colors hover:bg-[color:var(--v2-filet)] hover:text-[color:var(--v2-color-encre)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--v2-color-accent)]/50'}
       >
         <ImagePlus size={20} strokeWidth={2} aria-hidden />
         {avecLibelle && libelle}

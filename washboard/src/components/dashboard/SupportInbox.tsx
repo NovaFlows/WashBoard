@@ -107,6 +107,14 @@ function ConversationRow({
   onDismissErreur: () => void
 }) {
   const [texte, setTexte] = useState('')
+  const champ = useRef<HTMLTextAreaElement>(null)
+  // Même hauteur que les boutons au repos, puis grandit avec le texte.
+  useEffect(() => {
+    const c = champ.current
+    if (!c) return
+    c.style.height = 'auto'
+    c.style.height = `${Math.min(c.scrollHeight + 2, 200)}px`
+  }, [texte, ouverte])
   const photos = usePhotosJointes()
   const { restituer } = photos
   const peutEnvoyer = (texte.trim() !== '' || photos.prets.length > 0) && !photos.enPreparation
@@ -329,12 +337,13 @@ function ConversationRow({
             className={`mt-3 rounded-xl ${photos.survol ? 'ring-2 ring-[#1651E8]/50 ring-offset-2 dark:ring-offset-slate-900' : ''}`}
           >
             <VignettesAvantEnvoiV2 photos={photos} />
-            <div className="flex items-end gap-2">
+            <div className={`flex items-end gap-2 ${photos.items.length > 0 ? 'pt-3' : ''}`}>
             <BoutonJoindrePhotoV2 photos={photos} equipe />
             <label htmlFor={`reponse-${conv.id}`} className="sr-only">
               Répondre à {conv.washerName}
             </label>
             <textarea
+              ref={champ}
               id={`reponse-${conv.id}`}
               value={texte}
               onChange={e => {
@@ -344,8 +353,8 @@ function ConversationRow({
               onKeyDown={surTouche}
               onPaste={photos.surColle}
               placeholder={`Répondre à ${conv.washerName}…`}
-              rows={2}
-              className="flex-1 text-sm border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1651E8] resize-none"
+              rows={1}
+              className="flex-1 min-w-0 min-h-11 text-sm leading-[20px] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-[11px] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1651E8] resize-none"
             />
             <button
               type="submit"
@@ -353,7 +362,7 @@ function ConversationRow({
               aria-label="Envoyer la réponse"
               className="shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-[#1651E8] hover:bg-[#0F4ACC] text-white disabled:opacity-40 transition-colors"
             >
-              <Send size={16} />
+              <Send size={20} />
             </button>
             </div>
             <NotePhotosV2 photos={photos} sansConsigne />
