@@ -133,7 +133,7 @@ function destinationDocuments(): Destination {
     // Toujours `/dashboard/chiffres/documents` : voir le commentaire plus haut.
     href: '/dashboard/chiffres/documents',
     label: 'Documents',
-    actif: p => p.startsWith('/dashboard/chiffres/documents') || p.startsWith('/dashboard/factures'),
+    actif: p => p.startsWith('/dashboard/chiffres/documents') || p.startsWith('/dashboard/chiffres/contrats') || p.startsWith('/dashboard/factures'),
     icone: ICONE_DOCUMENT,
   }
 }

@@ -73,7 +73,7 @@ export async function prevenirSignature(admin: SupabaseClient, c: Contrat, laveu
       ...commun, to: adresse, washerName: laveur.name, clientName: nomClient(c), clientPhone: c.telephone || null, moment: 'signe', aPlacer: aPlacer.map(dateEnLettres),
     }).then(verifierEnvoi).catch(echec('laveur', c.id)) : null,
     notifierLaveur(laveur.id, {
-      title: '✍️ Contrat signé', body: `👤 ${nomClient(c)}\n✨ ${c.prestation}\n🔁 ${LIBELLE_RYTHME[c.rythme]} · ${resumePrix(c)}`,
+      title: c.genre === 'particulier' ? '✍️ Abonnement signé' : '✍️ Contrat signé', body: `👤 ${nomClient(c)}\n✨ ${c.prestation}\n🔁 ${LIBELLE_RYTHME[c.rythme]} · ${resumePrix(c)}`,
       url: '/dashboard/chiffres/contrats', tag: `contrat-${c.id}`,
     }).catch(echec('push', c.id)),
   ])
@@ -102,7 +102,7 @@ export async function prevenirArret(admin: SupabaseClient, c: Contrat, laveur: L
         prestation: c.prestation, rythme: LIBELLE_RYTHME[c.rythme], prix: resumePrix(c), aPlacer: [],
       }).then(verifierEnvoi).catch(echec('laveur', c.id)) : null,
       notifierLaveur(laveur.id, {
-        title: '❌ Contrat arrêté', body: `👤 ${nomClient(c)}${c.telephone ? ` · ${formatPhone(c.telephone)}` : ''}\nSes prochains lavages sont retirés de votre agenda.`,
+        title: c.genre === 'particulier' ? '❌ Abonnement arrêté' : '❌ Contrat arrêté', body: `👤 ${nomClient(c)}${c.telephone ? ` · ${formatPhone(c.telephone)}` : ''}\nSes prochains lavages sont retirés de votre agenda.`,
         url: '/dashboard/chiffres/contrats', tag: `contrat-${c.id}`,
       }).catch(echec('push', c.id)),
     ] : []),

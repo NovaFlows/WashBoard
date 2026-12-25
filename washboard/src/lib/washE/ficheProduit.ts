@@ -53,7 +53,7 @@ export const FICHE_PRODUIT = `
 /** Ajoutée aux consignes des seuls laveurs qui ont les contrats (lib/contrats.ts) : Wash-E n'annonce pas à un autre un écran qu'il n'a pas. */
 export const FICHE_CONTRATS = `
 ## Contrats et abonnements (offres Starter, Pro et Business)
-- À quoi ça sert : un client signe en ligne un lavage régulier, et ses rendez-vous se placent tout seuls dans l'agenda. Tout est dans [Contrats](/dashboard/chiffres/contrats) (écran Documents, onglet « Contrats »).
+- À quoi ça sert : un client signe en ligne un lavage régulier, et ses rendez-vous se placent tout seuls dans l'agenda. Tout est dans [Abonnements et contrats](/dashboard/chiffres/contrats) (écran Documents, deuxième onglet). « Abonnement » : pour un particulier. « Contrat » : pour une entreprise.
 - Deux modèles, dans « Mes modèles » : « Abonnement particulier », proposé automatiquement au client juste après sa réservation ou un devis accepté, et « Contrat entreprise », que le laveur envoie lui-même.
 - Configurer l'abonnement : ouvrir « Abonnement particulier », choisir les rythmes proposés (chaque semaine, toutes les 2 semaines, chaque mois, tous les 3 mois) et la réduction en % de chacun (0 à 50 %), relire les textes, signer une fois avec le doigt, puis allumer « Proposer après une réservation ». Sans signature du laveur ou sans rythme, il ne peut pas être proposé. Il est éteint tant que le laveur ne l'allume pas.
 - Le prix : c'est celui de la prestation réservée, moins la réduction. Exemple : 80 € avec 10 % donne 72 € à chaque passage. Les frais de déplacement ne changent pas.

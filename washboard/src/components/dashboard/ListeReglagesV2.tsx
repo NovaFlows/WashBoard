@@ -203,7 +203,7 @@ export default function ListeReglagesV2({
           <TitreSection>{t('Mon argent')}</TitreSection>
           <div className="grid grid-cols-2 gap-2.5">
             <Tuile ouvert={ouvert === '/dashboard/chiffres'} onOuvrir={naviguer} href="/dashboard/chiffres" icone={ICONES.barres} titre={t('Chiffres')} detail={t('Argent, clients')} />
-            <Tuile ouvert={ouvert === '/dashboard/chiffres/documents'} onOuvrir={naviguer} href="/dashboard/chiffres/documents" icone={ICONES.document} titre={contrats ? t('Documents') : t('Devis et factures')} detail={contrats ? t('Devis, factures, contrats') : devisATraiter === null ? t('Écrits à la main') : t('Demandes reçues')} nombre={devisATraiter} />
+            <Tuile ouvert={ouvert === '/dashboard/chiffres/documents'} onOuvrir={naviguer} href="/dashboard/chiffres/documents" icone={ICONES.document} titre={contrats ? t('Documents') : t('Devis et factures')} detail={contrats ? t('Devis, factures, abonnements') : devisATraiter === null ? t('Écrits à la main') : t('Demandes reçues')} nombre={devisATraiter} />
             <Tuile ouvert={ouvert === '/dashboard/parametres/acompte'} onOuvrir={naviguer} href="/dashboard/parametres/acompte" icone={ICONES.billet} titre={t('Acompte')} detail={t('À la réservation')} />
             <Tuile ouvert={ouvert === '/dashboard/parametres/remises'} onOuvrir={naviguer} href="/dashboard/parametres/remises" icone={ICONES.etiquette} titre={t('Remises et fidélité')} detail={t('Promos, créneaux')} />
           </div>
@@ -291,7 +291,7 @@ export default function ListeReglagesV2({
         <TitreSection>{t('L’argent')}</TitreSection>
         <CarteListe>
           <Ligne label={t('Chiffres')} sousLabel={t('Argent, acquisition, clients')} href="/dashboard/chiffres" />
-          <Ligne label={contrats ? t('Documents') : t('Devis et factures')} sousLabel={contrats ? t('Devis, factures, contrats') : devisATraiter === null ? t('Écrits à la main') : t('Demandes reçues')} href="/dashboard/chiffres/documents" signal={<PastilleNombre n={devisATraiter} />} />
+          <Ligne label={contrats ? t('Documents') : t('Devis et factures')} sousLabel={contrats ? t('Devis, factures, abonnements') : devisATraiter === null ? t('Écrits à la main') : t('Demandes reçues')} href="/dashboard/chiffres/documents" signal={<PastilleNombre n={devisATraiter} />} />
           <Ligne label={t('Acompte')} sousLabel={t('À la réservation')} href="/dashboard/parametres/acompte" selected={selection === 'acompte'} />
         </CarteListe>
       </div>
