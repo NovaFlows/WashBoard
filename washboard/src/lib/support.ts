@@ -14,6 +14,8 @@ export type SupportMessage = {
   from: 'laveur' | 'equipe'
   text: string
   createdAt: string // ISO
+  /** Adresses des photos jointes, à afficher telles quelles. */
+  photos?: string[]
 }
 
 export type SupportConversation = {

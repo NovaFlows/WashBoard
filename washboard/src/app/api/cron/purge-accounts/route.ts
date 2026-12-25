@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { isAuthorizedCron, createAdminClient } from '@/lib/cronRequest'
 import { logger } from '@/lib/logger'
+import { purgerPhotosAnciennes, purgerPhotosDuLaveur } from '@/lib/photosSupportServeur'
 import { selectionnerFantomes } from '@/lib/ghostAccounts'
 import { fichiersImagesDuLaveur } from '@/lib/imagesLaveur'
 import { TABLE_PASSAGES } from '@/lib/antiRobotCompteurs'
@@ -65,6 +66,9 @@ export async function GET(request: NextRequest) {
   // Demandes de devis et leurs photos : six mois après la dernière action (lib/demandesDevis.ts).
   await purgerDemandesDevis(admin)
 
+  // Captures jointes à l'assistance : six mois, le texte reste (lib/photosSupport.ts).
+  await purgerPhotosAnciennes(admin)
+
   const cutoff = new Date(Date.now() - GRACE_DAYS * 24 * 60 * 60 * 1000).toISOString()
 
   const { data: toPurge, error } = await admin
@@ -109,7 +113,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 1 ter. Demandes de devis : leurs photos ne partent pas avec la fiche. Un échec garde le compte pour le prochain passage.
-    if (!await purgerDemandesDevis(admin, w.id)) {
+    if (!await purgerDemandesDevis(admin, w.id) || !await purgerPhotosDuLaveur(admin, w.id)) {
       failed++
       continue
     }

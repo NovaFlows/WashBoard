@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireWasher } from '@/lib/requireWasher'
 import { logger } from '@/lib/logger'
+import { deposerPhotos, lireMessageSupport, retirerPhotos } from '@/lib/photosSupportServeur'
 import { mapThreadRow } from '@/lib/supportMapping'
 import { notifierEquipe } from '@/lib/push'
 
@@ -10,7 +11,7 @@ import { notifierEquipe } from '@/lib/push'
 // qu'une erreur Postgres brute en cas d'id qui n'appartient pas au laveur.
 
 const THREAD_QUERY =
-  'id, subject, status, is_read_by_washer, is_read_by_team, last_read_by_washer_at, support_messages(id, author_type, body, created_at)'
+  'id, subject, status, is_read_by_washer, is_read_by_team, last_read_by_washer_at, support_messages(*)'
 
 const MAX_MESSAGE_LENGTH = 8000
 const HEURE_MS = 60 * 60 * 1000
@@ -25,8 +26,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 })
 
-  const body = await request.json().catch(() => null)
-  const text = typeof body?.text === 'string' ? body.text.trim() : ''
+  const { text, photos } = await lireMessageSupport(request)
   if (!text) return NextResponse.json({ error: 'Le message ne peut pas être vide.' }, { status: 400 })
   if (text.length > MAX_MESSAGE_LENGTH) {
     return NextResponse.json({ error: 'Message trop long.' }, { status: 400 })
@@ -55,14 +55,18 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: 'Beaucoup de messages en peu de temps. Réessayez dans un moment : l’équipe a bien reçu les précédents.' }, { status: 429 })
   }
 
+  const depot = await deposerPhotos(washerId, photos)
+  if (!depot.ok) return NextResponse.json({ error: depot.erreur }, { status: depot.statut })
+
   // `created_by` explicite : la policy RLS d'insertion l'exige, un oubli
   // produit un rejet bruyant plutôt qu'un message envoyé sans auteur.
   const { error: insertError } = await supabase
     .from('support_messages')
-    .insert({ question_id: id, author_type: 'washer', created_by: user.id, body: text })
+    .insert({ question_id: id, author_type: 'washer', created_by: user.id, body: text, ...(depot.chemins.length > 0 ? { photos: depot.chemins } : {}) })
 
   if (insertError) {
     logger.error('support.questions.id.message_failed', { washerId, questionId: id }, insertError)
+    await retirerPhotos(depot.chemins)
     return NextResponse.json({ error: 'Impossible d’envoyer votre message. Réessayez.' }, { status: 503 })
   }
 
