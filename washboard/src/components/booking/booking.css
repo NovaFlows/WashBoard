@@ -38,4 +38,9 @@
 /* Devis dans la page personnalisée (OngletsReservation) : des avis et WhatsApp suivent le formulaire, une barre fixe les cacherait. */
 .wb-devis-dans-la-page .wb-booking-footer { position: sticky; left: auto; transform: none; border-radius: 24px; padding-bottom: 16px; }
 .wb-devis-dans-la-page .wb-booking-chips button[aria-pressed=true] { background: var(--booking-accent); border-color: var(--booking-accent); color: white; }
+/* Dans le site du laveur (PageIntegree) : le cadre fait toute la hauteur du contenu, rien ne peut y être fixe ni remplir l'écran. */
+html.wb-integre, .wb-integre body { height: auto; min-height: 0; }
+.wb-integre .min-h-screen { min-height: 0; }
+.wb-integre .wb-consentement { position: static; }
+.wb-integre .wb-booking-footer { position: static; transform: none; max-width: none; margin-top: 14px; border-radius: 20px; padding-bottom: 16px; }
 @media (prefers-reduced-motion: reduce) { .wb-booking-continue { transition: none; } .wb-booking-continue:active:not(:disabled) { transform: none; } }

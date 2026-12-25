@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import BookingHero from '@/components/booking/BookingHero'
+import PageIntegree from '@/components/booking/PageIntegree'
 import { couleursSiteOuvertes, hasFeature, type AbonnementInfo } from '@/lib/plan'
 import { themeSite } from '@/lib/couleursSite'
 import { couleursSiteAppliquees } from '@/lib/couleursSiteSchema'
@@ -20,6 +21,7 @@ export function habillage(laveur: Laveur) {
 export default function PageClientLaveur({ laveur, message, children }: { laveur: Laveur; message: string; children: ReactNode }) {
   const { personnalisee, theme, accent } = habillage(laveur)
   return <div className={`min-h-screen bg-[#f6f5f3] dark:bg-zinc-950${theme ? ` wb-site${theme.sombre ? ' dark' : ''}` : ''}`} style={theme?.style}>
+    <PageIntegree />
     <BookingHero name={laveur.name} message={message} accent={accent} personalized={personnalisee}
       whatsappHref={laveur.phone ? `https://wa.me/${whatsappDigits(laveur.phone)}` : null}
       logoUrl={personnalisee && laveur.logo_url ? urlVersionnee(laveur.logo_url, laveur.profile_updated_at) : null}

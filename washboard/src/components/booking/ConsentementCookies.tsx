@@ -104,7 +104,7 @@ export default function ConsentementCookies({ pixelId, slug, conversions = false
       role="dialog"
       aria-modal="false"
       aria-labelledby="consentement-titre"
-      className="fixed inset-x-0 top-0 z-50 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-3"
+      className="wb-consentement fixed inset-x-0 top-0 z-50 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-3"
     >
       <div className="mx-auto max-w-lg rounded-xl bg-white dark:bg-slate-900 shadow-xl ring-1 ring-slate-900/10 dark:ring-white/10 px-4 py-3 sm:flex sm:items-center sm:gap-4">
         <p id="consentement-titre" className="text-[13px] leading-snug text-slate-600 dark:text-slate-300 sm:flex-1">

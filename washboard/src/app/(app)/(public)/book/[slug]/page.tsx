@@ -2,6 +2,7 @@ import LegacyBookingPage from '@/components/booking/LegacyBookingPage'
 import { bookingPageMode } from '@/lib/bookingPageMode'
 import { cache, Suspense } from 'react'
 import BookingHero from '@/components/booking/BookingHero'
+import PageIntegree from '@/components/booking/PageIntegree'
 import RetourApercu from '@/components/booking/RetourApercu'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { capaciteEquipe } from '@/lib/capaciteEquipe'
@@ -120,8 +121,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function BookingPage({ params }: Props) {
+export default async function BookingPage({ params, searchParams }: Props & { searchParams?: Promise<{ integre?: string }> }) {
   const t = await getT()
+  // Affichée dans le site du laveur (public/integration.js) : son site porte déjà son nom et son logo.
+  const integree = (await searchParams)?.integre === '1'
   const { slug } = await params
   const admin = createAdminClient()
 
@@ -317,11 +320,11 @@ export default async function BookingPage({ params }: Props) {
   const avecDevis = washer.is_preview !== true && await devisPropose(admin, washer)
 
   if (bookingPageMode(washer.booking_page_mode) === 'custom') {
-    return <LegacyBookingPage washer={{ ...washer, codes_promo: avecCodesPromo }} services={prestationsReservables} categories={categories ?? []}
+    return <><PageIntegree /><LegacyBookingPage washer={{ ...washer, codes_promo: avecCodesPromo }} services={prestationsReservables} categories={categories ?? []}
       availabilities={availabilities ?? []} plafondAtteint={plafondAtteint} facturationPrete={facturationPrete} pixelId={pixelId} conversions={conversions}
       promotion={promotion} acompte={acompte} fideliteProposee={fideliteProposee} centreAuto={centreAuto}
       plusieursPrestations={plusieursPrestations} silhouettesCouleur={silhouettesCouleur} rechercheVoiture={rechercheVoiture} fuseau={fuseau}
-      besoinPrise={besoinPrise} besoinEau={besoinEau} avecDevis={avecDevis} />
+      besoinPrise={besoinPrise} besoinEau={besoinEau} avecDevis={avecDevis} /></>
   }
 
   const personnalisee = hasFeature(washer, 'page_personnalisee')
@@ -396,19 +399,22 @@ export default async function BookingPage({ params }: Props) {
     />
   )
 
+  const cookies = <ConsentementCookies pixelId={pixelId} slug={washer.slug} conversions={conversions} />
+
   return (
     <>
     {logoUrl && <link rel="icon" href={logoUrl} type="image/png" />}
     <RetourApercu />
+    <PageIntegree />
     {promotion && <BandeauPromotion promo={promotion} />}
     <div className={`min-h-screen bg-[#f6f5f3] dark:bg-zinc-950${theme ? ` wb-site${theme.sombre ? ' dark' : ''}` : ''}`} style={theme?.style}>
-      <BookingHero name={washer.name} message={null} accent={accent}
+      {integree ? cookies : <BookingHero name={washer.name} message={null} accent={accent}
         logoUrl={logoUrl ? urlVersionnee(logoUrl, washer.profile_updated_at) : null}
         personalized={personnalisee} whatsappHref={waHref} background={theme ? { backgroundImage: theme.degrade } : undefined}
         reviews={(washer.website_url || washer.google_place_id)
           ? <Suspense fallback={null}><ReviewSummary websiteUrl={washer.website_url} googlePlaceId={washer.google_place_id ?? null} /></Suspense>
-          : null} />
-      <main id="main-content" className="relative max-w-lg mx-auto -mt-6 rounded-t-[28px] bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 pb-[calc(180px+env(safe-area-inset-bottom,0px))]">
+          : null} />}
+      <main id="main-content" className={`relative max-w-lg mx-auto bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 ${integree ? 'pb-4' : '-mt-6 rounded-t-[28px] pb-[calc(180px+env(safe-area-inset-bottom,0px))]'}`}>
         {avecDevis
           ? <OngletsReservation laveur={{ id: washer.id, name: washer.name, indicatif_defaut: codeParDefautDuTelephone(washer.phone) }}
               objets={(categories ?? []).map(c => String(c.name))} accent={accent}>{formulaire}</OngletsReservation>
@@ -440,7 +446,7 @@ export default async function BookingPage({ params }: Props) {
 
       {/* Le bandeau, et le chargement du Pixel qu'il commande. Sans Pixel
           déclaré, ce composant ne rend rien et n'injecte rien. */}
-      <ConsentementCookies pixelId={pixelId} slug={washer.slug} conversions={conversions} />
+      {!integree && cookies}
     </div>
     </>
   )
