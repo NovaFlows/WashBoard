@@ -6,7 +6,7 @@ import ContratClient from '@/components/contrats/ContratClient'
 import EncartAbonnement from '@/components/contrats/EncartAbonnement'
 import SignerAbonnement from '@/components/contrats/SignerAbonnement'
 import PageClientLaveur from '@/components/contrats/PageClientLaveur'
-import { composerPapier, euros, lireModele, passages, type ContratListe, type GenreContrat } from '@/lib/contrats'
+import { composerPapier, lireModele, passages, type ContratListe, type GenreContrat } from '@/lib/contrats'
 
 // Banc d'essai des contrats : les écrans, sans base. Les appels aux API échouent, sauf interception par le test navigateur.
 
