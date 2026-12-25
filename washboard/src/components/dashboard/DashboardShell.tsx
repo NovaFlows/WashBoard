@@ -884,7 +884,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
             offreLabel={complet ? t('Accès complet') : PLAN_LABELS[offreEffective]}
             offreCouleur={complet ? null : PLAN_COULEURS[offreEffective]}
             nonLus={unreadSupportCount}
-            devis={devisEnLigneOuvert(slug)}
+            devis={devisEnLigneOuvert(slug) && hasFeature(fiche, 'facturation')}
             devisATraiter={devisATraiter}
           />
           {/* `min-w-0`/`min-h-0` : sans eux, un enfant flex refuse de rétrécir sous la taille

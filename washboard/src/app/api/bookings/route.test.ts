@@ -1750,7 +1750,7 @@ describe('POST /api/bookings — prestation sur devis (prix à 0)', () => {
 
   it('ne change rien chez un laveur qui ne propose pas le devis', async () => {
     surDevis()
-    avecWasher({ slug: 'autre-laveur' })
+    avecWasher({ slug: 'autre-laveur', demandes_devis: false })
     expect((await poster({ vehicle_type: 'suv' })).res.status).toBe(201)
   })
 
