@@ -41,6 +41,6 @@
 /* Dans le site du laveur (PageIntegree) : le cadre fait toute la hauteur du contenu, rien ne peut y être fixe ni remplir l'écran. */
 html.wb-integre, .wb-integre body { height: auto; min-height: 0; }
 .wb-integre .min-h-screen { min-height: 0; }
-.wb-integre .wb-consentement { position: static; }
+.wb-consentement-pose .wb-consentement { position: static; }
 .wb-integre .wb-booking-footer { position: static; transform: none; max-width: none; margin-top: 14px; border-radius: 20px; padding-bottom: 16px; }
 @media (prefers-reduced-motion: reduce) { .wb-booking-continue { transition: none; } .wb-booking-continue:active:not(:disabled) { transform: none; } }

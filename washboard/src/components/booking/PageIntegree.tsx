@@ -11,9 +11,11 @@ export default function PageIntegree() {
   useEffect(() => {
     if (window.parent === window) return
     // Gardé d'une page à l'autre : après la réservation, l'abonnement s'ouvre dans le même cadre, sans le paramètre.
-    let integre = new URLSearchParams(window.location.search).get('integre') === '1'
+    const mode = new URLSearchParams(window.location.search).get('integre')
+    let integre = mode === '1'
     try {
       if (integre) sessionStorage.setItem(CLE, '1')
+      else if (mode) sessionStorage.removeItem(CLE)
       else integre = sessionStorage.getItem(CLE) === '1'
     } catch { /* stockage refusé par le navigateur : seule l'adresse compte */ }
     if (!integre) return

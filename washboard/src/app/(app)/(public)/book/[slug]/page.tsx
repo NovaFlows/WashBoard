@@ -124,7 +124,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BookingPage({ params, searchParams }: Props & { searchParams?: Promise<{ integre?: string }> }) {
   const t = await getT()
   // Affichée dans le site du laveur (public/integration.js) : son site porte déjà son nom et son logo.
-  const integree = (await searchParams)?.integre === '1'
+  // « 1 » : cadre à la hauteur du contenu, dans une page du site. « plein » : tout l'écran, il défile comme une page normale.
+  const integre = (await searchParams)?.integre
+  const integree = integre === '1' || integre === 'plein'
   const { slug } = await params
   const admin = createAdminClient()
 
@@ -408,13 +410,13 @@ export default async function BookingPage({ params, searchParams }: Props & { se
     <PageIntegree />
     {promotion && <BandeauPromotion promo={promotion} />}
     <div className={`min-h-screen bg-[#f6f5f3] dark:bg-zinc-950${theme ? ` wb-site${theme.sombre ? ' dark' : ''}` : ''}`} style={theme?.style}>
-      {integree ? cookies : <BookingHero name={washer.name} message={null} accent={accent}
+      {integree ? <div className="wb-consentement-pose">{cookies}</div> : <BookingHero name={washer.name} message={null} accent={accent}
         logoUrl={logoUrl ? urlVersionnee(logoUrl, washer.profile_updated_at) : null}
         personalized={personnalisee} whatsappHref={waHref} background={theme ? { backgroundImage: theme.degrade } : undefined}
         reviews={(washer.website_url || washer.google_place_id)
           ? <Suspense fallback={null}><ReviewSummary websiteUrl={washer.website_url} googlePlaceId={washer.google_place_id ?? null} /></Suspense>
           : null} />}
-      <main id="main-content" className={`relative max-w-lg mx-auto bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 ${integree ? 'pb-4' : '-mt-6 rounded-t-[28px] pb-[calc(180px+env(safe-area-inset-bottom,0px))]'}`}>
+      <main id="main-content" className={`relative max-w-lg mx-auto bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 ${integree ? '' : '-mt-6 rounded-t-[28px] '}${integre === '1' ? 'pb-4' : 'pb-[calc(180px+env(safe-area-inset-bottom,0px))]'}`}>
         {avecDevis
           ? <OngletsReservation laveur={{ id: washer.id, name: washer.name, indicatif_defaut: codeParDefautDuTelephone(washer.phone) }}
               objets={(categories ?? []).map(c => String(c.name))} accent={accent}>{formulaire}</OngletsReservation>
