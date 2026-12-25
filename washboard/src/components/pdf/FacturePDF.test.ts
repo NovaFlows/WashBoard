@@ -37,6 +37,22 @@ const saisie = (genre: 'devis' | 'facture') => ({
   note: 'Intervention sur une demi-journée. Prévoir un point d’eau et une prise électrique.',
 })
 
+describe('devis d’un professionnel', () => {
+  it('se distingue de celui d’un particulier : entreprise, SIRET, cachet, retard de paiement', async () => {
+    const texte = async (pro: boolean) => {
+      const contenu = construireDocument({ ...saisie('devis'), ...(pro ? { professionnel: true, entreprise: 'Garage du Parc', siret: '552 081 317 66522' } : {}) }, vendeur)
+      const pdf = await renderToBuffer(createElement(FacturePDF, { numero: 'D-1', emiseLe: '2026-09-27T10:00:00Z', contenu }) as never)
+      if (process.env.WB_PDF_OUT && pro) writeFileSync(`${process.env.WB_PDF_OUT}/devis-pro.pdf`, pdf)
+      return texteDuPdf(pdf).replace(/\s+/g, ' ')
+    }
+    const pro = await texte(true), particulier = await texte(false)
+    for (const mot of ['Devis professionnel', 'Client professionnel', 'Garage du Parc', '55208131766522', 'cachet', 'retard de paiement']) {
+      expect(pro).toContain(mot)
+      expect(particulier).not.toContain(mot)
+    }
+  })
+})
+
 /** Le texte réellement imprimé, relu depuis le PDF produit : les flux sont compressés, et le
  *  texte y vit en hexadécimal dans des opérateurs `TJ`. Sans cette relecture, un test qui
  *  vérifie « ça rend » laisse passer n'importe quel libellé faux. */

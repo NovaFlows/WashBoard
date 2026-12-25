@@ -219,4 +219,9 @@ export const contrats: Dictionnaire = {
   'Ex. gérant, responsable du parc': 'Ej.: gerente, responsable de flota',
   'Indiquez le nom de votre entreprise.': 'Indica el nombre de tu empresa.',
   'Ce numéro d’entreprise n’est pas valide.': 'Este número de empresa no es válido.',
+  'À l’attention de {nom}': 'A la atención de {nom}',
+  'Pour accepter ce devis, retournez-le daté, signé et tamponné au nom de l’entreprise, avec la mention « Bon pour accord ».': 'Para aceptar este presupuesto, devuélvelo fechado, firmado y sellado en nombre de la empresa, con la mención «Conforme».',
+  'Date, nom et fonction du signataire': 'Fecha, nombre y cargo del firmante',
+  'Signature et cachet de l’entreprise': 'Firma y sello de la empresa',
+  'Devis professionnel': 'Presupuesto profesional',
 }

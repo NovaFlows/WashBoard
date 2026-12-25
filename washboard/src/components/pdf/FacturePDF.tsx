@@ -78,6 +78,8 @@ export default function FacturePDF({ numero, emiseLe, contenu, logo, t = sansTra
     iso.length <= 10 ? t('Le {jour}', { jour: jourSeul(iso) }) : t('Le {jour} à {heure}', { jour: jour(iso), heure: heureEn(loc, iso) })
   const { vendeur, client, prestation, lignes, remiseTtc, totaux } = contenu
   const devis = contenu.genre === 'devis'
+  const devisPro = devis && client.professionnel
+  const contact = client.entreprise && client.entreprise.trim().toLowerCase() !== client.nom.trim().toLowerCase() ? client.nom : null
   const franchise = vendeur.regimeTva === 'franchise'
   const ht = (ttc: number) => prixHt(ttc, vendeur.regimeTva, vendeur.tauxTva)
   const taux = String(vendeur.tauxTva).replace('.', ',')
@@ -107,7 +109,7 @@ export default function FacturePDF({ numero, emiseLe, contenu, logo, t = sansTra
             </View>
           </View>
           <View>
-            <Text style={s.titre}>{devis ? t('Devis') : t('Facture')}</Text>
+            <Text style={s.titre}>{devisPro ? t('Devis professionnel') : devis ? t('Devis') : t('Facture')}</Text>
             <Text style={s.meta}>{t('N°')} <Text style={s.metaFort}>{numero}</Text></Text>
             <Text style={s.meta}>{devis ? t('Établi le {jour}', { jour: jour(emiseLe) }) : t('Émise le {jour}', { jour: jour(emiseLe) })}</Text>
             {devis && contenu.valableJusquau ? (
@@ -121,11 +123,13 @@ export default function FacturePDF({ numero, emiseLe, contenu, logo, t = sansTra
         {/* Client et prestation */}
         <View style={s.blocs}>
           <View style={s.bloc}>
-            <Text style={s.etiquette}>{t('Facturé à')}</Text>
+            <Text style={s.etiquette}>{devisPro ? t('Client professionnel') : t('Facturé à')}</Text>
             {client.entreprise ? <Text style={s.fort}>{client.entreprise}</Text> : null}
-            <Text style={client.entreprise ? {} : s.fort}>{client.nom}</Text>
+            {client.entreprise ? null : <Text style={s.fort}>{client.nom}</Text>}
+            {contact ? <Text>{devisPro ? t('À l’attention de {nom}', { nom: contact }) : contact}</Text> : null}
             {client.adresseFacturation ? <Text>{client.adresseFacturation}</Text> : null}
-            {client.siren ? <Text>SIREN {client.siren}</Text> : null}
+            {client.siret ? <Text>{t(libelleCourtIdentifiant(client.siret))} {identifiantAffiche(client.siret)}</Text>
+              : client.siren ? <Text>SIREN {client.siren}</Text> : null}
             {client.email ? <Text style={{ color: GRIS }}>{client.email}</Text> : null}
             {client.telephone ? <Text style={{ color: GRIS }}>{client.telephone}</Text> : null}
           </View>
@@ -189,11 +193,12 @@ export default function FacturePDF({ numero, emiseLe, contenu, logo, t = sansTra
           <View style={s.accord} wrap={false}>
             <Text style={s.accordTitre}>{t('Bon pour accord')}</Text>
             <Text style={s.accordAide}>
-              {t('Pour accepter ce devis, retournez-le daté et signé, avec la mention « Bon pour accord ».')}
+              {devisPro ? t('Pour accepter ce devis, retournez-le daté, signé et tamponné au nom de l’entreprise, avec la mention « Bon pour accord ».')
+                : t('Pour accepter ce devis, retournez-le daté et signé, avec la mention « Bon pour accord ».')}
             </Text>
             <View style={s.signature}>
-              <Text style={s.signCase}>{t('Date')}</Text>
-              <Text style={s.signCase}>{t('Signature du client')}</Text>
+              <Text style={s.signCase}>{devisPro ? t('Date, nom et fonction du signataire') : t('Date')}</Text>
+              <Text style={s.signCase}>{devisPro ? t('Signature et cachet de l’entreprise') : t('Signature du client')}</Text>
             </View>
           </View>
         ) : null}
@@ -209,7 +214,7 @@ export default function FacturePDF({ numero, emiseLe, contenu, logo, t = sansTra
           ) : (
             <Text>{t('Paiement comptant le jour de la prestation. Pas d’escompte pour paiement anticipé.')}</Text>
           )}
-          {client.professionnel && !devis ? (
+          {client.professionnel ? (
             <Text>
               {mentionRetardPaiement(paysFacturation({ facture_numero_tva: vendeur.numeroTva, facture_siret: vendeur.siret, phone: vendeur.telephone }), t)}
             </Text>

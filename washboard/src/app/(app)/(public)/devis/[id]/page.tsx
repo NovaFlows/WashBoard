@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { jetonDevisValide } from '@/lib/bookingToken'
 import { uuidValide } from '@/lib/uuid'
 import { chargerDevisClient } from '@/lib/devisClient'
+import { identifiantAffiche, libelleCourtIdentifiant } from '@/lib/facture'
 import { liensPhotos } from '@/lib/demandesDevisServeur'
 import { capaciteEquipe } from '@/lib/capaciteEquipe'
 import { couleursSiteOuvertes, hasFeature } from '@/lib/plan'
@@ -69,6 +70,10 @@ export default async function PageDevis({ params, searchParams }: {
           remise: document.contenu.remiseTtc ?? 0,
           total: document.contenu.totaux.ttc,
           note: document.contenu.note ?? null,
+          entreprise: document.contenu.client.entreprise ? {
+            nom: document.contenu.client.entreprise,
+            numero: document.contenu.client.siret ? `${t(libelleCourtIdentifiant(document.contenu.client.siret))} ${identifiantAffiche(document.contenu.client.siret)}` : null,
+          } : null,
           valable: document.valable_jusquau
             ? new Date(`${document.valable_jusquau}T12:00:00Z`).toLocaleDateString(loc, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
             : null,

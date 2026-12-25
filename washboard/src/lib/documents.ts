@@ -398,6 +398,7 @@ export function construireDocument(saisie: SaisieDocument, v: VendeurFacturable)
       professionnel: pro,
       entreprise: pro ? saisie.entreprise.trim() || null : null,
       siren: /^\d{9}$/.test(sirenClient) ? sirenClient : null,
+      ...(pro && saisie.siret.trim() ? { siret: normaliserSiret(saisie.siret) } : {}),
       adresseFacturation: saisie.clientAdresse.trim() || saisie.lieu.trim(),
       vehicule: saisie.clientVehicule.trim() || null,
     },
@@ -427,7 +428,7 @@ export function saisieDepuisContenu(contenu: FactureContenu, genre: GenreDocumen
     clientVehicule: contenu.client.vehicule ?? '',
     professionnel: contenu.client.professionnel,
     entreprise: contenu.client.entreprise ?? '',
-    siret: contenu.client.siren ?? '',
+    siret: contenu.client.siret ?? contenu.client.siren ?? '',
     date: contenu.prestation.date,
     lieu: contenu.prestation.lieu,
     lignes: contenu.lignes.map(l => ({

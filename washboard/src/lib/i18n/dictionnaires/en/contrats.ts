@@ -219,4 +219,9 @@ export const contrats: Dictionnaire = {
   'Ex. gérant, responsable du parc': 'E.g. manager, fleet manager',
   'Indiquez le nom de votre entreprise.': 'Enter your company’s name.',
   'Ce numéro d’entreprise n’est pas valide.': 'This company number is not valid.',
+  'À l’attention de {nom}': 'For the attention of {nom}',
+  'Pour accepter ce devis, retournez-le daté, signé et tamponné au nom de l’entreprise, avec la mention « Bon pour accord ».': 'To accept this quote, return it dated, signed and stamped on behalf of the company, marked “Agreed”.',
+  'Date, nom et fonction du signataire': 'Date, name and position of signatory',
+  'Signature et cachet de l’entreprise': 'Company signature and stamp',
+  'Devis professionnel': 'Business quote',
 }

@@ -77,7 +77,7 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
     <BookingHero name="Brillance Mobile" message="Votre devis" accent="#2563eb" personalized whatsappHref="https://wa.me/33000000000" />
     <main className="relative max-w-lg mx-auto -mt-6 rounded-t-[28px] bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 pb-[calc(180px+env(safe-area-inset-bottom,0px))]">
       <ReponseDevis id={washerId} jeton="demo" etat="ouvert" accent="#2563eb" laveur={{ id: washerId, name: 'Brillance Mobile', telephone: '06 39 98 12 34', slug: 'demo', reservationJourMeme: false, equipe: 1, fuseau: 'Europe/Paris' }}
-        devis={{ numero: 'D-2026-0012', lignes: [{ designation: 'Lavage extérieur, voiture très sale', quantite: 1, total: 90 }], remise: 0, total: 90, note: 'Bas de caisse et passages de roue compris.', valable: '23 janvier 2027' }}
+        devis={{ numero: 'D-2026-0012', lignes: [{ designation: 'Lavage extérieur, voiture très sale', quantite: 1, total: 90 }], remise: 0, total: 90, note: 'Bas de caisse et passages de roue compris.', valable: '23 janvier 2027', entreprise: { nom: 'Garage du Parc', numero: 'SIRET 73282932000074' } }}
         adresse="12 rue des Lilas, 95000 Cergy" dureeMinutes={120} photos={[]}
         availabilities={Array.from({ length: 7 }, (_, i) => ({ id: String(i), washer_id: washerId, day_of_week: i, start_time: '09:00', end_time: '18:00' }))} />
     </main>

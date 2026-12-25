@@ -538,6 +538,8 @@ export type FactureContenu = {
     professionnel: boolean
     entreprise: string | null
     siren: string | null
+    /** Numéro complet (SIRET, BCE, IDE) d'un client professionnel ; absent des documents émis avant le 2026-12-25. */
+    siret?: string | null
     adresseFacturation: string
     /** Modèle du véhicule, texte libre — absent des factures de réservation (la page publique
      *  le demande déjà, voir `bookings.vehicles_detail`). Porté par les documents écrits à la

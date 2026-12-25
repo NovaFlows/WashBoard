@@ -22,7 +22,7 @@ type Props = {
   etat: EtatDevisClient
   accent: string
   laveur: { id: string; name: string; telephone: string | null; slug: string | null; reservationJourMeme: boolean; equipe: number; fuseau: string }
-  devis: { numero: string; lignes: { designation: string; quantite: number; total: number }[]; remise: number; total: number; note: string | null; valable: string | null } | null
+  devis: { numero: string; lignes: { designation: string; quantite: number; total: number }[]; remise: number; total: number; note: string | null; valable: string | null; entreprise?: { nom: string; numero: string | null } | null } | null
   adresse: string
   dureeMinutes: number
   photos: string[]
@@ -126,6 +126,11 @@ export default function ReponseDevis({ id, jeton, etat: etatInitial, accent, lav
       <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-5">
         {devis.valable ? t('Devis {numero}, valable jusqu’au {date}', { numero: devis.numero, date: devis.valable }) : t('Devis {numero}', { numero: devis.numero })}
       </p>
+      {devis.entreprise && <div className="mb-5 rounded-xl bg-zinc-100 p-3.5 text-sm dark:bg-zinc-800">
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('Client professionnel')}</p>
+        <p className="font-semibold">{devis.entreprise.nom}</p>
+        {devis.entreprise.numero && <p className="text-zinc-600 dark:text-zinc-300">{devis.entreprise.numero}</p>}
+      </div>}
       <ul className="space-y-2.5">
         {devis.lignes.map((l, i) => <li key={i} className="flex justify-between gap-3 text-sm font-semibold"><span>{l.quantite > 1 ? `${l.quantite} × ` : ''}{l.designation}</span><span className="shrink-0">{formatPrice(l.total)}</span></li>)}
         {devis.remise > 0 && <li className="flex justify-between gap-3 text-sm text-emerald-700 dark:text-emerald-400"><span>{t('Remise')}</span><span>−{formatPrice(devis.remise)}</span></li>}

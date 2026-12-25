@@ -109,7 +109,8 @@ describe('client professionnel', () => {
   })
   it('passe la feuille au nom de l’entreprise et présente les deux parties', () => {
     expect(lirePro({ ...infos, entreprise: '' }).ok).toBe(false)
-    expect(lirePro({ ...infos, siret: '12345678901234' }).ok).toBe(false)
+    // Clé fausse, puis un chiffre oublié.
+    for (const siret of ['12345678901234', '1855465468416']) expect(lirePro({ ...infos, siret }).ok).toBe(false)
     const lu = lirePro(infos)
     if (!lu.ok) throw new Error(lu.erreur)
     const base = composerPapier(modeleParDefaut('particulier'), d, vendeur, { nom: 'Julie', entreprise: null, adresse: '12 rue des Lilas' })

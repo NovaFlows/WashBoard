@@ -128,6 +128,9 @@ export function modeleParDefaut(genre: GenreContrat): ModeleContrat {
   }
 }
 
+/** 11 ou 13 chiffres nus passent pour un matricule luxembourgeois : c'est presque toujours un SIRET auquel il manque un chiffre. */
+const numeroEntrepriseValide = (s: string) => siretValide(s) && !/^(\d{11}|\d{13})$/.test(s)
+
 const texteCourt = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 /** Relit un modèle venu du navigateur ou de la base : ordre gardé, articles connus seulement, rien ne manque. */
@@ -274,7 +277,7 @@ export function lirePro(brut: unknown): { ok: true; pro: InfosPro } | { ok: fals
   const b = (brut ?? {}) as Record<string, unknown>
   const entreprise = texteCourt(b.entreprise, 120), siret = normaliserSiret(texteCourt(b.siret, 40))
   if (entreprise.length < 2) return { ok: false, erreur: 'Indiquez le nom de votre entreprise.' }
-  if (!siretValide(siret)) return { ok: false, erreur: 'Ce numéro d’entreprise n’est pas valide.' }
+  if (!numeroEntrepriseValide(siret)) return { ok: false, erreur: 'Ce numéro d’entreprise n’est pas valide.' }
   return { ok: true, pro: { entreprise, siret, facturation: texteCourt(b.facturation, 300), fonction: texteCourt(b.fonction, 80) } }
 }
 
@@ -360,7 +363,7 @@ export function lireSaisie(brut: unknown, maintenant: Date = new Date()): { ok: 
   const email = texteCourt(b.email, 200).toLowerCase(), telephone = texteCourt(b.telephone, 30), adresse = texteCourt(b.adresse, 300)
   if (!entreprise && !nom) return non('Indiquez le nom du client.')
   const siret = entreprise ? normaliserSiret(texteCourt(b.siret, 40)) : ''
-  if (siret && !siretValide(siret)) return non('Ce numéro d’entreprise n’est pas valide.')
+  if (siret && !numeroEntrepriseValide(siret)) return non('Ce numéro d’entreprise n’est pas valide.')
   if (email && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email)) return non('Cette adresse e-mail n’est pas valide.')
   if (!email && !telephone) return non('Indiquez un e-mail ou un téléphone.')
   if (!adresse) return non('Indiquez l’adresse des lavages.')
