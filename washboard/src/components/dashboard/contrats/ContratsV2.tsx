@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChevronRight, Plus } from 'lucide-react'
 import { PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
+import OngletsDocuments from '@/components/dashboard/OngletsDocuments'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { GENRES, LIBELLE_RYTHME, TITRE_MODELE, contratFini, euros, manqueAuModele, type ContratListe, type GenreContrat } from '@/lib/contrats'
@@ -61,9 +62,9 @@ export default function ContratsV2({ initial, prestations, fuseau, aujourdhui, o
     <Rang key={c.id} haut={nom(c)} bas={bas} etat={etat} onClick={() => setOuvert(c.id)} />
 
   return <div className="max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]">
-    <EnTete titre={t('Contrats')} retour="/dashboard/parametres"
-      sousTitre={enCours.length === 0 ? t('Abonnements et entreprises') : enCours.length === 1 ? t('1 contrat en cours') : t('{n} contrats en cours', { n: enCours.length })}
+    <EnTete titre={t('Documents')} retour="/dashboard/parametres"
       droite={<button type="button" onClick={() => setNouveau(true)} className={`${NOIR} px-3.5`} style={PRESSION}><Plus size={17} aria-hidden />{t('Contrat')}</button>} />
+    <OngletsDocuments actif="contrats" />
     {erreur && <Constat ton="rouge" role="alert">{t(erreur)}</Constat>}
 
     {aPlacer.length > 0 && <Section titre={t('Dates à placer')}>

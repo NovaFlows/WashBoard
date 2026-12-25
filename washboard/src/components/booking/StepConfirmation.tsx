@@ -216,7 +216,7 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
           (voir lib/sourceDecouverte) — jamais un champ de texte libre. */}
       <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4 text-left">
         <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{t('Comment avez-vous connu {washerName} ?', { washerName })}</h3>
-        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 mb-3">{t('Facultatif, un seul geste.')}</p>
+        <p className="text-xs text-slate-500 dark:text-slate-300 mt-0.5 mb-3">{t('Facultatif, un seul geste.')}</p>
         <div className="flex flex-wrap gap-2">
           {SOURCES_DECOUVERTE.map(s => {
             const selected = source === s.valeur
@@ -227,13 +227,11 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
                 aria-pressed={selected}
                 onClick={() => choisirSource(s.valeur)}
                 disabled={sourceEnvoi === 'fait' && !selected}
-                className="min-h-[36px] px-3.5 py-1.5 rounded-full border text-sm font-medium transition-colors disabled:opacity-40"
-                style={selected
-                  ? { backgroundColor: '#0f172a', borderColor: '#0f172a', color: '#fff' }
-                  : { backgroundColor: 'transparent', borderColor: '#e2e8f0', color: '#475569' }
-                }
+                className={`min-h-11 px-3.5 py-1.5 rounded-full border text-sm font-medium transition-colors disabled:opacity-40 ${selected
+                  ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900'
+                  : 'border-slate-300 bg-white text-slate-700 dark:border-slate-500 dark:bg-slate-700 dark:text-white'}`}
               >
-                {s.label}
+                {t(s.label)}
               </button>
             )
           })}

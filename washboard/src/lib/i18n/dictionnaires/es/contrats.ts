@@ -58,10 +58,6 @@ export const contrats: Dictionnaire = {
   'Votre signature': 'Su firma',
   'Cadre de signature vide': 'Recuadro de firma vacío',
   'Contrats': 'Contratos',
-  'Abonnements et entreprises': 'Suscripciones y empresas',
-  'Abonnements, entreprises': 'Suscripciones, empresas',
-  '1 contrat en cours': '1 contrato en curso',
-  '{n} contrats en cours': '{n} contratos en curso',
   'Contrat': 'Contrato',
   'Dates à placer': 'Fechas por colocar',
   'Créneau pris': 'Horario ocupado',
@@ -216,4 +212,5 @@ export const contrats: Dictionnaire = {
   'Jusqu’au {date}. Vous pouvez arrêter avant, quand vous voulez.': 'Hasta el {date}. Puede terminar antes, cuando quiera.',
   'Vous arrêtez quand vous voulez.': 'Puede terminar cuando quiera.',
   'Vous aviez déjà rempli une carte : votre récompense est utilisée ici. Voici où en est votre carte suivante.': 'Ya había completado una tarjeta: su recompensa se usa aquí. Así va su siguiente tarjeta.',
+  'Devis, factures, contrats': 'Presupuestos, facturas, contratos',
 }

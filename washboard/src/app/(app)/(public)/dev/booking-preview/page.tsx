@@ -86,7 +86,7 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
   if (mode === 'documents') return <div className="wb-dashboard-shell min-h-screen bg-[color:var(--v2-color-fond)] px-3 pt-6"><DocumentsV2 prestations={[
     ...services.map(s => ({ id: s.id, name: s.name, price: s.price, categorie: 'Voitures', objet: 'vehicule' as const })),
     { id: 'canape', name: 'Nettoyage canapé', price: 80, categorie: 'Canapés', objet: 'canape', types: [{ id: '2p', nom: '2 places', prix: 80 }, { id: '3p', nom: '3 places', prix: 110 }] },
-  ]} nomLaveur="Brillance Mobile" demandesDevis /></div>
+  ]} nomLaveur="Brillance Mobile" demandesDevis contrats /></div>
   // ?mode=prestations : « Prestations et prix », devis en ligne ouvert mais pas encore allumé.
   if (mode === 'prestations') return <div className="wb-dashboard-shell min-h-screen bg-[color:var(--v2-color-fond)] px-3 pt-6"><PrestationsV2 services={services} categories={[category]} availabilities={[]} lectureIncomplete={false}
     plafond={null} offre="business" zone={null} adresseDeBase={null} silhouettesVehicules demanderTypeVehicule demandesDevis={false} liste={{ nom: 'Brillance Mobile', slug: 'demo', plan: 'business', grandfathered: false }} /></div>
