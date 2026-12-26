@@ -61,6 +61,13 @@ describe('la page de réservation : ce que le client voit vraiment', () => {
       expect({ ...change, ...n.appels[0][2] }).toEqual(avant)
     }
   })
+  it('remettre la couleur exacte du site rallume toute la palette, sauf demande contraire', () => {
+    const eteint = { ...PRO, ...autonett, couleurs_site_actives: false }
+    expect(champsDeLaPage(eteint, { couleur: '#A855F7' }).champs).toEqual({ brand_color: '#A855F7', couleurs_site_actives: true })
+    expect(champsDeLaPage(eteint, { couleur: '#a855f7', palette_du_site_active: false }).champs.couleurs_site_actives).toBe(false)
+    for (const w of [{ ...eteint, plan: 'starter' }, { ...eteint, booking_page_mode: 'custom' }]) expect(champsDeLaPage(w, { couleur: '#a855f7' }).champs).toEqual({ brand_color: '#a855f7' })
+    expect(champsDeLaPage(eteint, { couleur: '#166534' }).champs).toEqual({ brand_color: '#166534' })
+  })
   it('dit quand une photo de fond ne pourra pas être remise', async () => {
     const { lu } = await monde({ ...autonett, booking_page_mode: 'custom', background_theme: 'https://x/y.jpg' }).faire('modifier_ma_page', { fond: 'photo2' })
     expect(lu.attention[0]).toContain('photo de fond')

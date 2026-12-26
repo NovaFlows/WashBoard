@@ -77,6 +77,12 @@ export function champsDeLaPage(w: Record<string, unknown>, a: Record<string, unk
     // Sinon la couleur demandée serait enregistrée sans jamais apparaître.
     champs.couleurs_site_actives = false
     aussi.push('« Reprendre les couleurs de mon site » a été éteint : il cachait la nouvelle couleur. La palette reste enregistrée ; palette_du_site_active = true la remet.')
+  } else if (typeof a.couleur === 'string' && a.palette_du_site_active === undefined && w.couleurs_site_actives !== true
+    && lireCouleursSite(w.couleurs_site)?.principale.toLowerCase() === a.couleur.toLowerCase()
+    && couleursSiteAppliquees({ ...w, booking_page_mode: mode, couleurs_site_actives: true }, couleursSiteOuvertes(w as never))) {
+    // Remettre la couleur exacte du site, c'est vouloir la page du site : la couleur seule laisserait le fond et le dégradé perdus (Alexandre, 2026-12-26).
+    champs.couleurs_site_actives = true
+    aussi.push('Cette couleur est celle du site du laveur : « Reprendre les couleurs de mon site » a été rallumé, avec toute sa palette. Pour la couleur seule, ajoute palette_du_site_active = false.')
   }
   if (typeof a.fond === 'string' && a.fond !== 'aucun' && mode !== 'custom' && a.type_de_page === undefined) throw new Refus('Ce fond ne se voit que sur la page personnalisée. Pour changer le fond de la page standard, utilise « palette » (fond, carte, principale, secondaire, texte), ou demande au laveur s’il veut type_de_page = personnalisee.')
   return { champs, aussi }
