@@ -8,7 +8,7 @@ import { BOUTON, Feuille, PRESSION, corps, corpsFort } from '@/components/dashbo
 import { CarteListe, Chevron, TitreSection } from '@/components/dashboard/ListeV2'
 import type { ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { useT } from '@/components/i18n/I18nProvider'
-import { NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
+import { FOND_SERVICE, NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
 import CadreAssistants from './CadreAssistants'
 
 // « Mes assistants » : trois boutons, un par assistant. Aucun des trois ne permet d'ouvrir son écran d'ajout déjà rempli : on copie donc
@@ -30,6 +30,7 @@ const ETAPES: Record<ServiceIA, string[]> = {
     'Touchez « Autoriser ». Vous revenez dans Claude : c’est fini.',
   ],
   chatgpt: [
+    'Restez dans votre navigateur (Safari, Chrome…) : la connexion ne se fait pas dans l’application ChatGPT. Si elle s’ouvre toute seule, tapez chatgpt.com/plugins dans le navigateur.',
     'Touchez « Ouvrir ChatGPT » : la page « Plugins » s’affiche. En haut, touchez « Ajouter », puis « Ajouter un serveur MCP personnalisé ».',
     'Dans « Nom », écrivez WashBoard. Dans « URL du serveur », collez l’adresse. Ne touchez pas au reste.',
     'Descendez, cochez « Je comprends et souhaite continuer », puis touchez « Créer en tant que plugin ». ChatGPT affiche cet avertissement pour tout ajout de ce type.',
@@ -44,7 +45,7 @@ const ETAPES: Record<ServiceIA, string[]> = {
   ],
 }
 /** L'étape où l'assistant affiche son formulaire technique : on le montre, pour que le laveur le reconnaisse. */
-const ETAPE_FORMULAIRE: Partial<Record<ServiceIA, number>> = { claude: 2, chatgpt: 2 }
+const ETAPE_FORMULAIRE: Partial<Record<ServiceIA, number>> = { claude: 2, chatgpt: 3 }
 const CONDITION: Record<ServiceIA, string> = {
   claude: 'Marche aussi avec un compte Claude gratuit.',
   chatgpt: 'Demande un abonnement ChatGPT payant. Selon l’abonnement, il peut seulement lire.',
@@ -153,7 +154,7 @@ export default function AssistantsV2({ adresse, connexions, liste }: { adresse: 
           onClose={() => setOuvert(null)}
           pied={active
             ? <button type="button" disabled={coupe} onClick={() => deconnecter(active.id)} className={`${BOUTON} w-full border border-[color:var(--v2-filet-fort)]`} style={{ ...PRESSION, color: 'var(--v2-color-rouge)' }}>{coupe ? t('Déconnexion…') : t('Déconnecter')}</button>
-            : <a href={OUVRIR[ouvert]} target="_blank" rel="noopener noreferrer" className={`${BOUTON} w-full text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('Ouvrir {nom}', { nom: NOM_SERVICE[ouvert] })}</a>}
+            : <a href={OUVRIR[ouvert]} target="_blank" rel="noopener noreferrer" className={`${BOUTON} w-full ${FOND_SERVICE[ouvert] ? 'text-white' : 'text-[color:var(--v2-color-sur-accent)]'}`} style={{ ...PRESSION, background: FOND_SERVICE[ouvert] ?? 'var(--v2-color-accent)' }}>{t('Ouvrir {nom}', { nom: NOM_SERVICE[ouvert] })}</a>}
         >
           {active ? (
             <p className={`text-[15px] leading-snug ${corps}`}>
@@ -174,7 +175,7 @@ export default function AssistantsV2({ adresse, connexions, liste }: { adresse: 
               </div>
               <ol className="space-y-2.5">
                 {ETAPES[ouvert].map((e, i) => (
-                  <li key={e} className={`flex gap-2.5 text-[15px] leading-snug ${corps}`}><span className={corpsFort} style={{ color: 'var(--v2-color-accent)' }}>{i + 1}.</span><div className="min-w-0 flex-1">{t(e).replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}{i === ETAPE_FORMULAIRE[ouvert] && <ApercuFormulaire service={ouvert} adresse={adresse} />}</div></li>
+                  <li key={e} className={`flex gap-2.5 text-[15px] leading-snug ${corps}`}><span className={corpsFort} style={{ color: 'var(--v2-color-accent)' }}>{i + 1}.</span><div className="min-w-0 flex-1">{t(e).replace(/« /g, '«\u00a0').replace(/ ([»:])/g, '\u00a0$1')}{i === ETAPE_FORMULAIRE[ouvert] && <ApercuFormulaire service={ouvert} adresse={adresse} />}</div></li>
                 ))}
               </ol>
             </div>

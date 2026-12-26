@@ -9,6 +9,8 @@ export type ServiceIA = 'claude' | 'chatgpt' | 'gemini'
 export const SERVICES_IA: readonly ServiceIA[] = ['claude', 'chatgpt']
 export const NOMS_PROPOSES = 'Claude, ChatGPT'
 export const NOM_SERVICE: Record<ServiceIA, string> = { claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini' }
+/** Bouton « Ouvrir Claude » dans son orange (Alexandre, 2026-12-27), un peu foncé pour que le texte blanc reste lisible. Les autres gardent la couleur de l'appli. */
+export const FOND_SERVICE: Partial<Record<ServiceIA, string>> = { claude: '#BA5A38' }
 
 /** En essai sur AutoNett et sa copie de test (Alexandre, 2026-12-26). La copie de Kookii Clean lui appartient : jamais ici sans son accord. */
 export const COMPTES_ESSAI_IA: readonly string[] = ['autonettoyage', 'autonett-test']

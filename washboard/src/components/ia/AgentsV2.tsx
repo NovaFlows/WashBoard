@@ -8,7 +8,7 @@ import { CarteListe, Chevron } from '@/components/dashboard/ListeV2'
 import type { ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { AGENTS_IA, texteAgent, type AgentIA } from '@/lib/ia/agents'
-import { NOM_SERVICE, SERVICES_IA, type ServiceIA } from '@/lib/ia/services'
+import { FOND_SERVICE, NOM_SERVICE, SERVICES_IA, type ServiceIA } from '@/lib/ia/services'
 import CadreAssistants from './CadreAssistants'
 
 // « Agents IA » : un rôle tout prêt par ligne. Un toucher copie le texte de l'agent et ouvre l'assistant relié, où il reste à le coller.
@@ -57,7 +57,7 @@ export default function AgentsV2({ relies, liste }: { relies: ServiceIA[]; liste
             <div className="flex w-full flex-col gap-2">
               {services.map((s, i) => (
                 <a key={s} href={NOUVELLE_CONVERSATION[s]} target="_blank" rel="noopener noreferrer" onClick={() => copier(agent)}
-                  className={`${BOUTON} w-full ${i ? 'border border-[color:var(--v2-filet-fort)]' : 'text-[color:var(--v2-color-sur-accent)]'}`} style={i ? PRESSION : { ...PRESSION, background: 'var(--v2-color-accent)' }}>
+                  className={`${BOUTON} w-full ${i ? 'border border-[color:var(--v2-filet-fort)]' : FOND_SERVICE[s] ? 'text-white' : 'text-[color:var(--v2-color-sur-accent)]'}`} style={i ? PRESSION : { ...PRESSION, background: FOND_SERVICE[s] ?? 'var(--v2-color-accent)' }}>
                   {t('Copier et ouvrir {nom}', { nom: NOM_SERVICE[s] })}
                 </a>
               ))}

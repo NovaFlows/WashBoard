@@ -61,4 +61,5 @@ export const assistantsIA: Dictionnaire = {
   "Créer en tant que plugin": "Crear como plugin",
   "Cette fonction commence à l’offre Starter.": "Esta función empieza con el plan Starter.",
   "Demandez votre planning, déplacez un rendez-vous ou changez vos réglages en parlant à Claude ou ChatGPT.": "Pregunta por tu agenda, mueve una cita o cambia tus ajustes hablando con Claude o ChatGPT.",
+  "Restez dans votre navigateur (Safari, Chrome…) : la connexion ne se fait pas dans l’application ChatGPT. Si elle s’ouvre toute seule, tapez chatgpt.com/plugins dans le navigateur.": "Quédate en tu navegador (Safari, Chrome…): la conexión no se hace en la aplicación de ChatGPT. Si se abre sola, escribe chatgpt.com/plugins en el navegador.",
 }
