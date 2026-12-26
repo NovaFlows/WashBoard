@@ -42,6 +42,7 @@ export const rg0: Dictionnaire = {
   "Enregistrer ces couleurs": "Diese Farben speichern",
   "Impossible d’enregistrer. Réessayez.": "Speichern nicht möglich. Bitte erneut versuchen.",
   "Impossible de lire ce site.": "Diese Website konnte nicht gelesen werden.",
+  'Une couleur n’est pas la bonne ? Touchez-la pour la corriger.': 'Eine Farbe stimmt nicht? Tippen Sie darauf, um sie zu korrigieren.',
   "Voici les couleurs de votre site. Corrigez-les si besoin, puis enregistrez.": "Das sind die Farben Ihrer Website. Passen Sie sie bei Bedarf an und speichern Sie.",
   "Vos couleurs sont enregistrées mais pas appliquées : allumez l’interrupteur.": "Ihre Farben sind gespeichert, aber nicht angewendet: Schalter einschalten.",
   "Cartes": "Karten",

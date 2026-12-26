@@ -128,7 +128,7 @@ export default function CGV() {
         <h3>5.4 Avantage du Parrain</h3>
         <p>
           Le Parrain reçoit <strong>un (1) mois offert</strong> lorsque son Filleul règle son premier paiement d&apos;une offre
-          payante (Starter, Pro ou Business, en abonnement mensuel ou annuel). Un seul mois est offert par Filleul, y compris
+          payante (Starter, Pro ou Business, en abonnement mensuel ou annuel). Un seul avantage est accordé par Filleul, y compris
           lorsque le Filleul paie à l&apos;année. Le mois est attribué une fois le paiement confirmé par WashBoard.
         </p>
         <p>Le mois offert prend la forme suivante, selon la situation du Parrain à ce moment :</p>
@@ -152,8 +152,11 @@ export default function CGV() {
 
         <h3>5.5 Nature de l&apos;avantage</h3>
         <p>
-          Les avantages du parrainage ne sont ni remboursables, ni convertibles en argent, ni cessibles. Ils ne donnent lieu
-          à aucun versement.
+          Les avantages du parrainage ne sont ni remboursables, ni cessibles, et le Parrain ne peut pas en exiger la conversion
+          en argent. WashBoard peut toutefois proposer au Parrain, à la place du mois offert, le versement
+          de <strong>cinquante (50) euros</strong>. Ce versement remplace le mois offert, il ne s&apos;y ajoute pas, et il est
+          effectué une fois le premier paiement du Filleul confirmé. Il appartient au Parrain de déclarer cette somme s&apos;il y
+          est tenu.
         </p>
 
         <h3>5.6 Fraude et abus</h3>

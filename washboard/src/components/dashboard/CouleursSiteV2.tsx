@@ -115,6 +115,8 @@ export default function CouleursSiteV2({ initial, siteInitial, autorise, onChang
       ))}
     </ul>
 
+    <p className={`mt-1.5 text-[11.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Une couleur n’est pas la bonne ? Touchez-la pour la corriger.')}</p>
+
     <div className="mt-3 h-10 rounded-xl" style={{ background: `linear-gradient(135deg, ${brouillon.principale}, ${brouillon.secondaire})` }} aria-hidden />
 
     <button
