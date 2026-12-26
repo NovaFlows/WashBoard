@@ -2,7 +2,9 @@ import { createHash } from 'crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fauxAdmin } from '@/lib/ia/fauxAdmin.test-aide'
 
-process.env.SUPABASE_SERVICE_ROLE_KEY = 'secret-de-test'
+// Mêmes réponses en local, sur la CI et chez Vercel (qui lance les tests avec NODE_ENV=production).
+vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'secret-de-test')
+vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://www.washboard.fr')
 const etat = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, support: false, connecte: true }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => fauxAdmin(etat.tables) }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => (etat.support ? { value: 'x' } : undefined) }) }))
@@ -16,8 +18,8 @@ const { POST: autoriser } = await import('./connexions/route')
 const { POST: mcp, GET: mcpGet } = await import('../mcp/route')
 
 const CLAUDE = 'https://claude.ai/api/mcp/auth_callback', V = 'v'.repeat(50)
-const json = (corps: unknown, entetes = {}) => new Request('http://localhost:3000/x', { method: 'POST', body: JSON.stringify(corps), headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:3000', ...entetes } }) as never
-const formulaire = (c: Record<string, string>) => new Request('http://localhost:3000/x', { method: 'POST', body: new URLSearchParams(c) })
+const json = (corps: unknown, entetes = {}) => new Request('https://www.washboard.fr/x', { method: 'POST', body: JSON.stringify(corps), headers: { 'Content-Type': 'application/json', Origin: 'https://www.washboard.fr', ...entetes } }) as never
+const formulaire = (c: Record<string, string>) => new Request('https://www.washboard.fr/x', { method: 'POST', body: new URLSearchParams(c) })
 
 beforeEach(() => {
   etat.support = false; etat.connecte = true
