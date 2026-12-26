@@ -3,13 +3,13 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Check, ChevronLeft, Copy } from 'lucide-react'
-import { BOUTON, Feuille, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
-import { CarteListe, TitreSection } from '@/components/dashboard/ListeV2'
-import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
+import { Bot, Check, Copy } from 'lucide-react'
+import { BOUTON, Feuille, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
+import { CarteListe, Chevron, TitreSection } from '@/components/dashboard/ListeV2'
+import type { ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { useT } from '@/components/i18n/I18nProvider'
-import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
+import CadreAssistants from './CadreAssistants'
 
 // « Mes assistants » : trois boutons, un par assistant. Aucun des trois ne permet d'ouvrir son écran d'ajout déjà rempli : on copie donc
 // l'adresse de WashBoard, on ouvre le service, et l'autorisation se fait ensuite chez nous (/connecter-ia).
@@ -92,7 +92,6 @@ function ApercuFormulaire({ service, adresse }: { service: ServiceIA; adresse: s
 export default function AssistantsV2({ adresse, connexions, liste }: { adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps }) {
   const t = useT()
   const router = useRouter()
-  const grandEcran = useGrandEcran()
   const [ouvert, setOuvert] = useState<ServiceIA | null>(null)
   const [copie, setCopie] = useState<'ok' | 'echec' | null>(null)
   const [coupe, setCoupe] = useState(false)
@@ -113,20 +112,8 @@ export default function AssistantsV2({ adresse, connexions, liste }: { adresse: 
     router.refresh()
   }
 
-  const contenu = (
-    <div className={grandEcran ? 'space-y-6 [font-family:var(--font-archivo)]' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 space-y-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
-      <div className="flex items-center gap-1">
-        {!grandEcran && (
-          <Link href="/dashboard/parametres" aria-label={t('Retour à Plus')} className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]">
-            <ChevronLeft size={22} strokeWidth={2} />
-          </Link>
-        )}
-        <div className="min-w-0 flex-1">
-          <h1 className={`${grandEcran ? 'text-[20px]' : 'text-[24px]'} leading-none ${titre}`}>{t('Mes assistants')}</h1>
-          <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Gérez WashBoard en parlant à votre assistant')}</p>
-        </div>
-      </div>
-
+  return (
+    <CadreAssistants titre={t('Mes assistants')} sousTitre={t('Gérez WashBoard en parlant à votre assistant')} liste={liste}>
       <CarteListe>
         {SERVICES_IA.map(s => {
           const reliee = connexions.some(c => c.service === s)
@@ -150,6 +137,15 @@ export default function AssistantsV2({ adresse, connexions, liste }: { adresse: 
           {t('À l’écrit ou à la voix. Votre assistant ne voit que le prénom de vos clients. Quand il déplace ou annule un rendez-vous, le client n’est pas prévenu : pensez à l’appeler.')}
         </p>
       </div>
+
+      <Link href="/dashboard/parametres/assistants/agents" className="flex min-h-[68px] items-center gap-3.5 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-3 transition-colors duration-100 active:bg-[color:var(--v2-filet)]">
+        <Bot size={24} strokeWidth={1.8} aria-hidden className="shrink-0" style={{ color: 'var(--v2-color-accent)' }} />
+        <span className="min-w-0 flex-1">
+          <span className={`block text-[16px] ${corpsFort}`}>{t('Agents IA')}</span>
+          <span className={`mt-0.5 block text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('Un secrétaire, un conseiller prix… prêts à l’emploi')}</span>
+        </span>
+        <Chevron />
+      </Link>
 
       {ouvert && (
         <Feuille
@@ -186,14 +182,6 @@ export default function AssistantsV2({ adresse, connexions, liste }: { adresse: 
           {erreur && <p role="alert" className="mt-3 text-[13px]" style={{ color: 'var(--v2-color-rouge)' }}>{t(erreur)}</p>}
         </Feuille>
       )}
-    </div>
-  )
-
-  if (!grandEcran) return contenu
-  return (
-    <div className="flex items-start gap-5">
-      <div className="sticky top-0 w-[320px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto"><ListeReglagesV2 {...liste} selection="assistants" /></div>
-      <div className="min-w-0 max-w-[640px] flex-1">{contenu}</div>
-    </div>
+    </CadreAssistants>
   )
 }
