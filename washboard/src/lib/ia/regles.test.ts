@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { adressesDuClient, baseSite, creerClientId, defiRespecte, lireDemande, ressourceAcceptee, retourVers, serviceDeLAdresse } from './regles'
-import { iaOuverte, suiteConnexion } from './services'
+import { iaOuverte, iaPermise, suiteConnexion } from './services'
 import { traiterMessage, type Serveur } from './protocole'
 
 const env = { SUPABASE_SERVICE_ROLE_KEY: 'secret-de-test', NODE_ENV: 'production' }
@@ -52,6 +52,11 @@ describe('demande d’autorisation', () => {
   it('réservé aux comptes d’AutoNett', () => {
     expect(iaOuverte('autonettoyage')).toBe(true)
     for (const s of ['kookii-clean', 'kookii-clean-test', '', null]) expect(iaOuverte(s)).toBe(false)
+    const w = { slug: 'autonettoyage', subscription_status: 'active' }
+    for (const plan of ['starter', 'pro', 'business']) expect(iaPermise({ ...w, plan })).toBe(true)
+    expect(iaPermise({ ...w, plan: 'decouverte' })).toBe(false)
+    expect(iaPermise({ ...w, plan: 'pro', slug: 'kookii-clean' })).toBe(false)
+    expect(iaPermise(null)).toBe(false)
   })
 })
 

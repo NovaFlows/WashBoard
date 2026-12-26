@@ -55,7 +55,12 @@ describe('du bouton « Connecter » au premier appel', () => {
     const { access_token } = await relier()
     etat.tables.washers[0].account_status = 'suspended'
     expect((await appel(access_token)).status).toBe(401)
-    Object.assign(etat.tables.washers[0], { account_status: 'active', slug: 'un-autre' })
+    Object.assign(etat.tables.washers[0], { account_status: 'active', plan: 'decouverte' })
+    expect((await appel(access_token)).status).toBe(401)
+    expect((await autoriser(json({ demande: await demander(), accepte: true }))).status).toBe(403)
+    Object.assign(etat.tables.washers[0], { plan: 'starter' })
+    expect((await appel(access_token)).status).toBe(200)
+    Object.assign(etat.tables.washers[0], { slug: 'un-autre' })
     expect((await appel(access_token)).status).toBe(401)
   })
   it('« Refuser » ne crée rien', async () => {

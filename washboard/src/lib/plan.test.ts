@@ -36,7 +36,7 @@ const ACCES: Record<Plan, Record<Feature, boolean>> = {
     // qui roule quinze kilomètres sans pouvoir les facturer travaille à perte.
     creneaux_intelligents: false, frais_deplacement: true, followup: false,
     campagnes: false, multi_laveurs: false, demandes_abandonnees: false, promos: false,
-    couleurs_site: false,
+    couleurs_site: false, assistants_ia: false,
   },
   // Comptabilité, facturation, avis et relances descendus du Pro le 2026-10-18.
   starter: {
@@ -44,21 +44,21 @@ const ACCES: Record<Plan, Record<Feature, boolean>> = {
     avis_email: true, avis_sms: true, compta: true, facturation: true, contrats: false,
     creneaux_intelligents: false, frais_deplacement: true, followup: true,
     campagnes: false, multi_laveurs: false, demandes_abandonnees: false, promos: false,
-    couleurs_site: false,
+    couleurs_site: false, assistants_ia: true,
   },
   pro: {
     page_personnalisee: true, crm: true, ca_simple: true,
     avis_email: true, avis_sms: true, compta: true, facturation: true, contrats: true,
     creneaux_intelligents: true, frais_deplacement: true, followup: true,
     campagnes: true, multi_laveurs: false, demandes_abandonnees: true, promos: true,
-    couleurs_site: true,
+    couleurs_site: true, assistants_ia: true,
   },
   business: {
     page_personnalisee: true, crm: true, ca_simple: true,
     avis_email: true, avis_sms: true, compta: true, facturation: true, contrats: true,
     creneaux_intelligents: true, frais_deplacement: true, followup: true,
     campagnes: true, multi_laveurs: true, demandes_abandonnees: true, promos: true,
-    couleurs_site: true,
+    couleurs_site: true, assistants_ia: true,
   },
 }
 

@@ -1,3 +1,6 @@
+import { hasFeature, type AbonnementInfo } from '@/lib/plan'
+import { SLUG_DEMO } from '@/lib/slugDemo'
+
 // Les trois assistants que le laveur peut relier à WashBoard. Lu aussi par les écrans : rien de secret ici.
 
 export type ServiceIA = 'claude' | 'chatgpt' | 'gemini'
@@ -6,7 +9,12 @@ export const NOM_SERVICE: Record<ServiceIA, string> = { claude: 'Claude', chatgp
 
 /** En essai sur AutoNett et sa copie de test (Alexandre, 2026-12-26). La copie de Kookii Clean lui appartient : jamais ici sans son accord. */
 export const COMPTES_ESSAI_IA: readonly string[] = ['autonettoyage', 'autonett-test']
-export const iaOuverte = (slug: string | null | undefined): boolean => !!slug && COMPTES_ESSAI_IA.includes(slug)
+/** Passer à `true` ouvre la fonction à tous les laveurs, sur le signal d'Alexandre. L'offre est vérifiée à part (`assistants_ia` dans plan.ts). */
+const IA_OUVERTE_A_TOUS: boolean = false
+/** Le laveur voit-il « Mes assistants » ? En Découverte aussi : l'écran lui présente alors l'offre Starter. */
+export const iaOuverte = (slug: string | null | undefined): boolean => !!slug && slug !== SLUG_DEMO && (IA_OUVERTE_A_TOUS || COMPTES_ESSAI_IA.includes(slug))
+/** Peut-il s'en servir ? À partir du Starter (Alexandre, 2026-12-26). Revérifié à chaque appel de l'assistant. */
+export const iaPermise = (w: (AbonnementInfo & { slug?: string | null }) | null | undefined): boolean => !!w && iaOuverte(w.slug) && hasFeature(w, 'assistants_ia')
 
 export type ConnexionIA = { id: string; service: ServiceIA; peutModifier: boolean; creeLe: string; utiliseeLe: string | null }
 

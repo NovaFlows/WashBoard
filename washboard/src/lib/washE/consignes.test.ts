@@ -55,6 +55,17 @@ describe('fiche produit', () => {
     expect(consignes()).toContain('Rappel de rendez-vous par e-mail')
     expect(liensAutorises().has('/dashboard/clients/messages')).toBe(true)
   })
+  it('le guide de « Mes assistants » ne va qu’aux laveurs qui ont l’écran, avec les mêmes boutons que lui', async () => {
+    expect(consignes()).not.toContain('## Mes assistants')
+    const texte = consignes({ assistants: true }), { readFileSync } = await import('fs')
+    expect(texte).toContain('## Mes assistants')
+    expect(liensAutorises().has('/dashboard/parametres/assistants')).toBe(true)
+    const ecran = readFileSync('src/components/ia/AssistantsV2.tsx', 'utf8')
+    for (const b of ['Ajouter un connecteur personnalisé', 'Ajouter un serveur MCP personnalisé', 'URL du serveur', 'Je comprends et souhaite continuer', 'Créer en tant que plugin', 'Connecter WashBoard']) {
+      expect(ecran).toContain(b)
+      expect(texte).toContain(b)
+    }
+  })
   it('la fiche détaillée des contrats ne va qu’aux laveurs chez qui ils sont ouverts', () => {
     expect(consignes()).not.toContain('## Contrats et abonnements')
     expect(consignes({ contrats: true })).toContain('## Contrats et abonnements')

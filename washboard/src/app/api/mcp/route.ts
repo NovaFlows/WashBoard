@@ -4,7 +4,7 @@ import { porteurDuJeton } from '@/lib/ia/connexions'
 import { CONSIGNES, OUTILS, appelerOutil, decrireOutils, type LaveurIA } from '@/lib/ia/outils'
 import { traiterMessage } from '@/lib/ia/protocole'
 import { baseSite } from '@/lib/ia/regles'
-import { iaOuverte } from '@/lib/ia/services'
+import { iaPermise } from '@/lib/ia/services'
 import { commeLeLaveur } from '@/lib/ia/session'
 import { logger } from '@/lib/logger'
 import { cleanupRateLimit, rateLimit } from '@/lib/rateLimit'
@@ -29,8 +29,8 @@ export async function POST(req: Request) {
 
     const { data: washer, error } = await admin.from('washers').select('*').eq('id', porteur.washer_id).eq('user_id', porteur.user_id).maybeSingle()
     if (error) throw error
-    // Compte supprimé, en cours de suppression, ou fonction refermée : l'assistant perd l'accès aussitôt.
-    if (!washer || !iaOuverte(washer.slug) || (washer.account_status && washer.account_status !== 'active') || telephoneAVerifier(washer)) return nonAutorise()
+    // Compte supprimé, en cours de suppression, offre redescendue en Découverte, ou fonction refermée : l'assistant perd l'accès aussitôt.
+    if (!washer || !iaPermise(washer) || (washer.account_status && washer.account_status !== 'active') || telephoneAVerifier(washer)) return nonAutorise()
 
     const texte = await req.text()
     if (texte.length > 100_000) return NextResponse.json({ error: 'too_large' }, { status: 413 })

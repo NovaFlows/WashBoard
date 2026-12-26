@@ -45,6 +45,7 @@ export type Feature =
   | 'demandes_abandonnees'
   | 'promos'
   | 'couleurs_site'
+  | 'assistants_ia'
 export type BillingCycle = 'monthly' | 'yearly'
 
 const PLANS: Plan[] = ['decouverte', 'starter', 'pro', 'business']
@@ -88,6 +89,8 @@ const MIN_PLAN: Record<Feature, Plan> = {
   promos:                'pro',
   // Page de réservation par défaut aux couleurs du site du laveur (lib/couleursSite.ts), décidé avec Alexandre le 2026-12-15.
   couleurs_site:         'pro',
+  // Relier Claude, ChatGPT ou Gemini à son compte (lib/ia/) : dès le Starter, comme argument de vente (Alexandre, 2026-12-26).
+  assistants_ia:         'starter',
 }
 
 export const PLAN_LABELS: Record<Plan, string> = {

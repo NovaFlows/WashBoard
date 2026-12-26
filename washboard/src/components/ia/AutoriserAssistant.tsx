@@ -6,12 +6,13 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { BarreActions, BOUTON_SECONDAIRE, BoutonPrincipal, CadreEntree, Erreur, GaucheAccueil, TitreEntree } from '@/components/entree/Entree'
 import { NOM_SERVICE, type ServiceIA } from '@/lib/ia/services'
 
-type Props = { refus: 'invalide' | 'support' | 'ferme' } | { refus?: undefined; service: ServiceIA; entreprise: string; demande: Record<string, string> }
+type Props = { refus: 'invalide' | 'support' | 'ferme' | 'offre' } | { refus?: undefined; service: ServiceIA; entreprise: string; demande: Record<string, string> }
 
 const REFUS = {
   invalide: 'Cette demande n’est plus valable. Recommencez depuis votre assistant.',
   support: 'Seul le laveur peut relier un assistant.',
   ferme: 'Cette fonction n’est pas encore ouverte sur votre compte.',
+  offre: 'Cette fonction commence à l’offre Starter.',
 }
 
 function Point({ oui, children }: { oui: boolean; children: React.ReactNode }) {

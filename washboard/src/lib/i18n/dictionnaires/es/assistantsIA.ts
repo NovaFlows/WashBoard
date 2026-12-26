@@ -59,4 +59,6 @@ export const assistantsIA: Dictionnaire = {
   "Authentification": "Autenticación",
   "Je comprends et souhaite continuer": "Entiendo y quiero continuar",
   "Créer en tant que plugin": "Crear como plugin",
+  "Cette fonction commence à l’offre Starter.": "Esta función empieza con el plan Starter.",
+  "Demandez votre planning, déplacez un rendez-vous ou changez vos réglages en parlant à Claude, ChatGPT ou Gemini.": "Pregunta por tu agenda, mueve una cita o cambia tus ajustes hablando con Claude, ChatGPT o Gemini.",
 }
