@@ -313,6 +313,7 @@ export const COMPTES_INTERNES_EXCLUS_DIFFUSION: string[] = [
   'test-config-15d2', // Test Config (le compte de test de l'équipe)
   'test-ryan-6ca5',   // test ryan
   'kookii-clean-test', // recette de Kookii Clean (copie, clients inventés)
+  'autonett-test',     // recette d'AutoNett (même principe)
 ]
 
 /** Ce qu'il faut savoir d'un compte pour trancher la fin d'essai. Tous les

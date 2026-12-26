@@ -1,7 +1,10 @@
 /** Un laveur qui a une copie d'essai de son compte passe de l'un à l'autre sans quitter l'application (Alexandre, 2026-12-26).
  *  L'aller est libre ; le retour demande le mot de passe du vrai compte : l'identifiant de la copie circule dans l'équipe,
  *  il ne doit jamais suffire à entrer dans le vrai. */
-const ESPACES: readonly { reel: string; test: string }[] = [{ reel: 'kookii-clean', test: 'kookii-clean-test' }]
+const ESPACES: readonly { reel: string; test: string }[] = [
+  { reel: 'kookii-clean', test: 'kookii-clean-test' },
+  { reel: 'autonettoyage', test: 'autonett-test' },
+]
 
 export type Passage = { vers: string; motDePasseExige: boolean }
 

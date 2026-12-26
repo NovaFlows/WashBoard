@@ -31,9 +31,21 @@ describe('extraireCouleursSite', () => {
   it('à défaut de variables, prend la couleur la plus fréquente et saturée, et le dégradé', () => {
     const css = '.a{color:#ff3d8b}.b{background:#ff3d8b}.c{background:linear-gradient(100deg,#8b3dff,#ff3d8b)}body{background:#000}'
     const c = extraireCouleursSite('<meta name="theme-color" content="#08060c">', [css])
-    expect(c.fond).toBe('#08060c')
+    expect(c.fond).toBe('#000000') // ce que `body` déclare passe avant theme-color
     expect(c.principale).toBe('#8b3dff')
     expect(c.secondaire).toBe('#ff3d8b')
+  })
+  it('site clair : le fond déclaré par `body`, la couleur la plus utilisée, ni `--dark` ni le dégradé pâle', () => {
+    const css = ':root{--dark:#0b1524;--white:#fff;--blue:#3d80d1;--blue-d:#2a68b8}body{background:var(--white);color:var(--dark)}'
+      + '.hero{background:linear-gradient(180deg,#eef4fc,#f8fafb)}.btn{background:linear-gradient(135deg,var(--blue),var(--blue-d))}' + 'a{color:var(--blue)}'.repeat(6)
+    expect(extraireCouleursSite('', [css])).toMatchObject({ fond: '#ffffff', principale: '#3d80d1', secondaire: '#2a68b8', texte: '#0b1524' })
+  })
+  it('site Wix : lit sa palette numérotée', () => {
+    const css = ':root{--color_11:255,255,255;--color_15:20,20,20;--color_18:200,30,40}body{background:#000}.x{color:rgb(var(--color_18))}'
+    expect(extraireCouleursSite('', [css])).toMatchObject({ fond: '#ffffff', principale: '#c81e28', texte: '#141414' })
+  })
+  it('des variables qui se renvoient l’une à l’autre ne bloquent pas la lecture', () => {
+    expect(extraireCouleursSite('', [':root{--a:var(--b);--b:var(--a)}body{background:var(--a)}']).fond).toBe(COULEURS_SITE_PAR_DEFAUT.fond)
   })
   it('un site sans rien d’exploitable donne des couleurs par défaut lisibles', () => {
     const c = extraireCouleursSite('<html></html>', [])

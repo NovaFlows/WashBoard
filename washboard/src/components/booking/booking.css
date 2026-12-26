@@ -32,6 +32,9 @@
 .wb-site .wb-booking-radio:checked { border-color: var(--site-principale); }
 .wb-site .wb-booking-checkbox { accent-color: var(--site-principale); }
 .wb-site .wb-booking { color: var(--site-texte); }
+/* Site clair : la page prend son fond. Si le visiteur passe en sombre, le sombre habituel revient, avec un texte lisible. */
+html:not(.dark) .wb-site:not(.dark), html:not(.dark) .wb-site:not(.dark) > main { background-color: var(--site-fond); }
+.dark .wb-site:not(.dark) .wb-booking { color: #f4f4f5; }
 .dark.wb-site .wb-booking-chips button, .dark.wb-site .wb-booking-counter { border-color: var(--site-bord, #3f3f46); }
 .dark.wb-site .wb-booking-footer, .dark.wb-site .wb-booking-price-dialog { background: color-mix(in srgb, var(--site-carte) 97%, transparent); color: var(--site-texte); }
 .dark.wb-site .wb-booking-continue:disabled { background: var(--site-bord, #3f3f46); }
