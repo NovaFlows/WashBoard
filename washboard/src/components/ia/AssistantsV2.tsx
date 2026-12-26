@@ -1,0 +1,153 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { Check, ChevronLeft, Copy } from 'lucide-react'
+import { BOUTON, Feuille, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
+import { CarteListe, TitreSection } from '@/components/dashboard/ListeV2'
+import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
+import { useT } from '@/components/i18n/I18nProvider'
+import { useGrandEcran } from '@/hooks/useGrandEcran'
+import { NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
+
+// « Mes assistants » : trois boutons, un par assistant. Aucun des trois ne permet d'ouvrir son écran d'ajout déjà rempli : on copie donc
+// l'adresse de WashBoard, on ouvre le service, et l'autorisation se fait ensuite chez nous (/connecter-ia).
+
+const OUVRIR: Record<ServiceIA, string> = {
+  claude: 'https://claude.ai/settings/connectors',
+  chatgpt: 'https://chatgpt.com/',
+  gemini: 'https://gemini.google.com/app',
+}
+const ETAPES: Record<ServiceIA, string[]> = {
+  claude: [
+    'Dans Claude, ouvrez les réglages, puis « Connecteurs ».',
+    'Touchez « Ajouter un connecteur personnalisé », puis collez l’adresse.',
+    'Touchez « Connecter » : WashBoard s’ouvre, touchez « Autoriser ».',
+  ],
+  chatgpt: [
+    'Dans ChatGPT, ouvrez les réglages, puis « Plugins ».',
+    'Ajoutez un serveur MCP personnalisé, puis collez l’adresse.',
+    'WashBoard s’ouvre : touchez « Autoriser ».',
+  ],
+  gemini: [
+    'Dans Gemini, ouvrez les réglages, puis « Applications connectées ».',
+    'Touchez « Ajouter une application personnalisée », puis collez l’adresse.',
+    'WashBoard s’ouvre : touchez « Autoriser ».',
+  ],
+}
+const CONDITION: Record<ServiceIA, string> = {
+  claude: 'Marche aussi avec un compte Claude gratuit.',
+  chatgpt: 'Demande un abonnement ChatGPT payant. Selon l’abonnement, il peut seulement lire.',
+  gemini: 'Pour l’instant, Google réserve cet ajout aux comptes des États-Unis, en anglais.',
+}
+const EXEMPLES = ['J’ai quoi demain ?', 'Décale le rendez-vous de Thomas à 15 h.', 'Bloque samedi après-midi.', 'Comment améliorer ma page de réservation ?']
+
+export default function AssistantsV2({ adresse, connexions, liste }: { adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps }) {
+  const t = useT()
+  const router = useRouter()
+  const grandEcran = useGrandEcran()
+  const [ouvert, setOuvert] = useState<ServiceIA | null>(null)
+  const [copie, setCopie] = useState<'ok' | 'echec' | null>(null)
+  const [coupe, setCoupe] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const active = connexions.find(c => c.service === ouvert)
+
+  function ouvrir(s: ServiceIA) { setOuvert(s); setCopie(null); setErreur(null) }
+  async function copier() {
+    try { await navigator.clipboard.writeText(adresse); setCopie('ok') } catch { setCopie('echec') }
+  }
+  async function deconnecter(id: string) {
+    setCoupe(true)
+    setErreur(null)
+    const ok = await fetch(`/api/ia/connexions/${id}`, { method: 'DELETE' }).then(r => r.ok, () => false)
+    setCoupe(false)
+    if (!ok) { setErreur('La déconnexion a échoué. Réessayez.'); return }
+    setOuvert(null)
+    router.refresh()
+  }
+
+  const contenu = (
+    <div className={grandEcran ? 'space-y-6 [font-family:var(--font-archivo)]' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 space-y-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
+      <div className="flex items-center gap-1">
+        {!grandEcran && (
+          <Link href="/dashboard/parametres" aria-label={t('Retour à Plus')} className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]">
+            <ChevronLeft size={22} strokeWidth={2} />
+          </Link>
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className={`${grandEcran ? 'text-[20px]' : 'text-[24px]'} leading-none ${titre}`}>{t('Mes assistants')}</h1>
+          <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Gérez WashBoard en parlant à votre assistant')}</p>
+        </div>
+      </div>
+
+      <CarteListe>
+        {SERVICES_IA.map(s => {
+          const reliee = connexions.some(c => c.service === s)
+          return (
+            <button key={s} type="button" onClick={() => ouvrir(s)} className="flex min-h-[60px] w-full items-center gap-3 py-2 text-left">
+              <span className={`flex-1 text-[16px] ${corpsFort}`}>{NOM_SERVICE[s]}</span>
+              {reliee
+                ? <span className={`flex items-center gap-1.5 text-[13.5px] ${corpsFort}`} style={{ color: 'var(--v2-color-accent)' }}><Check size={16} strokeWidth={2.4} aria-hidden />{t('Relié')}</span>
+                : <span className={`flex h-9 items-center rounded-[var(--v2-radius-bouton)] px-3.5 text-[14px] ${corpsFort} text-[color:var(--v2-color-sur-accent)]`} style={{ background: 'var(--v2-color-accent)' }}>{t('Connecter')}</span>}
+            </button>
+          )
+        })}
+      </CarteListe>
+
+      <div>
+        <TitreSection>{t('Ce que vous pourrez lui dire')}</TitreSection>
+        <CarteListe>
+          {EXEMPLES.map(e => <p key={e} className={`py-3 text-[15px] ${corps}`}>« {t(e)} »</p>)}
+        </CarteListe>
+        <p className={`mt-2.5 px-0.5 text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
+          {t('À l’écrit ou à la voix. Votre assistant ne voit que le prénom de vos clients. Quand il déplace ou annule un rendez-vous, le client n’est pas prévenu : pensez à l’appeler.')}
+        </p>
+      </div>
+
+      {ouvert && (
+        <Feuille
+          titre={active ? t('{nom} est relié', { nom: NOM_SERVICE[ouvert] }) : t('Connecter {nom}', { nom: NOM_SERVICE[ouvert] })}
+          onClose={() => setOuvert(null)}
+          pied={active
+            ? <button type="button" disabled={coupe} onClick={() => deconnecter(active.id)} className={`${BOUTON} w-full border border-[color:var(--v2-filet-fort)]`} style={{ ...PRESSION, color: 'var(--v2-color-rouge)' }}>{coupe ? t('Déconnexion…') : t('Déconnecter')}</button>
+            : <a href={OUVRIR[ouvert]} target="_blank" rel="noopener noreferrer" className={`${BOUTON} w-full text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('Ouvrir {nom}', { nom: NOM_SERVICE[ouvert] })}</a>}
+        >
+          {active ? (
+            <p className={`text-[15px] leading-snug ${corps}`}>
+              {active.peutModifier ? t('Il peut lire et modifier votre compte.') : t('Il peut lire votre compte, sans rien modifier.')}
+            </p>
+          ) : (
+            <div className="space-y-4">
+              <p className={`text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t(CONDITION[ouvert])}</p>
+              <div>
+                <p className={`mb-1.5 text-[15px] ${corpsFort}`}>{t('D’abord, copiez cette adresse')}</p>
+                <button type="button" onClick={copier} className="flex min-h-11 w-full items-center gap-2 rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] px-3 text-left">
+                  <span className={`min-w-0 flex-1 break-all text-[14px] ${corps}`}>{adresse}</span>
+                  <span className={`flex shrink-0 items-center gap-1.5 text-[14px] ${corpsFort}`} style={{ color: 'var(--v2-color-accent)' }}>
+                    {copie === 'ok' ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}{copie === 'ok' ? t('Copié') : t('Copier')}
+                  </span>
+                </button>
+                {copie === 'echec' && <p role="alert" className="mt-1.5 text-[13px]" style={{ color: 'var(--v2-color-rouge)' }}>{t('Copie impossible : maintenez le doigt sur l’adresse pour la copier.')}</p>}
+              </div>
+              <ol className="space-y-2.5">
+                {ETAPES[ouvert].map((e, i) => (
+                  <li key={e} className={`flex gap-2.5 text-[15px] leading-snug ${corps}`}><span className={corpsFort} style={{ color: 'var(--v2-color-accent)' }}>{i + 1}.</span><span>{t(e)}</span></li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {erreur && <p role="alert" className="mt-3 text-[13px]" style={{ color: 'var(--v2-color-rouge)' }}>{t(erreur)}</p>}
+        </Feuille>
+      )}
+    </div>
+  )
+
+  if (!grandEcran) return contenu
+  return (
+    <div className="flex items-start gap-5">
+      <div className="sticky top-0 w-[320px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto"><ListeReglagesV2 {...liste} selection="assistants" /></div>
+      <div className="min-w-0 max-w-[640px] flex-1">{contenu}</div>
+    </div>
+  )
+}

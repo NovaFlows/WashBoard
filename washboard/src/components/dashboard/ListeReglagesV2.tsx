@@ -12,6 +12,7 @@ import { useOffre } from '@/components/dashboard/OffreContext'
 import { contratsOuverts } from '@/lib/contrats'
 import { LigneEspaceTest } from '@/components/dashboard/EspaceTest'
 import { aUnEspaceTest } from '@/lib/espaceTest'
+import { iaOuverte } from '@/lib/ia/services'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
 import Link from 'next/link'
 import { useRef, useState, useEffect } from 'react'
@@ -53,7 +54,7 @@ import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 // donc `selection="reglages"` ET son propre fil d'Ariane « ‹ Réglages », exactement comme la
 // maquette (écrans 63/64 : la ligne surlignée à gauche reste « Réglages », un petit lien
 // « ‹ Réglages » apparaît en haut du panneau).
-export type ClePlus = 'profil' | 'liens' | 'prestations' | 'remises' | 'acompte' | 'horaires' | 'apparence' | 'reglages' | 'abonnement' | 'parrainage' | null
+export type ClePlus = 'profil' | 'liens' | 'prestations' | 'remises' | 'acompte' | 'horaires' | 'apparence' | 'reglages' | 'abonnement' | 'parrainage' | 'assistants' | null
 
 export type ReglagesListeProps = {
   nom: string
@@ -80,6 +81,7 @@ const ICONES = {
   carte: 'M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3 10h18',
   cadeau: 'M6 9h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 9v11M3 9h18M12 9c-3 0-4-4-1.5-4S12 9 12 9zM12 9c3 0 4-4 1.5-4S12 9 12 9z',
   reglages: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  bulle: 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5',
   copier: 'M11 9h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5 15V6a2 2 0 0 1 2-2h8',
   etiquette: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01',
   billet: 'M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
@@ -215,6 +217,7 @@ export default function ListeReglagesV2({
           <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
           <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
           <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
+          {iaOuverte(slug) && <LigneIcone ouvert={ouvert === '/dashboard/parametres/assistants'} onOuvrir={naviguer} href="/dashboard/parametres/assistants" icone={ICONES.bulle} label={t('Mes assistants')} valeur="Claude, ChatGPT, Gemini" />}
           <LigneIcone
             ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
             href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
@@ -368,6 +371,7 @@ export default function ListeReglagesV2({
             href="/dashboard/parrainage"
             selected={selection === 'parrainage'}
           />
+          {iaOuverte(slug) && <Ligne label={t('Mes assistants')} sousLabel="Claude, ChatGPT, Gemini" href="/dashboard/parametres/assistants" selected={selection === 'assistants'} />}
           <Ligne
             label={t('Réglages')}
             signal={notifications.ton === 'ambre'

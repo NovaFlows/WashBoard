@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { etatOnboarding } from '@/lib/onboarding'
 import { oublierVisite } from '@/lib/visiteGuidee'
+import { suiteConnexion } from '@/lib/ia/services'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import Link from 'next/link'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -39,7 +40,9 @@ export default function LoginPage() {
     }
     const { destination } = await etatOnboarding(supabase, data.user.id)
     oublierVisite()
-    router.push(destination)
+    // Venu de Claude, ChatGPT ou Gemini (/connecter-ia) : il y retourne une fois connecté, sauf inscription pas terminée.
+    const suite = suiteConnexion(new URLSearchParams(window.location.search).get('suite'))
+    router.push(suite && destination === '/dashboard' ? suite : destination)
     router.refresh()
   }
 
