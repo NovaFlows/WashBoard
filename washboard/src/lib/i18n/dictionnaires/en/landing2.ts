@@ -142,8 +142,6 @@ export const landing2: Dictionnaire = {
   'Les horaires proches d’un rendez-vous déjà prévu mis en avant, avec ta remise.': 'Times close to an already scheduled appointment are highlighted, with your discount.',
   'Avis Google automatiques': 'Automatic Google reviews',
   'Une demande d’avis après chaque prestation terminée, par email ou SMS (45 SMS par mois en Starter, 300 dès le Pro).': 'A review request after every completed service, by email or SMS (45 SMS per month on Starter, 300 from Pro).',
-  'Liens par réseau': 'Links per network',
-  'Un lien pour Instagram, un pour TikTok, un pour Google : tu sais d’où vient chaque réservation.': 'One link for Instagram, one for TikTok, one for Google: you know where every booking comes from.',
   'Être payé, proprement': 'Get paid, properly',
   'Rien à recopier, rien à refaire le soir.': 'Nothing to retype, nothing to redo in the evening.',
   'Payé par ton lien PayPal, Stripe, SumUp, Lydia, par Wero ou par virement. Pas réglé à temps : le créneau se libère.': 'Paid through your PayPal, Stripe, SumUp or Lydia link, by Wero or by bank transfer. Not paid in time: the slot is freed.',

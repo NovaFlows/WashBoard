@@ -31,7 +31,7 @@ const OFFRES: Plan[] = ['decouverte', 'starter', 'pro', 'business']
 const ACCES: Record<Plan, Record<Feature, boolean>> = {
   decouverte: {
     page_personnalisee: false, crm: false, ca_simple: false,
-    avis_email: false, avis_sms: false, compta: false, facturation: false,
+    avis_email: false, avis_sms: false, compta: false, facturation: false, contrats: false,
     // Les frais de déplacement sont ouverts DÈS LE GRATUIT : un laveur mobile
     // qui roule quinze kilomètres sans pouvoir les facturer travaille à perte.
     creneaux_intelligents: false, frais_deplacement: true, followup: false,
@@ -41,21 +41,21 @@ const ACCES: Record<Plan, Record<Feature, boolean>> = {
   // Comptabilité, facturation, avis et relances descendus du Pro le 2026-10-18.
   starter: {
     page_personnalisee: true, crm: true, ca_simple: true,
-    avis_email: true, avis_sms: true, compta: true, facturation: true,
+    avis_email: true, avis_sms: true, compta: true, facturation: true, contrats: false,
     creneaux_intelligents: false, frais_deplacement: true, followup: true,
     campagnes: false, multi_laveurs: false, demandes_abandonnees: false, promos: false,
     couleurs_site: false,
   },
   pro: {
     page_personnalisee: true, crm: true, ca_simple: true,
-    avis_email: true, avis_sms: true, compta: true, facturation: true,
+    avis_email: true, avis_sms: true, compta: true, facturation: true, contrats: true,
     creneaux_intelligents: true, frais_deplacement: true, followup: true,
     campagnes: true, multi_laveurs: false, demandes_abandonnees: true, promos: true,
     couleurs_site: true,
   },
   business: {
     page_personnalisee: true, crm: true, ca_simple: true,
-    avis_email: true, avis_sms: true, compta: true, facturation: true,
+    avis_email: true, avis_sms: true, compta: true, facturation: true, contrats: true,
     creneaux_intelligents: true, frais_deplacement: true, followup: true,
     campagnes: true, multi_laveurs: true, demandes_abandonnees: true, promos: true,
     couleurs_site: true,

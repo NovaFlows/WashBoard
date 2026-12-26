@@ -1,5 +1,6 @@
 import { COMPTES_ESSAI } from '@/lib/comptesEssai'
 import { FUSEAU, instantSaisi, saisieDe } from '@/lib/dateUtils'
+import { SLUG_DEMO } from '@/lib/slugDemo'
 import { arrondi, identifiantAffiche, normaliserSiret, siretValide } from '@/lib/facture'
 import { formatPrice } from '@/lib/pricing'
 
@@ -7,12 +8,13 @@ import { formatPrice } from '@/lib/pricing'
 // réservation, l'entreprise reçoit le sien. Une fois signé, les lavages se posent dans l'agenda. Règles pures, sans base
 // (voir contratsServeur.ts).
 
-/** Essai : AutoNett seul. Avant `true` : relecture du modèle par un juriste, résiliation en ligne, délai de 14 jours. */
-const CONTRATS_OUVERTS_A_TOUS = false
+/** Ouvert à tous les laveurs Pro le 2026-12-26 (signal d'Alexandre, sans attendre la relecture d'un juriste). `false` le referme
+ *  aussitôt partout sauf sur les comptes d'essai. L'offre est vérifiée à part (`contrats` dans plan.ts). */
+const CONTRATS_OUVERTS_A_TOUS = true
 const CONTRATS_COMPTES_TEST = COMPTES_ESSAI
 
 export function contratsOuverts(slug: string | null | undefined): boolean {
-  return !!slug && (CONTRATS_OUVERTS_A_TOUS || CONTRATS_COMPTES_TEST.includes(slug))
+  return !!slug && slug !== SLUG_DEMO && (CONTRATS_OUVERTS_A_TOUS || CONTRATS_COMPTES_TEST.includes(slug))
 }
 
 export type GenreContrat = 'particulier' | 'entreprise'

@@ -53,7 +53,7 @@ export type Contrat = {
   arrete_le: string | null; arrete_par: string | null; created_at: string
 }
 
-export const contratsPermis = (w: AbonnementInfo) => contratsOuverts(w.slug) && hasFeature(w, 'facturation')
+export const contratsPermis = (w: AbonnementInfo) => contratsOuverts(w.slug) && hasFeature(w, 'contrats')
 
 export async function lireModeles(admin: SupabaseClient, washerId: string): Promise<Record<GenreContrat, { modele: ModeleContrat; propose: boolean }>> {
   const { data, error } = await admin.from('modeles_contrat').select('genre, contenu, propose').eq('washer_id', washerId)

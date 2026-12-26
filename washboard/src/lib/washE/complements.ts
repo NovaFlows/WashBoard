@@ -42,7 +42,7 @@ export const COMPLEMENTS_WASH_E: GuideSection = {
       id: 'pixel-meta',
       question: 'Comment installer mon pixel Meta (Facebook et Instagram) ?',
       answer:
-        'Dans [l’apparence de votre page](/dashboard/parametres/apparence), à l’endroit prévu pour le pixel Meta, collez l’identifiant de votre pixel. Il ne se charge que si le visiteur accepte les cookies, et il envoie à Meta les étapes de la réservation : page vue, début de réservation, coordonnées laissées, réservation confirmée avec son montant. L’envoi depuis nos serveurs (API Conversions) n’existe pas encore.',
+        'Dans [l’apparence de votre page](/dashboard/parametres/apparence), à l’endroit prévu pour le pixel Meta, collez l’identifiant de votre pixel. Il ne se charge que si le visiteur accepte les cookies, et il envoie à Meta les étapes de la réservation : page vue, début de réservation, coordonnées laissées, réservation confirmée avec son montant. L’envoi depuis nos serveurs (API Conversions) se règle au même endroit, avec le jeton donné par Meta.',
       keywords: ['pixel', 'meta', 'facebook', 'instagram', 'publicite', 'ads', 'campagne', 'conversion', 'cookies', 'suivi'],
     },
   ],

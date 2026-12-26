@@ -46,13 +46,13 @@ export const FICHE_PRODUIT = `
 
 ## Ce que WashBoard ne fait PAS
 - Aucun paiement en ligne : WashBoard n'encaisse rien. Le client paie le laveur directement (acompte par lien PayPal, Stripe, SumUp, Lydia, virement, Wero…, voir le guide).
-- Pas de photos avant/après, pas d'optimisation de tournée complexe, pas de rappel de rendez-vous par SMS, pas d'envoi de messages groupés libres aux clients.
+- Pas de photos avant/après, pas d'optimisation de tournée complexe, pas de rappel de rendez-vous par SMS, pas d'envoi groupé de SMS aux clients (les offres par e-mail, en Pro, sont dans [Offres à mes clients](/dashboard/clients/promos)).
 - Pas de réglage d'heures de début différent selon le jour de la semaine (les heures de début d'une prestation sont les mêmes tous les jours).
 `
 
 /** Ajoutée aux consignes des seuls laveurs qui ont les contrats (lib/contrats.ts) : Wash-E n'annonce pas à un autre un écran qu'il n'a pas. */
 export const FICHE_CONTRATS = `
-## Contrats et abonnements (offres Starter, Pro et Business)
+## Contrats et abonnements (offres Pro et Business ; en Découverte ou Starter, l'écran n'existe pas : il faut passer au Pro)
 - À quoi ça sert : un client signe en ligne un lavage régulier, et ses rendez-vous se placent tout seuls dans l'agenda. Tout est dans [Abonnements et contrats](/dashboard/chiffres/contrats) (écran Documents, deuxième onglet). « Abonnement » : pour un particulier. « Contrat » : pour une entreprise.
 - Deux modèles, dans « Mes modèles » : « Abonnement particulier », proposé automatiquement au client juste après sa réservation ou un devis accepté, et « Contrat entreprise », que le laveur envoie lui-même.
 - Configurer l'abonnement : ouvrir « Abonnement particulier », choisir les rythmes proposés (chaque semaine, toutes les 2 semaines, chaque mois, tous les 3 mois) et la réduction en % de chacun (0 à 50 %), relire les textes, signer une fois avec le doigt, puis allumer « Proposer après une réservation ». Sans signature du laveur ou sans rythme, il ne peut pas être proposé. Il est éteint tant que le laveur ne l'allume pas.

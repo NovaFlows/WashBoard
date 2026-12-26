@@ -100,7 +100,7 @@ describe('intégrité du contenu', () => {
       '/dashboard/admin', '/dashboard/parametres', '/dashboard/abonnement', '/dashboard/guide',
       '/dashboard/clients', '/dashboard/factures', '/dashboard/parametres/tout',
       '/dashboard/chiffres/documents', '/dashboard/chiffres/depenses',
-      '/dashboard/clients/publicites', '/dashboard/assistance',
+      '/dashboard/clients/publicites', '/dashboard/clients/promos', '/dashboard/clients/demandes', '/dashboard/chiffres/contrats', '/dashboard/assistance',
       '/dashboard/parametres/acompte', '/dashboard/parametres/fidelite', '/dashboard/parametres/promotions',
     ]
     const liens = allEntries.flatMap(e => [...e.answer.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)].map(m => m[1]))

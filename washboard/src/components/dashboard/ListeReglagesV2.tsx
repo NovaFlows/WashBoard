@@ -154,7 +154,7 @@ export default function ListeReglagesV2({
   const t = useT()
   const { estEquipeSupport, unreadSupportCount, unreadTeamCount, devisATraiter } = useSupportBadges()
   const { peut } = useOffre()
-  const contrats = contratsOuverts(slug) && peut('facturation')
+  const contrats = contratsOuverts(slug) && peut('contrats')
   const { etat: etatNotifications } = useNotificationsPush()
   const mobile = useDesignMobile()
   // Conservée telle quelle (voir ParametresFormV2 avant cette passe, 2026-09-27) : la carte

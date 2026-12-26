@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Check } from 'lucide-react'
 import {
-  PLAN_CARDS, PLAN_PRICES, PLAN_LABELS, PLAN_COULEURS, PLAN_HISTORIQUE, monthsOwed,
+  NOUVEAUTES_OFFRES, PLAN_CARDS, PLAN_PRICES, PLAN_LABELS, PLAN_COULEURS, PLAN_HISTORIQUE, monthsOwed,
   freeMonthsLabel, formatEuros, lienRendezVousBusiness, rendezVousExterne, LIBELLE_CONTACT,
   LIBELLE_RDV_BUSINESS, yearlyPrice, yearlyMonthlyEquivalent, type Plan, type BillingCycle,
 } from '@/lib/plan'
@@ -314,14 +314,17 @@ export default function AbonnementV2({
                 )}
 
                 <p className={`mt-1.5 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
-                  {carte.tagline}
+                  {t(carte.tagline)}
                 </p>
 
                 <ul className="mt-3 space-y-1.5">
                   {carte.features.map(f => (
                     <li key={f} className={`flex items-start gap-2 text-[13px] leading-snug ${corps}`}>
                       <Check size={14} strokeWidth={2.5} className="mt-0.5 shrink-0" style={{ color: 'var(--v2-color-vert)' }} aria-hidden />
-                      {f}
+                      <span>
+                        {t(f)}
+                        {NOUVEAUTES_OFFRES.includes(f) && <span className={`ml-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] leading-none ${corpsFort}`} style={{ color: 'var(--v2-color-accent)', background: 'color-mix(in srgb, var(--v2-color-accent) 12%, transparent)' }}>{t('Nouveau')}</span>}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -342,7 +345,7 @@ export default function AbonnementV2({
                       className={`flex h-11 items-center justify-center rounded-[var(--v2-radius-bouton)] text-[14px] text-white ${corpsFort} transition-transform active:scale-[.98]`}
                       style={{ background: 'var(--v2-color-accent)' }}
                     >
-                      {LIBELLE_RDV_BUSINESS}
+                      {t(LIBELLE_RDV_BUSINESS)}
                     </a>
                   ) : carte.price === 0 ? (
                     <p className={`rounded-[var(--v2-radius-bouton)] bg-[color:var(--v2-filet)] py-2.5 text-center text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>

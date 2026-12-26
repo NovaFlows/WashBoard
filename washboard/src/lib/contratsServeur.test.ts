@@ -118,13 +118,13 @@ beforeEach(() => {
 describe('abonnement après une réservation', () => {
   const offre = async () => (await (await proposer(new Request(`http://localhost/api/abonnement/${RDV}?jeton=${genererJetonReservation(RDV)}`), ctx(RDV))).json()).offre
 
-  it('propose le prix réduit, et rien sans modèle allumé, sans jeton ou pour un autre laveur', async () => {
+  it('propose le prix réduit, et rien sans modèle allumé, sans jeton ou sans l’offre Pro', async () => {
     expect(await offre()).toMatchObject({ rythme: 'mois', prix: 76, plein: 80 })
     expect((await (await proposer(new Request(`http://localhost/api/abonnement/${RDV}?jeton=faux`), ctx(RDV))).json()).offre).toBeNull()
     base.tables.modeles_contrat[0].propose = false
     expect(await offre()).toBeNull()
     base.tables.modeles_contrat[0].propose = true
-    base.tables.washers[0].slug = 'autre-laveur'
+    base.tables.washers[0].plan = 'starter'
     expect(await offre()).toBeNull()
   })
 
@@ -247,9 +247,9 @@ describe('le laveur', () => {
     expect((await put({ genre: 'autre' })).status).toBe(400)
   })
 
-  it('sans l’offre qui l’ouvre, tout est fermé, même la tâche de nuit', async () => {
+  it('sans l’offre Pro, tout est fermé, même la tâche de nuit', async () => {
     await signerAbonnement()
-    base.tables.washers[0].slug = 'autre-laveur'
+    base.tables.washers[0].plan = 'starter'
     expect((await ecran()).status).toBe(403)
     expect((await poserTousLesPassages(admin as never, new Date('2027-02-20T02:00:00.000Z'))).poses).toBe(0)
   })

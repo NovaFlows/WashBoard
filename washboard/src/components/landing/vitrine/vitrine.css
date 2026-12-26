@@ -257,6 +257,7 @@
 .wb-vitrine .offre.phare .px span { color: #B8B8C2; }
 .wb-vitrine .offre .an { font-size: 12.5px; color: var(--vert); font-weight: 550; min-height: 1.4em; margin-top: 4px; }
 .wb-vitrine .offre.phare .an { color: #7BD9AC; }
+.wb-vitrine .offre.phare .badge-new { background: rgba(123, 217, 172, .16); color: #7BD9AC; }
 .wb-vitrine .offre ul { list-style: none; padding: 0; margin: 18px 0 22px; display: flex; flex-direction: column; gap: 9px; font-size: 14px; flex: 1; }
 .wb-vitrine .offre li { display: flex; gap: 9px; color: var(--gris); line-height: 1.4; }
 .wb-vitrine .offre li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; margin-top: 8px; flex: none; opacity: .6; }

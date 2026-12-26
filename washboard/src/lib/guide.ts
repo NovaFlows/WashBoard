@@ -100,11 +100,25 @@ export const GUIDE: GuideSection[] = [
         keywords: ['logo', 'couleur', 'theme', 'personnaliser', 'identite', 'marque'],
       },
       {
+        id: 'couleurs-site',
+        question: 'Ma page de réservation peut-elle ressembler à mon site ?',
+        answer:
+          `Oui, à partir de la formule ${requiredPlanLabel('couleurs_site')}. Dans [l'apparence de votre page](/dashboard/parametres#personnalisation), partie « Aux couleurs de mon site », collez l'adresse de votre site : WashBoard lit ses couleurs et les propose. Corrigez-les si besoin, puis enregistrez. Votre page reprend alors le fond, les couleurs et le bouton de votre site.`,
+        keywords: ['site', 'couleur', 'couleurs', 'web', 'style', 'apparence', 'theme'],
+      },
+      {
         id: 'zones',
         question: 'Comment limiter ma zone d’intervention ?',
         answer:
           "Cela se règle à deux endroits. Votre adresse de départ et vos frais de déplacement sont dans [votre profil](/dashboard/parametres#profil). Le rayon que vous acceptez est dans [votre zone d'intervention](/dashboard/admin#zone) — vous pouvez le définir à vol d'oiseau, par la route, ou par départements. Une adresse hors zone est refusée automatiquement, avant même que le client ne choisisse un créneau.",
         keywords: ['zone', 'rayon', 'perimetre', 'distance', 'deplacement', 'frais', 'km'],
+      },
+      {
+        id: 'devis-en-ligne',
+        question: 'Comment recevoir des demandes de devis en ligne ?',
+        answer:
+          `Allumez « Demandes de devis », en bas de [vos prestations](/dashboard/admin#prestations), à partir de la formule ${requiredPlanLabel('facturation')}. Votre page de réservation propose alors « Demander un devis » : le client décrit son besoin et joint jusqu'à 6 photos. Vous retrouvez sa demande dans [Devis et factures](/dashboard/chiffres/documents). Touchez « Faire le devis », mettez vos prix et la durée, puis envoyez-le par email ou WhatsApp. Le client accepte en choisissant son créneau, et le rendez-vous arrive dans votre agenda. Vous pouvez aussi mettre une prestation « Sur devis » depuis sa fiche : elle s'affiche alors sans prix, avec un bouton « Faire mon devis ».`,
+        keywords: ['devis', 'photo', 'demande', 'sur devis', 'canape', 'camping car', 'prix', 'estimation'],
       },
       {
         id: 'acompte',
@@ -177,6 +191,13 @@ export const GUIDE: GuideSection[] = [
         keywords: ['rappel', 'notification', '22h', 'soir', 'oubli', 'relance'],
       },
       {
+        id: 'annulation-client',
+        question: 'Mon client peut-il annuler lui-même son rendez-vous ?',
+        answer:
+          'Oui, avec le lien présent dans ses emails de réservation, jusqu\'à 24 heures avant le rendez-vous. Passé ce délai, la page l\'invite à vous contacter. Le créneau redevient libre aussitôt et vous êtes prévenu. S\'il a versé un acompte, la page lui dit avant de confirmer s\'il le récupère ou non, selon [vos règles d\'acompte](/dashboard/parametres/acompte). Le remboursement, lui, se fait de votre côté.',
+        keywords: ['annuler', 'annulation', 'client', 'lien', '24h', 'desister'],
+      },
+      {
         id: 'conges',
         question: 'Comment bloquer des jours de congé ?',
         answer:
@@ -243,7 +264,7 @@ export const GUIDE: GuideSection[] = [
         id: 'avis',
         question: 'Comment demander des avis Google automatiquement ?',
         answer:
-          `Dans [vos avis Google](/dashboard/parametres#avis), à partir de la formule ${requiredPlanLabel('avis_email')}. Collez le lien vers votre fiche, choisissez le canal (email ou SMS) et le délai après le rendez-vous. La demande part ensuite toute seule dès que vous marquez un rendez-vous terminé. Le jour même fonctionne mieux : l'effet « tout propre » est encore frais. Côté SMS : ${quotaSmsEnClair()}.`,
+          `Dans [vos avis Google](/dashboard/parametres#avis), à partir de la formule ${requiredPlanLabel('avis_email')}. Cherchez votre fiche par son nom, choisissez le canal (email ou SMS) et le délai après le rendez-vous. La demande part ensuite toute seule dès que vous marquez un rendez-vous terminé. Le jour même fonctionne mieux : l'effet « tout propre » est encore frais. Côté SMS : ${quotaSmsEnClair()}.`,
         keywords: ['avis', 'google', 'etoiles', 'note', 'reputation', 'sms'],
       },
       {
@@ -252,6 +273,20 @@ export const GUIDE: GuideSection[] = [
         answer:
           "Dans [vos relances clients](/dashboard/parametres#relances), disponibles dès la formule Starter. Vous activez l'interrupteur, choisissez un délai — 90 jours par exemple — et écrivez votre message une seule fois. Écrivez {{nom}} dedans et le prénom du client s'y met automatiquement. Ensuite tout se fait seul : chaque client qui n'est pas revenu depuis ce délai reçoit votre message, par email ou par SMS selon le canal choisi pour [vos avis Google](/dashboard/parametres#avis), et toujours à votre nom. Deux sécurités : un client qui a déjà repris rendez-vous ne reçoit rien, et personne n'est relancé deux fois. Pensez à mettre votre lien de réservation dans le message, sinon le client n'a nulle part où cliquer.",
         keywords: ['relance', 'fidelisation', 'revenir', 'inactif', 'reactivation', 'pro', 'sms'],
+      },
+      {
+        id: 'offres-clients',
+        question: 'Comment envoyer une offre par email à mes clients ?',
+        answer:
+          `Dans [Offres à mes clients](/dashboard/clients/promos), à partir de la formule ${requiredPlanLabel('promos')}. Vous écrivez l'objet et le message, vous choisissez à qui l'envoyer, et l'offre part à votre nom. Un lien de désinscription est ajouté à chaque email, et un client désinscrit ou marqué « Ne plus contacter » ne reçoit rien. La limite est de 500 emails par mois. À ne pas confondre avec [vos promotions](/dashboard/parametres/promotions), qui s'affichent sur votre page de réservation pour tout le monde.`,
+        keywords: ['offre', 'promo', 'email', 'campagne', 'envoyer', 'anciens clients', 'newsletter'],
+      },
+      {
+        id: 'demandes-non-terminees',
+        question: 'Qui sont les visiteurs dans « Demandes non terminées » ?',
+        answer:
+          `Des personnes qui ont laissé leur téléphone ou leur email sur votre page de réservation, mais qui n'ont pas réservé. À partir de la formule ${requiredPlanLabel('demandes_abandonnees')}, vous les retrouvez dans [Demandes non terminées](/dashboard/clients/demandes) pour les appeler ou leur écrire. Celles qui réservent ensuite disparaissent toutes seules de la liste, et chaque demande est effacée au bout de 30 jours.`,
+        keywords: ['prospect', 'abandon', 'visiteur', 'rappeler', 'demande', 'non terminee', 'parti'],
       },
     ],
   },
@@ -322,6 +357,41 @@ export const GUIDE: GuideSection[] = [
         answer:
           "Oui, depuis [devis et factures](/dashboard/chiffres/documents) — le bouton le plus rapide pour ça, c'est le rond bleu en bas de l'écran, visible partout dans l'application. C'est différent des factures automatiques : celles-ci partent toutes seules quand vous terminez un rendez-vous, alors qu'ici c'est vous qui choisissez le client (ou qui le créez à la volée), les lignes et le total, sans passer par une réservation — utile sur le terrain, pour chiffrer une demande avant de s'engager. Un devis accepté se transforme en facture d'un tap, sans tout retaper. La facture prend le numéro suivant de vos factures, à la suite de celles des réservations ; les devis ont leur propre numérotation.",
         keywords: ['devis', 'manuel', 'sans rendez-vous', 'sur place', 'terrain', 'creer facture'],
+      },
+    ],
+  },
+  {
+    id: 'abonnements-clients',
+    title: 'Abonnements et contrats',
+    summary: 'Des clients réguliers, et leurs lavages placés tout seuls.',
+    entries: [
+      {
+        id: 'abonnement-proposer',
+        question: 'Comment proposer un abonnement à mes clients ?',
+        answer:
+          `Dans [Abonnements et contrats](/dashboard/chiffres/contrats), à partir de la formule ${requiredPlanLabel('contrats')}. Ouvrez « Abonnement particulier », choisissez les rythmes que vous proposez (chaque semaine, toutes les 2 semaines, chaque mois ou tous les 3 mois) et la réduction de chacun. Relisez le texte du contrat, signez une fois avec le doigt, puis allumez « Proposer après une réservation ». Vos clients voient alors la proposition juste après avoir réservé ou accepté un devis. Le prix est celui de la prestation réservée, moins votre réduction. Les textes sont un modèle à adapter à votre activité : en cas de doute, faites-les relire par un professionnel du droit.`,
+        keywords: ['abonnement', 'recurrent', 'regulier', 'mensuel', 'contrat', 'signature', 'rythme', 'fidele'],
+      },
+      {
+        id: 'contrat-entreprise',
+        question: 'Comment faire signer un contrat à une entreprise ?',
+        answer:
+          'Dans [Abonnements et contrats](/dashboard/chiffres/contrats), complétez et signez d\'abord le modèle « Contrat entreprise », puis touchez « + Contrat ». Indiquez l\'entreprise, son contact et l\'adresse, ce que vous lavez à chaque passage, le rythme, le prix (par passage ou au forfait mensuel), le premier passage et la durée. Envoyez-le par email ou WhatsApp : le client le lit et le signe depuis son lien, sans créer de compte. Vous êtes prévenu dès qu\'il signe ou refuse.',
+        keywords: ['contrat', 'entreprise', 'flotte', 'societe', 'forfait', 'signer', 'garage', 'professionnel'],
+      },
+      {
+        id: 'abonnement-agenda',
+        question: 'Comment les lavages d’un abonnement arrivent-ils dans mon agenda ?',
+        answer:
+          'Tout seuls, dès la signature : les rendez-vous se placent environ deux mois à l\'avance, à la même heure, puis au fur et à mesure. Si un jour est fermé ou déjà pris, la date apparaît dans « Dates à placer » et vous choisissez un autre moment. Côté paiement, rien n\'est prélevé : le client vous règle après chaque lavage, ou au premier lavage du mois pour un forfait.',
+        keywords: ['agenda', 'placer', 'date', 'rendez vous', 'paiement', 'prelevement', 'forfait'],
+      },
+      {
+        id: 'abonnement-arreter',
+        question: 'Mon client peut-il sauter un lavage ou arrêter son abonnement ?',
+        answer:
+          'Oui, depuis le lien de son contrat. Il peut sauter ou déplacer un lavage jusqu\'à 24 heures avant, et arrêter son abonnement quand il veut : les prochains lavages sortent alors de votre agenda, sauf celui prévu dans les 24 heures. Un contrat d\'entreprise signé pour une durée fixe ne s\'arrête pas en ligne : le client vous contacte. De votre côté, ouvrez le contrat dans [Abonnements et contrats](/dashboard/chiffres/contrats) et touchez « Arrêter ce contrat ».',
+        keywords: ['arreter', 'resilier', 'resiliation', 'sauter', 'deplacer', 'pause', 'annuler abonnement'],
       },
     ],
   },
@@ -407,6 +477,13 @@ export const GUIDE: GuideSection[] = [
     title: 'Besoin d’aide ?',
     summary: 'Quand la réponse n’est pas ici.',
     entries: [
+      {
+        id: 'wash-e',
+        question: 'À quoi sert Wash-E ?',
+        answer:
+          'C\'est l\'assistant de WashBoard, dans la bulle en bas de l\'écran. Posez-lui votre question avec vos mots : il explique comment faire et vous emmène au bon endroit. Il peut aussi vous dire vos rendez-vous d\'aujourd\'hui et de demain et, selon votre offre, votre chiffre d\'affaires. Il ne modifie rien à votre place. S\'il ne sait pas, le bouton « Parler à l’équipe » envoie votre message à une vraie personne.',
+        keywords: ['wash e', 'assistant', 'chatbot', 'ia', 'robot', 'bulle', 'question'],
+      },
       {
         id: 'contacter-equipe',
         question: 'Comment contacter l’équipe WashBoard ?',

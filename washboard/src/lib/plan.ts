@@ -9,7 +9,8 @@
 //                          personnalisée, CRM, suivi simple du chiffre d'affaires.
 //   - pro        (49 €)  : + réservations illimitées, créneaux et trajets
 //                          intelligents, comptabilité et facturation, avis
-//                          Google (email et SMS, 300 inclus), relances.
+//                          Google (email et SMS, 300 inclus), relances,
+//                          abonnements et contrats signés en ligne.
 //   - business   (sur devis) : + SMS d'avis illimités et rendez-vous simultanés (jusqu'à la
 //                          taille d'équipe réglée dans le profil). Le tarif se fixe avec nous, par
 //                          téléphone : aucun montant ni prix par laveur n'est affiché.
@@ -35,6 +36,7 @@ export type Feature =
   | 'avis_sms'
   | 'compta'
   | 'facturation'
+  | 'contrats'
   | 'creneaux_intelligents'
   | 'frais_deplacement'
   | 'followup'
@@ -68,6 +70,8 @@ const MIN_PLAN: Record<Feature, Plan> = {
   compta:                'starter',
   facturation:           'starter',
   creneaux_intelligents: 'pro',
+  // Abonnements des particuliers et contrats d'entreprise signés en ligne (lib/contrats.ts) : Pro (Alexandre, 2026-12-26).
+  contrats:              'pro',
   // Ouvert dès l'offre gratuite : un laveur mobile qui se déplace à quinze
   // kilomètres et ne peut pas le facturer perd de l'argent à chaque course.
   // Lui vendre le droit de ne pas travailler à perte serait une drôle de
@@ -575,6 +579,12 @@ export type PlanCard = {
   highlight?: boolean
 }
 
+/** Lignes des cartes marquées « Nouveau » (page d'accueil et écran Abonnement) : sorties de décembre 2026. */
+export const NOUVEAUTES_OFFRES: readonly string[] = [
+  'Wash-E, l’assistant qui répond aux questions', 'Demandes de devis en ligne, avec photos', 'Abonnements et contrats signés en ligne',
+  'Offres par email aux anciens clients', 'Coordonnées des visiteurs partis sans réserver', 'Page de réservation aux couleurs du site web',
+]
+
 export const PLAN_CARDS: PlanCard[] = [
   {
     key: 'decouverte', name: 'Découverte', price: 0,
@@ -590,6 +600,8 @@ export const PLAN_CARDS: PlanCard[] = [
       'Acompte à la réservation',
       'Promotions avec compte à rebours',
       'Carte de fidélité',
+      'Rappels de rendez-vous par email',
+      'Wash-E, l’assistant qui répond aux questions',
     ],
   },
   {
@@ -608,6 +620,7 @@ export const PLAN_CARDS: PlanCard[] = [
       'Suivi simple du chiffre d’affaires',
       // Descendus du Pro le 2026-10-18 (voir MIN_PLAN).
       'Comptabilité et facturation conforme (SIRET, TVA)',
+      'Demandes de devis en ligne, avec photos',
       `Avis Google automatiques — email et SMS (${SMS_QUOTA.starter}/mois)`,
       'Relances de suivi client',
     ],
@@ -618,7 +631,11 @@ export const PLAN_CARDS: PlanCard[] = [
     features: [
       'Tout le Starter',
       'Réservations illimitées',
+      'Abonnements et contrats signés en ligne',
       'Créneaux intelligents',
+      'Offres par email aux anciens clients',
+      'Coordonnées des visiteurs partis sans réserver',
+      'Page de réservation aux couleurs du site web',
       `Avis Google automatiques — email et SMS (${SMS_QUOTA.pro}/mois)`,
       'Suivi de vos campagnes publicitaires',
     ],

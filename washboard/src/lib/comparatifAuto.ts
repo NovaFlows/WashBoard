@@ -55,6 +55,12 @@ export const besoinsRows: string[][] = [
     `Oui, créée automatiquement à la fin du rendez-vous, envoyée par email aux clients professionnels (dès la formule ${requiredPlanLabel('facturation')})`,
   ],
   [
+    'Clients réguliers sous abonnement ou contrat',
+    'Rappelés un par un, sans rien de signé',
+    'Non',
+    `Oui, signé en ligne, lavages placés tout seuls dans l’agenda (formule ${requiredPlanLabel('contrats')})`,
+  ],
+  [
     'Carte de fidélité',
     'Carton papier, s’il ne le perd pas',
     'Non',

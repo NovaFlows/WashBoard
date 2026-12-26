@@ -1,11 +1,11 @@
 // « Demander un devis » (Alexandre, 2026-12-24) : le client envoie ses photos et son besoin, le laveur répond par un
 // devis, le client l'accepte en choisissant son créneau. Règles pures, sans accès à la base (voir demandesDevisServeur.ts).
 
+import { SLUG_DEMO } from '@/lib/slugDemo'
+
 /** Ouvert à tous le 2026-12-25 (signal d'Alexandre). `false` le referme aussitôt partout sauf sur AutoNett. Chaque laveur garde son réglage, éteint au départ. */
 const DEVIS_OUVERT_A_TOUS = true
 const DEVIS_COMPTES_TEST = ['autonettoyage']
-/** La démo publique : personne n'y est connecté, les demandes ne pourraient pas être lues. */
-const SLUG_DEMO = 'demo-eclat-mobile'
 
 export function devisEnLigneOuvert(slug: string | null | undefined): boolean {
   return !!slug && slug !== SLUG_DEMO && (DEVIS_OUVERT_A_TOUS || DEVIS_COMPTES_TEST.includes(slug))

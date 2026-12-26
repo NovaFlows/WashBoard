@@ -3,13 +3,10 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import {
-  PLAN_CARDS, formatEuros, freeMonthsLabel, lienRendezVousBusiness, rendezVousExterne,
+  NOUVEAUTES_OFFRES, PLAN_CARDS, formatEuros, freeMonthsLabel, lienRendezVousBusiness, rendezVousExterne,
   yearlyMonthlyEquivalent, yearlyPrice, LIBELLE_CONTACT, LIBELLE_RDV_BUSINESS, RDV_BUSINESS_MINUTES,
 } from '@/lib/plan'
 import { useT } from '@/components/i18n/I18nProvider'
-
-// Lignes de PLAN_CARDS marquées « Nouveau » : les trois sorties d'octobre 2026.
-const NOUVEAUTES = ['Acompte à la réservation', 'Promotions avec compte à rebours', 'Carte de fidélité']
 
 export default function Tarifs() {
   const t = useT()
@@ -56,7 +53,7 @@ export default function Tarifs() {
                 </p>
                 <ul>
                   {card.features.map(f => (
-                    <li key={f}><span>{t(f)}{NOUVEAUTES.includes(f) && <> <span className="badge badge-new">{t('Nouveau')}</span></>}</span></li>
+                    <li key={f}><span>{t(f)}{NOUVEAUTES_OFFRES.includes(f) && <> <span className="badge badge-new">{t('Nouveau')}</span></>}</span></li>
                   ))}
                 </ul>
                 {card.surDevis ? (

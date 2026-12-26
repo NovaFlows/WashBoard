@@ -88,7 +88,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'Comment mes clients trouvent ma page ?',
-    a: `Tu partages ton lien partout : bio Instagram, TikTok, fiche Google, ton site, WhatsApp. Dès la formule ${requiredPlanLabel('crm')}, des liens dédiés à chaque réseau te montrent ensuite d'où viennent tes réservations.`,
+    a: `Tu partages le même lien court partout : bio Instagram, TikTok, fiche Google, ton site, WhatsApp. WashBoard reconnaît tout seul Instagram, TikTok et Facebook. Dès la formule ${requiredPlanLabel('crm')}, tu vois d’où viennent tes réservations.`,
   },
   {
     q: 'Je suis prévenu quand un client réserve ?',
@@ -117,7 +117,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'Comment se passe l\'annulation d\'un rendez-vous ?',
-    a: 'Ton client te prévient par message ou par appel, et tu annules le rendez-vous depuis ton agenda : le créneau redevient aussitôt réservable sur ta page. C\'est toi qui gardes la main, notamment sur l\'acompte en cas d\'annulation de dernière minute. Si c\'est un particulier qui a réservé en ligne, il dispose en principe de 14 jours pour se rétracter : traite sa demande (message, appel) comme une annulation et regarde si l\'acompte doit lui être rendu. En cas de doute, fais relire tes conditions par un professionnel du droit.',
+    a: 'Ton client annule lui-même depuis le lien de son email, jusqu’à 24 h avant le rendez-vous : le créneau redevient aussitôt réservable. Passé ce délai, il doit te contacter, et tu annules depuis ton agenda. Si un acompte a été versé, la page dit au client s’il le récupère, selon la règle que tu as choisie. Un particulier qui a réservé en ligne dispose en principe de 14 jours pour se rétracter : en cas de doute, fais relire tes conditions par un professionnel du droit.',
   },
   {
     q: 'Mes clients sont-ils rappelés avant leur rendez-vous ?',
@@ -129,7 +129,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'Comment demander des avis Google à mes clients ?',
-    a: `Dès la formule ${requiredPlanLabel('avis_email')}. Tu colles le lien de ta fiche Google dans tes réglages, tu choisis le canal, email ou SMS, et le délai après le rendez-vous. La demande part ensuite toute seule quand tu marques le rendez-vous « Terminé ». Les emails ne sont pas comptés ; côté SMS, ${quotaSmsEnClair()}, et au-delà la demande du mois n'est pas envoyée. Un client que tu as marqué « ne plus contacter » ne reçoit rien. WashBoard envoie la demande, mais le client reste libre de laisser ou non un avis.`,
+    a: `Dès la formule ${requiredPlanLabel('avis_email')}. Tu cherches ta fiche Google par son nom dans tes réglages, tu choisis le canal, email ou SMS, et le délai après le rendez-vous. La demande part ensuite toute seule quand tu marques le rendez-vous « Terminé ». Les emails ne sont pas comptés ; côté SMS, ${quotaSmsEnClair()}, et au-delà la demande du mois n'est pas envoyée. Un client que tu as marqué « ne plus contacter » ne reçoit rien. WashBoard envoie la demande, mais le client reste libre de laisser ou non un avis.`,
   },
   {
     une: true,
@@ -166,8 +166,16 @@ export const FAQ_ITEMS: FaqItem[] = [
     a: 'Oui, à la baisse seulement et tant que la facture n\'est pas émise. Sur la fiche du rendez-vous, « Faire une remise » : tu tapes le nouveau prix, plus bas que l\'actuel. Il ne peut pas descendre sous l\'acompte demandé. Si ton client a réservé en ligne et laissé son email, il reçoit un message qui lui dit que le lavage passe de l\'ancien prix au nouveau. Pour un rendez-vous que tu saisis toi-même, tu tapes directement un prix plus bas, et le prix normal est gardé en mémoire. Sur la facture, tu vois le prix de départ et une ligne « Remise accordée ».',
   },
   {
+    q: 'Je peux proposer un abonnement à mes clients réguliers ?',
+    a: `Oui, dès la formule ${requiredPlanLabel('contrats')}. Après sa réservation, ton client choisit un rythme (de chaque semaine à tous les 3 mois), profite de la remise que tu as fixée et signe en ligne avec le doigt. Pour une entreprise, tu envoies ton contrat par email ou WhatsApp, au passage ou au forfait mensuel. Une fois signé, les lavages se placent tout seuls dans ton agenda. Rien n’est prélevé : le client te règle comme d’habitude, et il peut sauter un passage ou, pour un abonnement, l’arrêter en ligne.`,
+  },
+  {
+    q: 'Mes clients peuvent-ils me demander un devis en ligne ?',
+    a: `Oui, dès la formule ${requiredPlanLabel('facturation')}, si tu allumes « Demandes de devis » dans tes prestations. Ton client décrit son besoin et joint jusqu’à 6 photos depuis ta page. Tu réponds avec ton prix et ta durée, par email ou WhatsApp. Il accepte, choisit son créneau, et le rendez-vous arrive dans ton agenda. Tu peux aussi mettre une seule prestation « sur devis », sans afficher de prix.`,
+  },
+  {
     q: 'Puis-je faire un devis ou une facture sans rendez-vous ?',
-    a: `Oui, dès la formule ${requiredPlanLabel('facturation')}. Dans « Devis et factures », sur la version mobile de WashBoard, tu choisis le client, tu écris les lignes et le total, sans passer par une réservation : utile pour chiffrer un travail avant de t'engager, ou facturer un client arrivé par le bouche-à-oreille. Un devis porte une date de validité (${VALIDITE_DEVIS_JOURS} jours proposés, que tu peux changer). Il part par email avec le PDF en pièce jointe, ou par WhatsApp, et tu notes la réponse du client : accepté ou refusé. Un devis accepté se transforme en facture d'un tap, sans tout retaper. Il faut que tes informations de facturation (nom légal, SIRET, adresse) soient renseignées.`,
+    a: `Oui, dès la formule ${requiredPlanLabel('facturation')}. Dans « Devis et factures », tu choisis le client, tu écris les lignes et le total, sans passer par une réservation : utile pour chiffrer un travail avant de t'engager, ou facturer un client arrivé par le bouche-à-oreille. Un devis porte une date de validité (${VALIDITE_DEVIS_JOURS} jours proposés, que tu peux changer). Il part par email avec le PDF en pièce jointe, ou par WhatsApp, et tu notes la réponse du client : accepté ou refusé. Un devis accepté se transforme en facture d'un tap, sans tout retaper. Il faut que tes informations de facturation (nom légal, SIRET, adresse) soient renseignées.`,
   },
   {
     q: 'Et la facturation électronique obligatoire en 2027 ?',
