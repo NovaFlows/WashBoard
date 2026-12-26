@@ -43,7 +43,7 @@ describe('du bouton « Connecter » au premier appel', () => {
     const r = await appel(access_token)
     expect(r.status).toBe(200)
     expect((await r.json()).result.tools.length).toBeGreaterThan(8)
-    expect((await (await appel(access_token, 'tools/call', { name: 'voir_prestations', arguments: {} })).json()).result.content[0].text).toBe('[]')
+    expect((await (await appel(access_token, 'tools/call', { name: 'voir_prestations', arguments: {} })).json()).result.content[0].text).toBe('{"categories":[],"prestations":[]}')
   })
   it('sans jeton : 401 avec l’adresse où demander l’accès', async () => {
     const r = await appel('rien')

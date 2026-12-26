@@ -6,7 +6,7 @@ import { baseSite } from './regles'
 // Agir pour le laveur en passant par les MÊMES routes que ses écrans : tous leurs contrôles (offre, quota, facture, Google Agenda, e-mails)
 // s'appliquent sans être recopiés ici. Une session d'un instant est ouverte pour lui, sert à l'appel, puis est fermée. Elle ne sort jamais du serveur.
 
-export type AppelRoute = (methode: 'POST' | 'PATCH' | 'DELETE', chemin: `/api/${string}`, corps?: object) => Promise<{ ok: boolean; statut: number; donnees: Record<string, unknown> }>
+export type AppelRoute = (methode: 'POST' | 'PATCH' | 'PUT' | 'DELETE', chemin: `/api/${string}`, corps?: object) => Promise<{ ok: boolean; statut: number; donnees: Record<string, unknown> }>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function commeLeLaveur<T>(admin: SupabaseClient<any, any, any>, userId: string, faire: (appeler: AppelRoute) => Promise<T>): Promise<T> {

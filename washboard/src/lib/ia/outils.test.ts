@@ -25,7 +25,7 @@ function monde(plus: Partial<ContexteIA> = {}, reponse: { ok: boolean; statut: n
       { id: U(8), washer_id: 'w1', name: 'Canapé', price: 0, duration_minutes: 60, vehicle_types: ['t1'], vehicle_price_overrides: {}, category_id: 'c', en_veille: false },
       { id: U(9), washer_id: 'w2', name: 'Voisin', price: 5, vehicle_types: [] },
     ],
-    service_categories: [{ id: 'c', washer_id: 'w1', types: [{ id: 't1', name: 'Camping-car' }] }],
+    service_categories: [{ id: 'c', washer_id: 'w1', name: 'Voiture', types: [{ id: 't1', name: 'Camping-car' }] }],
   }
   const appels: unknown[][] = []
   const appeler: AppelRoute = async (...a) => { appels.push(a); return reponse }
@@ -63,7 +63,8 @@ describe('lecture', () => {
   })
   it('les prestations et le compte', async () => {
     const m = monde()
-    const p = (await m.faire('voir_prestations')).lu
+    const { prestations: p, categories } = (await m.faire('voir_prestations')).lu
+    expect(categories).toEqual([{ id: 'c', nom: 'Voiture', types: ['Camping-car'] }])
     expect(p).toHaveLength(2)
     expect(p[0].types_de_vehicule).toContainEqual({ nom: 'Camping-car', prix_euros: 95 })
     const c = (await m.faire('voir_mon_compte')).lu
@@ -133,7 +134,7 @@ describe('modifications', () => {
     const m = monde()
     expect((await m.faire('modifier_prestation', { id: U(7), nom: 'Premium', description: 'd', prix_euros: 90, duree_minutes: 90, en_ligne: false })).lu.avant).toMatchObject({ nom: 'Complet', prix_euros: 80, en_ligne: true })
     expect(m.appels[0][2]).toEqual({ name: 'Premium', description: 'd', price: 90, duration_minutes: 90, en_veille: true })
-    expect((await m.faire('modifier_ma_page', { message_accueil: 'Bonjour', eau_necessaire: true })).lu.avant).toEqual({ message_accueil: 'Salut', eau_necessaire: null })
+    expect((await m.faire('modifier_ma_page', { message_accueil: 'Bonjour', eau_necessaire: true })).lu.avant).toMatchObject({ message_accueil: 'Salut', eau_necessaire: null })
     expect(m.appels[1]).toEqual(['PATCH', '/api/washer', { welcome_message: 'Bonjour', besoin_eau: true }])
     expect((await m.faire('modifier_ma_page', { demandes_de_devis: false })).texte).toContain('sur devis')
     for (const [o, a] of [['modifier_ma_page', {}], ['modifier_prestation', { id: U(7) }]] as const) expect((await m.faire(o, a)).texte).toContain('Aucun changement')

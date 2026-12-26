@@ -61,9 +61,9 @@ export default function AutoriserAssistant(props: Props) {
         <TitreEntree titre={t('Relier {nom} à WashBoard', { nom })} sousTitre={t('Compte : {entreprise}', { entreprise })} />
         <ul className="flex flex-col gap-3 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
           <Point oui>{t('Lire votre planning, vos prestations et vos chiffres')}</Point>
-          <Point oui={peutModifier}>{t('Ajouter, déplacer ou annuler un rendez-vous, modifier vos prix et votre page')}</Point>
+          <Point oui={peutModifier}>{t('Gérer vos rendez-vous, et modifier votre page, vos prestations, vos horaires, vos promotions et vos réglages')}</Point>
           <Point oui={false}>{t('Voir le nom de famille, le téléphone, l’e-mail ou l’adresse de vos clients')}</Point>
-          <Point oui={false}>{t('Facturer, toucher à votre abonnement ou à votre mot de passe')}</Point>
+          <Point oui={false}>{t('Facturer, toucher à votre abonnement, à votre mot de passe ou au compte qui reçoit vos acomptes')}</Point>
         </ul>
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
           <input type="checkbox" checked={peutModifier} onChange={e => setPeutModifier(e.target.checked)} className="h-5 w-5 shrink-0 accent-[color:var(--v2-color-accent)]" />
