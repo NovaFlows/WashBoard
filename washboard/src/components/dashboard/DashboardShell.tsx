@@ -12,6 +12,8 @@ import VisiteGuidee from './VisiteGuidee'
 import NouveauLienCourtV2 from './NouveauLienCourtV2'
 import NouveauDevisV2 from './NouveauDevisV2'
 import WashE from '@/components/washE/WashE'
+import { FeuilleRetourCompte } from './EspaceTest'
+import { estEspaceTest } from '@/lib/espaceTest'
 import { SupportBadgesContext } from './SupportBadgesContext'
 import { VisiteContext, type SignalDeVisite } from './VisiteContext'
 import { FicheListeContext } from './FicheListeContext'
@@ -364,6 +366,20 @@ function NotificationsPwaBanner({ bureau, actif, onDisponibiliteChange, createdA
 
 // Annonce de l'application mobile, en bêta.
 //
+/** Copie d'essai d'un compte (lib/espaceTest) : toujours affiché, jamais fermable, pour ne pas la prendre pour le vrai compte. */
+function BandeauEspaceTest({ bureau }: { bureau: boolean }) {
+  const t = useT()
+  const [retour, setRetour] = useState(false)
+  const texte = t('Vous êtes sur une copie de votre compte, avec des clients inventés.')
+  const props = { etiquette: t('Espace de test'), libelleLien: t('Revenir à mon compte'), action: () => setRetour(true) }
+  return (
+    <>
+      {bureau ? <BandeauBureauV2 {...props}>{texte}</BandeauBureauV2> : <BandeauV2 ton="ambre" {...props}>{texte}</BandeauV2>}
+      {retour && <FeuilleRetourCompte onClose={() => setRetour(false)} />}
+    </>
+  )
+}
+
 // Deux règles pour qu'un bandeau d'annonce ne devienne pas un meuble qu'on ne
 // voit plus :
 //   1. il ne s'affiche pas à qui a DÉJÀ activé les notifications — annoncer une
@@ -822,6 +838,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // rail, la carte (BandeauV2) sinon.
   const bandeaux = (
     <>
+      {estEspaceTest(slug) && <BandeauEspaceTest bureau={showRailBureau} />}
       <AvancementLaveursBanner bureau={showRailBureau} actif={offreEffective === 'business'} />
       <TrialBanner
         trialEndsAt={trialEndsAt} subscriptionStatus={subscriptionStatus} abonnementStripe={abonnementStripe}
