@@ -51,11 +51,12 @@ export const POST = withErrorHandling('contrats.action', async (req: Request, { 
   return non('Action inconnue', 400)
 })
 
-/** Efface un contrat jamais signé. Un contrat signé reste : c'est une preuve pour les deux. */
+/** Efface un contrat jamais signé. Un contrat signé reste : c'est une preuve pour les deux. Celui que le laveur a saisi lui-même
+ *  n'en est pas une : il s'efface une fois arrêté (ses lavages passés restent dans l'agenda). */
 export const DELETE = withErrorHandling('contrats.delete', async (_req: Request, { params }: Ctx) => {
   const acces = await charger((await params).id)
   if (!acces.ok) return acces.response
-  const { data, error } = await acces.admin.from('contrats').delete().eq('id', acces.contrat.id).in('statut', ['envoye', 'refuse']).select('id')
+  const { data, error } = await acces.admin.from('contrats').delete().eq('id', acces.contrat.id).in('statut', acces.contrat.papier?.importe ? ['arrete'] : ['envoye', 'refuse']).select('id')
   if (error) throw error
-  return data?.length ? NextResponse.json({ ok: true }) : non('Un contrat signé ne s’efface pas.', 409)
+  return data?.length ? NextResponse.json({ ok: true }) : non(acces.contrat.papier?.importe ? 'Arrêtez d’abord ce contrat.' : 'Un contrat signé ne s’efface pas.', 409)
 })

@@ -46,7 +46,8 @@ export default function FeuilleContratV2({ contrat: c, fini, fuseau, nomLaveur, 
 
   if (confirmer) return <ConfirmationSuppression
     titre={confirmer === 'arreter' ? t('Arrêter ce contrat ?') : t('Effacer ce contrat ?')}
-    texte={confirmer === 'arreter' ? t('Les prochains lavages de {nom} sortent de votre agenda. Le client est prévenu par e-mail.', { nom }) : t('Le lien envoyé à {nom} ne marchera plus.', { nom })}
+    texte={confirmer === 'arreter' ? c.importe || !c.email ? t('Les prochains lavages de {nom} sortent de votre agenda. Pensez à prévenir votre client.', { nom }) : t('Les prochains lavages de {nom} sortent de votre agenda. Le client est prévenu par e-mail.', { nom })
+      : c.importe ? t('Le contrat sort de votre liste. Les lavages déjà faits restent dans votre agenda.') : t('Le lien envoyé à {nom} ne marchera plus.', { nom })}
     enCours={enCours} erreur={erreur && t(erreur)}
     libelleAction={confirmer === 'arreter' ? t('Arrêter') : t('Effacer')} libelleEnCours={t('Un instant…')} libelleRetour={t('Retour')}
     onConfirmer={() => void agir(confirmer === 'arreter' ? { action: 'arreter' } : null, onClose)} onClose={() => { setErreur(null); setConfirmer(null) }} />
@@ -57,7 +58,7 @@ export default function FeuilleContratV2({ contrat: c, fini, fuseau, nomLaveur, 
     [t('Prix'), c.forfait ? t('{prix} par mois', { prix }) : t('{prix} par passage', { prix })],
     [t('Prochain lavage'), c.statut === 'actif' && !fini && c.prochain ? jour(c.prochain) : null],
     [t('Premier passage'), c.statut === 'envoye' ? jour(c.premier_le) : null],
-    [t('Dernier jour'), c.fin_le && jour(c.fin_le)], [t('Signé le'), c.signe_le && jour(c.signe_le)], [t('Arrêté le'), c.arrete_le && jour(c.arrete_le)],
+    [t('Dernier jour'), c.fin_le && jour(c.fin_le)], [t('Signé le'), c.signe_le && jour(c.signe_le)], [t('Contrat'), c.importe ? t('Signé en dehors de WashBoard') : null], [t('Arrêté le'), c.arrete_le && jour(c.arrete_le)],
     [t('Téléphone'), c.telephone && formatPhone(c.telephone)], [t('E-mail'), c.email],
   ] as [string, string | null][]).filter(([, b]) => b)
 
@@ -78,9 +79,9 @@ export default function FeuilleContratV2({ contrat: c, fini, fuseau, nomLaveur, 
         target="_blank" rel="noopener noreferrer" className={NOIR} style={PRESSION}><Send size={16} aria-hidden />{t('Envoyer par WhatsApp')}</a>}
       {c.statut === 'envoye' && c.email && <button type="button" disabled={enCours} onClick={() => void agir({ action: 'envoyer' }, () => setMessage('E-mail envoyé.'))}
         className={CLAIR} style={PRESSION}><Mail size={16} aria-hidden />{t('Renvoyer par e-mail')}</button>}
-      <a href={`/api/contrats/${c.id}/pdf`} className={CLAIR} style={PRESSION}><Download size={16} aria-hidden />{t('Télécharger le contrat')}</a>
+      {!c.importe && <a href={`/api/contrats/${c.id}/pdf`} className={CLAIR} style={PRESSION}><Download size={16} aria-hidden />{t('Télécharger le contrat')}</a>}
       {c.statut === 'actif' && !fini && <button type="button" onClick={() => setConfirmer('arreter')} className={ROUGE}>{t('Arrêter ce contrat')}</button>}
-      {(c.statut === 'envoye' || c.statut === 'refuse') && <button type="button" onClick={() => setConfirmer('effacer')} className={ROUGE}>{t('Effacer ce contrat')}</button>}
+      {(c.statut === 'envoye' || c.statut === 'refuse' || (c.importe && c.statut === 'arrete')) && <button type="button" onClick={() => setConfirmer('effacer')} className={ROUGE}>{t('Effacer ce contrat')}</button>}
     </div>
   </Feuille>
 }

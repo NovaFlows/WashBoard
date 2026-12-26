@@ -380,6 +380,13 @@ export const GUIDE: GuideSection[] = [
         keywords: ['contrat', 'entreprise', 'flotte', 'societe', 'forfait', 'signer', 'garage', 'professionnel'],
       },
       {
+        id: 'contrat-existant',
+        question: 'J’ai déjà des contrats signés : comment les ajouter ?',
+        answer:
+          'Dans [Abonnements et contrats](/dashboard/chiffres/contrats), touchez « + Contrat » puis « J’ai déjà un contrat signé ». Indiquez le client, l’adresse, les prestations et leur prix, le rythme, la date et l’heure du prochain passage, et la fin du contrat s’il y en a une. Les lavages se placent aussitôt dans votre agenda, puis au fur et à mesure. Rien n’est envoyé à votre client à ce moment-là ; si vous indiquez son email, il recevra vos rappels habituels avant chaque lavage.',
+        keywords: ['contrat', 'existant', 'deja signe', 'ancien', 'importer', 'ajouter', 'manuel', 'recurrent', 'regulier'],
+      },
+      {
         id: 'abonnement-agenda',
         question: 'Comment les lavages d’un abonnement arrivent-ils dans mon agenda ?',
         answer:

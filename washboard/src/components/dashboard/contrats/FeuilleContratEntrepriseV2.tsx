@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type InputHTMLAttributes } from 'react'
-import { Check, Eye, Plus, Send, X } from 'lucide-react'
+import { CalendarCheck, Check, ChevronRight, Eye, PenLine, Plus, Send, X } from 'lucide-react'
 import { CHAMP, ETIQUETTE, Feuille, PRESSION, corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
 import AdresseV2 from '@/components/dashboard/AdresseV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
@@ -25,13 +25,16 @@ const nombre = (v: string) => Number(v.replace(',', '.').replace(/\s/g, '') || N
 const enLettres = (jour: string, loc = 'fr-FR') =>
   new Date(`${jour}T12:00:00Z`).toLocaleDateString(loc, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
-/** « Nouveau contrat » : le laveur remplit, voit la feuille, puis l'envoie à signer par e-mail ou par WhatsApp. */
+/** « Nouveau contrat » : le laveur remplit, voit la feuille, puis l'envoie à signer par e-mail ou par WhatsApp. Ou il saisit un
+ *  contrat déjà signé ailleurs (Alexandre, 2026-12-26) : rien ne part au client, les lavages se posent tout de suite. */
 export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestations, fuseau, onClose, onModele, onCree }: {
   modele: ModeleContrat; vendeur: Papier['vendeur']; prestations: PrestationContrat[]; fuseau: string
   onClose: () => void; onModele: () => void; onCree: () => void
 }) {
   const t = useT()
   const loc = useLocale()
+  const [mode, setMode] = useState<'signer' | 'existant' | null>(null)
+  const existant = mode === 'existant'
   const [client, setClient] = useState({ entreprise: '', siret: '', nom: '', email: '', telephone: '', adresse: '' })
   const [lignes, setLignes] = useState<LigneSaisie[]>([{ cle: 0, designation: '', quantite: '1', prix: '' }])
   const [rythme, setRythme] = useState<Rythme>('mois')
@@ -40,12 +43,26 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
   const [heure, setHeure] = useState('09:00')
   const [duree, setDuree] = useState(60)
   const [mois, setMois] = useState<number | null>(null)
+  const [fin, setFin] = useState('')
+  const [ajoute, setAjoute] = useState<{ nom: string; poses: number; aPlacer: string[] } | null>(null)
   const [apercu, setApercu] = useState<Papier | null>(null)
-  const [envoi, setEnvoi] = useState<'email' | 'whatsapp' | null>(null)
+  const [envoi, setEnvoi] = useState<'email' | 'whatsapp' | 'existant' | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [cree, setCree] = useState<{ lien: string | null; envoye: boolean; par: 'email' | 'whatsapp'; saisie: SaisieContrat } | null>(null)
 
-  const manque = manqueAuModele('entreprise', modele)
+  if (!mode) return <Feuille titre={t('Nouveau contrat')} onClose={onClose}>
+    <div className={SURFACE}><ul className="divide-y divide-[color:var(--v2-filet)]">
+      {([['signer', PenLine, t('Faire signer un contrat'), t('Votre client le lit et le signe en ligne.')],
+        ['existant', CalendarCheck, t('J’ai déjà un contrat signé'), t('Vous le saisissez, ses lavages se placent dans votre agenda. Rien n’est envoyé au client.')]] as const).map(([cle, Icone, haut, bas]) =>
+        <li key={cle}><button type="button" onClick={() => setMode(cle)} className="flex w-full items-center gap-3 px-3.5 py-3.5 text-left transition-colors active:bg-[color:var(--v2-filet)]">
+          <Icone size={20} aria-hidden className="shrink-0 text-[color:var(--v2-color-accent)]" />
+          <span className="min-w-0 flex-1"><span className={`block text-[15px] ${corpsFort}`}>{haut}</span><span className={`mt-0.5 block text-[13px] leading-snug ${corps} ${GRIS}`}>{bas}</span></span>
+          <ChevronRight size={18} aria-hidden className={`shrink-0 ${GRIS}`} />
+        </button></li>)}
+    </ul></div>
+  </Feuille>
+
+  const manque = existant ? null : manqueAuModele('entreprise', modele)
   if (manque) return <Feuille titre={t('Nouveau contrat')} onClose={onClose}
     pied={<button type="button" onClick={onModele} className={`${NOIR} w-full`} style={PRESSION}>{t('Ouvrir le modèle')}</button>}>
     <p className={`text-[15px] leading-relaxed ${corps}`}>{t(manque)}</p>
@@ -64,9 +81,9 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
 
   function lire(): SaisieContrat | null {
     const lu = lireSaisie({
-      ...client, lignes: chiffrees, rythme, forfait: forfait === null ? null : nombre(forfait), dureeMinutes: duree, mois,
+      ...client, lignes: chiffrees, rythme, forfait: forfait === null ? null : nombre(forfait), dureeMinutes: duree, mois, finLe: fin || null,
       premierLe: date && heure ? instantSaisi(date, heure, fuseau).toISOString() : '',
-    })
+    }, new Date(), existant)
     setErreur(lu.ok ? null : lu.erreur)
     return lu.ok ? lu.saisie : null
   }
@@ -96,6 +113,34 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
     }
   }
 
+  async function ajouterExistant() {
+    const s = lire()
+    if (!s || envoi) return
+    setEnvoi('existant')
+    try {
+      const r = await appelContrats<{ poses: number; aPlacer: string[] }>('', 'POST', { ...s, existant: true })
+      setAjoute({ ...r, nom: s.entreprise || s.nom })
+      onCree()
+    } catch (e) {
+      setErreur((e as Error).message)
+    } finally {
+      setEnvoi(null)
+    }
+  }
+
+  if (ajoute) return <Feuille titre={t('Contrat ajouté')} onClose={onClose}
+    pied={<button type="button" onClick={onClose} className={`${NOIR} w-full`} style={PRESSION}>{t('Fermer')}</button>}>
+    <p className={`flex items-start gap-2.5 text-[15px] leading-relaxed ${corps}`}>
+      <Check size={20} aria-hidden className="mt-0.5 shrink-0" style={{ color: 'var(--v2-color-vert)' }} />
+      {ajoute.poses === 0 ? t('Le contrat de {nom} est enregistré. Ses lavages se placeront au fur et à mesure, deux mois à l’avance.', { nom: ajoute.nom })
+        : ajoute.poses === 1 ? t('Le prochain lavage de {nom} est dans votre agenda. Les suivants s’ajouteront tout seuls.', { nom: ajoute.nom })
+          : t('Les {n} prochains lavages de {nom} sont dans votre agenda. Les suivants s’ajouteront tout seuls.', { n: ajoute.poses, nom: ajoute.nom })}
+    </p>
+    {ajoute.aPlacer.length > 0 && <div className="mt-3"><Constat ton="ambre">
+      {t('Ces dates sont déjà prises ou fermées dans votre agenda : {dates}. Retrouvez-les dans « Dates à placer ». Si vous y aviez déjà noté ces lavages à la main, touchez « Sauter ».', { dates: ajoute.aPlacer.map(d => enLettres(d, loc)).join(', ') })}
+    </Constat></div>}
+  </Feuille>
+
   if (cree) {
     const { saisie, lien, envoye, par } = cree
     const nom = saisie.entreprise || saisie.nom
@@ -124,18 +169,20 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
   const euro = <span className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${GRIS}`} aria-hidden>€</span>
   const choix = (actif: boolean, libelle: string, onClick: () => void) => <button key={libelle} type="button" aria-pressed={actif} onClick={onClick} className={puce(actif)}>{libelle}</button>
 
-  return <Feuille titre={t('Nouveau contrat')} sousTitre={t('Pour une entreprise ou un client régulier')} onClose={onClose} pied={<>
+  return <Feuille titre={existant ? t('Contrat déjà signé') : t('Nouveau contrat')} sousTitre={t('Pour une entreprise ou un client régulier')} onClose={onClose} pied={<>
     {erreur && <div className="mb-2.5"><Constat ton="rouge" role="alert">{t(erreur)}</Constat></div>}
+    {existant ? <button type="button" disabled={!!envoi} onClick={() => void ajouterExistant()} className={`${NOIR} w-full`} style={PRESSION}>{envoi ? t('Un instant…') : t('Ajouter à mon agenda')}</button> : <>
     <p className={`mb-2 text-[12.5px] ${corps} ${GRIS}`}>{t('Envoyer à signer')}</p>
     <div className="grid grid-cols-2 gap-2.5">
       <button type="button" disabled={!!envoi} onClick={() => void creer('whatsapp')} className={CLAIR} style={PRESSION}>{envoi === 'whatsapp' ? t('Envoi…') : t('Par WhatsApp')}</button>
       <button type="button" disabled={!!envoi} onClick={() => void creer('email')} className={NOIR} style={PRESSION}>{envoi === 'email' ? t('Envoi…') : t('Par e-mail')}</button>
-    </div>
+    </div></>}
   </>}>
     {champ('entreprise', t('Entreprise'), { maxLength: 120 })}
     {client.entreprise.trim() && champ('siret', t('SIRET (facultatif)'), { maxLength: 40 })}
     {champ('nom', t('Personne à contacter'), { maxLength: 120 })}
     <div className="grid grid-cols-2 gap-3">{champ('email', t('E-mail'), { type: 'email', autoCapitalize: 'none' })}{champ('telephone', t('Téléphone'), { type: 'tel' })}</div>
+    {existant && <p className={`-mt-1 mb-3 text-[12.5px] leading-snug ${corps} ${GRIS}`}>{t('Facultatif. Avec son e-mail, votre client reçoit vos rappels habituels avant chaque lavage.')}</p>}
     <div className="mb-3 min-w-0">
       <label className={ETIQUETTE} htmlFor="contrat-adresse">{t('Adresse des lavages')}</label>
       <AdresseV2 id="contrat-adresse" valeur={client.adresse} onChange={v => setClient(c => ({ ...c, adresse: v.slice(0, 300) }))} />
@@ -175,24 +222,26 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
     </div>}
 
     <div className="grid grid-cols-2 gap-3">
-      <div className="mb-3 min-w-0"><label className={ETIQUETTE} htmlFor="contrat-date">{t('Premier passage')}</label><input id="contrat-date" type="date" className={CHAMP} value={date} onChange={e => setDate(e.target.value)} /></div>
+      <div className="mb-3 min-w-0"><label className={ETIQUETTE} htmlFor="contrat-date">{existant ? t('Prochain passage') : t('Premier passage')}</label><input id="contrat-date" type="date" className={CHAMP} value={date} onChange={e => setDate(e.target.value)} /></div>
       <div className="mb-3 min-w-0"><label className={ETIQUETTE} htmlFor="contrat-heure">{t('Heure')}</label><input id="contrat-heure" type="time" className={CHAMP} value={heure} onChange={e => setHeure(e.target.value)} /></div>
     </div>
     <label className={ETIQUETTE} htmlFor="contrat-duree">{t('Durée d’un passage')}</label>
     <select id="contrat-duree" className={`${CHAMP} mb-3`} value={duree} onChange={e => setDuree(Number(e.target.value))}>
       {[...new Set([...DUREES, duree])].sort((a, b) => a - b).map(m => <option key={m} value={m}>{formatDureeFr(m)}</option>)}
     </select>
+    {existant ? <div className="mb-3"><label className={ETIQUETTE} htmlFor="contrat-fin">{t('Fin du contrat (facultatif)')}</label>
+      <input id="contrat-fin" type="date" className={CHAMP} value={fin} onChange={e => setFin(e.target.value)} /></div> : <>
     <p className={ETIQUETTE}>{t('Durée du contrat')}</p>
     <div className="mb-3 flex flex-wrap gap-2">
       {choix(mois === null, t('Sans engagement'), () => setMois(null))}
       {DUREES_MOIS.map(m => choix(mois === m, t('{n} mois', { n: m }), () => setMois(m)))}
     </div>
-    {date && mois && <p className={`mb-3 text-[13px] ${corps} ${GRIS}`}>{t('Dernier jour : {date}', { date: enLettres(finDuContrat(date, mois), loc) })}</p>}
+    {date && mois && <p className={`mb-3 text-[13px] ${corps} ${GRIS}`}>{t('Dernier jour : {date}', { date: enLettres(finDuContrat(date, mois), loc) })}</p>}</>}
 
     <div className="flex items-baseline justify-between border-t border-[color:var(--v2-filet)] pt-3">
       <span className={`text-[14px] ${corps} ${GRIS}`}>{forfait === null ? t('Total par passage') : t('Forfait par mois')}</span>
       <span className={`text-[22px] ${titre}`}>{euros(forfait === null ? total : nombre(forfait) || 0)}</span>
     </div>
-    <button type="button" onClick={voir} className={`${CLAIR} mt-3 w-full`} style={PRESSION}><Eye size={17} aria-hidden />{t('Voir le contrat')}</button>
+    {!existant && <button type="button" onClick={voir} className={`${CLAIR} mt-3 w-full`} style={PRESSION}><Eye size={17} aria-hidden />{t('Voir le contrat')}</button>}
   </Feuille>
 }

@@ -93,7 +93,8 @@ export async function prevenirRefus(admin: SupabaseClient, c: Contrat, laveur: L
 export async function prevenirArret(admin: SupabaseClient, c: Contrat, laveur: LaveurContrat, fuseau: string, par: 'client' | 'laveur', gardes: { scheduled_at: string }[]): Promise<void> {
   const adresse = await emailLaveur(admin, laveur).catch(echec('laveur', c.id))
   await Promise.all([
-    c.email ? sendContratArrete({
+    // Un contrat signé ailleurs n'a jamais été envoyé par WashBoard : c'est au laveur de prévenir son client.
+    c.email && !c.papier?.importe ? sendContratArrete({
       to: c.email, clientName: c.nom, washerName: laveur.name, washerEmail: adresse, prestation: c.prestation, par, gardes: gardes.map(b => jourHeure(b.scheduled_at, fuseau)),
     }).then(verifierEnvoi).catch(echec('client', c.id)) : null,
     ...(par === 'client' ? [

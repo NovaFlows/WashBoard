@@ -209,6 +209,8 @@ export type Papier = {
   client: { nom: string; entreprise: string | null; adresse: string; siret?: string | null; facturation?: string | null; fonction?: string | null }
   articles: { titre: string; texte: string }[]
   signatureLaveur: string | null
+  /** Contrat déjà signé ailleurs, saisi par le laveur : seul l'agenda s'en sert, rien n'a été lu ni signé ici. */
+  importe?: true
 }
 
 export const euros = (n: number) => formatPrice(n).replace('.', ',').replace(/\s?€$/, ' €')
@@ -348,6 +350,8 @@ export type SaisieContrat = {
   dureeMinutes: number
   premierLe: string
   mois: number | null
+  /** Contrat déjà signé : dernier jour, tel qu'écrit dessus. */
+  finLe?: string | null
 }
 
 export const totalLignes = (lignes: LigneContrat[]) => arrondi(lignes.reduce((s, l) => s + l.quantite * l.prix, 0))
@@ -359,7 +363,8 @@ export const resumeLignes = (lignes: LigneContrat[]) => lignes.map(nomLigne).joi
 export const detailLignes = (lignes: LigneContrat[], forfait: boolean) =>
   lignes.map(l => (forfait ? nomLigne(l) : `${nomLigne(l)} à ${euros(l.prix)}${l.quantite > 1 ? ' l’unité' : ''}`)).join(', ')
 
-export function lireSaisie(brut: unknown, maintenant: Date = new Date()): { ok: true; saisie: SaisieContrat } | { ok: false; erreur: string } {
+/** `existant` : contrat déjà signé ailleurs. Rien ne part au client, ses coordonnées sont donc facultatives, et la fin est une date libre. */
+export function lireSaisie(brut: unknown, maintenant: Date = new Date(), existant = false): { ok: true; saisie: SaisieContrat } | { ok: false; erreur: string } {
   const b = (brut ?? {}) as Record<string, unknown>
   const non = (erreur: string) => ({ ok: false as const, erreur })
   const entreprise = texteCourt(b.entreprise, 120), nom = texteCourt(b.nom, 120)
@@ -368,7 +373,7 @@ export function lireSaisie(brut: unknown, maintenant: Date = new Date()): { ok: 
   const siret = entreprise ? normaliserSiret(texteCourt(b.siret, 40)) : ''
   if (siret && !numeroEntrepriseValide(siret)) return non('Ce numéro d’entreprise n’est pas valide.')
   if (email && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email)) return non('Cette adresse e-mail n’est pas valide.')
-  if (!email && !telephone) return non('Indiquez un e-mail ou un téléphone.')
+  if (!existant && !email && !telephone) return non('Indiquez un e-mail ou un téléphone.')
   if (!adresse) return non('Indiquez l’adresse des lavages.')
   const lignes: LigneContrat[] = []
   for (const l of Array.isArray(b.lignes) ? b.lignes as Record<string, unknown>[] : []) {
@@ -388,15 +393,18 @@ export function lireSaisie(brut: unknown, maintenant: Date = new Date()): { ok: 
   const dureeMinutes = Number(b.dureeMinutes)
   if (!Number.isInteger(dureeMinutes) || dureeMinutes < 30 || dureeMinutes > 600) return non('La durée du passage n’est pas valide.')
   const premier = new Date(String(b.premierLe ?? ''))
-  if (Number.isNaN(premier.getTime()) || premier.getTime() <= maintenant.getTime()) return non('Choisissez une date à venir pour le premier passage.')
+  if (Number.isNaN(premier.getTime()) || premier.getTime() <= maintenant.getTime()) return non(existant ? 'Choisissez une date à venir pour le prochain passage.' : 'Choisissez une date à venir pour le premier passage.')
   if (premier.getTime() > maintenant.getTime() + 366 * 86_400_000) return non('Le premier passage est trop loin.')
-  const mois = b.mois === null || b.mois === undefined ? null : Number(b.mois)
+  const finLe = existant && b.finLe ? String(b.finLe) : null
+  if (finLe !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(finLe) || Number.isNaN(jourUTC(finLe).getTime()))) return non('La date de fin n’est pas valide.')
+  if (finLe !== null && finLe < premier.toISOString().slice(0, 10)) return non('La date de fin est avant le prochain passage.')
+  const mois = existant || b.mois === null || b.mois === undefined ? null : Number(b.mois)
   if (mois !== null && !DUREES_MOIS.includes(mois)) return non('La durée du contrat n’est pas valide.')
   return {
     ok: true,
     saisie: {
       nom: nom || entreprise, entreprise, siret, email, telephone, adresse, lignes, rythme: b.rythme,
-      forfait: forfait === null ? null : arrondi(forfait), dureeMinutes, premierLe: premier.toISOString(), mois,
+      forfait: forfait === null ? null : arrondi(forfait), dureeMinutes, premierLe: premier.toISOString(), mois, ...(existant ? { finLe } : {}),
     },
   }
 }
@@ -423,6 +431,8 @@ export type ContratListe = {
   a_placer: string[]
   prochain: string | null
   lien: string | null
+  /** Déjà signé ailleurs, saisi par le laveur. */
+  importe?: boolean
 }
 
 /** Terminé tout seul : sa durée est passée. */

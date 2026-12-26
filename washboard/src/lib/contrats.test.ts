@@ -162,6 +162,14 @@ describe('contrat d’entreprise', () => {
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.erreur).toContain(mot)
   })
+  it('déjà signé : coordonnées facultatives, fin à la date écrite', () => {
+    const lire = (champs: object) => lireSaisie({ ...ok, email: '', ...champs }, maintenant, true)
+    expect(lire({ finLe: '2027-05-31' })).toMatchObject({ ok: true, saisie: { mois: null, finLe: '2027-05-31' } })
+    expect(lire({})).toMatchObject({ ok: true, saisie: { finLe: null } })
+    expect(lire({ finLe: '2026-12-31' })).toMatchObject({ ok: false, erreur: 'La date de fin est avant le prochain passage.' })
+    expect(lire({ finLe: 'demain' })).toMatchObject({ ok: false, erreur: 'La date de fin n’est pas valide.' })
+    expect(lire({ premierLe: '2026-12-01T08:00:00Z' })).toMatchObject({ ok: false, erreur: 'Choisissez une date à venir pour le prochain passage.' })
+  })
   it('s’arrête la veille de l’anniversaire', () => {
     expect(finDuContrat('2027-01-04', 6)).toBe('2027-07-03')
     expect(finDuContrat('2027-08-31', 6)).toBe('2028-02-28')

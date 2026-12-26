@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, Search } from 'lucide-react'
+import { ChevronDown, ChevronLeft, Search } from 'lucide-react'
 import { CHAMP, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
-import { searchGuide, type GuideEntry } from '@/lib/guide'
+import { GUIDE, searchGuide, type GuideEntry } from '@/lib/guide'
 import { lienV2 } from '@/lib/lienV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { FilAriane } from '@/components/dashboard/ListeV2'
@@ -100,6 +100,8 @@ export default function GuideV2({ liste }: Props) {
   const router = useRouter()
   const [recherche, setRecherche] = useState('')
   const [ouvertes, setOuvertes] = useState<string[]>([])
+  // Rubriques repliées (Alexandre, 2026-12-26) : dix lignes au lieu de cinquante questions d'affilée.
+  const [rubriques, setRubriques] = useState<string[]>([])
 
   // « Revoir le tuto » : repart du tout premier arrêt même si déjà terminé —
   // demande de Ryan, 2026-10-07 (« reprendre depuis le début même si déjà fini
@@ -128,6 +130,8 @@ export default function GuideV2({ liste }: Props) {
     if (!ancre) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- ancre d'URL lue au montage
     setOuvertes([ancre])
+    const rubrique = GUIDE.find(s => s.entries.some(e => e.id === ancre))
+    if (rubrique) setRubriques([rubrique.id])
     const t = requestAnimationFrame(() =>
       requestAnimationFrame(() => document.getElementById(ancre)?.scrollIntoView({ block: 'start' })),
     )
@@ -232,15 +236,28 @@ export default function GuideV2({ liste }: Props) {
           </Link>
         </div>
       ) : (
-        sections.map(section => (
-          <section key={section.id} aria-labelledby={`guide-${section.id}`} className="mt-[26px]">
-            <h2 id={`guide-${section.id}`} className={`px-0.5 text-[19px] leading-tight ${titre}`}>
-              {tr(section.title)}
+        <div className="mt-5 divide-y divide-[color:var(--v2-filet)] overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
+        {sections.map(section => {
+          // Une recherche ouvre tout ce qu'elle trouve.
+          const ouverte = cherche || rubriques.includes(section.id)
+          return <section key={section.id} aria-labelledby={`guide-${section.id}`}>
+            <h2 id={`guide-${section.id}`}>
+              <button
+                type="button"
+                disabled={cherche}
+                aria-expanded={ouverte}
+                onClick={() => setRubriques(l => (l.includes(section.id) ? l.filter(x => x !== section.id) : [...l, section.id]))}
+                className="flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-[16px] leading-tight ${titre}`}>{tr(section.title)}</span>
+                  <span className={`mt-1 block text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{tr(section.summary)}</span>
+                </span>
+                <span className={`shrink-0 text-[13px] tabular-nums ${corps} text-[color:var(--v2-color-gris)]`} aria-hidden>{section.entries.length}</span>
+                <ChevronDown size={18} aria-hidden className={`shrink-0 text-[color:var(--v2-color-gris)] transition-transform motion-reduce:transition-none ${ouverte ? 'rotate-180' : ''}`} />
+              </button>
             </h2>
-            <p className={`mb-1.5 px-0.5 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
-              {tr(section.summary)}
-            </p>
-            <div className="overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
+            {ouverte && <div className="border-t border-[color:var(--v2-filet)] bg-[color:var(--v2-color-fond)]">
               <ul className="divide-y divide-[color:var(--v2-filet)] px-4">
                 {section.entries.map(entree => (
                   <Question
@@ -252,9 +269,10 @@ export default function GuideV2({ liste }: Props) {
                   />
                 ))}
               </ul>
-            </div>
+            </div>}
           </section>
-        ))
+        })}
+        </div>
       )}
 
       {!cherche && (

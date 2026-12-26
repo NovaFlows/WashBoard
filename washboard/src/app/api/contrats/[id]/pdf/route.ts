@@ -18,7 +18,8 @@ export const GET = withErrorHandling('contrats.pdf', async (req: Request, { para
     washerId = auth.ctx.washerId
   }
   const ctx = await chargerContrat(createAdminClient(), id)
-  if (!ctx || (washerId && ctx.contrat.washer_id !== washerId)) return introuvable()
+  // Saisi par le laveur : la feuille signée est ailleurs, il n'y a rien à télécharger ici.
+  if (!ctx || ctx.contrat.papier?.importe || (washerId && ctx.contrat.washer_id !== washerId)) return introuvable()
   return new Response(new Uint8Array(await rendreContratPdf(ctx.contrat, ctx.fuseau)), {
     headers: {
       'Content-Type': 'application/pdf',

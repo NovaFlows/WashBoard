@@ -357,6 +357,35 @@ describe('contrat entreprise', () => {
     expect((await effacer(new Request('http://localhost'), ctx(signe))).status).toBe(409)
   })
 
+  it('déjà signé ailleurs : les lavages se posent tout de suite, sans modèle signé et sans rien envoyer', async () => {
+    base.tables.modeles_contrat = []
+    verifier.mockResolvedValueOnce({ ok: false, statut: 409, erreur: 'pris' })
+    const r = await nouveau({ existant: true, email: '', telephone: '', forfait: null, finLe: '2027-01-31' })
+    expect(r.status).toBe(201)
+    expect(await r.json()).toMatchObject({ poses: 2, aPlacer: ['2027-01-11'] })
+    expect(contrat()).toMatchObject({ statut: 'actif', fin_le: '2027-01-31', papier: { importe: true, signatureLaveur: null } })
+    expect(datesPosees()).toEqual(['2027-01-18', '2027-01-25'])
+    // L'heure vient du laveur : elle peut être hors de ses horaires de réservation en ligne.
+    expect(verifier.mock.calls[0][1]).toMatchObject({ choisiParLaveur: true })
+    for (const m of Object.values(mails)) expect(m).not.toHaveBeenCalled()
+    expect(notifier).not.toHaveBeenCalled()
+    const id = String(contrat().id)
+    // Rien à télécharger ici ; effaçable seulement une fois arrêté.
+    expect((await pdf(new Request(`http://localhost/api/contrats/${id}/pdf`), ctx(id))).status).toBe(404)
+    expect((await effacer(new Request('http://localhost'), ctx(id))).status).toBe(409)
+    expect((await agir(post(`/api/contrats/${id}`, { action: 'arreter' }), ctx(id))).status).toBe(200)
+    expect(datesPosees()).toEqual([])
+    expect((await effacer(new Request('http://localhost'), ctx(id))).status).toBe(200)
+    expect(base.tables.contrats).toHaveLength(0)
+  })
+
+  it('déjà signé ailleurs : arrêté par le laveur, le client n’est pas prévenu par WashBoard', async () => {
+    await nouveau({ existant: true })
+    const id = String(contrat().id)
+    expect((await agir(post(`/api/contrats/${id}`, { action: 'arreter' }), ctx(id))).status).toBe(200)
+    expect(mails.sendContratArrete).not.toHaveBeenCalled()
+  })
+
   it('le contrat d’un autre laveur n’existe pas', async () => {
     await nouveau()
     contrat().washer_id = 'l2'

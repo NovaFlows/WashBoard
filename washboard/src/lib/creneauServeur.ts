@@ -15,14 +15,17 @@ const ILLISIBLE = { ok: false, statut: 503, erreur: 'Impossible de vérifier les
 /** Un client peut-il prendre ce créneau à domicile ? Mêmes contrôles et mêmes phrases que POST /api/bookings (date, jour même, congés,
  *  plages bloquées, horaires) ; le chevauchement reste jugé par `create_booking_atomic`, avec la capacité rendue ici. */
 export async function verifierCreneau(admin: SupabaseClient, {
-  washer, debut, dureeMinutes, fuseau,
+  washer, debut, dureeMinutes, fuseau, choisiParLaveur = false,
 }: {
   washer: AbonnementInfo & { id: string; team_size?: number | null; reservation_jour_meme?: boolean | null }
   debut: string
   dureeMinutes: number
   fuseau: string
+  /** L'heure vient du laveur (contrat d'entreprise) : ses horaires et le réglage « jour même » ne valent que pour les réservations
+   *  en ligne. Ses congés et ses créneaux bloqués comptent toujours. */
+  choisiParLaveur?: boolean
 }): Promise<VerdictCreneau> {
-  if (estAujourdhuiParis(debut, undefined, fuseau) && !washer.reservation_jour_meme) {
+  if (!choisiParLaveur && estAujourdhuiParis(debut, undefined, fuseau) && !washer.reservation_jour_meme) {
     return { ok: false, statut: 400, erreur: 'La réservation le jour même n\'est pas activée pour ce prestataire. Merci de choisir un autre jour.' }
   }
   const quand = verdictDate(debut)
@@ -50,7 +53,7 @@ export async function verifierCreneau(admin: SupabaseClient, {
   if (capacite === 0) {
     return { ok: false, statut: 409, erreur: 'Le prestataire n\'est pas disponible sur ce créneau. Merci de choisir un autre horaire.' }
   }
-  if (!creneauDansOuverture(debut, dureeMinutes, plagesPourLieu(plages.data ?? [], null), undefined, fuseau)) {
+  if (!choisiParLaveur && !creneauDansOuverture(debut, dureeMinutes, plagesPourLieu(plages.data ?? [], null), undefined, fuseau)) {
     return { ok: false, statut: 409, erreur: 'Ce créneau ne fait pas partie des horaires du prestataire.' }
   }
   return { ok: true, capacite }

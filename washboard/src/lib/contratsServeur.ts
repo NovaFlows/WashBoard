@@ -229,7 +229,7 @@ export async function poserPassages(admin: SupabaseClient, c: Contrat, laveur: L
   const aPlacer: string[] = []
   let traite: string | null = null
   for (const p of liste) {
-    const verdict = await verifierCreneau(admin, { washer: laveur, debut: p.debut, dureeMinutes: c.duree_minutes, fuseau })
+    const verdict = await verifierCreneau(admin, { washer: laveur, debut: p.debut, dureeMinutes: c.duree_minutes, fuseau, choisiParLaveur: c.genre === 'entreprise' })
     if (!verdict.ok) {
       // Base illisible : on s'arrête là, la date sera reprise au prochain passage.
       if (verdict.statut === 503) break
@@ -360,7 +360,7 @@ export async function arreterContrat(admin: SupabaseClient, c: Contrat, laveur: 
 
 export async function listerContrats(admin: SupabaseClient, washerId: string): Promise<ContratListe[]> {
   const { data, error } = await admin.from('contrats')
-    .select('id, genre, statut, nom, entreprise, email, telephone, prestation, rythme, prix, forfait, premier_le, fin_le, signe_le, arrete_le, created_at, a_placer')
+    .select('id, genre, statut, nom, entreprise, email, telephone, prestation, rythme, prix, forfait, premier_le, fin_le, signe_le, arrete_le, created_at, a_placer, importe:papier->importe')
     .eq('washer_id', washerId).order('created_at', { ascending: false }).limit(500)
   if (error) {
     if (migrationEnAttente(error)) return []
@@ -375,7 +375,7 @@ export async function listerContrats(admin: SupabaseClient, washerId: string): P
     for (const r of rdv ?? []) if (!prochains.has(r.contrat_id)) prochains.set(r.contrat_id, r.scheduled_at)
   }
   return (data ?? []).map(c => ({
-    ...c, prix: Number(c.prix), a_placer: c.a_placer ?? [], prochain: prochains.get(c.id) ?? null, lien: lienContrat(c.id, SITE_URL_FALLBACK),
+    ...c, importe: c.importe === true, prix: Number(c.prix), a_placer: c.a_placer ?? [], prochain: prochains.get(c.id) ?? null, lien: lienContrat(c.id, SITE_URL_FALLBACK),
   }) as ContratListe)
 }
 
