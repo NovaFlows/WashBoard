@@ -13,7 +13,7 @@ import { NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/li
 
 // « Mes assistants » : trois boutons, un par assistant. Aucun des trois ne permet d'ouvrir son écran d'ajout déjà rempli : on copie donc
 // l'adresse de WashBoard, on ouvre le service, et l'autorisation se fait ensuite chez nous (/connecter-ia).
-// L'ajout se fait sur ordinateur : l'appli Claude du téléphone n'a pas ce bouton (constaté par Alexandre, 2026-12-26), Gemini non plus.
+// Étapes de Claude relevées sur le vrai parcours d'Alexandre, depuis son iPhone (2026-12-26). Celles de ChatGPT et Gemini restent à vérifier.
 
 const OUVRIR: Record<ServiceIA, string> = {
   claude: 'https://claude.ai/customize/connectors',
@@ -22,9 +22,12 @@ const OUVRIR: Record<ServiceIA, string> = {
 }
 const ETAPES: Record<ServiceIA, string[]> = {
   claude: [
-    'Sur la page des connecteurs, cliquez sur « + Ajouter », puis « Ajouter un connecteur personnalisé ».',
-    'Collez l’adresse, cliquez sur « Continuer », puis « Ajouter ».',
-    'Cliquez sur « Connecter » : WashBoard s’ouvre, cliquez sur « Autoriser ».',
+    'Touchez « Ouvrir Claude », puis « + Ajouter » et « Ajouter un connecteur personnalisé ».',
+    'Collez l’adresse, puis touchez « Continuer ».',
+    'Un écran un peu technique s’affiche. Tout est déjà rempli : ne changez rien, touchez seulement « Ajouter ».',
+    'Touchez « Connecter ». Si votre téléphone dit que Claude veut utiliser washboard.fr, touchez « Continuer » : c’est normal.',
+    'Connectez-vous à WashBoard avec votre e-mail et votre mot de passe habituels.',
+    'Touchez « Autoriser ». Vous revenez dans Claude : c’est fini.',
   ],
   chatgpt: [
     'Dans ChatGPT, ouvrez les réglages, puis « Plugins ».',
@@ -37,12 +40,29 @@ const ETAPES: Record<ServiceIA, string[]> = {
     'WashBoard s’ouvre : touchez « Autoriser ».',
   ],
 }
+/** L'étape où Claude affiche son formulaire technique : on le montre, pour que le laveur le reconnaisse et ne touche à rien. */
+const ETAPE_FORMULAIRE = ETAPES.claude[2]
 const CONDITION: Record<ServiceIA, string> = {
   claude: 'Marche aussi avec un compte Claude gratuit.',
   chatgpt: 'Demande un abonnement ChatGPT payant. Selon l’abonnement, il peut seulement lire.',
   gemini: 'Pour l’instant, Google réserve cet ajout aux comptes des États-Unis, en anglais.',
 }
 const EXEMPLES = ['J’ai quoi demain ?', 'Décale le rendez-vous de Thomas à 15 h.', 'Bloque samedi après-midi.', 'Comment améliorer ma page de réservation ?']
+
+/** Dessin simplifié de l'écran de Claude. Décoratif : l'étape dit déjà tout. */
+function ApercuFormulaire() {
+  const t = useT()
+  return (
+    <div aria-hidden className="mt-2.5 rounded-[14px] bg-[#1b1b1a] p-3.5 text-[12.5px] text-white">
+      <p className={corpsFort}>{t('Ajouter un connecteur personnalisé')}</p>
+      <div className="mt-2.5 space-y-1.5 opacity-45">
+        {['WashBoard', 'OAuth', 'DCR'].map(v => <div key={v} className="rounded-[8px] bg-white/15 px-2.5 py-1.5">{v}</div>)}
+      </div>
+      <p className="mt-2 text-white/70">{t('Déjà rempli, ne changez rien')}</p>
+      <div className={`mt-2.5 rounded-[8px] bg-white py-2 text-center text-black ring-2 ring-[#4ade80] ring-offset-2 ring-offset-[#1b1b1a] ${corpsFort}`}>{t('Ajouter')}</div>
+    </div>
+  )
+}
 
 export default function AssistantsV2({ adresse, connexions, liste }: { adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps }) {
   const t = useT()
@@ -89,7 +109,7 @@ export default function AssistantsV2({ adresse, connexions, liste }: { adresse: 
             <button key={s} type="button" onClick={() => ouvrir(s)} className="flex min-h-[60px] w-full items-center gap-3 py-2 text-left">
               <span className={`flex-1 text-[16px] ${corpsFort}`}>{NOM_SERVICE[s]}</span>
               {reliee
-                ? <span className={`flex items-center gap-1.5 text-[13.5px] ${corpsFort}`} style={{ color: 'var(--v2-color-accent)' }}><Check size={16} strokeWidth={2.4} aria-hidden />{t('Relié')}</span>
+                ? <span className={`flex items-center gap-1.5 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-vert)] dark:text-emerald-400`}><Check size={16} strokeWidth={2.4} aria-hidden />{t('Connecté')}</span>
                 : <span className={`flex h-9 items-center rounded-[var(--v2-radius-bouton)] px-3.5 text-[14px] ${corpsFort} text-[color:var(--v2-color-sur-accent)]`} style={{ background: 'var(--v2-color-accent)' }}>{t('Connecter')}</span>}
             </button>
           )
@@ -108,24 +128,16 @@ export default function AssistantsV2({ adresse, connexions, liste }: { adresse: 
 
       {ouvert && (
         <Feuille
-          titre={active ? t('{nom} est relié', { nom: NOM_SERVICE[ouvert] }) : t('Connecter {nom}', { nom: NOM_SERVICE[ouvert] })}
+          titre={active ? t('{nom} est connecté', { nom: NOM_SERVICE[ouvert] }) : t('Connecter {nom}', { nom: NOM_SERVICE[ouvert] })}
           onClose={() => setOuvert(null)}
           pied={active
             ? <button type="button" disabled={coupe} onClick={() => deconnecter(active.id)} className={`${BOUTON} w-full border border-[color:var(--v2-filet-fort)]`} style={{ ...PRESSION, color: 'var(--v2-color-rouge)' }}>{coupe ? t('Déconnexion…') : t('Déconnecter')}</button>
-            : !grandEcran
-            ? <button type="button" onClick={() => setOuvert(null)} className={`${BOUTON} w-full text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('J’ai compris')}</button>
             : <a href={OUVRIR[ouvert]} target="_blank" rel="noopener noreferrer" className={`${BOUTON} w-full text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('Ouvrir {nom}', { nom: NOM_SERVICE[ouvert] })}</a>}
         >
           {active ? (
             <p className={`text-[15px] leading-snug ${corps}`}>
               {active.peutModifier ? t('Il peut lire et modifier votre compte.') : t('Il peut lire votre compte, sans rien modifier.')}
             </p>
-          ) : !grandEcran ? (
-            <div className="space-y-3">
-              <p className={`text-[15px] leading-snug ${corps}`}>{t('L’ajout se fait une seule fois, sur un ordinateur : l’appli du téléphone ne le propose pas.')}</p>
-              <p className={`text-[15px] leading-snug ${corps}`}>{t('Connectez-vous à washboard.fr sur un ordinateur, puis ouvrez « Mes assistants » : tout y est expliqué.')}</p>
-              <p className={`text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t(CONDITION[ouvert])}</p>
-            </div>
           ) : (
             <div className="space-y-4">
               <p className={`text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t(CONDITION[ouvert])}</p>
@@ -141,7 +153,7 @@ export default function AssistantsV2({ adresse, connexions, liste }: { adresse: 
               </div>
               <ol className="space-y-2.5">
                 {ETAPES[ouvert].map((e, i) => (
-                  <li key={e} className={`flex gap-2.5 text-[15px] leading-snug ${corps}`}><span className={corpsFort} style={{ color: 'var(--v2-color-accent)' }}>{i + 1}.</span><span>{t(e)}</span></li>
+                  <li key={e} className={`flex gap-2.5 text-[15px] leading-snug ${corps}`}><span className={corpsFort} style={{ color: 'var(--v2-color-accent)' }}>{i + 1}.</span><div className="min-w-0 flex-1">{t(e).replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}{e === ETAPE_FORMULAIRE && <ApercuFormulaire />}</div></li>
                 ))}
               </ol>
             </div>
