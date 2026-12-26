@@ -5,7 +5,7 @@ import { logger } from '@/lib/logger'
 import { notifierEquipe, notifierLaveur } from '@/lib/push'
 import { finEssaiInscription } from '@/lib/plan'
 import { sendParrainageRecompense } from '@/lib/email'
-import { genererCode, phraseRecompense, recompenseParrain, statutFilleul, type CompteParrainage, type FormeRecompense, type StatutFilleul } from '@/lib/parrainage'
+import { genererCode, phraseRecompense, recompenseParrain, statutFilleul, RECOMPENSE_ARGENT_EUROS, type CompteParrainage, type FormeRecompense, type StatutFilleul } from '@/lib/parrainage'
 
 type Admin = SupabaseClient
 
@@ -101,7 +101,7 @@ export async function annoncerInscriptionFilleul(admin: Admin, filleul: { id: st
 export type ResultatRecompense =
   | { statut: 'sans_parrain' | 'deja_recompense' }
   | { statut: 'echec' }
-  | { statut: 'recompense'; parrainId: string; parrainNom: string; forme: FormeRecompense }
+  | { statut: 'recompense'; parrainId: string; parrainNom: string; forme: FormeRecompense | 'argent' }
 
 const COLONNES_DATES = ['subscription_ends_at', 'trial_ends_at', 'pro_offert_jusqu_au'] as const
 const ESSAIS_ECRITURE = 8
@@ -218,6 +218,52 @@ export const LIBELLE_FORME: Record<FormeRecompense, string> = {
   aucune: 'Rien d’automatique (client historique ou compte fermé)',
 }
 
+/** L'équipe verse de l'argent au parrain à la place du mois. Même verrou que le mois : une seule récompense par filleul, et le
+ *  rattrapage de nuit ne donnera pas le mois en plus. La base ne connaît pas de forme « argent » : le montant est noté dans le
+ *  détail, sous la forme `aucune` (aucun mois donné), en une seule écriture avec le verrou. */
+export async function recompenserParrainEnArgent(admin: Admin, filleul: { id: string; name: string }, now: Date = new Date()): Promise<ResultatRecompense> {
+  const { data: ligne, error } = await admin
+    .from('parrainages')
+    .update({
+      recompense_le: now.toISOString(), filleul_abonne_le: now.toISOString(),
+      recompense_forme: 'aucune', recompense_detail: { origine: 'equipe', argent: RECOMPENSE_ARGENT_EUROS },
+    })
+    .eq('filleul_id', filleul.id)
+    .is('recompense_le', null)
+    .select('id, parrain_id')
+    .maybeSingle()
+  if (error) {
+    logger.error('parrainage.argent.ecriture', { filleulId: filleul.id }, error)
+    return { statut: 'echec' }
+  }
+  if (!ligne) {
+    const { data: existe } = await admin.from('parrainages').select('id').eq('filleul_id', filleul.id).maybeSingle()
+    return { statut: existe ? 'deja_recompense' : 'sans_parrain' }
+  }
+  const { data: parrain, error: errParrain } = await admin.from('washers').select('id, name, user_id, account_status').eq('id', ligne.parrain_id).maybeSingle()
+  if (errParrain) logger.error('parrainage.argent.parrain_lecture', { parrainageId: ligne.id }, errParrain)
+  const parrainNom = (parrain?.name as string | undefined) ?? 'Parrain supprimé'
+  logger.info('parrainage.argent', { parrainageId: ligne.id, montant: RECOMPENSE_ARGENT_EUROS })
+
+  if (parrain && (!parrain.account_status || parrain.account_status === 'active')) {
+    await notifierLaveur(parrain.id as string, {
+      title: `${RECOMPENSE_ARGENT_EUROS} € pour vous`,
+      body: `${filleul.name} est devenu client grâce à vous. Notre équipe vous contacte pour vous verser ${RECOMPENSE_ARGENT_EUROS} €.`,
+      url: '/dashboard/parrainage',
+      tag: `parrainage-recompense-${filleul.id}`,
+    })
+    await envoyerEmailRecompense(admin, parrain as { id: string; name: string; user_id?: string | null }, filleul.name,
+      `Notre équipe vous contacte pour vous verser ${RECOMPENSE_ARGENT_EUROS} €.`, `${RECOMPENSE_ARGENT_EUROS} € pour vous`)
+  }
+  await notifierEquipe({
+    title: `${RECOMPENSE_ARGENT_EUROS} € à verser`,
+    body: [`Parrain : ${parrainNom}`, `Filleul : ${filleul.name}`, 'Aucun mois offert : à payer à la main'].join('\n'),
+    url: `/dashboard/support/laveurs/${ligne.parrain_id}`,
+    tag: `parrainage-${ligne.id}`,
+  })
+  return { statut: 'recompense', parrainId: ligne.parrain_id as string, parrainNom, forme: 'argent' }
+}
+
 export type FilleulVu = { nom: string; statut: StatutFilleul; inscritLe: string; recompenseLe: string | null }
 
 /** Ce que le parrain voit de ses filleuls : nom commercial et statut, rien d'autre. */
@@ -242,7 +288,7 @@ export async function filleulsDuParrain(admin: Admin, parrainId: string, now: Da
   })
 }
 
-async function envoyerEmailRecompense(admin: Admin, parrain: { id: string; name: string; user_id?: string | null }, filleulNom: string, phrase: string) {
+async function envoyerEmailRecompense(admin: Admin, parrain: { id: string; name: string; user_id?: string | null }, filleulNom: string, phrase: string, titre?: string) {
   if (!parrain.user_id) return
   try {
     const { data, error } = await admin.auth.admin.getUserById(parrain.user_id)
@@ -251,7 +297,7 @@ async function envoyerEmailRecompense(admin: Admin, parrain: { id: string; name:
       logger.warn('parrainage.email.adresse', { parrainId: parrain.id }, error ?? 'sans email')
       return
     }
-    await sendParrainageRecompense({ to: email, washerName: parrain.name, filleulName: filleulNom, phrase })
+    await sendParrainageRecompense({ to: email, washerName: parrain.name, filleulName: filleulNom, phrase, ...(titre ? { titre } : {}) })
   } catch (e) {
     logger.error('parrainage.email.envoi', { parrainId: parrain.id }, e)
   }

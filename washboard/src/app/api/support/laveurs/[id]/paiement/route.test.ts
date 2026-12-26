@@ -10,13 +10,14 @@ const etat = vi.hoisted(() => ({
   traces: [] as Record<string, unknown>[],
   recents: [] as Record<string, unknown>[],
   recompense: vi.fn(),
+  argent: vi.fn(),
 }))
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: etat.user } }) } }),
 }))
 vi.mock('@/lib/supportAccess', () => ({ isSupportMember: () => etat.equipe }))
-vi.mock('@/lib/parrainageServeur', () => ({ recompenserParrain: etat.recompense }))
+vi.mock('@/lib/parrainageServeur', () => ({ recompenserParrain: etat.recompense, recompenserParrainEnArgent: etat.argent }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -81,6 +82,16 @@ describe('POST /api/support/laveurs/[id]/paiement', () => {
   it('refuse une offre gratuite ou une durée inventée', async () => {
     expect((await appeler({ offre: 'decouverte', dureeMois: 1 })).status).toBe(400)
     expect((await appeler({ offre: 'pro', dureeMois: 99 })).status).toBe(400)
+  })
+
+  it('« 50 € » : jamais le mois en plus ; un choix inconnu est refusé avant toute écriture', async () => {
+    etat.argent.mockReset().mockResolvedValue({ statut: 'recompense', parrainId: 'p', parrainNom: 'Bell Auto', forme: 'argent' })
+    const res = await appeler({ offre: 'pro', dureeMois: 1, recompense: 'argent' })
+    expect((await res.json()).parrainage).toEqual({ statut: 'recompense', parrain: 'Bell Auto', forme: 'argent' })
+    expect(etat.recompense).not.toHaveBeenCalled()
+    etat.majs = []
+    expect((await appeler({ offre: 'pro', dureeMois: 1, recompense: 'autre' })).status).toBe(400)
+    expect(etat.majs).toHaveLength(0)
   })
 
   it('active l’abonnement, garde une trace et donne son mois au parrain', async () => {

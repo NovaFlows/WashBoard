@@ -228,6 +228,8 @@ export type ParrainageFiche = {
   filleuls: number
   clients: number
   recompenseDonnee: boolean
+  /** Total choisi en argent à la place d'un mois offert, versé à la main par l'équipe. */
+  argentEuros: number
   /** Mois gagnés par ce parrain alors que son abonnement n'a pas de date de fin : à reporter à la main. */
   aReporterALaMain: number
 }
@@ -237,7 +239,7 @@ export async function chargerParrainageFiche(washerId: string): Promise<Parraina
   const admin = createAdminClient()
   const [enHaut, enBas] = await Promise.all([
     admin.from('parrainages').select('recompense_le, parrain:washers!parrainages_parrain_id_fkey(id, name)').eq('filleul_id', washerId).maybeSingle(),
-    admin.from('parrainages').select('recompense_forme, filleul:washers!parrainages_filleul_id_fkey(subscription_status, trial_ends_at)').eq('parrain_id', washerId),
+    admin.from('parrainages').select('recompense_forme, recompense_detail, filleul:washers!parrainages_filleul_id_fkey(subscription_status, trial_ends_at)').eq('parrain_id', washerId),
   ])
   if (enHaut.error || enBas.error) {
     logger.warn('equipe.fiche.parrainage_read_failed', { washerId }, enHaut.error ?? enBas.error)
@@ -251,6 +253,7 @@ export async function chargerParrainageFiche(washerId: string): Promise<Parraina
     filleuls: filleuls.length,
     clients: filleuls.filter(f => statutFilleul(f) === 'client').length,
     recompenseDonnee: !!enHaut.data?.recompense_le,
+    argentEuros: (enBas.data ?? []).reduce((n, l) => n + (Number((l.recompense_detail as { argent?: unknown } | null)?.argent) || 0), 0),
     aReporterALaMain: (enBas.data ?? []).filter(l => l.recompense_forme === 'abonnement_a_la_main').length,
   }
 }

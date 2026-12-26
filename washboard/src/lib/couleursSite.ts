@@ -65,7 +65,7 @@ export function estSombre(hex: string): boolean {
   return luminance(hex) < 0.2
 }
 
-// ─── Lecture des couleurs d'un site ─────────────────────────────────────────
+// La lecture d'un site (serveur) est dans lib/couleursPage.ts.
 
 /** Texte CSS / HTML → hex à 6 chiffres. Accepte #rgb, #rrggbb, #rrggbbaa (alpha ignoré) et rgb()/rgba(). `null` si ce n'est pas une couleur lisible. */
 export function versHexSur6(brut: string): string | null {
@@ -79,153 +79,12 @@ export function versHexSur6(brut: string): string | null {
   return null
 }
 
-const MOTS = {
-  fond: /^(?:background|bg|fond|body-bg|page-bg|surface-0|dark|black|noir)$/,
-  carte: /^(?:card|cards|carte|surface|panel|bg-card|card-bg|background-card)$/,
-  principale: /^(?:primary|primaire|main|brand|accent|accent-1|color-primary|primary-color|brand-color|theme)$/,
-  secondaire: /^(?:secondary|second|secondaire|accent-2|accent2|color-secondary|secondary-color|highlight)$/,
-  texte: /^(?:text|foreground|fg|texte|body-color|text-color|color-text|font-color)$/,
-}
-
-function classer(nom: string): keyof CouleursSite | null {
-  const n = nom.replace(/^--/, '').replace(/^(?:wp--preset--color--|tw-|ion-|bs-|color-)/, '')
-  for (const cle of ['fond', 'carte', 'principale', 'secondaire', 'texte'] as const) {
-    if (MOTS[cle].test(n)) return cle
-  }
-  return null
-}
-
 /** Saturation (0 à 1) d'une couleur : sert à retrouver la couleur de marque parmi les gris. */
-function saturation(hex: string): number {
+export function saturation(hex: string): number {
   const [r, g, b] = versRgb(hex).map(v => v / 255)
   const max = Math.max(r, g, b); const min = Math.min(r, g, b)
   return max === 0 ? 0 : (max - min) / max
 }
-
-function teinte(hex: string): number {
-  const [r, g, b] = versRgb(hex).map(v => v / 255)
-  const max = Math.max(r, g, b); const min = Math.min(r, g, b)
-  const d = max - min
-  if (d === 0) return 0
-  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
-  return ((h * 60) + 360) % 360
-}
-
-type Lire = (brut: string) => string | null
-
-/** Premier dégradé COLORÉ du site : ses deux premières couleurs. Un fond qui passe du blanc au bleu très pâle n'est pas une charte. */
-function premierDegrade(css: string, lire: Lire): [string, string] | null {
-  for (const m of css.matchAll(/linear-gradient\(((?:[^()]|\([^()]*(?:\([^()]*\))?[^()]*\))*)\)/gi)) {
-    const couleurs = (m[1].match(COULEUR_ECRITE) ?? []).map(lire).filter((c): c is string => !!c)
-    if (couleurs.length >= 2 && estVive(couleurs[0]) && estVive(couleurs[1])) return [couleurs[0], couleurs[1]]
-  }
-  return null
-}
-
-const COULEUR_ECRITE = /#[0-9a-f]{3,8}\b|rgba?\(\s*var\(--[\w-]+\)[^()]*\)|rgba?\([^()]*\)|var\(\s*--[\w-]+\s*\)/gi
-const estVive = (hex: string) => saturation(hex) > 0.35 && luminance(hex) > 0.04 && luminance(hex) < 0.85
-
-/** Variables CSS du site. La première écriture gagne : la version sombre d'un site se déclare après la version normale. */
-function lireVariables(css: string): Map<string, string> {
-  const variables = new Map<string, string>()
-  for (const m of css.matchAll(/(--[a-z0-9_-]+)\s*:\s*([^;}{]+)/gi)) {
-    const nom = m[1].toLowerCase()
-    if (!variables.has(nom)) variables.set(nom, m[2].trim())
-  }
-  return variables
-}
-
-/** Couleur écrite n'importe comment → hex : `#abc`, `rgb()`, `white`, `var(--x)` et les triplets de Wix (`rgb(var(--color_11))`). */
-function lecteur(variables: Map<string, string>): Lire {
-  const lire = (brut: string, tour = 0): string | null => {
-    const v = brut.trim().toLowerCase().replace(/\s*!important$/, '')
-    if (v === 'white') return '#ffffff'
-    if (v === 'black') return '#000000'
-    const via = v.match(/^(?:rgba?\(\s*)?var\(\s*(--[\w-]+)/)?.[1]
-    if (via) return tour < 5 && variables.has(via) ? lire(variables.get(via)!, tour + 1) : null
-    return /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(v) ? versHexSur6(`rgb(${v})`) : versHexSur6(v)
-  }
-  return lire
-}
-
-/** Ce que la page déclare vraiment pour `body` (ou `html`) : c'est ce que voit le visiteur, bien plus sûr que le nom d'une variable. */
-function reglesDeLaPage(css: string, lire: Lire): { fond: string | null; texte: string | null } {
-  let fond: string | null = null; let texte: string | null = null
-  for (const balise of ['body', 'html', ':root']) {
-    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      if (!m[1].split(',').some(s => s.trim().toLowerCase() === balise)) continue
-      const bg = m[2].match(/(?:^|[;\s])background(?:-color)?\s*:\s*([^;]+)/i)?.[1]
-      fond ??= bg ? lire(bg) ?? lire(bg.match(COULEUR_ECRITE)?.[0] ?? '') : null
-      const couleur = m[2].match(/(?:^|[;\s])color\s*:\s*([^;]+)/i)?.[1]
-      texte ??= couleur ? lire(couleur) : null
-    }
-  }
-  return { fond, texte }
-}
-
-/** Palette de Wix, la même sur tous ses sites : fond de page, texte, couleur de marque. */
-const WIX = { fond: '--color_11', texte: '--color_15', principale: '--color_18' } as const
-
-/**
- * Cherche les couleurs d'un site dans son HTML et ses feuilles de style.
- * Ordre de confiance : ce que la page déclare pour elle-même (`body`), les variables CSS nommées (`--primary`, `--background`…), puis la
- * balise `theme-color`, puis les couleurs les plus utilisées (principale = la plus saturée et la plus fréquente, `var()` compris). Ce qu'on
- * ne trouve pas est complété pour rester lisible.
- *
- * Revu le 2026-12-26 : kookiiclean.fr, blanc et bleu, ressortait en noir et blanc (sa variable `--dark` était prise pour le fond, et son
- * premier dégradé, du blanc au bleu pâle, pour ses couleurs).
- */
-export function extraireCouleursSite(html: string, feuilles: string[]): CouleursSite {
-  const css = [...feuilles, ...[...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1])].join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
-  const variables = lireVariables(css)
-  const lire = lecteur(variables)
-  const trouvees: Partial<Record<keyof CouleursSite, string>> = {}
-
-  let fondSombreNomme: string | null = null
-  for (const [nom, valeur] of variables) {
-    const cle = classer(nom)
-    const hex = cle && lire(valeur)
-    if (!cle || !hex) continue
-    // « --dark » nomme une couleur, pas le fond de la page : dernier recours seulement.
-    if (/^--(?:color-)?(?:dark|black|noir)$/.test(nom)) fondSombreNomme ??= hex
-    else trouvees[cle] ??= hex
-  }
-  const wix = variables.has(WIX.fond) && variables.has(WIX.principale)
-  if (wix) for (const cle of ['fond', 'texte', 'principale'] as const) trouvees[cle] = lire(`var(${WIX[cle]})`) ?? trouvees[cle]
-
-  const page = reglesDeLaPage(css, lire)
-  const meta = html.match(/<meta[^>]+name=["']theme-color["'][^>]+content=["']([^"']+)["']/i)
-    ?? html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']theme-color["']/i)
-
-  // Fréquence de chaque couleur, écrite en dur ou par une variable (la déclaration elle-même ne compte pas comme un usage).
-  const compte = new Map<string, number>()
-  for (const m of css.replace(/--[\w-]+\s*:\s*[^;}{]+/g, '').matchAll(COULEUR_ECRITE)) {
-    const hex = lire(m[0])
-    if (hex) compte.set(hex, (compte.get(hex) ?? 0) + 1)
-  }
-  const vives = [...compte.entries()].filter(([h]) => estVive(h)).sort((a, b) => b[1] - a[1])
-  // Utilisée partout, c'est la couleur de la marque, quoi que dise le premier dégradé venu.
-  const dominante = vives[0]?.[1] >= USAGES_DOMINANTE ? vives[0][0] : null
-
-  const degrade = premierDegrade(css, lire)
-  const nommee = trouvees.principale && (wix || estVive(trouvees.principale)) ? trouvees.principale : null
-  const principale = nommee ?? dominante ?? degrade?.[0] ?? vives[0]?.[0] ?? trouvees.principale ?? COULEURS_SITE_PAR_DEFAUT.principale
-  const secondaire = (trouvees.secondaire && estVive(trouvees.secondaire) ? trouvees.secondaire : null)
-    ?? degrade?.find(h => h !== principale)
-    ?? vives.find(([h]) => Math.abs(teinte(h) - teinte(principale)) > 25 && h !== principale)?.[0]
-    ?? vives.find(([h]) => h !== principale)?.[0] ?? principale
-
-  const fond = (wix ? trouvees.fond : null) ?? page.fond ?? trouvees.fond ?? (meta ? versHexSur6(meta[1]) : null) ?? fondSombreNomme
-    ?? [...compte.entries()].filter(([h]) => luminance(h) < 0.03).sort((a, b) => b[1] - a[1])[0]?.[0] ?? COULEURS_SITE_PAR_DEFAUT.fond
-  const sombre = estSombre(fond)
-  const carte = trouvees.carte && Math.abs(luminance(trouvees.carte) - luminance(fond)) < 0.2 ? trouvees.carte
-    : melanger(fond, sombre ? '#ffffff' : '#000000', sombre ? 0.07 : 0.04)
-  const texteLu = [page.texte, trouvees.texte].find(c => c && contraste(c, fond) >= 4.5)
-  const texte = texteLu ?? (sombre ? '#f4f4f5' : '#18181b')
-
-  return { fond, carte, principale, secondaire, texte }
-}
-const USAGES_DOMINANTE = 5
 
 // ─── Application sur la page de réservation ─────────────────────────────────
 

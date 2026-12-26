@@ -1,5 +1,6 @@
 import { texteBorne, urlPubliqueResolue } from '@/lib/googleReviews'
-import { extraireCouleursSite, type CouleursSite } from '@/lib/couleursSite'
+import { extraireCouleursSite } from '@/lib/couleursPage'
+import type { CouleursSite } from '@/lib/couleursSite'
 
 // Lit le site web d'un laveur pour en tirer ses couleurs (lib/couleursSite.ts). L'adresse vient d'un formulaire : elle est vérifiée
 // publique AVANT chaque requête, y compris après une redirection (un site qui redirige vers une adresse interne ne doit pas être suivi),
@@ -9,9 +10,10 @@ const ENTETES = {
   'User-Agent': 'Mozilla/5.0 (compatible; WashBoardBot/1.0; +https://www.washboard.fr)',
   'Accept-Language': 'fr-FR,fr;q=0.9',
 }
-const TAILLE_PAGE = 1_500_000
+const TAILLE_PAGE = 2_500_000
 const TAILLE_FEUILLE = 800_000
-const FEUILLES_MAX = 6
+/** Un site WordPress en charge couramment trente, celle du thème en dernier. */
+const FEUILLES_MAX = 40
 const REDIRECTIONS_MAX = 3
 
 export class SiteIllisible extends Error {}
@@ -51,9 +53,9 @@ export async function couleursDuSite(adresse: string, resoudre?: Parameters<type
     .map(l => l.match(/href=["']([^"']+)["']/i)?.[1])
     .filter((h): h is string => !!h)
     .slice(0, FEUILLES_MAX)
-  const feuilles: string[] = []
-  for (const href of liens) {
-    try { feuilles.push(await lire(new URL(href, adresse).toString(), TAILLE_FEUILLE, resoudre)) } catch { /* une feuille illisible n'empêche pas les autres */ }
-  }
+  // Ensemble, dans l'ordre de la page ; une feuille illisible n'empêche pas les autres.
+  const feuilles = await Promise.all(liens.map(async href => {
+    try { return await lire(new URL(href.replace(/&amp;/g, '&').replace(/&#0?38;/g, '&'), adresse).toString(), TAILLE_FEUILLE, resoudre) } catch { return '' }
+  }))
   return extraireCouleursSite(html, feuilles)
 }

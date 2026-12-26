@@ -6,13 +6,13 @@
 function ipv4Privee(ip: string): boolean {
   const p = ip.split('.').map(Number)
   if (p.length !== 4 || p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return true
-  const [a, b] = p
+  const [a, b, c] = p
   return a === 0 || a === 10 || a === 127
     || (a === 100 && b >= 64 && b <= 127)          // CGNAT
     || (a === 169 && b === 254)                     // lien-local, métadonnées
     || (a === 172 && b >= 16 && b <= 31)
     || (a === 192 && b === 168)
-    || (a === 192 && b === 0)                       // 192.0.0.0/24, 192.0.2.0/24
+    || (a === 192 && b === 0 && (c === 0 || c === 2)) // le reste de 192.0 est public : WordPress.com y est (192.0.78.x)
     || (a === 198 && (b === 18 || b === 19))        // bancs de test
     || a >= 224                                     // multicast et réservées
 }

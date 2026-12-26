@@ -75,6 +75,10 @@ export function statutFilleul(w: CompteParrainage, now: Date = new Date()): Stat
   return 'essai_termine'
 }
 
+/** Ce que l'équipe donne au parrain en confirmant le paiement : son mois offert, ou de l'argent (Alexandre, 2026-12-26). */
+export type ChoixRecompense = 'mois' | 'argent'
+export const RECOMPENSE_ARGENT_EUROS = 50
+
 export type FormeRecompense =
   | 'abonnement'           // date de prochain paiement repoussée (et Pro offert sous le Pro)
   | 'abonnement_a_la_main' // abonné sans date de fin connue : l'équipe reporte le paiement elle-même

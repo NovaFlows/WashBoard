@@ -4,7 +4,7 @@ import { logger } from '@/lib/logger'
 import { exigerEquipeApi } from '@/lib/equipeApi'
 import { uuidValide } from '@/lib/uuid'
 import { payeJusquAu, validerPaiement } from '@/lib/paiementEquipe'
-import { recompenserParrain } from '@/lib/parrainageServeur'
+import { recompenserParrain, recompenserParrainEnArgent } from '@/lib/parrainageServeur'
 
 // « Paiement reçu » (fiche laveur, espace équipe) : active l'abonnement d'un laveur qui a payé
 // par PayPal ou virement, garde une trace de qui l'a confirmé, et donne son mois au parrain
@@ -19,9 +19,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { id } = await params
   if (!uuidValide(id)) return NextResponse.json({ error: 'Laveur introuvable' }, { status: 404 })
 
-  const corps = await request.json().catch(() => null) as { confirmerDoublon?: unknown } | null
+  const corps = await request.json().catch(() => null) as { confirmerDoublon?: unknown; recompense?: unknown } | null
   const saisie = validerPaiement(corps)
   if ('erreur' in saisie) return NextResponse.json({ error: saisie.erreur }, { status: 400 })
+
+  if (corps?.recompense !== undefined && corps.recompense !== 'mois' && corps.recompense !== 'argent') {
+    return NextResponse.json({ error: 'Choisissez ce que reçoit le parrain.' }, { status: 400 })
+  }
 
   const admin = createAdminClient()
   const { data: laveur, error: errLecture } = await admin
@@ -90,7 +94,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (errTrace) logger.error('support.paiement.trace', { washerId: id }, errTrace)
   logger.info('support.paiement.confirme', { washerId: id, offre: saisie.offre, dureeMois: saisie.dureeMois, par: user.id })
 
-  const parrainage = await recompenserParrain(admin, { id: laveur.id, name: laveur.name }, 'equipe')
+  const filleul = { id: laveur.id as string, name: laveur.name as string }
+  const parrainage = corps?.recompense === 'argent'
+    ? await recompenserParrainEnArgent(admin, filleul)
+    : await recompenserParrain(admin, filleul, 'equipe')
 
   return NextResponse.json({
     ok: true,

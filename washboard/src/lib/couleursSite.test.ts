@@ -1,6 +1,7 @@
+import { extraireCouleursSite, versCouleur } from './couleursPage'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
-  extraireCouleursSite, themeSite, versHexSur6, contraste, COULEURS_SITE_PAR_DEFAUT, type CouleursSite,
+  themeSite, versHexSur6, contraste, COULEURS_SITE_PAR_DEFAUT, type CouleursSite,
 } from './couleursSite'
 import { couleursSiteAppliquees, lireCouleursSite } from './couleursSiteSchema'
 import { couleursDuSite, normaliserAdresseSite } from './lireSiteLaveur'
@@ -28,12 +29,12 @@ describe('extraireCouleursSite', () => {
     expect(c.fond).toBe('#08060c')
     expect(c.carte).toBe('#100c18')
   })
-  it('à défaut de variables, prend la couleur la plus fréquente et saturée, et le dégradé', () => {
+  it('à défaut de variables, prend la couleur la plus portée, puis sa voisine de dégradé', () => {
     const css = '.a{color:#ff3d8b}.b{background:#ff3d8b}.c{background:linear-gradient(100deg,#8b3dff,#ff3d8b)}body{background:#000}'
     const c = extraireCouleursSite('<meta name="theme-color" content="#08060c">', [css])
     expect(c.fond).toBe('#000000') // ce que `body` déclare passe avant theme-color
-    expect(c.principale).toBe('#8b3dff')
-    expect(c.secondaire).toBe('#ff3d8b')
+    expect(c.principale).toBe('#ff3d8b')
+    expect(c.secondaire).toBe('#8b3dff')
   })
   it('site clair : le fond déclaré par `body`, la couleur la plus utilisée, ni `--dark` ni le dégradé pâle', () => {
     const css = ':root{--dark:#0b1524;--white:#fff;--blue:#3d80d1;--blue-d:#2a68b8}body{background:var(--white);color:var(--dark)}'
@@ -46,6 +47,32 @@ describe('extraireCouleursSite', () => {
   })
   it('des variables qui se renvoient l’une à l’autre ne bloquent pas la lecture', () => {
     expect(extraireCouleursSite('', [':root{--a:var(--b);--b:var(--a)}body{background:var(--a)}']).fond).toBe(COULEURS_SITE_PAR_DEFAUT.fond)
+  })
+  // Une vraie page : assez d'éléments pour que ce soit eux, et non les variables, qui décident.
+  const page = (classeBody: string, contenu: string) => `<html><body class="${classeBody}">${contenu}${'<p>texte</p>'.repeat(30)}</body></html>`
+  it('ignore les couleurs livrées par le thème mais portées par aucun élément', () => {
+    const css = ':root{--primary:#ff00aa}.has-red{color:#cf2e2e}.badge-vert{background:#00aa00}.btn-x{background:#1a6dd6}.btn-x:hover{background:#ff8800}'
+    expect(extraireCouleursSite(page('', '<a class="btn-x">Réserver</a>'), [css])).toMatchObject({ fond: '#ffffff', principale: '#1a6dd6' })
+  })
+  it('la règle la plus précise gagne, et le mode sombre comme l’impression sont ignorés', () => {
+    const css = '.btn{background:#1a6dd6}.hero .btn.fort{background:#d61a3c}@media (prefers-color-scheme:dark){body{background:#000}}@media print{.btn{background:#00ff00}}@media (min-width:600px){body{background:hsl(40 30% 96%)}}'
+    const c = extraireCouleursSite(page('', '<div class="hero"><button class="btn fort">Réserver</button></div>'), [css])
+    expect(c.principale).toBe('#d61a3c')
+    expect(c.fond).toBe('#f8f6f2')
+  })
+  it('ni le bouton WhatsApp ni le bandeau de cookies ne donnent la couleur', () => {
+    const css = '.wa{background:#25d366}.cookie-ok{background:#ff0000}.lien{color:#1a6dd6}'
+    expect(extraireCouleursSite(page('', '<a class="wa">x</a><button class="cookie-ok">ok</button><a class="lien">y</a>'), [css]).principale).toBe('#1a6dd6')
+  })
+  it('sections presque toutes noires sur un `body` blanc : le site est sombre', () => {
+    const css = 'body{background:#fff}.n{background:#111}'
+    expect(extraireCouleursSite(page('', '<section class="n"></section>'.repeat(4) + '<section></section>'), [css]).fond).toBe('#111111')
+  })
+  it('versCouleur : hsl, oklch, transparence', () => {
+    expect(versCouleur('hsl(0 100% 50%)')).toBe('#ff0000')
+    expect(versCouleur('oklch(1 0 0)')).toBe('#ffffff')
+    expect(versCouleur('rgba(0,0,0,.2)')).toBeNull()
+    expect(versCouleur('rgb(10 20 30 / 1)')).toBe('#0a141e')
   })
   it('un site sans rien d’exploitable donne des couleurs par défaut lisibles', () => {
     const c = extraireCouleursSite('<html></html>', [])

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Feuille, BOUTON, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { PLAN_LABELS, PLAN_PRICES, proOffertActif, yearlyPrice, type Plan } from '@/lib/plan'
 import type { ParrainageFiche } from '@/lib/ficheLaveurDonnees'
+import { RECOMPENSE_ARGENT_EUROS, type ChoixRecompense } from '@/lib/parrainage'
 import { dateCourte } from '@/lib/ficheLaveur'
 import { Carte, LigneInfo, Section } from './EcranEquipe'
 
@@ -47,6 +48,9 @@ function ConstatRecompense({ parrain, forme }: { parrain: string; forme?: string
   if (forme === 'abonnement_a_la_main') {
     return <Constat ton="ambre">{`${parrain} a gagné un mois offert, mais son abonnement n’a pas de date de fin : reportez son prochain paiement d’un mois à la main.`}</Constat>
   }
+  if (forme === 'argent') {
+    return <Constat ton="ambre">{`${RECOMPENSE_ARGENT_EUROS} € à verser à ${parrain}, à la main. Il est prévenu que l’équipe le contacte. Aucun mois ne lui est offert.`}</Constat>
+  }
   if (forme === 'aucune') {
     return <Constat ton="ambre">{`Pas de mois offert pour ${parrain} : client historique ou compte fermé.`}</Constat>
   }
@@ -78,6 +82,7 @@ export default function BlocAbonnementFiche({ washer: w, parrainage }: { washer:
                   ? 'Personne'
                   : `${parrainage.filleuls} laveur${parrainage.filleuls > 1 ? 's' : ''}, dont ${parrainage.clients} client${parrainage.clients > 1 ? 's' : ''}`}
               </LigneInfo>
+              {parrainage.argentEuros > 0 && <LigneInfo libelle="Parrainage en argent">{`${parrainage.argentEuros} €`}</LigneInfo>}
               {parrainage.aReporterALaMain > 0 && (
                 <div className="py-2.5">
                   <Constat ton="ambre">{`${parrainage.aReporterALaMain} mois offert${parrainage.aReporterALaMain > 1 ? 's' : ''} sans date de fin d’abonnement : son prochain paiement est à reporter à la main.`}</Constat>
@@ -120,6 +125,8 @@ function FeuillePaiement({ washer: w, parrain, onClose }: { washer: Compte; parr
   const payeDeja = w.subscription_status === 'active' || w.subscription_status === 'past_due'
   const [offre, setOffre] = useState<Exclude<Plan, 'decouverte'> | null>(payeDeja && estOffrePayante(w.plan) ? w.plan : null)
   const [duree, setDuree] = useState<1 | 12>(1)
+  // Rien n'est choisi d'avance : donner le mois par défaut ferait donner le mois ET l'argent.
+  const [recompense, setRecompense] = useState<ChoixRecompense | null>(null)
   const [verifie, setVerifie] = useState(false)
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -136,7 +143,7 @@ function FeuillePaiement({ washer: w, parrain, onClose }: { washer: Compte; parr
       const res = await fetch(`/api/support/laveurs/${w.id}/paiement`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ offre, dureeMois: duree, confirmerDoublon }),
+        body: JSON.stringify({ offre, dureeMois: duree, confirmerDoublon, ...(parrain && recompense ? { recompense } : {}) }),
       })
       const json = await res.json().catch(() => null)
       if (res.status === 409 && json?.doublon) { setDoublon(json.doublon); return }
@@ -161,7 +168,7 @@ function FeuillePaiement({ washer: w, parrain, onClose }: { washer: Compte; parr
         <div className="space-y-3">
           <Constat ton="vert">{`${offre ? PLAN_LABELS[offre] : 'Abonnement'} actif, payé jusqu’au ${dateCourte(resultat.payeJusquAu)}.`}</Constat>
           {p?.statut === 'recompense' && p.parrain && <ConstatRecompense parrain={p.parrain} forme={p.forme} />}
-          {p?.statut === 'echec' && <Constat ton="ambre">Le mois offert du parrain n’a pas pu être appliqué. Il sera réessayé cette nuit.</Constat>}
+          {p?.statut === 'echec' && <Constat ton={recompense === 'argent' ? 'rouge' : 'ambre'}>{recompense === 'argent' ? `Les ${RECOMPENSE_ARGENT_EUROS} € n’ont pas pu être notés : sans correction, le parrain recevra un mois offert cette nuit.` : 'Le mois offert du parrain n’a pas pu être appliqué. Il sera réessayé cette nuit.'}</Constat>}
         </div>
       </Feuille>
     )
@@ -172,7 +179,7 @@ function FeuillePaiement({ washer: w, parrain, onClose }: { washer: Compte; parr
       pied={
         <div className="flex gap-2.5">
           <button type="button" onClick={onClose} className={`${BOUTON} flex-1 border border-[color:var(--v2-filet-fort)]`} style={PRESSION}>Annuler</button>
-          <button type="button" onClick={() => void confirmer()} disabled={!offre || !verifie || enCours} className={`${BOUTON} flex-[1.4] text-[color:var(--v2-color-sur-accent)]`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>
+          <button type="button" onClick={() => void confirmer()} disabled={!offre || !verifie || (!!parrain && !recompense) || enCours} className={`${BOUTON} flex-[1.4] text-[color:var(--v2-color-sur-accent)]`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>
             {enCours ? 'Enregistrement…' : doublon ? 'Oui, deuxième paiement' : 'Confirmer le paiement'}
           </button>
         </div>
@@ -203,7 +210,21 @@ function FeuillePaiement({ washer: w, parrain, onClose }: { washer: Compte; parr
           <span className="text-[color:var(--v2-color-gris)]">Paiement à saisir</span>
           <span className={`text-[20px] ${corpsFort} tabular-nums`}>{montant === null ? '—' : `${montant} €`}</span>
         </p>
-        {parrain && <Constat ton="ambre">{`Son parrain ${parrain} recevra 1 mois offert.`}</Constat>}
+        {parrain && (
+          <div>
+            <p className={`mb-1.5 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{`Récompense de son parrain, ${parrain}`}</p>
+            <div className="flex gap-2">
+              <button type="button" aria-pressed={recompense === 'mois'} onClick={() => setRecompense('mois')} className={choix(recompense === 'mois')}>
+                1 mois gratuit
+                <span className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>ajouté tout seul</span>
+              </button>
+              <button type="button" aria-pressed={recompense === 'argent'} onClick={() => setRecompense('argent')} className={choix(recompense === 'argent')}>
+                {`${RECOMPENSE_ARGENT_EUROS} €`}
+                <span className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>à verser à la main</span>
+              </button>
+            </div>
+          </div>
+        )}
         <label className={`flex cursor-pointer items-start gap-2.5 text-[14px] ${corps}`}>
           <input type="checkbox" checked={verifie} onChange={e => setVerifie(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[color:var(--v2-color-accent)]" />
           J’ai vérifié que ce paiement vient bien de ce laveur

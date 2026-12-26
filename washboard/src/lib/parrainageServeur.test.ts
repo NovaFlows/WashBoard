@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('@/lib/push', () => ({ notifierLaveur: vi.fn(async () => {}), notifierEquipe: vi.fn(async () => {}) }))
 vi.mock('@/lib/email', () => ({ sendParrainageRecompense: vi.fn(async () => ({})) }))
 
-const { recompenserParrain } = await import('./parrainageServeur')
+const { recompenserParrain, recompenserParrainEnArgent } = await import('./parrainageServeur')
 
 type Ligne = Record<string, unknown>
 
@@ -56,6 +56,22 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'info').mockImplementation(() => {})
   vi.spyOn(console, 'log').mockImplementation(() => {})
+})
+
+describe('recompenserParrainEnArgent', () => {
+  const filleul = { id: 'clean', name: 'CleanCar' }
+  it('note 50 € sans toucher à l’abonnement du parrain, et la nuit ne donne pas le mois en plus', async () => {
+    const base = fausseBase(tables) as never
+    const r = await recompenserParrainEnArgent(base, filleul, NOW)
+    expect(r).toMatchObject({ statut: 'recompense', parrainNom: 'Bell Auto', forme: 'argent' })
+    expect(tables.parrainages[0]).toMatchObject({ recompense_forme: 'aucune', recompense_detail: { argent: 50 } })
+    expect(await recompenserParrain(base, filleul, 'rattrapage', NOW)).toEqual({ statut: 'deja_recompense' })
+    expect(await recompenserParrainEnArgent(base, filleul, NOW)).toEqual({ statut: 'deja_recompense' })
+    expect(tables.washers[0].subscription_ends_at).toBe('2026-12-05T00:00:00.000Z')
+  })
+  it('sans parrain : rien', async () => {
+    expect(await recompenserParrainEnArgent(fausseBase(tables) as never, { id: 'autre', name: 'X' }, NOW)).toEqual({ statut: 'sans_parrain' })
+  })
 })
 
 describe('recompenserParrain', () => {

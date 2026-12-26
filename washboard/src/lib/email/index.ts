@@ -1342,12 +1342,14 @@ ${bouton(complete ? 'Voir ma carte' : nouveaux > 1 ? 'Voir mes tampons' : 'Voir 
 }
 
 /** Au parrain, quand un filleul devient abonné (lib/parrainageServeur.ts, `recompenserParrain`). */
-export async function sendParrainageRecompense({ to, washerName, filleulName, phrase, appUrl }: {
+export async function sendParrainageRecompense({ to, washerName, filleulName, phrase, titre: titreRecompense = 'Votre mois est offert', appUrl }: {
   to: string
   washerName: string
   filleulName: string
   /** Ce qui a été appliqué, en clair : « Votre prochain paiement est repoussé au 5 janvier. » */
   phrase: string
+  /** Autre titre quand le parrain reçoit de l'argent à la place du mois. */
+  titre?: string
   appUrl?: string
 }) {
   const resend = clientResend()
@@ -1355,12 +1357,12 @@ export async function sendParrainageRecompense({ to, washerName, filleulName, ph
   return resend.emails.send({
     from: 'WashBoard <noreply@washboard.fr>',
     to,
-    subject: `${filleulName} est devenu client : votre mois est offert`,
+    subject: `${filleulName} est devenu client : ${titreRecompense.charAt(0).toLowerCase()}${titreRecompense.slice(1)}`,
     html: page({
-      titre: 'Votre mois est offert',
+      titre: titreRecompense,
       entete: enteteWashBoard(url),
       contenu: `
-${titre({ icone: iconeTitre(url, 'etiquette'), texte: 'Votre mois est offert', sousTitre: 'Merci de faire connaître WashBoard' })}
+${titre({ icone: iconeTitre(url, 'etiquette'), texte: titreRecompense, sousTitre: 'Merci de faire connaître WashBoard' })}
 ${paragraphe(`Bonjour <strong>${escapeHtml(washerName)}</strong>,`, { marge: '0 0 8px' })}
 ${paragraphe(`<strong>${escapeHtml(filleulName)}</strong>, que vous avez parrainé, vient de s&apos;abonner. ${escapeHtml(phrase)}`, { marge: '0 0 20px' })}
 ${bouton('Parrainer un autre collègue', `${url}/dashboard/parrainage`, 'accent', '0')}
