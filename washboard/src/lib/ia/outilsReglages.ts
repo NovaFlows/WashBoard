@@ -60,14 +60,17 @@ export function apparenceVisible(w: Record<string, unknown>) {
 export function champsDeLaPage(w: Record<string, unknown>, a: Record<string, unknown>): { champs: Record<string, unknown>; aussi: string[] } {
   const aussi: string[] = []
   const champs = demandes(Object.fromEntries(Object.entries(REGLAGES_PAGE).map(([nom, colonne]) => [colonne, a[nom]])))
-  Object.assign(champs, demandes({ brand_color: a.couleur, background_theme: a.fond === 'aucun' ? null : a.fond, couleurs_site_actives: a.palette_du_site_active }))
+  Object.assign(champs, demandes({ brand_color: a.couleur === 'aucune' ? null : a.couleur, background_theme: a.fond === 'aucun' ? null : a.fond, couleurs_site_actives: a.palette_du_site_active }))
   if (a.type_de_page !== undefined) champs.booking_page_mode = a.type_de_page === 'personnalisee' ? 'custom' : 'default'
   const mode = bookingPageMode(champs.booking_page_mode ?? w.booking_page_mode)
   const palette = objet(a.palette)
 
-  if (palette) {
-    if (mode === 'custom') throw new Refus('La palette ne se voit que sur la page standard, et ce laveur a la page personnalisée. Demande-lui : passer à la page standard (type_de_page = standard, son fond et son message d’accueil ne s’afficheront plus), ou changer seulement « couleur » et « fond ».')
-    if (a.palette_du_site_active === false) throw new Refus('Contradiction : une palette est donnée, mais demandée éteinte.')
+  if (palette && a.palette_du_site_active === false) {
+    // Rangée sans être montrée : sert à remettre l'état d'avant, à l'identique.
+    champs.couleurs_site = { ...COULEURS_SITE_PAR_DEFAUT, ...lireCouleursSite(w.couleurs_site), ...demandes(palette) }
+  } else if (palette) {
+    // type_de_page redonné explicitement : c'est un retour en arrière, on range la palette même si cette page ne la montre pas.
+    if (mode === 'custom' && a.type_de_page === undefined) throw new Refus('La palette ne se voit que sur la page standard, et ce laveur a la page personnalisée. Demande-lui : passer à la page standard (type_de_page = standard, son fond et son message d’accueil ne s’afficheront plus), ou changer seulement « couleur » et « fond ».')
     champs.couleurs_site = { ...COULEURS_SITE_PAR_DEFAUT, ...lireCouleursSite(w.couleurs_site), ...demandes(palette) }
     champs.couleurs_site_actives = true
   } else if (a.couleur !== undefined && a.palette_du_site_active === undefined && couleursSiteAppliquees({ ...w, booking_page_mode: mode }, couleursSiteOuvertes(w as never))) {
@@ -75,8 +78,27 @@ export function champsDeLaPage(w: Record<string, unknown>, a: Record<string, unk
     champs.couleurs_site_actives = false
     aussi.push('« Reprendre les couleurs de mon site » a été éteint : il cachait la nouvelle couleur. La palette reste enregistrée ; palette_du_site_active = true la remet.')
   }
-  if (typeof a.fond === 'string' && a.fond !== 'aucun' && mode !== 'custom') throw new Refus('Ce fond ne se voit que sur la page personnalisée. Pour changer le fond de la page standard, utilise « palette » (fond, carte, principale, secondaire, texte), ou demande au laveur s’il veut type_de_page = personnalisee.')
+  if (typeof a.fond === 'string' && a.fond !== 'aucun' && mode !== 'custom' && a.type_de_page === undefined) throw new Refus('Ce fond ne se voit que sur la page personnalisée. Pour changer le fond de la page standard, utilise « palette » (fond, carte, principale, secondaire, texte), ou demande au laveur s’il veut type_de_page = personnalisee.')
   return { champs, aussi }
+}
+
+/** Ce qu'il faut renvoyer à modifier_ma_page pour retrouver EXACTEMENT la page d'avant, interrupteur compris. Pure. */
+export function retourArriere(w: Record<string, unknown>, champs: Record<string, unknown>): { demande: Record<string, unknown>; impossible: string[] } {
+  const demande: Record<string, unknown> = {}, impossible: string[] = []
+  for (const [nom, colonne] of Object.entries(REGLAGES_PAGE)) {
+    if (colonne in champs) demande[nom] = w[colonne] ?? (colonne === 'welcome_message' ? '' : false)
+  }
+  if ('booking_page_mode' in champs) demande.type_de_page = bookingPageMode(w.booking_page_mode) === 'custom' ? 'personnalisee' : 'standard'
+  if ('brand_color' in champs) demande.couleur = w.brand_color ?? 'aucune'
+  if ('couleurs_site' in champs && lireCouleursSite(w.couleurs_site)) demande.palette = lireCouleursSite(w.couleurs_site)
+  // Toujours dit dès qu'une couleur bouge : sans lui, remettre l'ancienne couleur éteindrait l'interrupteur au lieu de le laisser comme avant.
+  if (['brand_color', 'couleurs_site', 'couleurs_site_actives'].some(c => c in champs)) demande.palette_du_site_active = w.couleurs_site_actives === true
+  if ('background_theme' in champs) {
+    if (!w.background_theme) demande.fond = 'aucun'
+    else if (BG_THEME_PRESETS.some(b => b.id === w.background_theme)) demande.fond = w.background_theme
+    else impossible.push('La photo de fond du laveur a été retirée de la page : lui seul peut la remettre, depuis l’application. Dis-le-lui.')
+  }
+  return { demande, impossible }
 }
 
 // ─── Prestations ────────────────────────────────────────────────────────────
@@ -174,23 +196,24 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
     titre: 'Modifier ma page de réservation', lecture: false, destructif: true,
     schema: z.object({
       type_de_page: z.enum(['standard', 'personnalisee']).optional().describe('standard : la page moderne, dont toutes les couleurs se règlent par « palette ». personnalisee : ancienne page, avec fond photo et message d’accueil'),
-      couleur: couleur.optional().describe('Couleur de la marque : boutons et accents seulement, PAS le fond'),
+      couleur: z.union([couleur, z.literal('aucune')]).optional().describe('Couleur de la marque : boutons et accents seulement, PAS le fond'),
       palette: z.object({ fond: couleur.optional(), carte: couleur.optional().describe('Fond des encadrés'), principale: couleur.optional().describe('Boutons et en-tête, début du dégradé'), secondaire: couleur.optional().describe('Fin du dégradé'), texte: couleur.optional() }).optional()
         .describe('Toutes les couleurs de la page standard (offre Pro). À utiliser quand le laveur veut changer la couleur DE LA PAGE. Les couleurs absentes gardent leur valeur : donne-les toutes pour un ensemble harmonieux et lisible'),
-      palette_du_site_active: z.boolean().optional().describe('Interrupteur « Reprendre les couleurs de mon site »'),
+      palette_du_site_active: z.boolean().optional().describe('Interrupteur « Reprendre les couleurs de mon site ». « Remets les couleurs de mon site » = true, seul : la palette enregistrée revient telle quelle. Ne choisis jamais une couleur ressemblante à la place'),
       fond: z.enum(['aucun', ...BG_THEME_PRESETS.map(b => b.id)]).optional().describe(`Page personnalisée : ${BG_THEME_PRESETS.map(b => `${b.id} = ${b.name} (${b.subtitle})`).join(', ')}`),
       message_accueil: z.string().max(500).optional(), reservation_jour_meme: z.boolean().optional(), silhouette_vehicule: z.boolean().optional(), silhouette_en_couleur: z.boolean().optional(),
       plusieurs_prestations: z.boolean().optional(), recherche_voiture: z.boolean().optional(), demander_type_vehicule: z.boolean().optional(), prise_electrique_necessaire: z.boolean().optional(), eau_necessaire: z.boolean().optional(), demandes_de_devis: z.boolean().optional(),
     }),
-    description: 'Change l’apparence et les options de la page de réservation. Visible tout de suite par les clients. Lis d’abord voir_mon_compte. La réponse dit ce que le client voit VRAIMENT (page_maintenant) : si ce n’est pas ce que le laveur a demandé, corrige avant de dire que c’est fait.',
+    description: 'Change l’apparence et les options de la page de réservation. Visible tout de suite par les clients. Lis d’abord voir_mon_compte. La réponse dit ce que le client voit VRAIMENT (page_maintenant) : si ce n’est pas ce que le laveur a demandé, corrige avant de dire que c’est fait. Pour annuler, renvoie pour_revenir_en_arriere tel quel, en remontant les changements du plus récent au plus ancien. Une photo de fond remplacée ne peut pas être remise par toi : préviens avant.',
     async faire(ctx, a) {
       const { champs, aussi } = champsDeLaPage(ctx.washer, a)
       if (!Object.keys(champs).length) throw new Refus('Aucun changement demandé.')
       if (a.demandes_de_devis === false && (await lirePrestations(ctx)).some(p => !p.en_veille && Number(p.price) === 0)) throw new Refus('Une prestation est « sur devis » : les demandes de devis doivent rester allumées.')
       await envoyer(ctx, 'PATCH', '/api/washer', champs)
       const avant = Object.fromEntries((Object.keys(REGLAGES_PAGE) as (keyof typeof REGLAGES_PAGE)[]).filter(n => a[n] !== undefined).map(n => [n, ctx.washer[REGLAGES_PAGE[n]] ?? null]))
+      const retour = retourArriere(ctx.washer, champs)
       return {
-        fait: true, avant: { ...avant, apparence: apparenceVisible(ctx.washer) }, page_maintenant: apparenceVisible({ ...ctx.washer, ...champs }),
+        fait: true, pour_revenir_en_arriere: retour.demande, ...(retour.impossible.length ? { attention: retour.impossible } : {}), avant: { ...avant, apparence: apparenceVisible(ctx.washer) }, page_maintenant: apparenceVisible({ ...ctx.washer, ...champs }),
         ...(aussi.length ? { change_aussi: aussi } : {}), page: `${SITE_URL_FALLBACK}/book/${ctx.washer.slug}`,
       }
     },

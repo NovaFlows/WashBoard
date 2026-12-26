@@ -6,7 +6,7 @@ import { ReglagesFideliteSchema } from '@/lib/fideliteSchema'
 import { PromotionSaisieSchema } from '@/lib/promotionSchema'
 import { fauxAdmin } from './fauxAdmin.test-aide'
 import { OUTILS, appelerOutil, type ContexteIA } from './outils'
-import { OUTILS_REGLAGES, apparenceVisible, champsDeLaPage } from './outilsReglages'
+import { OUTILS_REGLAGES, apparenceVisible, champsDeLaPage, retourArriere } from './outilsReglages'
 
 const U = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
 const PALETTE = { fond: '#08060c', carte: '#100c18', principale: '#a855f7', secondaire: '#ec4899', texte: '#f4f4f5' }
@@ -44,6 +44,27 @@ describe('la page de réservation : ce que le client voit vraiment', () => {
     expect(lu.avant.apparence.couleur_des_boutons).toBe('#a855f7')
     expect(lu.page_maintenant).toMatchObject({ couleur_des_boutons: '#39FF14', palette_du_site_active: false })
     expect(lu.change_aussi[0]).toContain('éteint')
+  })
+  it('« remets comme avant » rend exactement la page d’avant, interrupteur compris', async () => {
+    const eteint = { ...autonett, couleurs_site_actives: false }, custom = { ...autonett, booking_page_mode: 'custom', background_theme: 'photo2' }
+    const cas: [Record<string, unknown>, Record<string, unknown>][] = [
+      [autonett, { couleur: '#39FF14' }], [{ ...autonett, brand_color: null }, { couleur: '#39FF14' }], [autonett, { palette: { fond: '#ffffff' } }], [eteint, { palette: { fond: '#ffffff' } }],
+      [autonett, { message_accueil: 'Bonjour', type_de_page: 'personnalisee' }], [custom, { fond: 'aucun' }], [{ ...custom, background_theme: null }, { fond: 'photo1' }], [custom, { palette: { fond: '#ffffff' }, type_de_page: 'standard' }],
+      [autonett, { type_de_page: 'personnalisee', fond: 'photo2' }],
+    ]
+    for (const [w, a] of cas) {
+      const avant = { ...PRO, ...w }, m = monde(w)
+      const { lu } = await m.faire('modifier_ma_page', a)
+      const change = { ...avant, ...m.appels[0][2] }
+      const n = monde(change)
+      expect((await n.faire('modifier_ma_page', lu.pour_revenir_en_arriere)).refuse).toBe(false)
+      expect({ ...change, ...n.appels[0][2] }).toEqual(avant)
+    }
+  })
+  it('dit quand une photo de fond ne pourra pas être remise', async () => {
+    const { lu } = await monde({ ...autonett, booking_page_mode: 'custom', background_theme: 'https://x/y.jpg' }).faire('modifier_ma_page', { fond: 'photo2' })
+    expect(lu.attention[0]).toContain('photo de fond')
+    expect(retourArriere(PRO, { welcome_message: 'x', besoin_eau: true, couleurs_site: PALETTE }).demande).toEqual({ message_accueil: '', eau_necessaire: false, palette_du_site_active: false })
   })
   it('voir_mon_compte dit ce qui est réglé mais invisible', async () => {
     const { lu } = await monde(autonett).faire('voir_mon_compte')
@@ -196,7 +217,7 @@ describe('cas particuliers', () => {
     expect(apparenceVisible(w).fond_visible).toBe('fond WashBoard')
     expect(apparenceVisible({ ...PRO, plan: 'decouverte', brand_color: '#111111' }).couleur_des_boutons).toBe('#2563eb')
     expect(champsDeLaPage(w, { type_de_page: 'personnalisee', message_accueil: 'Bonjour' }).champs).toEqual({ booking_page_mode: 'custom', welcome_message: 'Bonjour' })
-    expect(() => champsDeLaPage(PRO, { palette: { fond: '#000000' }, palette_du_site_active: false })).toThrow('Contradiction')
+    expect(champsDeLaPage({ ...w, couleurs_site_actives: false }, { palette: { fond: '#000000' }, palette_du_site_active: false }).champs).toEqual({ couleurs_site: { ...PALETTE, fond: '#000000' }, couleurs_site_actives: false })
   })
   it('zone : éteinte, par départements, à vol d’oiseau', async () => {
     const m = monde({ base_address: 'Lyon' })
