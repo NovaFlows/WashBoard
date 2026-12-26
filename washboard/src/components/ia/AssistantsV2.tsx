@@ -13,11 +13,11 @@ import { NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/li
 
 // « Mes assistants » : trois boutons, un par assistant. Aucun des trois ne permet d'ouvrir son écran d'ajout déjà rempli : on copie donc
 // l'adresse de WashBoard, on ouvre le service, et l'autorisation se fait ensuite chez nous (/connecter-ia).
-// Étapes de Claude relevées sur le vrai parcours d'Alexandre, depuis son iPhone (2026-12-26). Celles de ChatGPT et Gemini restent à vérifier.
+// Étapes de Claude et de ChatGPT relevées sur le vrai parcours d'Alexandre, depuis son iPhone (2026-12-26). Celles de Gemini restent à vérifier.
 
 const OUVRIR: Record<ServiceIA, string> = {
   claude: 'https://claude.ai/customize/connectors',
-  chatgpt: 'https://chatgpt.com/',
+  chatgpt: 'https://chatgpt.com/plugins',
   gemini: 'https://gemini.google.com/app',
 }
 const ETAPES: Record<ServiceIA, string[]> = {
@@ -30,9 +30,12 @@ const ETAPES: Record<ServiceIA, string[]> = {
     'Touchez « Autoriser ». Vous revenez dans Claude : c’est fini.',
   ],
   chatgpt: [
-    'Dans ChatGPT, ouvrez les réglages, puis « Plugins ».',
-    'Ajoutez un serveur MCP personnalisé, puis collez l’adresse.',
-    'WashBoard s’ouvre : touchez « Autoriser ».',
+    'Touchez « Ouvrir ChatGPT » : la page « Plugins » s’affiche. En haut, touchez « Ajouter », puis « Ajouter un serveur MCP personnalisé ».',
+    'Dans « Nom », écrivez WashBoard. Dans « URL du serveur », collez l’adresse. Ne touchez pas au reste.',
+    'Descendez, cochez « Je comprends et souhaite continuer », puis touchez « Créer en tant que plugin ». ChatGPT affiche cet avertissement pour tout ajout de ce type.',
+    'Touchez « Connecter WashBoard ».',
+    'Connectez-vous à WashBoard avec votre e-mail et votre mot de passe habituels.',
+    'Touchez « Autoriser ». Vous revenez dans ChatGPT : c’est fini.',
   ],
   gemini: [
     'Dans Gemini, ouvrez les réglages, puis « Applications connectées ».',
@@ -40,8 +43,8 @@ const ETAPES: Record<ServiceIA, string[]> = {
     'WashBoard s’ouvre : touchez « Autoriser ».',
   ],
 }
-/** L'étape où Claude affiche son formulaire technique : on le montre, pour que le laveur le reconnaisse et ne touche à rien. */
-const ETAPE_FORMULAIRE = ETAPES.claude[2]
+/** L'étape où l'assistant affiche son formulaire technique : on le montre, pour que le laveur le reconnaisse. */
+const ETAPE_FORMULAIRE: Partial<Record<ServiceIA, number>> = { claude: 2, chatgpt: 2 }
 const CONDITION: Record<ServiceIA, string> = {
   claude: 'Marche aussi avec un compte Claude gratuit.',
   chatgpt: 'Demande un abonnement ChatGPT payant. Selon l’abonnement, il peut seulement lire.',
@@ -49,17 +52,39 @@ const CONDITION: Record<ServiceIA, string> = {
 }
 const EXEMPLES = ['J’ai quoi demain ?', 'Décale le rendez-vous de Thomas à 15 h.', 'Bloque samedi après-midi.', 'Comment améliorer ma page de réservation ?']
 
-/** Dessin simplifié de l'écran de Claude. Décoratif : l'étape dit déjà tout. */
-function ApercuFormulaire() {
+const CADRE = 'mt-2.5 rounded-[14px] bg-[#1b1b1a] p-3.5 text-[12.5px] text-white'
+const CHAMP = 'rounded-[8px] bg-white/15 px-2.5 py-1.5'
+const A_TOUCHER = 'ring-2 ring-[#4ade80] ring-offset-2 ring-offset-[#1b1b1a]'
+
+/** Dessin simplifié du formulaire de l'assistant, ce qu'il faut toucher entouré de vert. Décoratif : les étapes disent déjà tout. */
+function ApercuFormulaire({ service, adresse }: { service: ServiceIA; adresse: string }) {
   const t = useT()
+  if (service === 'chatgpt') return (
+    <div aria-hidden className={CADRE}>
+      <p className={corpsFort}>{t('Ajouter un serveur MCP personnalisé')}</p>
+      <p className="mt-2.5 mb-1.5 text-white/70">{t('Nom')}</p>
+      <div className={`${CHAMP} ${A_TOUCHER}`}>WashBoard</div>
+      <p className="mt-3 mb-1.5 text-white/70">{t('URL du serveur')}</p>
+      <div className={`${CHAMP} ${A_TOUCHER} break-all`}>{adresse}</div>
+      <div className="mt-3 opacity-45">
+        <p className="mb-1.5">{t('Authentification')}</p>
+        <div className={CHAMP}>OAuth</div>
+      </div>
+      <div className="mt-3.5 flex items-center gap-2.5">
+        <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] bg-white/25 ${A_TOUCHER}`}><Check size={12} strokeWidth={3} /></span>
+        {t('Je comprends et souhaite continuer')}
+      </div>
+      <div className={`mt-3.5 rounded-full bg-white py-2 text-center text-black ${A_TOUCHER} ${corpsFort}`}>{t('Créer en tant que plugin')}</div>
+    </div>
+  )
   return (
-    <div aria-hidden className="mt-2.5 rounded-[14px] bg-[#1b1b1a] p-3.5 text-[12.5px] text-white">
+    <div aria-hidden className={CADRE}>
       <p className={corpsFort}>{t('Ajouter un connecteur personnalisé')}</p>
       <div className="mt-2.5 space-y-1.5 opacity-45">
-        {['WashBoard', 'OAuth', 'DCR'].map(v => <div key={v} className="rounded-[8px] bg-white/15 px-2.5 py-1.5">{v}</div>)}
+        {['WashBoard', 'OAuth', 'DCR'].map(v => <div key={v} className={CHAMP}>{v}</div>)}
       </div>
       <p className="mt-2 text-white/70">{t('Déjà rempli, ne changez rien')}</p>
-      <div className={`mt-2.5 rounded-[8px] bg-white py-2 text-center text-black ring-2 ring-[#4ade80] ring-offset-2 ring-offset-[#1b1b1a] ${corpsFort}`}>{t('Ajouter')}</div>
+      <div className={`mt-2.5 rounded-[8px] bg-white py-2 text-center text-black ${A_TOUCHER} ${corpsFort}`}>{t('Ajouter')}</div>
     </div>
   )
 }
@@ -153,7 +178,7 @@ export default function AssistantsV2({ adresse, connexions, liste }: { adresse: 
               </div>
               <ol className="space-y-2.5">
                 {ETAPES[ouvert].map((e, i) => (
-                  <li key={e} className={`flex gap-2.5 text-[15px] leading-snug ${corps}`}><span className={corpsFort} style={{ color: 'var(--v2-color-accent)' }}>{i + 1}.</span><div className="min-w-0 flex-1">{t(e).replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}{e === ETAPE_FORMULAIRE && <ApercuFormulaire />}</div></li>
+                  <li key={e} className={`flex gap-2.5 text-[15px] leading-snug ${corps}`}><span className={corpsFort} style={{ color: 'var(--v2-color-accent)' }}>{i + 1}.</span><div className="min-w-0 flex-1">{t(e).replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')}{i === ETAPE_FORMULAIRE[ouvert] && <ApercuFormulaire service={ouvert} adresse={adresse} />}</div></li>
                 ))}
               </ol>
             </div>
