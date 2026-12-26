@@ -13,17 +13,18 @@ import { NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/li
 
 // « Mes assistants » : trois boutons, un par assistant. Aucun des trois ne permet d'ouvrir son écran d'ajout déjà rempli : on copie donc
 // l'adresse de WashBoard, on ouvre le service, et l'autorisation se fait ensuite chez nous (/connecter-ia).
+// L'ajout se fait sur ordinateur : l'appli Claude du téléphone n'a pas ce bouton (constaté par Alexandre, 2026-12-26), Gemini non plus.
 
 const OUVRIR: Record<ServiceIA, string> = {
-  claude: 'https://claude.ai/settings/connectors',
+  claude: 'https://claude.ai/customize/connectors',
   chatgpt: 'https://chatgpt.com/',
   gemini: 'https://gemini.google.com/app',
 }
 const ETAPES: Record<ServiceIA, string[]> = {
   claude: [
-    'Dans Claude, ouvrez les réglages, puis « Connecteurs ».',
-    'Touchez « Ajouter un connecteur personnalisé », puis collez l’adresse.',
-    'Touchez « Connecter » : WashBoard s’ouvre, touchez « Autoriser ».',
+    'Sur la page des connecteurs, cliquez sur « + Ajouter », puis « Ajouter un connecteur personnalisé ».',
+    'Collez l’adresse, cliquez sur « Continuer », puis « Ajouter ».',
+    'Cliquez sur « Connecter » : WashBoard s’ouvre, cliquez sur « Autoriser ».',
   ],
   chatgpt: [
     'Dans ChatGPT, ouvrez les réglages, puis « Plugins ».',
@@ -111,12 +112,20 @@ export default function AssistantsV2({ adresse, connexions, liste }: { adresse: 
           onClose={() => setOuvert(null)}
           pied={active
             ? <button type="button" disabled={coupe} onClick={() => deconnecter(active.id)} className={`${BOUTON} w-full border border-[color:var(--v2-filet-fort)]`} style={{ ...PRESSION, color: 'var(--v2-color-rouge)' }}>{coupe ? t('Déconnexion…') : t('Déconnecter')}</button>
+            : !grandEcran
+            ? <button type="button" onClick={() => setOuvert(null)} className={`${BOUTON} w-full text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('J’ai compris')}</button>
             : <a href={OUVRIR[ouvert]} target="_blank" rel="noopener noreferrer" className={`${BOUTON} w-full text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('Ouvrir {nom}', { nom: NOM_SERVICE[ouvert] })}</a>}
         >
           {active ? (
             <p className={`text-[15px] leading-snug ${corps}`}>
               {active.peutModifier ? t('Il peut lire et modifier votre compte.') : t('Il peut lire votre compte, sans rien modifier.')}
             </p>
+          ) : !grandEcran ? (
+            <div className="space-y-3">
+              <p className={`text-[15px] leading-snug ${corps}`}>{t('L’ajout se fait une seule fois, sur un ordinateur : l’appli du téléphone ne le propose pas.')}</p>
+              <p className={`text-[15px] leading-snug ${corps}`}>{t('Connectez-vous à washboard.fr sur un ordinateur, puis ouvrez « Mes assistants » : tout y est expliqué.')}</p>
+              <p className={`text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t(CONDITION[ouvert])}</p>
+            </div>
           ) : (
             <div className="space-y-4">
               <p className={`text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t(CONDITION[ouvert])}</p>
