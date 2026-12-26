@@ -60,5 +60,5 @@ export const assistantsIA: Dictionnaire = {
   "Je comprends et souhaite continuer": "I understand and want to continue",
   "Créer en tant que plugin": "Create as plugin",
   "Cette fonction commence à l’offre Starter.": "This feature starts with the Starter plan.",
-  "Demandez votre planning, déplacez un rendez-vous ou changez vos réglages en parlant à Claude, ChatGPT ou Gemini.": "Ask for your schedule, move an appointment or change your settings by talking to Claude, ChatGPT or Gemini.",
+  "Demandez votre planning, déplacez un rendez-vous ou changez vos réglages en parlant à Claude ou ChatGPT.": "Ask for your schedule, move an appointment or change your settings by talking to Claude or ChatGPT.",
 }

@@ -1,10 +1,13 @@
 import { hasFeature, type AbonnementInfo } from '@/lib/plan'
 import { SLUG_DEMO } from '@/lib/slugDemo'
 
-// Les trois assistants que le laveur peut relier à WashBoard. Lu aussi par les écrans : rien de secret ici.
+// Les assistants que le laveur peut relier à WashBoard. Lu aussi par les écrans : rien de secret ici.
 
 export type ServiceIA = 'claude' | 'chatgpt' | 'gemini'
-export const SERVICES_IA: readonly ServiceIA[] = ['claude', 'chatgpt', 'gemini']
+/** Ceux qu'on propose et qu'on accepte. Gemini retiré le 2026-12-26 (Alexandre) : Google le réserve aux comptes des États-Unis, en anglais.
+ *  Le remettre ici suffit pour l'écran et l'autorisation ; à compléter alors : `FICHE_ASSISTANTS` (Wash-E) et la politique de confidentialité. */
+export const SERVICES_IA: readonly ServiceIA[] = ['claude', 'chatgpt']
+export const NOMS_PROPOSES = 'Claude, ChatGPT'
 export const NOM_SERVICE: Record<ServiceIA, string> = { claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini' }
 
 /** En essai sur AutoNett et sa copie de test (Alexandre, 2026-12-26). La copie de Kookii Clean lui appartient : jamais ici sans son accord. */

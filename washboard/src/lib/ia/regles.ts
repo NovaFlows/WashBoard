@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
-import type { ServiceIA } from './services'
+import { SERVICES_IA, type ServiceIA } from './services'
 
 // Connexion de WashBoard à l'assistant du laveur (Claude, ChatGPT, Gemini) : règles pures de l'autorisation (OAuth 2.1 + PKCE).
 //
@@ -29,7 +29,7 @@ export function serviceDeLAdresse(adresse: unknown): ServiceIA | null {
   if ((u.hostname === 'claude.ai' || u.hostname === 'claude.com') && u.pathname === '/api/mcp/auth_callback') return 'claude'
   if (u.hostname === 'chatgpt.com' && (u.pathname === '/connector_platform_oauth_redirect' || /^\/connector\/oauth\/[\w-]+$/.test(u.pathname))) return 'chatgpt'
   // Ce domaine de Google sert à tous les projets : seul le préfixe des serveurs ajoutés dans l'appli Gemini est accepté.
-  if (u.hostname === 'oauth-redirect.googleusercontent.com' && /^\/r\/user_bound_custom-mcp-[\w-]+$/.test(u.pathname)) return 'gemini'
+  if (SERVICES_IA.includes('gemini') && u.hostname === 'oauth-redirect.googleusercontent.com' && /^\/r\/user_bound_custom-mcp-[\w-]+$/.test(u.pathname)) return 'gemini'
   return null
 }
 

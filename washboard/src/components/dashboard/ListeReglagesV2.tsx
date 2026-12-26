@@ -12,7 +12,7 @@ import { useOffre } from '@/components/dashboard/OffreContext'
 import { contratsOuverts } from '@/lib/contrats'
 import { LigneEspaceTest } from '@/components/dashboard/EspaceTest'
 import { aUnEspaceTest } from '@/lib/espaceTest'
-import { iaOuverte } from '@/lib/ia/services'
+import { NOMS_PROPOSES, iaOuverte } from '@/lib/ia/services'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
 import Link from 'next/link'
 import { useRef, useState, useEffect } from 'react'
@@ -217,7 +217,7 @@ export default function ListeReglagesV2({
           <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
           <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
           <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
-          {iaOuverte(slug) && <LigneIcone ouvert={ouvert === '/dashboard/parametres/assistants'} onOuvrir={naviguer} href="/dashboard/parametres/assistants" icone={ICONES.bulle} label={t('Mes assistants')} valeur="Claude, ChatGPT, Gemini" />}
+          {iaOuverte(slug) && <LigneIcone ouvert={ouvert === '/dashboard/parametres/assistants'} onOuvrir={naviguer} href="/dashboard/parametres/assistants" icone={ICONES.bulle} label={t('Mes assistants')} valeur={NOMS_PROPOSES} />}
           <LigneIcone
             ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
             href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
@@ -371,7 +371,7 @@ export default function ListeReglagesV2({
             href="/dashboard/parrainage"
             selected={selection === 'parrainage'}
           />
-          {iaOuverte(slug) && <Ligne label={t('Mes assistants')} sousLabel="Claude, ChatGPT, Gemini" href="/dashboard/parametres/assistants" selected={selection === 'assistants'} />}
+          {iaOuverte(slug) && <Ligne label={t('Mes assistants')} sousLabel={NOMS_PROPOSES} href="/dashboard/parametres/assistants" selected={selection === 'assistants'} />}
           <Ligne
             label={t('Réglages')}
             signal={notifications.ton === 'ambre'

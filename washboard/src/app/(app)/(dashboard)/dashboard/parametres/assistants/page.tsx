@@ -21,7 +21,7 @@ export default async function AssistantsPage() {
   if (!iaOuverte(washer.slug)) notFound()
   if (!iaPermise(washer)) {
     const t = await getT()
-    return <OffreVerrouilleeV2 feature="assistants_ia" titre={t('Mes assistants')} description={t('Demandez votre planning, déplacez un rendez-vous ou changez vos réglages en parlant à Claude, ChatGPT ou Gemini.')} />
+    return <OffreVerrouilleeV2 feature="assistants_ia" titre={t('Mes assistants')} description={t('Demandez votre planning, déplacez un rendez-vous ou changez vos réglages en parlant à Claude ou ChatGPT.')} />
   }
   return (
     <AssistantsV2

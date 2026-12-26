@@ -10,7 +10,7 @@ const GEMINI = 'https://oauth-redirect.googleusercontent.com/r/user_bound_custom
 describe('adresses de retour', () => {
   it.each([
     [CLAUDE, 'claude'], ['https://claude.com/api/mcp/auth_callback', 'claude'], ['https://chatgpt.com/connector_platform_oauth_redirect', 'chatgpt'],
-    ['https://chatgpt.com/connector/oauth/abc-1_2', 'chatgpt'], [GEMINI, 'gemini'],
+    ['https://chatgpt.com/connector/oauth/abc-1_2', 'chatgpt'], [GEMINI, null],
   ])('%s → %s', (a, s) => expect(serviceDeLAdresse(a)).toBe(s))
   it.each([
     'http://claude.ai/api/mcp/auth_callback', 'https://claude.ai.pirate.fr/api/mcp/auth_callback', 'https://claude.ai@pirate.fr/api/mcp/auth_callback', 'https://claude.ai:8443/api/mcp/auth_callback',

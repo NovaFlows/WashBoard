@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   if (!Array.isArray(adresses) || adresses.length === 0 || adresses.length > 5 || !adresses.every(a => serviceDeLAdresse(a))) {
     // Tracé : c'est ici qu'on verra si l'un des trois services change d'adresse de retour.
     logger.warn('ia.inscription_refusee', { adresses: JSON.stringify(adresses ?? null).slice(0, 300) })
-    return NextResponse.json({ error: 'invalid_redirect_uri', error_description: 'Only Claude, ChatGPT and Gemini can connect to WashBoard.' }, { status: 400 })
+    return NextResponse.json({ error: 'invalid_redirect_uri', error_description: 'Only Claude and ChatGPT can connect to WashBoard.' }, { status: 400 })
   }
   return NextResponse.json({
     client_id: creerClientId(adresses as string[]), client_id_issued_at: Math.floor(Date.now() / 1000), redirect_uris: adresses,
