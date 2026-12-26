@@ -308,7 +308,7 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
         zone: w.zone_config ?? { enabled: false },
         // Où arrive l'argent ne sort pas : seulement les moyens en place.
         acompte: acompte ? { actif: acompte.actif, type: acompte.type, valeur: acompte.valeur, delai_heures: acompte.delai_heures, remboursable: acompte.remboursable, remboursement_heures: acompte.remboursement_heures, moyens_de_paiement: moyens(acompte) } : null,
-        fidelite: w.fidelite ?? null,
+        fidelite: fidelitePourIA(objet(w.fidelite)),
         centre_auto: centre ? { actif: centre.actif, lieux: centre.lieux, centres: ((centre.centres ?? []) as Rdv[]).map(c => ({ nom: c.nom, adresse: c.adresse })) } : null,
       }
     },
@@ -381,7 +381,7 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
       if (!Object.keys(demandes(a)).length) throw new Refus('Aucun changement demandé.')
       const actuel = objet(ctx.washer.fidelite)
       await envoyer(ctx, 'PUT', '/api/washer/fidelite', { actif: false, tampons: 10, recompense: 'offerte', valeur: 0, ...actuel, ...demandes(a) })
-      return { fait: true, avant: actuel }
+      return { fait: true, avant: fidelitePourIA(actuel) }
     },
   },
   regler_centre_auto: {
@@ -487,6 +487,13 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
       return { fait: true, supprimee: { libelle: d.label, montant_euros: Number(d.amount) } }
     },
   },
+}
+
+/** Une prestation offerte s'enregistre avec une valeur à 0 : donnée brute, l'assistant y voyait un réglage cassé (2026-12-26). */
+function fidelitePourIA(f: Record<string, unknown> | null) {
+  if (!f) return null
+  const { valeur, recompense, ...reste } = f
+  return { ...reste, recompense: recompense === 'offerte' ? 'prestation offerte' : `remise de ${valeur} ${recompense === 'pourcentage' ? '%' : '€'}` }
 }
 
 function verifierCompta(ctx: ContexteIA) {

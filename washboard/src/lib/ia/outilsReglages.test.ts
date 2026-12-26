@@ -125,6 +125,12 @@ describe('réglages', () => {
     expect(lu.acompte.moyens_de_paiement).toEqual(['PayPal', 'Virement'])
     for (const s of ['paypal.me', 'FR76']) expect(texte).not.toContain(s)
   })
+  it('une prestation offerte ne ressemble pas à un réglage à 0', async () => {
+    const lire = async (fidelite: object) => (await monde({ fidelite }).faire('voir_mes_reglages')).lu.fidelite
+    expect(await lire({ actif: true, tampons: 10, recompense: 'offerte', valeur: 0 })).toEqual({ actif: true, tampons: 10, recompense: 'prestation offerte' })
+    expect((await lire({ recompense: 'pourcentage', valeur: 20 })).recompense).toBe('remise de 20 %')
+    expect((await lire({ recompense: 'montant', valeur: 15 })).recompense).toBe('remise de 15 €')
+  })
   it('change l’acompte sans perdre les moyens de paiement, et refuse sans moyen', async () => {
     const m = monde({ acompte: ACOMPTE })
     await m.faire('regler_acompte', { valeur: 50 })
