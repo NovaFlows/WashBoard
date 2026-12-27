@@ -22,6 +22,9 @@ import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { ajouterJours, bornesInstants, jourParisDe } from '@/lib/chiffresPeriode'
 import { semaineAccueil } from '@/lib/semaineAccueil'
 import AccueilV2 from '@/components/dashboard/AccueilV2'
+import { equipeOuverte } from '@/lib/ia/equipe'
+import { lireEquipe } from '@/lib/ia/equipeServeur'
+import { iaPermise } from '@/lib/ia/services'
 import { washEOuvert } from '@/lib/washE/ouverture'
 
 /** Derniers rendez-vous clôturés lus : servent à savoir si la journée a commencé. */
@@ -113,6 +116,7 @@ export default async function DashboardPage() {
     seuilsVerrou,
     utiliseesCeMois,
     prospectsARappeler,
+    equipe,
   ] = await Promise.all([
     // Les rendez-vous à venir restent lus en entier : c'est le travail des
     // jours qui viennent, et leur nombre est borné par la nature des choses.
@@ -210,6 +214,8 @@ export default async function DashboardPage() {
     quotaReservations(washer) === null ? Promise.resolve(null) : compterReservationsDeLaPeriode(admin, washer),
     // Pastille « prospects à rappeler » (visiteurs partis sans réserver), là où la fonction est ouverte.
     demandesAbandonneesActives(washer) ? compterProspectsARappeler(admin, washer.id, 'dashboard') : Promise.resolve(0),
+    // « Mon équipe » (agents IA), là où elle est ouverte.
+    iaPermise(washer) && equipeOuverte(washer.slug) ? lireEquipe(admin, washer.id) : Promise.resolve(undefined),
   ])
 
   // Même règle que dans les Paramètres : un comptage en échec ne doit pas
@@ -399,6 +405,7 @@ export default async function DashboardPage() {
         // agenda dès un jour sans rendez-vous — faux signal, corrigé avant d'écrire l'écran.
         configurationIncomplete={etapeDemarrage(progress) !== null}
         prospectsARappeler={prospectsARappeler}
+        equipe={equipe}
       />
     </>
   )

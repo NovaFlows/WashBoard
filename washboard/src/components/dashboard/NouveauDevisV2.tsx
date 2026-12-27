@@ -3,22 +3,15 @@
 import { useRouter } from 'next/navigation'
 import { Feuille, BOUTON, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { CLE_ANNONCE_DEVIS, URL_REGLAGE_DEVIS } from '@/lib/demandesDevis'
-import { CLE_LIEN_COURT_VUE, lienCourtOuvert } from '@/lib/lienCourt'
 import { useFicheNouveaute } from '@/hooks/useFicheNouveaute'
 import { useT } from '@/components/i18n/I18nProvider'
-
-/** L'annonce du lien court n'a pas encore été vue : celle des devis passera à l'écran suivant, jamais les deux ensemble. */
-function lienCourtEnAttente(slug: string): boolean {
-  if (typeof window === 'undefined' || !lienCourtOuvert(slug)) return false
-  try { return !localStorage.getItem(CLE_LIEN_COURT_VUE) } catch { return false }
-}
 
 /** Fiche montrée UNE fois à l'arrivée au laveur qui n'a pas ouvert la notification des devis en ligne (Alexandre, 2026-12-25) : elle mène
  *  droit au réglage. Passer par la notification ou l'écran Prestations suffit à ne plus la voir. */
 export default function NouveauDevisV2({ slug, masquer = false }: { slug: string; masquer?: boolean }) {
   const t = useT()
   const router = useRouter()
-  const [ouverte, fermer] = useFicheNouveaute(CLE_ANNONCE_DEVIS, !masquer && !lienCourtEnAttente(slug), slug)
+  const [ouverte, fermer] = useFicheNouveaute(CLE_ANNONCE_DEVIS, !masquer, slug)
   if (!ouverte) return null
 
   return (

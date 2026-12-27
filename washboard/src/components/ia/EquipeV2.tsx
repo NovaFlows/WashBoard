@@ -21,11 +21,12 @@ const ASSISTANTS = '/dashboard/parametres/assistants'
 const PARLER: Partial<Record<ServiceIA, string>> = { claude: 'https://claude.ai/new?q=', chatgpt: 'https://chatgpt.com/?q=' }
 const QUOI = Object.fromEntries(AGENTS_IA.map(a => [a.id, a.quoi]))
 
-export default function EquipeV2({ equipe, relies, liste }: { equipe: Membre[]; relies: ServiceIA[]; liste: ReglagesListeProps }) {
+/** `qui` : la fiche à ouvrir d'emblée (visage touché sur l'accueil). */
+export default function EquipeV2({ equipe, qui, relies, liste }: { equipe: Membre[]; qui?: string; relies: ServiceIA[]; liste: ReglagesListeProps }) {
   const t = useT()
   const router = useRouter()
   const immobile = useReducedMotion()
-  const [ouvert, setOuvert] = useState<string | null>(null)
+  const [ouvert, setOuvert] = useState<string | null>(qui ?? null)
   const [phrase, setPhrase] = useState(0)
   const [libre, setLibre] = useState('')
   const [copie, setCopie] = useState(false)

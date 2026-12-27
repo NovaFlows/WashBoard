@@ -29,6 +29,8 @@ import type { JourSemaine } from '@/lib/semaineAccueil'
 import { repartirProchains } from '@/lib/prochainsAccueil'
 import { adresseAvecLieu } from '@/lib/centreAuto'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
+import EquipeAccueilV2 from '@/components/ia/EquipeAccueilV2'
+import type { Membre } from '@/lib/ia/equipe'
 import { CarteParrainageV2, CelebrationParrainageV2 } from '@/components/dashboard/ParrainageAccueilV2'
 import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
@@ -312,6 +314,8 @@ type Props = {
   aideParWashE?: boolean
   /** Prospects (visiteurs partis sans réserver) encore à rappeler ; 0 ou absent = rien à montrer. */
   prospectsARappeler?: number
+  /** « Mon équipe » (agents IA) ; absente = pas ouverte sur ce compte. */
+  equipe?: readonly Membre[]
   /** Accueil d'un employé (offre Business) : ses seuls rendez-vous, sans prix ni chiffres de l'entreprise,
    *  liens vers son agenda (/employe/calendrier). Le serveur n'envoie de toute façon ni prix ni widget. */
   employe?: boolean
@@ -356,6 +360,7 @@ function AccueilInterne({
   nomLaveur,
   aideParWashE = false,
   prospectsARappeler = 0,
+  equipe,
 }: Props) {
   const t = useT()
   const loc = useLocale()
@@ -579,6 +584,8 @@ function AccueilInterne({
         </div>
       )}
       </div>
+
+      {!employe && !premierJour && equipe && <EquipeAccueilV2 equipe={equipe} />}
 
       {grandEcran ? (
         // Châssis bureau (passe « bureau », 2026-10-05) : planche `Main.dc.html` — deux colonnes,

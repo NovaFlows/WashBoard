@@ -13,7 +13,7 @@ import { washerDuUtilisateur } from '@/lib/washerCourant'
 const COLONNES =
   'id, name, slug, trial_ends_at, subscription_status, plan, grandfathered, pro_offert_jusqu_au, stripe_subscription_id, cancels_at, created_at, subscription_ends_at'
 
-export default async function AgentsPage() {
+export default async function AgentsPage({ searchParams }: { searchParams: Promise<{ qui?: string }> }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -24,5 +24,5 @@ export default async function AgentsPage() {
   const admin = createAdminClient()
   const [connexions, equipe] = await Promise.all([listerConnexions(admin, washer.id), equipeOuverte(washer.slug) ? lireEquipe(admin, washer.id) : null])
   const props = { relies: connexions.map(c => c.service), liste: { nom: washer.name, slug: washer.slug, plan: washer.plan, grandfathered: washer.grandfathered } }
-  return equipe ? <EquipeV2 equipe={equipe} {...props} /> : <AgentsV2 {...props} />
+  return equipe ? <EquipeV2 equipe={equipe} qui={(await searchParams).qui} {...props} /> : <AgentsV2 {...props} />
 }

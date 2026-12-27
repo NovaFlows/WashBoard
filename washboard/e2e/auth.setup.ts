@@ -20,9 +20,7 @@ setup('authentification laveur', async ({ page }) => {
   await page.click('button[type="submit"]')
   await page.waitForURL(/\/dashboard/, { timeout: 30_000 })
   await expect(page).toHaveURL(/\/dashboard/)
-  // Annonce du lien court (NouveauLienCourtV2) marquée vue : elle s'ouvre sinon par-dessus chaque page.
-  await page.evaluate(() => localStorage.setItem('wb-nouveaute-lien-court', '1'))
-  // Même chose pour la présentation de Wash-E (ouvert à tous depuis le 2026-12-23).
+  // Présentation de Wash-E (ouvert à tous depuis le 2026-12-23) marquée vue : elle s'ouvre sinon par-dessus chaque page.
   await page.evaluate(() => localStorage.setItem('wb-wash-e-intro-vue', '1'))
   // Et pour l'annonce des devis en ligne (NouveauDevisV2, 2026-12-25).
   await page.evaluate(() => localStorage.setItem('wb_annonce_devis_fermee', '1'))
