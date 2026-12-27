@@ -27,6 +27,7 @@ export default function EquipeV2({ equipe, relies, liste }: { equipe: Membre[]; 
   const immobile = useReducedMotion()
   const [ouvert, setOuvert] = useState<string | null>(null)
   const [phrase, setPhrase] = useState(0)
+  const [libre, setLibre] = useState('')
   const [copie, setCopie] = useState(false)
   const [saisie, setSaisie] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
@@ -35,7 +36,9 @@ export default function EquipeV2({ equipe, relies, liste }: { equipe: Membre[]; 
   const services = SERVICES_IA.filter(s => relies.includes(s))
   const membres = equipe.map(m => ({ ...m, prenom: renommes[m.id] ?? m.prenom }))
   const membre = membres.find(m => m.id === ouvert)
-  const phrases = membre ? FICHES[membre.id].exemples.map(e => t(e, { prenom: membre.prenom })) : []
+  // « Passe-moi Léa » d'abord : appelée sans rien préciser, elle déroule tout son travail (roleDe, lib/ia/equipe.ts).
+  const phrases = membre ? ['Dans WashBoard, passe-moi {prenom}.', ...FICHES[membre.id].exemples].map(e => t(e, { prenom: membre.prenom })) : []
+  const message = membre && libre.trim() ? t('Dans WashBoard, demande à {prenom} : {demande}', { prenom: membre.prenom, demande: libre.trim() }) : phrases[phrase]
 
   function etatDe(m: Membre): string {
     const min = m.ilYaMin
@@ -44,9 +47,9 @@ export default function EquipeV2({ equipe, relies, liste }: { equipe: Membre[]; 
     const h = Math.round(min / 60)
     return h < 48 ? t('A travaillé il y a {n} h', { n: h }) : t('A travaillé il y a {n} j', { n: Math.round(h / 24) })
   }
-  function ouvrir(id: string) { setOuvert(id); setPhrase(0); setCopie(false); setSaisie(null); setErreur(null) }
+  function ouvrir(id: string) { setOuvert(id); setPhrase(0); setLibre(''); setCopie(false); setSaisie(null); setErreur(null) }
   // Sans `await` avant l'ouverture : l'iPhone bloquerait la nouvelle page.
-  function copier() { navigator.clipboard?.writeText(phrases[phrase]).then(() => setCopie(true), () => {}) }
+  function copier() { navigator.clipboard?.writeText(message).then(() => setCopie(true), () => {}) }
   async function renommer(e: React.FormEvent) {
     e.preventDefault()
     if (!membre || saisie === null || envoi) return
@@ -98,7 +101,7 @@ export default function EquipeV2({ equipe, relies, liste }: { equipe: Membre[]; 
           pied={services.length > 0 ? (
             <div className="flex w-full flex-col gap-2">
               {services.map((s, i) => (
-                <a key={s} href={PARLER[s] + encodeURIComponent(phrases[phrase])} target="_blank" rel="noopener noreferrer" onClick={copier}
+                <a key={s} href={PARLER[s] + encodeURIComponent(message)} target="_blank" rel="noopener noreferrer" onClick={copier}
                   className={`${BOUTON} w-full ${i ? 'border border-[color:var(--v2-filet-fort)]' : FOND_SERVICE[s] ? 'text-white' : 'text-[color:var(--v2-color-sur-accent)]'}`} style={i ? PRESSION : { ...PRESSION, background: FOND_SERVICE[s] ?? 'var(--v2-color-accent)' }}>
                   {t('Parler à {prenom} dans {nom}', { prenom: membre.prenom, nom: NOM_SERVICE[s] })}
                 </a>
@@ -117,13 +120,17 @@ export default function EquipeV2({ equipe, relies, liste }: { equipe: Membre[]; 
               </motion.p>
             </div>
             <p className={`text-[15px] leading-snug ${corps}`}>{t(QUOI[membre.id])}</p>
+            <div>
+              <label htmlFor="demande-libre" className={`mb-2 block text-[15px] ${corpsFort}`}>{t('Que voulez-vous lui demander ?')}</label>
+              <textarea id="demande-libre" value={libre} maxLength={500} rows={2} onChange={e => { setLibre(e.target.value); setCopie(false) }} placeholder={t('Écrivez ce que vous voulez')} className={`${CHAMP} h-auto resize-none py-2.5 leading-snug`} />
+            </div>
             <fieldset>
-              <legend className={`mb-2 text-[15px] ${corpsFort}`}>{t('Que voulez-vous lui demander ?')}</legend>
+              <legend className={`mb-2 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Ou choisissez une idée')}</legend>
               <div className="space-y-2">
                 {phrases.map((p, i) => (
-                  <label key={p} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[var(--v2-radius-bouton)] border px-3.5 py-2.5 text-[14.5px] leading-snug ${corps} ${i === phrase ? 'border-[color:var(--v2-color-accent)]' : 'border-[color:var(--v2-filet-fort)]'}`}>
-                    <input type="radio" name="phrase" checked={i === phrase} onChange={() => { setPhrase(i); setCopie(false) }} className="h-[18px] w-[18px] shrink-0 accent-[color:var(--v2-color-accent)]" />
-                    <span>{p}</span>
+                  <label key={p} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[var(--v2-radius-bouton)] border px-3.5 py-2.5 text-[14.5px] leading-snug ${corps} ${!libre.trim() && i === phrase ? 'border-[color:var(--v2-color-accent)]' : 'border-[color:var(--v2-filet-fort)]'}`}>
+                    <input type="radio" name="phrase" checked={!libre.trim() && i === phrase} onChange={() => { setPhrase(i); setLibre(''); setCopie(false) }} className="h-[18px] w-[18px] shrink-0 accent-[color:var(--v2-color-accent)]" />
+                    <span>{p}{i === 0 && <span className="mt-0.5 block text-[12.5px] text-[color:var(--v2-color-gris)]">{t('Pour un point complet')}</span>}</span>
                   </label>
                 ))}
               </div>

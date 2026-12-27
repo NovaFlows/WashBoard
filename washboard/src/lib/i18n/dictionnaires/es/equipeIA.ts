@@ -2,6 +2,11 @@ import type { Dictionnaire } from '../../traduire'
 
 // « Mon équipe » : les agents IA en personnages (lib/ia/equipe.ts), 2026-12-27.
 export const equipeIA: Dictionnaire = {
+  "Écrivez ce que vous voulez": "Escribe lo que quieras",
+  "Ou choisissez une idée": "O elige una idea",
+  "Pour un point complet": "Para un repaso completo",
+  "Dans WashBoard, passe-moi {prenom}.": "En WashBoard, pásame con {prenom}.",
+  "Dans WashBoard, demande à {prenom} : {demande}": "En WashBoard, pídele a {prenom}: {demande}",
   "Mon équipe": "Mi equipo",
   "Touchez un collègue pour lui parler": "Toca a un compañero para hablarle",
   "Sept collègues prêts à vous aider": "Siete compañeros listos para ayudarte",

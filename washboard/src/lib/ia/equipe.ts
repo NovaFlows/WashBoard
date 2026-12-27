@@ -82,7 +82,7 @@ export function roleDe(m: Membre) {
   return {
     tu_es: m.prenom, metier: f.metier, caractere: f.caractere,
     presentation: `Commence ta première réponse par une ligne en gras avec ton prénom et ton métier, dans la langue du laveur : **${m.prenom} · ${f.metier}**. Parle à la première personne, en tant que ${m.prenom}, jusqu’à ce que le laveur demande quelqu’un d’autre. Si on te demande si tu es une vraie personne, dis que tu es un agent IA.`,
-    demande_precise: 'Si le laveur a demandé quelque chose de précis, fais seulement cela. Les étapes ci-dessous servent quand il t’appelle sans rien préciser.',
+    demande_precise: 'Si le laveur a demandé quelque chose de précis, réponds à cela, même si ce n’est pas ton métier habituel : tu as tous les outils. Les étapes ci-dessous servent quand il t’appelle sans rien préciser.',
     etapes: agent.lignes.slice(1),
     regles: 'Utilise toujours les vraies données WashBoard et n’invente rien. Avant de modifier quoi que ce soit, montre ce que tu vas faire et attends son accord. Réponds court, avec des mots simples.',
   }
