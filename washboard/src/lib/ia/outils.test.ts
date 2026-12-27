@@ -160,7 +160,7 @@ describe('modifications', () => {
     const m = monde({ peutModifier: false })
     for (const [nom, o] of Object.entries(OUTILS)) if (!o.lecture) expect((await m.faire(nom, {})).texte).toContain('lecture seule')
     expect(decrireOutils(false).every(o => (o.annotations as { readOnlyHint: boolean }).readOnlyHint)).toBe(true)
-    expect(decrireOutils(true)).toHaveLength(Object.keys(OUTILS).length)
+    expect(decrireOutils(true)).toHaveLength(Object.keys(OUTILS).length - 1) // sans « appeler un collègue », réservé aux comptes qui ont l'équipe
   })
   it('un outil inconnu ne fait rien', async () => {
     const m = monde()

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { porteurDuJeton } from '@/lib/ia/connexions'
+import { equipeOuverte } from '@/lib/ia/equipe'
+import { lireEquipe } from '@/lib/ia/equipeServeur'
 import { CONSIGNES, OUTILS, appelerOutil, decrireOutils, type LaveurIA } from '@/lib/ia/outils'
 import { traiterMessage } from '@/lib/ia/protocole'
 import { baseSite } from '@/lib/ia/regles'
@@ -37,11 +39,12 @@ export async function POST(req: Request) {
     let message: unknown = null
     try { message = JSON.parse(texte) } catch { /* `traiterMessage` refuse un message vide */ }
 
+    const equipe = equipeOuverte(washer.slug) ? await lireEquipe(admin, washer.id) : undefined
     const { statut, corps } = await traiterMessage(message, {
-      nom: 'WashBoard', version: '1.0.0', consignes: CONSIGNES, outils: decrireOutils(porteur.peut_modifier),
+      nom: 'WashBoard', version: '1.0.0', consignes: CONSIGNES, outils: decrireOutils(porteur.peut_modifier, equipe),
       appeler: async (nom, args) => {
         const r = await appelerOutil({
-          admin, washer: washer as LaveurIA, fuseau: fuseauDuLaveur(washer), peutModifier: porteur.peut_modifier, maintenant: Date.now(),
+          admin, washer: washer as LaveurIA, fuseau: fuseauDuLaveur(washer), peutModifier: porteur.peut_modifier, maintenant: Date.now(), equipe,
           agir: faire => commeLeLaveur(admin, porteur.user_id, faire),
         }, nom, args, e => logger.error('ia.outil_failed', { washerId: washer.id, outil: nom }, e))
         // Trace de ce que l'assistant a fait, sans aucune donnée client.

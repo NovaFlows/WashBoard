@@ -1,6 +1,9 @@
 import { notFound, redirect } from 'next/navigation'
 import AgentsV2 from '@/components/ia/AgentsV2'
+import EquipeV2 from '@/components/ia/EquipeV2'
 import { listerConnexions } from '@/lib/ia/connexions'
+import { equipeOuverte } from '@/lib/ia/equipe'
+import { lireEquipe } from '@/lib/ia/equipeServeur'
 import { iaOuverte, iaPermise } from '@/lib/ia/services'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
@@ -18,6 +21,8 @@ export default async function AgentsPage() {
   if (!iaOuverte(washer.slug)) notFound()
   // L'écran du dessus présente l'offre Starter.
   if (!iaPermise(washer)) redirect('/dashboard/parametres/assistants')
-  const connexions = await listerConnexions(createAdminClient(), washer.id)
-  return <AgentsV2 relies={connexions.map(c => c.service)} liste={{ nom: washer.name, slug: washer.slug, plan: washer.plan, grandfathered: washer.grandfathered }} />
+  const admin = createAdminClient()
+  const [connexions, equipe] = await Promise.all([listerConnexions(admin, washer.id), equipeOuverte(washer.slug) ? lireEquipe(admin, washer.id) : null])
+  const props = { relies: connexions.map(c => c.service), liste: { nom: washer.name, slug: washer.slug, plan: washer.plan, grandfathered: washer.grandfathered } }
+  return equipe ? <EquipeV2 equipe={equipe} {...props} /> : <AgentsV2 {...props} />
 }

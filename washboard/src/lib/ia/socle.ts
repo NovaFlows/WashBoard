@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
+import type { Membre } from './equipe'
 import type { AppelRoute } from './session'
 
 // Ce que partagent les outils de l'assistant (outils.ts : l'agenda et les chiffres ; outilsReglages.ts : tout ce qui se règle).
@@ -10,6 +11,8 @@ type Admin = SupabaseClient<any, any, any>
 export type LaveurIA = { id: string; slug: string; name: string; user_id: string } & Record<string, unknown>
 export type ContexteIA = {
   admin: Admin; washer: LaveurIA; fuseau: string; peutModifier: boolean; maintenant: number
+  /** « Mon équipe », sur les comptes où elle est ouverte. */
+  equipe?: readonly Membre[]
   agir: <T>(faire: (appeler: AppelRoute) => Promise<T>) => Promise<T>
 }
 

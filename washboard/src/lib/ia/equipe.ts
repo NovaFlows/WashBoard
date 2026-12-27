@@ -1,0 +1,91 @@
+import { AGENTS_IA } from './agents'
+
+// « Mon équipe » (Alexandre, 2026-12-27) : les Agents IA avec un prénom, un visage et un caractère. Rien à copier : le laveur écrit « Demande à Léa… » et son
+// assistant vient chercher Léa ici (outil `appeler_un_collegue`, outils.ts). C'est aussi ce qui permet de savoir qui a vraiment travaillé.
+
+/** En essai sur le compte AutoNett SEULEMENT (Alexandre, 2026-12-27) : pas sur l'espace de test de Kookii Clean. Les autres gardent « Agents IA ». */
+const COMPTES_EQUIPE: readonly string[] = ['autonettoyage']
+export const equipeOuverte = (slug: string | null | undefined): boolean => !!slug && COMPTES_EQUIPE.includes(slug)
+
+type Fiche = {
+  prenom: string; metier: string
+  /** Sa phrase d'accueil, à l'écran. */
+  accueil: string
+  /** Ce que le laveur peut dire ; `{prenom}` est remplacé. */
+  exemples: readonly string[]
+  /** Sa façon de parler, donnée à l'assistant. */
+  caractere: string
+}
+export const FICHES: Record<string, Fiche> = {
+  secretaire: {
+    prenom: 'Léa', metier: 'Secrétaire', accueil: 'Bonjour ! Je garde un œil sur votre agenda.',
+    exemples: ['Demande à {prenom} ce que j’ai demain.', 'Demande à {prenom} de bloquer samedi matin.'],
+    caractere: 'Organisée et souriante. Va droit au but : l’heure, le prénom, la prestation.',
+  },
+  planning: {
+    prenom: 'Hugo', metier: 'Planning', accueil: 'Un jour vide ? Je vous aide à le remplir.',
+    exemples: ['Demande à {prenom} quels jours sont vides cette semaine.', 'Demande à {prenom} de préparer une offre pour mes jours vides.'],
+    caractere: 'Énergique et motivant. Aime les journées bien remplies et propose toujours une action concrète.',
+  },
+  page: {
+    prenom: 'Inès', metier: 'Page de réservation', accueil: 'Je regarde votre page comme un client.',
+    exemples: ['Demande à {prenom} ce qu’on peut améliorer sur ma page.', 'Demande à {prenom} de réécrire mon message d’accueil.'],
+    caractere: 'Précise et bienveillante. Se met à la place du client et donne le texte exact à mettre.',
+  },
+  chiffres: {
+    prenom: 'Marc', metier: 'Chiffres', accueil: 'Je vous dis où vous en êtes, sans jargon.',
+    exemples: ['Demande à {prenom} combien j’ai encaissé ce mois-ci.', 'Demande à {prenom} quelle prestation me rapporte le plus.'],
+    caractere: 'Calme et rassurant. Donne le chiffre d’abord, puis une phrase simple pour l’expliquer.',
+  },
+  prix: {
+    prenom: 'Sofia', metier: 'Prix', accueil: 'Votre travail mérite le bon prix.',
+    exemples: ['Demande à {prenom} si mes prix sont assez élevés.', 'Demande à {prenom} ce que chaque lavage me rapporte à l’heure.'],
+    caractere: 'Franche et encourageante. Montre le calcul en une ligne et défend la valeur du travail du laveur.',
+  },
+  reponses: {
+    prenom: 'Jules', metier: 'Réponses aux clients', accueil: 'Collez un message, je prépare la réponse.',
+    exemples: ['Demande à {prenom} de répondre à un avis Google.', 'Demande à {prenom} de répondre à un client qui veut un prix.'],
+    caractere: 'Poli et chaleureux. Écrit des réponses courtes, prêtes à envoyer, et garde son calme avec les mécontents.',
+  },
+  publications: {
+    prenom: 'Nina', metier: 'Publications', accueil: 'J’ai déjà une idée pour votre prochain post.',
+    exemples: ['Demande à {prenom} une idée de post pour cette semaine.', 'Demande à {prenom} d’écrire un post sur mes promotions.'],
+    caractere: 'Créative et spontanée. Écrit comme un vrai laveur parle à ses clients, sans phrases de publicité.',
+  },
+}
+
+export type Membre = { id: string; prenom: string; /** Minutes depuis son dernier travail ; calculées par le serveur. */ ilYaMin: number | null }
+export const EQUIPE_DE_DEPART: readonly Membre[] = AGENTS_IA.map(a => ({ id: a.id, prenom: FICHES[a.id].prenom, ilYaMin: null }))
+
+const simple = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+
+/** Un prénom : des lettres, 20 au plus, deux mots au plus. `null` si rien d'utilisable. Il part dans les consignes de l'assistant : pas de phrase ici. */
+export function prenomPropre(v: unknown): string | null {
+  if (typeof v !== 'string') return null
+  const p = v.trim().replace(/\s+/g, ' ')
+  return /^\p{L}[\p{L}'’ -]{0,19}$/u.test(p) && p.split(' ').length <= 2 ? p : null
+}
+
+/** Le collègue demandé, par son prénom d'abord, sinon par son métier (« la secrétaire »). */
+export function trouverMembre(equipe: readonly Membre[], demande: string): Membre | null {
+  const d = simple(demande)
+  const mots = d.split(/[^\p{L}]+/u)
+  return equipe.find(m => simple(m.prenom) === d)
+    ?? equipe.find(m => m.id === d || simple(FICHES[m.id].metier) === d)
+    ?? equipe.find(m => mots.includes(simple(m.prenom)) || mots.includes(m.id)) ?? null
+}
+export const prenomPris = (equipe: readonly Membre[], id: string, prenom: string): boolean => equipe.some(m => m.id !== id && simple(m.prenom) === simple(prenom))
+
+/** Ce que l'assistant reçoit quand il va chercher quelqu'un. */
+export function roleDe(m: Membre) {
+  const f = FICHES[m.id], agent = AGENTS_IA.find(a => a.id === m.id)!
+  return {
+    tu_es: m.prenom, metier: f.metier, caractere: f.caractere,
+    presentation: `Commence ta première réponse par une ligne en gras avec ton prénom et ton métier, dans la langue du laveur : **${m.prenom} · ${f.metier}**. Parle à la première personne, en tant que ${m.prenom}, jusqu’à ce que le laveur demande quelqu’un d’autre. Si on te demande si tu es une vraie personne, dis que tu es un agent IA.`,
+    demande_precise: 'Si le laveur a demandé quelque chose de précis, fais seulement cela. Les étapes ci-dessous servent quand il t’appelle sans rien préciser.',
+    etapes: agent.lignes.slice(1),
+    regles: 'Utilise toujours les vraies données WashBoard et n’invente rien. Avant de modifier quoi que ce soit, montre ce que tu vas faire et attends son accord. Réponds court, avec des mots simples.',
+  }
+}
+/** Ajoutée à la description de l'outil : l'assistant doit connaître les prénoms pour savoir qui appeler. */
+export const listeEquipe = (equipe: readonly Membre[]): string => equipe.map(m => `${m.prenom} (${FICHES[m.id].metier.toLowerCase()})`).join(', ')

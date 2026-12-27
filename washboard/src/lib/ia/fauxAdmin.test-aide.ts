@@ -18,6 +18,12 @@ export function fauxAdmin(tables: Record<string, L[]>, pannes: string[] = []) {
       select: (_: string, o?: { count?: string }) => { compte = !!o?.count; return q },
       insert: (v: L) => { mode = 'ajout'; valeurs = v; return q },
       update: (v: L) => { mode = 'maj'; valeurs = v; return q },
+      upsert: (v: L, o: { onConflict: string }) => {
+        const deja = (tables[table] ??= []).find(l => o.onConflict.split(',').every(c => l[c] === v[c]))
+        mode = deja ? 'maj' : 'ajout'; valeurs = v
+        if (deja) filtres.push(l => l === deja)
+        return q
+      },
       eq: (c: string, v: unknown) => { filtres.push(l => l[c] === v); return q },
       neq: (c: string, v: unknown) => { filtres.push(l => l[c] !== v); return q },
       is: (c: string, v: null) => { filtres.push(l => (l[c] ?? null) === v); return q },

@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
 import AssistantsV2 from '@/components/ia/AssistantsV2'
 import { listerConnexions } from '@/lib/ia/connexions'
+import { equipeOuverte } from '@/lib/ia/equipe'
 import { adresseMcp } from '@/lib/ia/regles'
 import { getT } from '@/lib/i18n/serveur'
 import { iaOuverte, iaPermise } from '@/lib/ia/services'
@@ -26,6 +27,7 @@ export default async function AssistantsPage() {
   return (
     <AssistantsV2
       adresse={adresseMcp()}
+      equipe={equipeOuverte(washer.slug)}
       connexions={await listerConnexions(createAdminClient(), washer.id)}
       liste={{ nom: washer.name, slug: washer.slug, plan: washer.plan, grandfathered: washer.grandfathered }}
     />
