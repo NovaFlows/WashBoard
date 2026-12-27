@@ -50,8 +50,8 @@ describe('demande d’autorisation', () => {
     for (const v of ['https://pirate.fr', '//pirate.fr', '/dashboard', '/connecter-ia', '/connecter-ia/../x?', '/connecter-ia?a\\b', null]) expect(suiteConnexion(v)).toBeNull()
   })
   it('réservé aux comptes d’AutoNett', () => {
-    expect(iaOuverte('autonettoyage')).toBe(true)
-    for (const s of ['kookii-clean', 'kookii-clean-test', '', null]) expect(iaOuverte(s)).toBe(false)
+    for (const s of ['autonettoyage', 'kookii-clean-test']) expect(iaOuverte(s)).toBe(true)
+    for (const s of ['kookii-clean', 'un-autre-laveur', '', null]) expect(iaOuverte(s)).toBe(false)
     const w = { slug: 'autonettoyage', subscription_status: 'active' }
     for (const plan of ['starter', 'pro', 'business']) expect(iaPermise({ ...w, plan })).toBe(true)
     expect(iaPermise({ ...w, plan: 'decouverte' })).toBe(false)

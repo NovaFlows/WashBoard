@@ -12,8 +12,8 @@ export const NOM_SERVICE: Record<ServiceIA, string> = { claude: 'Claude', chatgp
 /** Bouton « Ouvrir Claude » dans son orange (Alexandre, 2026-12-27), un peu foncé pour que le texte blanc reste lisible. Les autres gardent la couleur de l'appli. */
 export const FOND_SERVICE: Partial<Record<ServiceIA, string>> = { claude: '#BA5A38' }
 
-/** En essai sur AutoNett et sa copie de test (Alexandre, 2026-12-26). La copie de Kookii Clean lui appartient : jamais ici sans son accord. */
-export const COMPTES_ESSAI_IA: readonly string[] = ['autonettoyage', 'autonett-test']
+/** En essai sur AutoNett, sa copie de test, et l'espace de test de Kookii Clean (Alexandre, 2026-12-27). Jamais son vrai compte. */
+export const COMPTES_ESSAI_IA: readonly string[] = ['autonettoyage', 'autonett-test', 'kookii-clean-test']
 /** Passer à `true` ouvre la fonction à tous les laveurs, sur le signal d'Alexandre. L'offre est vérifiée à part (`assistants_ia` dans plan.ts). */
 const IA_OUVERTE_A_TOUS: boolean = false
 /** Le laveur voit-il « Mes assistants » ? En Découverte aussi : l'écran lui présente alors l'offre Starter. */
