@@ -12,6 +12,7 @@ import EncartFidelite, { useApercuFidelite } from './EncartFidelite'
 import { trackFunnelStep, type FunnelStep, resolveCampagne, resolveCreation } from '@/lib/funnelTracking'
 import { accordPourServeur, evenementPixel } from '@/lib/metaPixel'
 import { objetDeCategorie } from '@/lib/objetReservation'
+import { formulairePrerempli, signalerReservation, trouverPrestation } from '@/lib/integrationSite'
 import StepPrestation from './StepPrestation'
 import { useDemanderDevis } from './OngletsReservation'
 import { separerSurDevis } from '@/lib/surDevis'
@@ -84,6 +85,8 @@ type Props = {
   /** Le laveur propose une carte de fidélité : elle se cherche quand le client tape ses
    *  coordonnées (lib/fidelite.ts, EncartFidelite). */
   fideliteProposee?: boolean
+  /** Prestation demandée par l'adresse (`?prestation=`), identifiant ou nom : elle arrive déjà cochée (lib/integrationSite.ts). */
+  prestationDemandee?: string | null
 }
 
 /** Rendez-vous à venir et congés, chargés à la demande.
@@ -152,7 +155,7 @@ export type FormState = Partial<BookingFormData>
 /** Les trois cartes de l'accordéon. */
 type Section = 1 | 2 | 3
 
-export default function BookingForm({ washer, services: catalogue, categories, availabilities, disponibilites, accent = '#2563eb', whatsappHref = null, promotion = null, acompte = null, fideliteProposee = false }: Props) {
+export default function BookingForm({ washer, services: catalogue, categories, availabilities, disponibilites, accent = '#2563eb', whatsappHref = null, promotion = null, acompte = null, fideliteProposee = false, prestationDemandee = null }: Props) {
   const t = useT()
   // Laveur qui propose le devis en ligne : ce qui n'a pas de prix ne se réserve pas, un bouton mène à l'onglet devis.
   const demanderDevis = useDemanderDevis()
@@ -166,11 +169,11 @@ export default function BookingForm({ washer, services: catalogue, categories, a
   const [slotVersion, setSlotVersion] = useState(0)
   const [prestationComplete, setPrestationComplete] = useState(false)
   const [screen, setScreen] = useState<'form' | 'done'>('form')
-  const [form, setForm] = useState<FormState>({})
+  const [form, setForm] = useState<FormState>(() => formulairePrerempli(trouverPrestation(services, prestationDemandee), categories))
   // Code promo accepté par le serveur et téléphone tapé (le code ne sert qu'une fois par numéro).
   const [codeApplique, setCodeApplique] = useState<CodeApplique | null>(null)
   const [telephoneSaisi, setTelephoneSaisi] = useState('')
-  const [categorie, setCategorie] = useState<string | null>(catalogue[0]?.category_id ?? null)
+  const [categorie, setCategorie] = useState<string | null>((trouverPrestation(catalogue, prestationDemandee) ?? catalogue[0])?.category_id ?? null)
   const [bookingId, setBookingId] = useState<string | null>(null)
   const [acompteDu, setAcompteDu] = useState<AcompteDu | null>(null)
   const [fideliteDue, setFideliteDue] = useState<FideliteDue | null>(null)
@@ -296,6 +299,7 @@ export default function BookingForm({ washer, services: catalogue, categories, a
       // Appelé APRÈS l'affichage de la confirmation : un échec de mesure ne
       // doit jamais retarder ce que le client attend.
       const montant = Number(json.data?.booked_price)
+      signalerReservation({ id: json.data.id, prestation: selectedService?.name ?? null, debut: form.scheduled_at ?? null, montant: Number.isFinite(montant) ? montant : null })
       evenementPixel('Schedule', undefined, accordMeta?.evenement)
       evenementPixel('Purchase', {
         currency: 'EUR',

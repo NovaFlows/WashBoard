@@ -1,6 +1,6 @@
 # Contexte partagé — WashBoard
 
-Dernière mise à jour : 2026-12-24.
+Dernière mise à jour : 2026-12-27.
 
 ## Sécurité et anti-robots (2026-12-04) — voir `SECURITE.md`
 - Résumé de tout ce qui a été fait en sécurité, des règles de test et des interrupteurs : `SECURITE.md` à la racine.
@@ -8,6 +8,10 @@ Dernière mise à jour : 2026-12-24.
   - Turnstile + durée minimale de 3 s (#45, en production) ;
   - compteurs par client et par connexion (#46), actifs seulement avec `ANTIROBOT_COMPTEURS=actif` en Production.
 - Plus de réservation publique envoyée par un test automatisé en production. Les tests se font sur aperçu, CI ou poste de dev ; en production, Ryan teste sur son téléphone.
+
+## Réservation dans le site du laveur : options (branche `feat/integration-site-options`, 2026-12-27, PAS fusionnée)
+- `public/integration.js` : prestation déjà cochée (`data-prestation` sur un lien ou sur la ligne, ou `?prestation=` dans l'adresse ; nom ou identifiant), événement `washboard:reservation` (`{ id, prestation, debut, montant }`, jamais de coordonnées), « Réservation propulsée par WashBoard » toujours visible en mode intégré. Logique dans `src/lib/integrationSite.ts`, tests `e2e/integration-site.spec.ts`.
+- Pas fait : clé d'accès pour un serveur (API privée), envoi de la réservation à un serveur, transmission de `fbclid` à la page intégrée.
 
 ## Demander un devis (2026-12-24), AutoNett seul
 - Page publique : onglets « Réserver » / « Demander un devis » (photos + besoin + adresse + coordonnées). Le laveur chiffre depuis Devis et factures, le client accepte sur `/devis/<id>?j=<jeton>` en choisissant son créneau. Sans IA : aucun prix que le laveur n'a pas fixé.

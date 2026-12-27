@@ -39,11 +39,14 @@ type Props = {
  besoinEau?: boolean
  /** Le laveur propose « Demander un devis » : l'onglet apparaît au-dessus du formulaire. */
  avecDevis?: boolean
+ /** Page affichée dans le site du laveur : « propulsée par WashBoard » reste visible en bas. */
+ integree?: boolean
+ prestationDemandee?: string | null
  /** Fuseau du laveur (lib/fuseaux.ts), lu à part lui aussi ; absent = Paris. */
  fuseau?: string
 }
 /** Présentation classique : les lectures et contrôles restent dans la route publique. */
-export default async function LegacyBookingPage({washer, services, categories, availabilities, plafondAtteint, facturationPrete, pixelId, conversions = false, promotion = null, acompte = null, fideliteProposee = false, centreAuto = null, plusieursPrestations = false, silhouettesCouleur = false, rechercheVoiture = false, besoinPrise = false, besoinEau = false, avecDevis = false, fuseau}: Props) {
+export default async function LegacyBookingPage({washer, services, categories, availabilities, plafondAtteint, facturationPrete, pixelId, conversions = false, promotion = null, acompte = null, fideliteProposee = false, centreAuto = null, plusieursPrestations = false, silhouettesCouleur = false, rechercheVoiture = false, besoinPrise = false, besoinEau = false, avecDevis = false, integree = false, prestationDemandee = null, fuseau}: Props) {
   const t = await getT()
   const personnalisee = hasFeature(washer, 'page_personnalisee')
   const logoUrl       = personnalisee ? washer.logo_url : null
@@ -100,6 +103,7 @@ export default async function LegacyBookingPage({washer, services, categories, a
       acompte={acompte}
       fideliteProposee={fideliteProposee}
       centreAuto={centreAuto}
+      prestationDemandee={prestationDemandee}
     />
   )
 
@@ -257,8 +261,8 @@ export default async function LegacyBookingPage({washer, services, categories, a
             </a>
           </div>
         )}
-        {!personnalisee && (
-          // La marque de l'offre gratuite. Discrète mais cliquable : c'est le
+        {(!personnalisee || integree) && (
+          // La marque de l'offre gratuite, et de la réservation affichée dans le site du laveur. Discrète mais cliquable : c'est le
           // seul canal d'acquisition que le produit s'offre à lui-même.
           <p className="mt-10 text-center text-xs text-slate-400 dark:text-slate-500">
             {t('Réservation propulsée par')}{' '}

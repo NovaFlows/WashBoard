@@ -33,8 +33,9 @@ export default function OngletsReservation({ laveur, objets, accent, dansLaPage 
   }, [laveur.id])
   const choisir = (d: boolean) => { setDevis(d); if (d) setOuvert(true) }
   // Page rechargée : on revient sur l'onglet où l'on était. Après le montage seulement, le serveur ne le connaît pas.
+  // Une prestation demandée par l'adresse passe avant : elle est cochée dans « Réserver ».
   // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture du navigateur au montage
-  useEffect(() => { if (ongletDevisOuvert(laveur.id)) choisir(true) }, [laveur.id])
+  useEffect(() => { if (!new URLSearchParams(window.location.search).has('prestation') && ongletDevisOuvert(laveur.id)) choisir(true) }, [laveur.id])
   return <>
     <div role="tablist" aria-label={t('Réserver ou demander un devis')} className="mb-3 grid grid-cols-2 gap-1 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-1">
       {[false, true].map(d => <button key={String(d)} type="button" role="tab" id={d ? 'onglet-devis' : 'onglet-reserver'} aria-selected={devis === d}

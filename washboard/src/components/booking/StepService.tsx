@@ -23,6 +23,8 @@ type Props = {
   onDevis?: ((objet: string | null) => void) | null
   categories: ServiceCategory[]
   selected: { service_id?: string; vehicle_type?: string }
+  /** Catégorie de la prestation demandée par l'adresse : son onglet s'ouvre, même si elle est sur devis. */
+  categorieDemandee?: string | null
   /** Le laveur a rempli ses informations de facturation : une vraie facture
    *  sera émise après la prestation. Sinon, le client pro ne recevra qu'un
    *  récapitulatif — on ne lui promet pas une facture qui ne viendra pas. */
@@ -61,7 +63,7 @@ const VEHICLE_IMAGES: Record<string, string> = {
 const UNCATEGORIZED = '__none__'
 const AUCUNE: Service[] = []
 
-export default function StepService({ services, surDevis = AUCUNE, onDevis = null, categories, selected, factureApresPrestation = false, clientsProAutorises = true, onNext, accent = '#2563eb', vehicule3D = true, auCentre = false, plusieurs = false, couleurSilhouette = false, rechercheVoiture = false }: Props) {
+export default function StepService({ services, surDevis = AUCUNE, onDevis = null, categories, selected, categorieDemandee, factureApresPrestation = false, clientsProAutorises = true, onNext, accent = '#2563eb', vehicule3D = true, auCentre = false, plusieurs = false, couleurSilhouette = false, rechercheVoiture = false }: Props) {
   const tr = useT()
   const [isPro,     setIsPro]     = useState(false)
   // Les prestations cochées : la première est celle de la réservation (une seule hors option « plusieurs »).
@@ -88,7 +90,12 @@ export default function StepService({ services, surDevis = AUCUNE, onDevis = nul
     return list
   }, [categories, services, surDevis])
 
-  const [activeTab, setActiveTab] = useState(() => tabs[0]?.id ?? '')
+  const [activeTab, setActiveTab] = useState(() => {
+    // Une prestation déjà choisie (retour d'une étape suivante, ou demandée par l'adresse) rouvre son onglet, pas le premier.
+    const choisie = services.find(s => s.id === selected.service_id)
+    const voulue = choisie ? choisie.category_id ?? UNCATEGORIZED : categorieDemandee
+    return tabs.find(o => o.id === voulue)?.id ?? tabs[0]?.id ?? ''
+  })
 
   const [visibleServices, demandables] = useMemo(() => [services, surDevis].map(liste => {
     if (!activeTab) return liste

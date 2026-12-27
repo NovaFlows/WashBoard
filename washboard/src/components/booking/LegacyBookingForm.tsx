@@ -8,6 +8,7 @@ import type { CodePaysChamp } from '@/lib/phoneChamp'
 import { limitesCombinees, prestationsChoisies } from '@/lib/plusieursPrestations'
 import { trackFunnelStep, type FunnelStep, resolveCampagne, resolveCreation } from '@/lib/funnelTracking'
 import { accordPourServeur, evenementPixel } from '@/lib/metaPixel'
+import { formulairePrerempli, signalerReservation, trouverPrestation } from '@/lib/integrationSite'
 import StepService from './StepService'
 import { useDemanderDevis } from './OngletsReservation'
 import { separerSurDevis } from '@/lib/surDevis'
@@ -70,6 +71,8 @@ type Props = {
   fideliteProposee?: boolean
   /** Centre auto du laveur (lib/centreAuto.ts) ; absent = à domicile seulement. */
   centreAuto?: CentreAutoPublic | null
+  /** Prestation demandée par l'adresse (`?prestation=`), identifiant ou nom : elle arrive déjà cochée (lib/integrationSite.ts). */
+  prestationDemandee?: string | null
 }
 
 /** Rendez-vous à venir et congés, chargés à la demande.
@@ -134,7 +137,7 @@ export type WasherPublic = {
 export type FormState = Partial<BookingFormData>
 
 // step 1 = Prestation, 2 = Options (si dispo), 3 = Créneau, 4 = Coordonnées, 5 = Confirmation
-export default function LegacyBookingForm({ washer, services: catalogue, categories, availabilities, disponibilites, accent = '#2563eb', promotion = null, acompte = null, fideliteProposee = false, centreAuto = null }: Props) {
+export default function LegacyBookingForm({ washer, services: catalogue, categories, availabilities, disponibilites, accent = '#2563eb', promotion = null, acompte = null, fideliteProposee = false, centreAuto = null, prestationDemandee = null }: Props) {
   const tr = useT()
   // Laveur qui propose le devis en ligne : ce qui n'a pas de prix ne se réserve pas, un bouton mène à l'onglet devis (voir BookingForm).
   const demanderDevis = useDemanderDevis()
@@ -143,7 +146,7 @@ export default function LegacyBookingForm({ washer, services: catalogue, categor
     [catalogue, demanderDevis],
   )
   const [step, setStep] = useState(1)
-  const [form, setForm] = useState<FormState>({})
+  const [form, setForm] = useState<FormState>(() => formulairePrerempli(trouverPrestation(services, prestationDemandee), categories))
   // Code promo accepté par le serveur et téléphone tapé (le code ne sert qu'une fois par numéro).
   const [codeApplique, setCodeApplique] = useState<CodeApplique | null>(null)
   const [telephoneSaisi, setTelephoneSaisi] = useState('')
@@ -306,6 +309,7 @@ export default function LegacyBookingForm({ washer, services: catalogue, categor
       // Appelé APRÈS l'affichage de la confirmation : un échec de mesure ne
       // doit jamais retarder ce que le client attend.
       const montant = Number(json.data?.booked_price)
+      signalerReservation({ id: json.data.id, prestation: selectedService?.name ?? null, debut: form.scheduled_at ?? null, montant: Number.isFinite(montant) ? montant : null })
       evenementPixel('Schedule', undefined, accordMeta?.evenement)
       evenementPixel('Purchase', {
         currency: 'EUR',
@@ -406,6 +410,7 @@ export default function LegacyBookingForm({ washer, services: catalogue, categor
             couleurSilhouette={washer.silhouettes_couleur === true}
             rechercheVoiture={washer.recherche_voiture === true}
             auCentre={estAuCentre(centreAuto, form.lieu)}
+            categorieDemandee={trouverPrestation(catalogue, prestationDemandee)?.category_id}
             selected={{ service_id: form.service_id, vehicle_type: form.vehicle_type }}
             onNext={(data) => {
               // Revenir ici d'un clic sur la barre d'étapes refait le panier : les options de

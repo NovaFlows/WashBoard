@@ -121,12 +121,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function BookingPage({ params, searchParams }: Props & { searchParams?: Promise<{ integre?: string }> }) {
+export default async function BookingPage({ params, searchParams }: Props & { searchParams?: Promise<{ integre?: string; prestation?: string | string[] }> }) {
   const t = await getT()
   // Affichée dans le site du laveur (public/integration.js) : son site porte déjà son nom et son logo.
   // « 1 » : cadre à la hauteur du contenu, dans une page du site. « plein » : tout l'écran, il défile comme une page normale.
-  const integre = (await searchParams)?.integre
+  const recherche = await searchParams
+  const integre = recherche?.integre
   const integree = integre === '1' || integre === 'plein'
+  const prestationDemandee = typeof recherche?.prestation === 'string' ? recherche.prestation : null
   const { slug } = await params
   const admin = createAdminClient()
 
@@ -326,7 +328,7 @@ export default async function BookingPage({ params, searchParams }: Props & { se
       availabilities={availabilities ?? []} plafondAtteint={plafondAtteint} facturationPrete={facturationPrete} pixelId={pixelId} conversions={conversions}
       promotion={promotion} acompte={acompte} fideliteProposee={fideliteProposee} centreAuto={centreAuto}
       plusieursPrestations={plusieursPrestations} silhouettesCouleur={silhouettesCouleur} rechercheVoiture={rechercheVoiture} fuseau={fuseau}
-      besoinPrise={besoinPrise} besoinEau={besoinEau} avecDevis={avecDevis} /></>
+      besoinPrise={besoinPrise} besoinEau={besoinEau} avecDevis={avecDevis} integree={integree} prestationDemandee={prestationDemandee} /></>
   }
 
   const personnalisee = hasFeature(washer, 'page_personnalisee')
@@ -398,6 +400,7 @@ export default async function BookingPage({ params, searchParams }: Props & { se
       promotion={promotion}
       acompte={acompte}
       fideliteProposee={fideliteProposee}
+      prestationDemandee={prestationDemandee}
     />
   )
 
@@ -422,8 +425,8 @@ export default async function BookingPage({ params, searchParams }: Props & { se
               objets={(categories ?? []).map(c => String(c.name))} accent={accent}>{formulaire}</OngletsReservation>
           : formulaire}
 
-        {!personnalisee && (
-          // La marque de l'offre gratuite. Discrète mais cliquable : c'est le
+        {(!personnalisee || integree) && (
+          // La marque de l'offre gratuite, et de la réservation affichée dans le site du laveur. Discrète mais cliquable : c'est le
           // seul canal d'acquisition que le produit s'offre à lui-même.
           <p className="mt-10 text-center text-xs text-slate-400 dark:text-slate-500">
             {t('Réservation propulsée par')}{' '}

@@ -31,8 +31,8 @@ import { estCodePaysChamp } from '@/lib/phoneChamp'
 const FIN_PROMO_EXEMPLE = new Date(Date.now() + 2.5 * 86400000).toISOString()
 
 /** Banc d'essai local : aucun accès à Supabase. Les API sont interceptées par le test navigateur. */
-export default async function BookingPreview({ searchParams }: { searchParams: Promise<{ mode?: string; etape?: string; promo?: string; scenario?: string; couleur?: string; tampons?: string; acompte?: string; centre?: string; prest?: string; options?: string; multi?: string; teinte?: string; voiture?: string; indicatif?: string; devis?: string }> }) {
-  const { mode, etape, promo, scenario, couleur, tampons, acompte, centre, prest, options, multi, teinte, voiture, indicatif, devis } = await searchParams
+export default async function BookingPreview({ searchParams }: { searchParams: Promise<{ mode?: string; etape?: string; promo?: string; scenario?: string; couleur?: string; tampons?: string; acompte?: string; centre?: string; prest?: string; options?: string; multi?: string; teinte?: string; voiture?: string; indicatif?: string; devis?: string; prestation?: string }> }) {
+  const { mode, etape, promo, scenario, couleur, tampons, acompte, centre, prest, options, multi, teinte, voiture, indicatif, devis, prestation } = await searchParams
   if (process.env.NODE_ENV !== 'development' || process.env.BOOKING_UI_PREVIEW !== '1') notFound()
   // `?promo=1` : une promotion d'exemple, finie dans deux jours et demi.
   const promotion: PromotionPublique | null = promo === '1' ? {
@@ -121,12 +121,12 @@ export default async function BookingPreview({ searchParams }: { searchParams: P
   const catalogue: Service[] = devis !== '1' ? prestations : [...prestations.map((s, i) => i === 0 ? { ...s, vehicle_price_overrides: { ...s.vehicle_price_overrides, 'camping-car': 0 } } : s),
     { ...prestations[0], id: '00000000-0000-4000-8000-000000000014', name: 'Nettoyage de tapis', description: 'Selon la taille, la matière et les taches', price: 0, category_id: 'tapis', vehicle_types: ['laine', 'synthetique'], vehicle_price_overrides: {}, lieu_adapte: false }]
   const categoriesDuBanc: ServiceCategory[] = devis !== '1' ? [category] : [category, { ...category, id: 'tapis', name: 'Tapis', types: [{ id: 'laine', name: 'Laine' }, { id: 'synthetique', name: 'Synthétique' }] }]
-  if (mode === 'custom') return <LegacyBookingPage washer={{ id: washerId, name: 'Brillance Mobile', slug: 'demo', phone: null, logo_url: null, welcome_message: 'Bienvenue chez Brillance Mobile', brand_color: '#7c3aed', background_theme: null, website_url: null, base_address: null, team_size: 1, travel_fee_mode: 'base', travel_fee_tiers: [], reservation_jour_meme: false, plan: 'business', subscription_status: 'active' }} services={catalogue} categories={categoriesDuBanc} avecDevis={devis === '1'} availabilities={Array.from({ length: 7 }, (_, i) => ({ id: String(i), washer_id: washerId, day_of_week: i, start_time: '09:00', end_time: '18:00' }))} plafondAtteint={false} facturationPrete={true} pixelId={null} promotion={promotion}
+  if (mode === 'custom') return <LegacyBookingPage prestationDemandee={prestation} washer={{ id: washerId, name: 'Brillance Mobile', slug: 'demo', phone: null, logo_url: null, welcome_message: 'Bienvenue chez Brillance Mobile', brand_color: '#7c3aed', background_theme: null, website_url: null, base_address: null, team_size: 1, travel_fee_mode: 'base', travel_fee_tiers: [], reservation_jour_meme: false, plan: 'business', subscription_status: 'active' }} services={catalogue} categories={categoriesDuBanc} avecDevis={devis === '1'} availabilities={Array.from({ length: 7 }, (_, i) => ({ id: String(i), washer_id: washerId, day_of_week: i, start_time: '09:00', end_time: '18:00' }))} plafondAtteint={false} facturationPrete={true} pixelId={null} promotion={promotion}
     // ?multi=1 : le laveur laisse cumuler plusieurs prestations ; ?teinte=1 : silhouette en couleur.
     plusieursPrestations={multi === '1'} silhouettesCouleur={teinte === '1'} rechercheVoiture={voiture === '1'}
     acompte={acompte === '1' ? { type: 'pourcentage', valeur: 30, liens: { sumup: 'https://sumup.me/demo' }, delai_heures: 48, remboursable: true, remboursement_heures: 48, virementPropose: true, weroPropose: false } : null} />
   const formulaire = (
-      <BookingForm washer={{ id: washerId, name: 'Brillance Mobile', adresse_de_base_renseignee: !!centre, team_size: 1, travel_fee_mode: 'base', travel_fee_tiers: centre ? [{ max_minutes: 30, fee: 10 }] : [], clients_pro: true, facturation_prete: true,
+      <BookingForm prestationDemandee={prestation} washer={{ id: washerId, name: 'Brillance Mobile', adresse_de_base_renseignee: !!centre, team_size: 1, travel_fee_mode: 'base', travel_fee_tiers: centre ? [{ max_minutes: 30, fee: 10 }] : [], clients_pro: true, facturation_prete: true,
         centre_auto: centrePublic, plusieurs_prestations: multi === '1',
         // ?indicatif=PF : le pays du laveur, celui que la page publique calcule côté serveur.
         indicatif_defaut: estCodePaysChamp(indicatif) ? indicatif : undefined, silhouettes_couleur: teinte === '1', recherche_voiture: voiture === '1' }}
