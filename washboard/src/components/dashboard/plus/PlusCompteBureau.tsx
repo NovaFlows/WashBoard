@@ -56,7 +56,7 @@ export default function PlusCompteBureau({ liste, entreprise, manques, offre, re
           )}
         </CartePlus>
 
-        <CartePlus
+        <CartePlus demi
           id="abonnement"
           titre={t('Abonnement')}
           sousTitre={t('Votre offre et votre facturation.')}
@@ -73,7 +73,7 @@ export default function PlusCompteBureau({ liste, entreprise, manques, offre, re
           </div>
         </CartePlus>
 
-        <CartePlus
+        <CartePlus demi
           id="parrainage"
           titre={t('Inviter un collègue')}
           sousTitre={liste.grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')}
@@ -84,7 +84,7 @@ export default function PlusCompteBureau({ liste, entreprise, manques, offre, re
           </div>
         </CartePlus>
 
-        <CartePlus
+        <CartePlus demi
           id="reglages"
           titre={t('Notifications et langue')}
           sousTitre={t('L’application, pas votre entreprise')}
@@ -101,7 +101,7 @@ export default function PlusCompteBureau({ liste, entreprise, manques, offre, re
           </div>
         </CartePlus>
 
-        <CartePlus id="aide" titre={t('Aide')} sousTitre={t('Une question ?')}>
+        <CartePlus demi id="aide" titre={t('Aide')} sousTitre={t('Une question ?')}>
           <div>
             <LigneCarte label={t('Guide d’utilisation')} valeur={t('Questions fréquentes, visite guidée')} href="/dashboard/guide" />
             <LigneCarte

@@ -89,4 +89,8 @@ export const plusSousMenu: Dictionnaire = {
   "Fond": "Hintergrund",
   "Zone": "Gebiet",
   "Liens par réseau": "Links pro Netzwerk",
+  "Mes prestations et prix": "Meine Leistungen und Preise",
+  "Mes horaires": "Meine Zeiten",
+  "Ma zone": "Mein Gebiet",
+  "Ville de départ": "Startort",
 }

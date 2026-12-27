@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import type { WasherNavigateur } from '@/lib/washerNavigateur'
 import type { Service } from '@/types'
-import ApercuPageV2 from '@/components/dashboard/ApercuPageV2'
-import { CartePlus, GrilleCartes, LigneCarte, BoutonLien } from '@/components/dashboard/plus/CartePlus'
+import { CartePlus, GrilleCartes } from '@/components/dashboard/plus/CartePlus'
 import { JOURS_AFFICHES, NOMS_COURTS, libelleJour, plagesDuJour, resumeHoraires, type Plage } from '@/lib/horaires'
 import { formatDureeFr } from '@/lib/pricing'
 import { formatEuros, SITE_URL_FALLBACK } from '@/lib/plan'
@@ -56,86 +55,58 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
   return (
     <GrilleCartes>
       <CartePlus id="lien" titre={t('Mon lien')} sousTitre={t('Envoyez-le à vos clients ou mettez-le dans votre bio Instagram.')}>
-        <div className="flex items-center gap-2 rounded-[12px] border border-[color:var(--v2-filet-fort)] py-1.5 pl-3.5 pr-1.5">
-          <span className={`min-w-0 flex-1 truncate text-[14px] ${corpsFort}`}>{lienCourt}</span>
-          <button type="button" onClick={() => copier('lien', lien)} className={`h-9 shrink-0 rounded-[9px] px-3 text-[13px] ${corpsFort} text-white`} style={{ background: 'var(--v2-color-accent)' }}>
+        <div className="flex items-center gap-2">
+          <span className={`flex h-11 min-w-0 flex-1 items-center truncate rounded-[11px] border border-[color:var(--v2-filet-fort)] px-3.5 text-[14px] ${corpsFort}`}>{lienCourt}</span>
+          <button type="button" onClick={() => copier('lien', lien)} className={`h-11 shrink-0 rounded-[11px] border border-[color:var(--v2-filet-fort)] px-4 text-[13.5px] ${corpsFort} hover:bg-[color:var(--v2-filet)]`}>
             {libelleCopie('lien', t('Copier'))}
           </button>
+          <a href={`/book/${washer.slug}`} className={`inline-flex h-11 shrink-0 items-center rounded-[11px] px-4 text-[13.5px] ${corpsFort} text-white`} style={{ background: 'var(--v2-color-accent)' }}>
+            {t('Voir ma page')}
+          </a>
         </div>
-        <div className="mt-4 grid grid-cols-[200px_minmax(0,1fr)] items-start gap-4">
-          <div className="pointer-events-none overflow-hidden rounded-[12px]" aria-hidden>
-            <ApercuPageV2
-              nom={washer.name}
-              logoUrl={washer.logo_url ?? null}
-              message={washer.welcome_message ?? null}
-              couleur={washer.brand_color ?? null}
-              fond={washer.background_theme ?? null}
-            />
-          </div>
-          <div className="space-y-3">
-            <p className={`text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
-              {t('C’est ce que voient vos clients quand ils réservent.')}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <BoutonLien href={`/book/${washer.slug}`} externe>{t('Voir ma page')}</BoutonLien>
-              <BoutonLien href="/dashboard/parametres/apparence">{t('Changer l’apparence')}</BoutonLien>
-            </div>
-            <Link href="/dashboard/parametres/liens" className={`inline-block text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Changer mon lien')}</Link>
-          </div>
-        </div>
+        <Link href="/dashboard/parametres/liens" className={`mt-2 inline-block text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Changer mon lien')}</Link>
       </CartePlus>
 
-      <CartePlus
-        id="prestations"
-        titre={t('Prestations et prix')}
-        sousTitre={t('Ce que vos clients peuvent réserver.')}
-        action={{ href: '/dashboard/parametres/prestations', label: t('Modifier') }}
-      >
+      <CartePlus id="prestations" titre={t('Mes prestations et prix')} sousTitre={t('Ce que vos clients peuvent réserver.')}>
         {prestations === undefined ? (
           <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Impossible de lire vos prestations pour le moment.')}</p>
         ) : actives.length === 0 ? (
-          <div className="space-y-3">
-            <p className={`text-[13.5px] ${corps}`}>{t('Aucune prestation pour l’instant : vos clients ne peuvent pas encore réserver.')}</p>
-            <BoutonLien href="/dashboard/parametres/prestations" principal>{t('Ajouter une prestation')}</BoutonLien>
-          </div>
+          <p className={`text-[13.5px] ${corps}`}>{t('Aucune prestation pour l’instant : vos clients ne peuvent pas encore réserver.')}</p>
         ) : (
-          <div>
+          <ul>
             {actives.slice(0, MAX_PRESTATIONS).map(p => (
-              <LigneCarte
-                key={p.id}
-                label={p.name}
-                valeur={formatDureeFr(p.duration_minutes)}
-                droite={<span className={`shrink-0 text-[14px] ${corpsFort}`}>{formatEuros(p.price)} €</span>}
-              />
+              <li key={p.id} className="flex min-h-[44px] items-center gap-4 border-t border-[color:var(--v2-filet)] first:border-t-0">
+                <span className={`min-w-0 flex-1 truncate text-[14px] ${corps}`}>{p.name}</span>
+                <span className={`w-16 shrink-0 text-right text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{formatDureeFr(p.duration_minutes)}</span>
+                <span className={`w-16 shrink-0 text-right text-[14px] ${corpsFort}`}>{formatEuros(p.price)} €</span>
+                <Link href="/dashboard/parametres/prestations" className={`shrink-0 text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Modifier')}</Link>
+              </li>
             ))}
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <Link href="/dashboard/parametres/prestations" className={`text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>
-                {actives.length > MAX_PRESTATIONS ? t('Voir les {n} prestations', { n: actives.length }) : t('+ Ajouter une prestation')}
-              </Link>
-              {enVeille > 0 && <span className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{enVeille > 1 ? t('{n} en veille', { n: enVeille }) : t('1 en veille')}</span>}
-            </div>
+          </ul>
+        )}
+        {prestations !== undefined && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link href="/dashboard/parametres/prestations" className={`text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>
+              {actives.length > MAX_PRESTATIONS ? t('Voir les {n} prestations', { n: actives.length }) : t('+ Ajouter une prestation')}
+            </Link>
+            {enVeille > 0 && <span className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{enVeille > 1 ? t('{n} en veille', { n: enVeille }) : t('1 en veille')}</span>}
           </div>
         )}
       </CartePlus>
 
-      <CartePlus
-        id="horaires"
-        titre={t('Horaires')}
-        sousTitre={t('Les jours et heures où l’on peut vous réserver.')}
-        action={{ href: '/dashboard/parametres/horaires', label: t('Modifier') }}
-      >
+      <CartePlus demi id="horaires" titre={t('Mes horaires')} sousTitre={t('Les jours et heures où l’on peut vous réserver.')} action={{ href: '/dashboard/parametres/horaires', label: t('Modifier') }}>
         {plages === undefined ? (
           <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Impossible de lire vos horaires pour le moment.')}</p>
         ) : (
           <>
-            <div className="grid grid-cols-7 gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               {JOURS_AFFICHES.map(jour => {
                 const ouvert = plagesDuJour(plages, jour).length > 0
                 return (
                   <span
                     key={jour}
                     title={libelleJour(plages, jour, t)}
-                    className={`flex h-10 items-center justify-center rounded-[10px] text-[13px] ${ouvert ? `${corpsFort} text-white` : `${corps} text-[color:var(--v2-color-gris)] border border-[color:var(--v2-filet-fort)]`}`}
+                    className={`flex h-9 w-11 items-center justify-center rounded-[9px] text-[12.5px] ${ouvert ? `${corpsFort} text-white` : `${corps} border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-gris)]`}`}
                     style={ouvert ? { background: 'var(--v2-color-accent)' } : undefined}
                   >
                     {t(NOMS_COURTS[jour])}
@@ -144,61 +115,49 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
               })}
             </div>
             <p className={`mt-3 text-[13.5px] ${corps}`}>{resumeHoraires(plages, t)}</p>
-            <Link href="/dashboard/parametres/horaires" className={`mt-2 inline-block text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('+ Ajouter des congés')}</Link>
+            <Link href="/dashboard/parametres/horaires" className={`mt-2 inline-block text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('+ Ajouter des congés')}</Link>
           </>
         )}
       </CartePlus>
 
-      <CartePlus
-        id="zone"
-        titre={t('Zone')}
-        sousTitre={t('Jusqu’où vous vous déplacez.')}
-        action={{ href: '/dashboard/parametres/prestations#zone', label: t('Modifier') }}
-      >
+      <CartePlus demi id="zone" titre={t('Ma zone')} sousTitre={t('Jusqu’où vous vous déplacez.')} action={{ href: '/dashboard/parametres/prestations#zone', label: t('Modifier') }}>
         {!zone || !zone.enabled ? (
-          <div className="space-y-1">
-            <p className={`text-[13.5px] ${corps}`}>{t('Pas de limite : tout le monde peut réserver.')}</p>
-            {washer.base_address && <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Départ : {adresse}', { adresse: washer.base_address })}</p>}
-          </div>
+          <p className={`text-[13.5px] ${corps}`}>{t('Pas de limite : tout le monde peut réserver.')}</p>
         ) : zone.type === 'departments' ? (
-          <LigneCarte label={t('Départements')} valeur={zone.departments.join(', ') || '—'} />
+          <Valeur label={t('Départements')} valeur={zone.departments.join(', ') || '—'} />
         ) : (
-          <div>
-            <LigneCarte label={t('Point de départ')} valeur={zone.center_address || washer.base_address || '—'} />
-            <LigneCarte
-              label={t('Rayon')}
-              valeur={zone.type === 'road' ? t('Par la route') : t('À vol d’oiseau')}
-              droite={<span className={`shrink-0 text-[14px] ${corpsFort}`}>{zone.radius_km} km</span>}
-            />
+          <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-3">
+            <Valeur label={t('Ville de départ')} valeur={zone.center_address || washer.base_address || '—'} />
+            <Valeur label={t('Rayon')} valeur={`${zone.radius_km} km`} />
           </div>
         )}
       </CartePlus>
 
-      <CartePlus
-        id="reseaux"
-        titre={t('Liens par réseau')}
-        sousTitre={t('Un lien par réseau : vous saurez d’où viennent vos clients.')}
-        action={{ href: '/dashboard/parametres/liens', label: t('Tout voir') }}
-      >
-        <div>
-          {TRAFFIC_SOURCES.map(s => {
-            const url = buildTrackedBookingLink(lien, s.key)
-            return (
-              <LigneCarte
-                key={s.key}
-                label={t(s.label)}
-                valeur={`${lienCourt}?utm_source=${s.key}`}
-                droite={
-                  <button type="button" onClick={() => copier(s.key, url)} className={`h-9 shrink-0 rounded-[9px] border border-[color:var(--v2-filet-fort)] px-3 text-[13px] ${corpsFort} hover:bg-[color:var(--v2-filet)]`}>
-                    {libelleCopie(s.key, t('Copier'))}
-                  </button>
-                }
-              />
-            )
-          })}
+      <CartePlus id="reseaux" titre={t('Liens par réseau')} sousTitre={t('Un lien par réseau : vous saurez d’où viennent vos clients.')} action={{ href: '/dashboard/parametres/liens', label: t('Tout voir') }}>
+        <div className="grid grid-cols-2 gap-3">
+          {TRAFFIC_SOURCES.map(s => (
+            <div key={s.key} className="flex items-center gap-2 rounded-[11px] border border-[color:var(--v2-filet-fort)] py-1.5 pl-3 pr-1.5">
+              <span className="min-w-0 flex-1">
+                <span className={`block text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t(s.label)}</span>
+                <span className={`block truncate text-[13px] ${corpsFort}`}>…?utm_source={s.key}</span>
+              </span>
+              <button type="button" onClick={() => copier(s.key, buildTrackedBookingLink(lien, s.key))} className={`h-8 shrink-0 rounded-[8px] px-2.5 text-[12.5px] ${corpsFort} text-[color:var(--v2-color-accent)] hover:bg-[color:var(--v2-filet)]`}>
+                {libelleCopie(s.key, t('Copier'))}
+              </button>
+            </div>
+          ))}
         </div>
       </CartePlus>
-
     </GrilleCartes>
+  )
+}
+
+/** Une valeur dans un cadre, sous son libellé (lecture seule : « Modifier » ouvre l'écran). */
+function Valeur({ label, valeur }: { label: string; valeur: string }) {
+  return (
+    <div className="min-w-0">
+      <span className={`block text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{label}</span>
+      <span className={`mt-1 flex h-10 items-center truncate rounded-[10px] bg-[color:var(--v2-filet)] px-3 text-[14px] ${corps}`}>{valeur}</span>
+    </div>
   )
 }

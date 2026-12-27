@@ -53,7 +53,7 @@ export default function PlusArgentBureau({ liste, acompte, fidelite, promotions,
           </div>
         </CartePlus>
 
-        <CartePlus
+        <CartePlus demi
           id="acompte"
           titre={t('Acompte')}
           sousTitre={t('Faites payer une partie à la réservation pour éviter les lapins.')}
@@ -71,7 +71,7 @@ export default function PlusArgentBureau({ liste, acompte, fidelite, promotions,
           )}
         </CartePlus>
 
-        <CartePlus
+        <CartePlus demi
           id="promos"
           titre={t('Promotions')}
           sousTitre={t('Une remise pendant une période, annoncée sur votre page.')}
@@ -97,7 +97,7 @@ export default function PlusArgentBureau({ liste, acompte, fidelite, promotions,
           <Link href="/dashboard/parametres/promotions" className={`mt-3 inline-block text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('+ Créer une promotion')}</Link>
         </CartePlus>
 
-        <CartePlus
+        <CartePlus demi
           id="fidelite"
           titre={t('Fidélité')}
           sousTitre={t('Récompensez les clients qui reviennent.')}
@@ -114,7 +114,7 @@ export default function PlusArgentBureau({ liste, acompte, fidelite, promotions,
           )}
         </CartePlus>
 
-        <CartePlus
+        <CartePlus demi
           id="creneaux"
           titre={t('Créneaux intelligents')}
           sousTitre={t('Une remise quand un client réserve près d’un rendez-vous déjà prévu.')}

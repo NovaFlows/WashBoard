@@ -120,7 +120,7 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
       <div className="min-w-0 space-y-5">
         {enTete}
 
-        <CartePlus id="logo" titre={t('Logo')} sousTitre={t('Il s’affiche en haut de votre page.')}>
+        <CartePlus empile id="logo" titre={t('Logo')} sousTitre={t('Il s’affiche en haut de votre page.')}>
           <div className="flex items-center gap-4">
             {h.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- adresse Supabase, comme la vraie page
@@ -145,7 +145,7 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
           <div className="mt-3" aria-live="polite"><EtatEnvoi etat={h.logo} /></div>
         </CartePlus>
 
-        <CartePlus id="couleur" titre={t('Couleur de ma marque')} sousTitre={t('Elle colore les boutons, la barre des étapes et les choix cochés.')}>
+        <CartePlus empile id="couleur" titre={t('Couleur de ma marque')} sousTitre={t('Elle colore les boutons, la barre des étapes et les choix cochés.')}>
           <Verrou fonction="page_personnalisee">
             <div role="group" aria-label={t('Couleurs proposées')} className="grid grid-cols-[repeat(auto-fill,32px)] gap-2.5">
               {tuilesCouleur.map(hex => {
@@ -175,7 +175,7 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
           </div>
         </CartePlus>
 
-        <CartePlus id="fond" titre={t('Fond de la page')} sousTitre={personnalisee ? t('Choisissez un fond ou importez votre photo.') : t('Réservé à la page personnalisée (choix tout en haut).')}>
+        <CartePlus empile id="fond" titre={t('Fond de la page')} sousTitre={personnalisee ? t('Choisissez un fond ou importez votre photo.') : t('Réservé à la page personnalisée (choix tout en haut).')}>
           {personnalisee ? (
             <>
               <Verrou fonction="page_personnalisee">
@@ -214,7 +214,7 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
           ) : null}
         </CartePlus>
 
-        <CartePlus id="message" titre={t('Message d’accueil')} sousTitre={personnalisee ? t('La phrase sous votre nom.') : t('Réservé à la page personnalisée (choix tout en haut).')}>
+        <CartePlus empile id="message" titre={t('Message d’accueil')} sousTitre={personnalisee ? t('La phrase sous votre nom.') : t('Réservé à la page personnalisée (choix tout en haut).')}>
           {personnalisee && (
             <form onSubmit={enregistrerMessage} noValidate>
               <label className="sr-only" htmlFor="apparence-message-bureau">{t('Votre message')}</label>
@@ -241,7 +241,7 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
           )}
         </CartePlus>
 
-        <CartePlus id="avis" titre={t('Avis et liens')} sousTitre={t('Pour rassurer vos clients.')}>
+        <CartePlus empile id="avis" titre={t('Avis et liens')} sousTitre={t('Pour rassurer vos clients.')}>
           <div>
             <LigneCarte label={t('Ma note Google')} valeur={h.avisGoogle ? t('Renseigné') : t('Pas encore ajoutée')} droite={<BoutonLigne onClick={() => onOuvrir('avisGoogle')} label={h.avisGoogle ? t('Modifier') : t('Ajouter')} />} />
             <LigneCarte label={t('Mon site web')} valeur={h.site ? h.site.replace(/^https?:\/\//i, '') : t('Pas encore ajouté')} droite={<BoutonLigne onClick={() => onOuvrir('site')} label={h.site ? t('Modifier') : t('Ajouter')} />} />
