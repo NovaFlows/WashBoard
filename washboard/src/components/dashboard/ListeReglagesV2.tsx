@@ -266,11 +266,10 @@ export default function ListeReglagesV2({
       cle: 'page', label: t('Ma page'), icone: ICONES.globe, href: '/dashboard/parametres',
       cles: ['page', 'prestations', 'horaires', 'liens'],
       rubriques: [
-        { ancre: 'lien', label: t('Mon lien'), mots: 'lien voir apercu partager copier', cibleVisite: 'lien' },
+        { ancre: 'lien', label: t('Mon lien'), mots: 'lien voir apercu partager copier reseaux instagram facebook tiktok google', cibleVisite: 'lien' },
+        { ancre: 'zone', label: t('Zone'), mots: 'zone intervention deplacement rayon km ville' },
         { ancre: 'prestations', label: t('Prestations et prix'), mots: 'tarif prix duree service' },
         { ancre: 'horaires', label: t('Horaires'), mots: 'jours ouverture creneaux conges' },
-        { ancre: 'zone', label: t('Zone'), mots: 'zone intervention deplacement rayon km ville' },
-        { ancre: 'reseaux', label: t('Liens par réseau'), mots: 'reseaux instagram facebook tiktok google' },
       ],
     },
     {
