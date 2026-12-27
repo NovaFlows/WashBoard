@@ -184,10 +184,10 @@ test.describe('Offre Starter — le palier du milieu', () => {
   })
 
   test('la page publique garde l’identité du laveur', async ({ page }, testInfo) => {
-    // La personnalisation fait partie du Starter : la marque WashBoard s'efface.
+    // La mention WashBoard reste en bas sur toutes les offres (2026-12-27).
     testInfo.skip(!TEST_WASHER_SLUG, 'TEST_WASHER_SLUG absent')
     await page.goto(`/book/${TEST_WASHER_SLUG}`)
     await expectNoAppError(page)
-    await expect(page.locator('text=Réservation propulsée par')).toHaveCount(0)
+    await expect(page.locator('text=Réservation propulsée par').first()).toBeVisible({ timeout: 15_000 })
   })
 })

@@ -422,21 +422,19 @@ export default async function BookingPage({ params, searchParams }: Props & { se
               objets={(categories ?? []).map(c => String(c.name))} accent={accent}>{formulaire}</OngletsReservation>
           : formulaire}
 
-        {!personnalisee && (
-          // La marque de l'offre gratuite. Discrète mais cliquable : c'est le
-          // seul canal d'acquisition que le produit s'offre à lui-même.
-          <p className="mt-10 text-center text-xs text-slate-400 dark:text-slate-500">
-            {t('Réservation propulsée par')}{' '}
-            <a
-              href="https://www.washboard.fr"
-              target="_blank"
-              rel="noopener"
-              className="font-semibold text-slate-500 dark:text-slate-400 underline underline-offset-2"
-            >
-              {t('WashBoard')}
-            </a>
-          </p>
-        )}
+        {/* La marque, sur toutes les offres (2026-12-27). Discrète mais cliquable : c'est le seul canal d'acquisition que le
+            produit s'offre à lui-même. */}
+        <p className="mt-10 text-center text-xs text-slate-400 dark:text-slate-500">
+          {t('Réservation propulsée par')}{' '}
+          <a
+            href="https://www.washboard.fr"
+            target="_blank"
+            rel="noopener"
+            className="font-semibold text-slate-500 dark:text-slate-400 underline underline-offset-2"
+          >
+            {t('WashBoard')}
+          </a>
+        </p>
         {/* « Gérer mes cookies » : n'apparaît que si le laveur a un Pixel,
             donc que s'il y a quelque chose à gérer. */}
         {pixelId && (
