@@ -5,10 +5,9 @@ import Link from 'next/link'
 import type { WasherNavigateur } from '@/lib/washerNavigateur'
 import type { Service } from '@/types'
 import { CartePlus, GrilleCartes } from '@/components/dashboard/plus/CartePlus'
-import { JOURS_AFFICHES, NOMS_COURTS, libelleJour, plagesDuJour, resumeHoraires, type Plage } from '@/lib/horaires'
+import { JOURS_AFFICHES, NOMS_COURTS, libellePlage, plagesDuJour, type Plage } from '@/lib/horaires'
 import { formatDureeFr } from '@/lib/pricing'
 import { formatEuros, SITE_URL_FALLBACK } from '@/lib/plan'
-import { TRAFFIC_SOURCES, buildTrackedBookingLink } from '@/lib/trafficSources'
 import { useT } from '@/components/i18n/I18nProvider'
 import { corps, corpsFort } from '@/components/dashboard/typographieV2'
 
@@ -51,8 +50,6 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
   const actives = prestations?.filter(p => !p.en_veille) ?? []
   const enVeille = (prestations?.length ?? 0) - actives.length
   const zone = washer.zone_config
-  // « Tout voir » déplie les liens par réseau dans la carte ; replié, seul le lien de base.
-  const [tousLesLiens, setTousLesLiens] = useState(false)
 
   return (
     <GrilleCartes>
@@ -65,27 +62,8 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
           <a href={`/book/${washer.slug}`} className={`inline-flex h-10 items-center rounded-[11px] border border-[color:var(--v2-filet-fort)] px-4 text-[13.5px] ${corpsFort} hover:bg-[color:var(--v2-filet)]`}>
             {t('Voir ma page')}
           </a>
-          <button type="button" aria-expanded={tousLesLiens} aria-controls="liens-par-reseau" onClick={() => setTousLesLiens(v => !v)} className={`ml-auto h-10 px-1 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>
-            {tousLesLiens ? t('Masquer') : t('Tout voir')}
-          </button>
         </div>
-        {tousLesLiens && (
-          <div id="liens-par-reseau" className="mt-3 space-y-2">
-            <p className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Un lien par réseau : vous saurez d’où viennent vos clients.')}</p>
-            {TRAFFIC_SOURCES.map(src => (
-              <div key={src.key} className="flex items-center gap-2 rounded-[11px] border border-[color:var(--v2-filet-fort)] py-1.5 pl-3 pr-1.5">
-                <span className="min-w-0 flex-1">
-                  <span className={`block text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t(src.label)}</span>
-                  <span className={`block truncate text-[13px] ${corpsFort}`}>{lienCourt}?utm_source={src.key}</span>
-                </span>
-                <button type="button" onClick={() => copier(src.key, buildTrackedBookingLink(lien, src.key))} className={`h-8 shrink-0 rounded-[8px] px-2.5 text-[12.5px] ${corpsFort} text-[color:var(--v2-color-accent)] hover:bg-[color:var(--v2-filet)]`}>
-                  {libelleCopie(src.key, t('Copier'))}
-                </button>
-              </div>
-            ))}
-            <Link href="/dashboard/parametres/liens" className={`inline-block pt-1 text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Changer mon lien')}</Link>
-          </div>
-        )}
+        <Link href="/dashboard/parametres/liens" className={`mt-3 inline-block text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Changer mon lien')}</Link>
       </CartePlus>
 
       <CartePlus demi id="zone" titre={t('Ma zone')} sousTitre={t('Jusqu’où vous vous déplacez.')} action={{ href: '/dashboard/parametres/prestations#zone', label: t('Modifier') }}>
@@ -133,23 +111,24 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
           <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Impossible de lire vos horaires pour le moment.')}</p>
         ) : (
           <>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-7 gap-2">
               {JOURS_AFFICHES.map(jour => {
-                const ouvert = plagesDuJour(plages, jour).length > 0
+                const duJour = plagesDuJour(plages, jour)
+                const ouvert = duJour.length > 0
                 return (
-                  <span
+                  <div
                     key={jour}
-                    title={libelleJour(plages, jour, t)}
-                    className={`flex h-9 w-11 items-center justify-center rounded-[9px] text-[12.5px] ${ouvert ? `${corpsFort} text-white` : `${corps} border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-gris)]`}`}
-                    style={ouvert ? { background: 'var(--v2-color-accent)' } : undefined}
+                    className={`rounded-[12px] px-2 py-2.5 text-center ${ouvert ? 'border border-[color:var(--v2-filet-fort)]' : 'bg-[color:var(--v2-filet)]'}`}
                   >
-                    {t(NOMS_COURTS[jour])}
-                  </span>
+                    <span className={`block text-[13px] ${corpsFort} ${ouvert ? 'text-[color:var(--v2-color-accent)]' : 'text-[color:var(--v2-color-gris)]'}`}>{t(NOMS_COURTS[jour])}</span>
+                    {ouvert
+                      ? duJour.map(pl => <span key={`${pl.start_time}-${pl.end_time}`} className={`mt-1 block text-[13px] ${corps}`}>{libellePlage(pl)}</span>)
+                      : <span className={`mt-1 block text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Fermé')}</span>}
+                  </div>
                 )
               })}
             </div>
-            <p className={`mt-3 text-[13.5px] ${corps}`}>{resumeHoraires(plages, t)}</p>
-            <Link href="/dashboard/parametres/horaires" className={`mt-2 inline-block text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('+ Ajouter des congés')}</Link>
+            <Link href="/dashboard/parametres/horaires" className={`mt-3 inline-block text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('+ Ajouter des congés')}</Link>
           </>
         )}
       </CartePlus>
