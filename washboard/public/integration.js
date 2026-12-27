@@ -12,9 +12,10 @@
   function creerCadre(mode) {
     var url = new URL('/book/' + encodeURIComponent(laveur), base)
     url.searchParams.set('integre', mode)
-    // La campagne qui a amené le visiteur sur le site du laveur suit jusqu'à la réservation.
+    // La campagne qui a amené le visiteur sur le site du laveur suit jusqu'à la réservation. Le clic sur la pub Facebook ou
+    // Instagram (fbclid) aussi : il n'est lu là-bas qu'une fois le Pixel Meta accepté (src/lib/metaPixel.ts), jamais gardé ici.
     new URLSearchParams(location.search).forEach(function (valeur, cle) {
-      if (/^utm_/.test(cle)) url.searchParams.set(cle, valeur)
+      if (/^(utm_|fbclid$)/.test(cle)) url.searchParams.set(cle, valeur)
     })
     var cadre = document.createElement('iframe')
     cadre.src = url.href
