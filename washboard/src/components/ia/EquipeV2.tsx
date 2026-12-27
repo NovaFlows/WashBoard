@@ -130,7 +130,7 @@ export default function EquipeV2({ equipe, relies, liste }: { equipe: Membre[]; 
               <button type="button" onClick={copier} className={`mt-1 flex min-h-11 items-center gap-1.5 text-[14px] ${corpsFort}`} style={{ color: 'var(--v2-color-accent)' }}>
                 {copie ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}<span role="status">{copie ? t('Copié') : t('Copier la phrase')}</span>
               </button>
-              <p className={`text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('Vous pouvez aussi le dire à la voix, dans n’importe quelle conversation.')}</p>
+              <p className={`text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('À la voix aussi : dites « WashBoard » et son prénom.')}</p>
             </fieldset>
             <div className="border-t border-[color:var(--v2-filet)] pt-2">
               {saisie === null ? (

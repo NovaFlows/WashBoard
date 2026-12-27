@@ -3,7 +3,7 @@ import { de } from '@/lib/i18n/dictionnaires/de'
 import { en } from '@/lib/i18n/dictionnaires/en'
 import { es } from '@/lib/i18n/dictionnaires/es'
 import { AGENTS_IA } from './agents'
-import { EQUIPE_DE_DEPART, FICHES, equipeOuverte, prenomPris, prenomPropre, roleDe, trouverMembre } from './equipe'
+import { EQUIPE_DE_DEPART, FICHES, consigneEquipe, equipeOuverte, prenomPris, prenomPropre, roleDe, trouverMembre } from './equipe'
 import { lireEquipe, noterAppel, renommer } from './equipeServeur'
 import { fauxAdmin } from './fauxAdmin.test-aide'
 import { appelerOutil, decrireOutils, type ContexteIA } from './outils'
@@ -56,6 +56,7 @@ describe('Mon équipe', () => {
     const nom = 'appeler_un_collegue'
     expect(decrireOutils(false).some(o => o.name === nom)).toBe(false)
     expect(decrireOutils(false, EQUIPE_DE_DEPART).find(o => o.name === nom)!.description).toContain('Léa (secrétaire), Hugo (planning)')
+    expect(consigneEquipe(EQUIPE_DE_DEPART)).toContain('Sofia (prix)')
     expect(await appelerOutil({ ...ctx(), equipe: undefined }, nom, { qui: 'Léa' }, () => {})).toBeNull()
   })
   it('appeler Léa donne son rôle et note l’heure', async () => {
