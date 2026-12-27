@@ -1,10 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ajouterJours, aujourdhuiParis, bornesInstants, partiesParis } from '@/lib/chiffresPeriode'
+import { nomsPrestations } from '@/lib/detailRendezVous'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { hasFeature, quotaReservations } from '@/lib/plan'
 import { revenuNet } from '@/lib/pricing'
 import { masquerVerrouillees, seuilsVerrouillage } from '@/lib/reservationsVerrouillees'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
+import type { ServiceAddon, VehicleItem } from '@/types'
 
 // Ce que Wash-E peut savoir des chiffres du laveur qui lui parle : ses rendez-vous d'aujourd'hui et de demain, son chiffre d'affaires du jour, de la semaine et du mois.
 // Décidé avec Alexandre le 2026-12-23 : le PRÉNOM du client part chez Anthropic, jamais le nom de famille, le téléphone, l'e-mail ni l'adresse.
@@ -37,22 +39,27 @@ export type RdvResume = {
   is_smart_slot?: boolean | null
   verrouillee?: boolean
   services?: { name: string } | { name: string }[] | null
+  vehicles_detail?: unknown
+  selected_addons?: unknown
 }
 
 const STATUTS: Record<string, string> = { pending: 'en attente de confirmation', confirmed: 'confirmé', done: 'terminé', cancelled: 'annulé' }
 const eur = (n: number) => `${Math.round(n * 100) / 100} €`.replace('.', ',')
 const MAX_PAR_JOUR = 15
 
-function nomPrestation(s: RdvResume['services']): string {
-  const un = Array.isArray(s) ? s[0] : s
-  return typeof un?.name === 'string' ? un.name.slice(0, 60) : 'prestation'
+/** Toutes les prestations du rendez-vous, ou `null`. Un rendez-vous né d'un devis n'a pas de prestation principale : la sienne est rangée dans `selected_addons`
+ *  (vu par Alexandre dans ChatGPT le 2026-12-27 : « les noms des prestations ne sont pas renseignés »). */
+export function nomPrestation(b: Pick<RdvResume, 'services' | 'vehicles_detail' | 'selected_addons'>): string | null {
+  const services = Array.isArray(b.services) ? b.services[0] : b.services
+  const noms = nomsPrestations({ services, vehicles_detail: b.vehicles_detail as VehicleItem[] | null, selected_addons: b.selected_addons as ServiceAddon[] | null })
+  return noms.map(n => String(n).slice(0, 60)).join(' + ') || null
 }
 
 function ligne(b: RdvResume, fuseau: string): string {
   const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: fuseau }).format(new Date(b.scheduled_at))
   const prenom = prenomDe(b.client_name)
   const prix = revenuNet([{ booked_price: b.booked_price ?? 0, smart_discount: b.smart_discount ?? null, is_smart_slot: b.is_smart_slot ?? null }])
-  return `- ${heure} · ${prenom || 'client'} · ${nomPrestation(b.services)} · ${STATUTS[b.status] ?? b.status} · ${eur(prix)}`
+  return `- ${heure} · ${prenom || 'client'} · ${nomPrestation(b) ?? 'prestation'} · ${STATUTS[b.status] ?? b.status} · ${eur(prix)}`
 }
 
 /** Le texte glissé dans la question. Pur : tout ce qui est lu en base arrive en paramètre. */
@@ -108,7 +115,7 @@ export async function chargerDonneesLaveur(admin: SupabaseClient<any, any, any>,
   const [{ data: lignes, error }, seuils] = await Promise.all([
     toutesLesLignes((a, b) => admin
       .from('bookings')
-      .select('scheduled_at, status, client_name, booked_price, smart_discount, is_smart_slot, created_at, saisie_par_laveur, facture_numero, services(name)')
+      .select('scheduled_at, status, client_name, booked_price, smart_discount, is_smart_slot, created_at, saisie_par_laveur, facture_numero, vehicles_detail, selected_addons, services(name)')
       .eq('washer_id', washer.id)
       .gte('scheduled_at', debut.toISOString())
       .lt('scheduled_at', fin.toISOString())

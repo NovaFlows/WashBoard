@@ -7,7 +7,7 @@ import { dureeTotale, revenuNet, vehiclePrice } from '@/lib/pricing'
 import { masquerVerrouillees, seuilsVerrouillage } from '@/lib/reservationsVerrouillees'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { chargerEtatCompte } from '@/lib/washE/etatCompte'
-import { prenomDe } from '@/lib/washE/donneesLaveur'
+import { nomPrestation, prenomDe } from '@/lib/washE/donneesLaveur'
 import type { OutilDecrit, ResultatOutil } from './protocole'
 import { OUTILS_REGLAGES, REGLAGES_PAGE, apparenceVisible } from './outilsReglages'
 import { Refus, envoyer, forcer, heure, heureCourte, identifiant, jour, lireCategories, lirePrestations, sansAccents, verifierReponse, type ContexteIA, type Outil, type Rdv } from './socle'
@@ -34,7 +34,7 @@ function bornes(ctx: ContexteIA, du: string, au: string, maxJours: number) {
   return { debut: debut.toISOString(), fin: fin.toISOString() }
 }
 
-const COLONNES_RDV = 'id, scheduled_at, ends_at, status, client_name, booked_price, smart_discount, is_smart_slot, vehicle_count, created_at, saisie_par_laveur, facture_numero, services(name, duration_minutes)'
+const COLONNES_RDV = 'id, scheduled_at, ends_at, status, client_name, booked_price, smart_discount, is_smart_slot, vehicle_count, created_at, saisie_par_laveur, facture_numero, vehicles_detail, selected_addons, services(name, duration_minutes)'
 async function lireRdvs(ctx: ContexteIA, debut: string, fin: string): Promise<Rdv[]> {
   const [{ data, error }, seuils] = await Promise.all([
     toutesLesLignes((a, b) => ctx.admin.from('bookings').select(COLONNES_RDV).eq('washer_id', ctx.washer.id)
@@ -52,7 +52,7 @@ function rdvPourIA(b: Rdv, fuseau: string) {
   const d = saisieDe(new Date(b.scheduled_at), fuseau)
   return {
     id: b.id, date: d.date, heure: d.heure, fin: b.ends_at ? saisieDe(new Date(b.ends_at), fuseau).heure : null,
-    client: prenomDe(b.client_name) || 'client', prestation: un<{ name?: string }>(b.services)?.name ?? null,
+    client: prenomDe(b.client_name) || 'client', prestation: nomPrestation(b),
     prix_euros: prixDe(b), statut: STATUTS[b.status] ?? b.status,
   }
 }
@@ -166,7 +166,7 @@ export const OUTILS: Record<string, Outil> = {
       const total = finis.reduce((n, b) => n + prixDe(b), 0)
       const par = new Map<string, { nombre: number; euros: number }>()
       for (const b of finis) {
-        const nom = un<{ name?: string }>(b.services)?.name ?? 'autre', l = par.get(nom) ?? { nombre: 0, euros: 0 }
+        const nom = nomPrestation(b) ?? 'autre', l = par.get(nom) ?? { nombre: 0, euros: 0 }
         par.set(nom, { nombre: l.nombre + 1, euros: Math.round((l.euros + prixDe(b)) * 100) / 100 })
       }
       const compte = (s: string) => rdvs.filter(b => b.status === s).length

@@ -44,6 +44,10 @@ describe('resumeDonneesLaveur', () => {
     expect(t).toContain('non disponible')
     expect(t).not.toContain('50 €')
   })
+  it('nomme la prestation d’un rendez-vous né d’un devis', () => {
+    const t = resume([rdv('2026-12-23T15:00:00Z', 'confirmed', 95, { services: null, selected_addons: [{ id: 'prestation:x', label: 'Canapé', price: 95 }] })])
+    expect(t).toContain('· Canapé ·')
+  })
   it('une réservation verrouillée ne sort jamais', () => {
     const t = resume([rdv('2026-12-23T15:00:00Z', 'pending', 95, { client_name: 'Sacha', verrouillee: true })])
     expect(t).not.toContain('Sacha')

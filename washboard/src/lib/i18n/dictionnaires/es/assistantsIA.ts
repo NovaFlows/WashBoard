@@ -53,7 +53,7 @@ export const assistantsIA: Dictionnaire = {
   "Dans « Nom », écrivez WashBoard. Dans « URL du serveur », collez l’adresse. Ne touchez pas au reste.": "En «Nombre», escribe WashBoard. En «URL del servidor», pega la dirección. No toques lo demás.",
   "Descendez, cochez « Je comprends et souhaite continuer », puis touchez « Créer en tant que plugin ». ChatGPT affiche cet avertissement pour tout ajout de ce type.": "Baja, marca «Entiendo y quiero continuar» y toca «Crear como plugin». ChatGPT muestra este aviso para todo lo que se añade así.",
   "Touchez « Connecter WashBoard ».": "Toca «Conectar WashBoard».",
-  "Touchez « Autoriser ». Vous revenez dans ChatGPT : c’est fini.": "Toca «Permitir». Vuelves a ChatGPT: ya está.",
+  "Touchez « Autoriser » : c’est fini. Ensuite, parlez à WashBoard directement dans l’application ChatGPT.": "Toca «Permitir»: ya está. Después, habla con WashBoard directamente en la aplicación de ChatGPT.",
   "Ajouter un serveur MCP personnalisé": "Añadir servidor MCP personalizado",
   "URL du serveur": "URL del servidor",
   "Authentification": "Autenticación",

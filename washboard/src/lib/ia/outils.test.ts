@@ -56,6 +56,17 @@ describe('lecture', () => {
     expect(lu.rendez_vous.map((r: { client: string }) => r.client)).toEqual(['Léa'])
     expect(texte).not.toContain('Petit')
   })
+  it('nomme la prestation d’un rendez-vous né d’un devis, et toutes celles d’un rendez-vous qui en a plusieurs', async () => {
+    const ajout = (label: string) => ({ id: `prestation:${label}`, label, price: 50, category: 'prestation' })
+    const m = monde({ admin: fauxAdmin({ bookings: [
+      rdv(U(1), 'w1', '2026-12-28T09:00:00.000Z', '2026-12-28T10:00:00.000Z', { services: null, selected_addons: [ajout('Canapé')] }),
+      rdv(U(2), 'w1', '2026-12-28T12:00:00.000Z', '2026-12-28T13:00:00.000Z', { vehicles_detail: [{ models: ['Clio secrète'], count: 1, addons: [ajout('Moteur'), { id: 'cire', label: 'Cire', price: 10 }] }] }),
+      rdv(U(3), 'w1', '2026-12-28T15:00:00.000Z', '2026-12-28T16:00:00.000Z', { services: null }),
+    ] }) })
+    const { lu, texte } = await m.faire('voir_planning', { du: '2026-12-28', au: '2026-12-28' })
+    expect(lu.rendez_vous.map((r: { prestation: string | null }) => r.prestation)).toEqual(['Canapé', 'Complet + Moteur', null])
+    expect(texte).not.toContain('Clio')
+  })
   it('les chiffres, seulement avec une offre qui les donne', async () => {
     expect((await monde().faire('voir_chiffres', { du: '2026-12-01', au: '2026-12-31' })).lu).toMatchObject({ encaisse_euros: 100, termines: 1, panier_moyen_euros: 100, confirmes: 1, en_attente: 1, annules: 1, par_prestation: [{ prestation: 'Complet', nombre: 1, euros: 100 }] })
     const gratuit = monde({ washer: { id: 'w1', slug: 'x', name: 'T', user_id: 'u', plan: 'decouverte', subscription_status: 'active' } })

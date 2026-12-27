@@ -36,7 +36,7 @@ const ETAPES: Record<ServiceIA, string[]> = {
     'Descendez, cochez « Je comprends et souhaite continuer », puis touchez « Créer en tant que plugin ». ChatGPT affiche cet avertissement pour tout ajout de ce type.',
     'Touchez « Connecter WashBoard ».',
     'Connectez-vous à WashBoard avec votre e-mail et votre mot de passe habituels.',
-    'Touchez « Autoriser ». Vous revenez dans ChatGPT : c’est fini.',
+    'Touchez « Autoriser » : c’est fini. Ensuite, parlez à WashBoard directement dans l’application ChatGPT.',
   ],
   gemini: [
     'Dans Gemini, ouvrez les réglages, puis « Applications connectées ».',
