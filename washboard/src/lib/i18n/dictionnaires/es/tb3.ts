@@ -209,6 +209,7 @@ export const tb3: Dictionnaire = {
   'Demande en cours, approuvée en moins de 24 h. En attendant, vos SMS partent avec WashBoard.': 'Solicitud en curso, aprobada en menos de 24 h. Mientras tanto, tus SMS salen como WashBoard.',
   'Nom approuvé. Vos SMS partent avec ce nom.': 'Nombre aprobado. Tus SMS salen con este nombre.',
   'Ce nom n’a pas été accepté. Vos SMS partent avec WashBoard.': 'Este nombre no se ha aceptado. Tus SMS salen como WashBoard.',
+  'Vos SMS partent au nom « WashBoard » : choisissez le vôtre': 'Tus SMS salen como «WashBoard»: elige el tuyo',
   'Nom d’expéditeur': 'Nombre del remitente',
   'Nom d’expéditeur des SMS': 'Nombre del remitente de los SMS',
   'approuvé': 'aprobado',

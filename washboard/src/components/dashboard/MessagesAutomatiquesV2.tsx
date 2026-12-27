@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ReglageAvisV2, ReglageRappelV2, ReglageRelanceV2, VoletExpediteur } from '@/components/dashboard/ReglageAutomatismeV2'
 import { Interrupteur } from '@/components/dashboard/PrestationsUiV2'
 import { ChampExpediteurSms } from '@/components/dashboard/FeuillesReglagesV2'
+import { Feuille } from '@/components/dashboard/FeuilleV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { enregistrerReglages } from '@/lib/enregistrerReglages'
 import { enregistrerProfil } from '@/lib/profilApi'
@@ -92,7 +93,7 @@ export type MessagesAutomatiquesProps = {
   lectureIncomplete: boolean
 }
 
-type FeuilleOuverte = { quoi: 'avis' | 'relance' | 'rappel'; activer: boolean } | null
+type FeuilleOuverte = { quoi: 'avis' | 'relance' | 'rappel'; activer: boolean } | { quoi: 'expediteur'; activer?: false } | null
 
 function LigneAutomatisme({
   libelle, resume, avertissement, actif, enCours, onBasculer, onOuvrir, href, verrouille,
@@ -398,6 +399,14 @@ export default function MessagesAutomatiquesV2({
   const avertissementAvis = blocage === 'lien'
     ? t('Rien ne part : ajoutez votre lien d’avis Google')
     : blocage === 'sms' ? t('Rien ne part : le SMS est inclus dès l’offre {offre}', { offre: requiredPlanLabel('avis_sms') }) : null
+  // Le nom sous lequel partent les SMS : sans nom approuvé, ils partent au nom
+  // commun « WashBoard ». C'était caché dans un volet replié des feuilles
+  // d'avis et de relance, et beaucoup de laveurs ne le voyaient jamais.
+  const expediteurApprouve = !!expediteur && statutExpediteur === 'approuve'
+  const avertissementExpediteur = !expediteur
+    ? t('Vos SMS partent au nom « WashBoard » : choisissez le vôtre')
+    : statutExpediteur === 'refuse' ? t('Ce nom n’a pas été accepté. Vos SMS partent avec WashBoard.') : null
+  const resumeExpediteur = expediteurApprouve ? `${expediteur} · ${t('approuvé')}` : `${expediteur} · ${t('en attente')}`
   const avertissementRelance = reglages.followup_enabled && !reglages.followup_message?.trim()
     ? t('Rien ne part : écrivez le message à envoyer') : null
 
@@ -472,6 +481,26 @@ export default function MessagesAutomatiquesV2({
           onBasculer={basculerRappel}
           onOuvrir={() => setFeuille({ quoi: 'rappel', activer: false })}
         />
+        {smsAutorise && (
+          <button
+            type="button"
+            onClick={() => setFeuille({ quoi: 'expediteur' })}
+            className="flex min-h-[60px] w-full items-center gap-1 py-2 text-left"
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className={`text-[15.5px] ${corpsFort}`}>{t('Nom d’expéditeur des SMS')}</span>
+              <span
+                className={`text-[12.5px] ${corps} ${avertissementExpediteur ? '' : 'text-[color:var(--v2-color-gris)]'}`}
+                style={avertissementExpediteur ? { color: 'var(--v2-color-ambre)' } : undefined}
+              >
+                {avertissementExpediteur ?? resumeExpediteur}
+              </span>
+            </span>
+            <span aria-hidden className="flex h-11 w-8 shrink-0 items-center justify-center text-[color:var(--v2-color-encre-pale)]">
+              <ChevronRight size={17} strokeWidth={2} />
+            </span>
+          </button>
+        )}
       </Carte>
 
       <p className={`mt-3 px-1 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)] leading-[1.55]`}>
@@ -541,6 +570,21 @@ export default function MessagesAutomatiquesV2({
           onClose={() => setFeuille(null)}
           enregistrer={enregistrerDepuisFeuille}
         />
+      )}
+      {feuille?.quoi === 'expediteur' && (
+        <Feuille
+          titre={t('Nom d’expéditeur des SMS')}
+          sousTitre={t('Le même nom sert pour vos demandes d’avis et vos relances envoyées par SMS.')}
+          onClose={() => setFeuille(null)}
+        >
+          <ChampExpediteurSms
+            expediteur={expediteur}
+            statut={statutExpediteur}
+            nomEntreprise={nomLaveur}
+            telephone={telephone}
+            onEnregistrer={enregistrerExpediteur}
+          />
+        </Feuille>
       )}
       {messageOuvert && (
         <FeuilleMessageProgrammeV2
