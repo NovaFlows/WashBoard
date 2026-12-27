@@ -297,8 +297,8 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
 
   if (!grandEcran) return contenu
   return (
-    <div className="flex items-start gap-5">
-      <div className="sticky top-0 w-[224px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto">
+    <div className="flex flex-col gap-5">
+      <div className="w-full">
         <ListeReglagesV2 {...liste} selection="remises" />
       </div>
       <div className="min-w-0 max-w-[620px] flex-1">{contenu}</div>

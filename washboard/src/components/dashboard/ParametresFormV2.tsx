@@ -94,18 +94,18 @@ export default function ParametresFormV2({ washer, servicesCount, resumeHoraires
 
   return (
     <div className={`space-y-6 ${police}`}>
-      <div className="flex items-start gap-6">
-        {/* `sticky` : la liste reste visible pendant qu'on fait défiler la droite (voir ClientsViewV2.tsx). */}
-        <div className="sticky top-0 w-[224px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto">
+      <div className="flex flex-col gap-6">
+        {/* En-tête de Plus (onglets en haut), puis la page de réservation en pleine largeur. */}
+        <div className="w-full">
           {liste}
         </div>
-        <div className="min-w-0 max-w-[720px] flex-1">
+        <div className="min-w-0 w-full">
           <h2 className={`text-[22px] ${corpsFort} tracking-tight`}>{t('Page de réservation')}</h2>
           <p className={`mt-1 max-w-[560px] text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
             {t('C’est ce que voient vos clients quand ils réservent. Le logo, les couleurs et le message se règlent dans « Apparence de ma page ».')}
           </p>
 
-          <div className="mt-6 space-y-6">
+          <div className="mt-5 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start gap-6">
             <div>
               <ApercuPageV2
                 nom={washer.name}
