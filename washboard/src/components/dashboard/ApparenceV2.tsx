@@ -23,6 +23,7 @@ import { COULEUR_PAR_DEFAUT, MESSAGE_PAR_DEFAUT, libelleFond } from '@/lib/appar
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useApparenceCoteACote } from '@/hooks/useApparenceCoteACote'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
+import ApparenceBureauV2 from '@/components/dashboard/plus/ApparenceBureauV2'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // « Apparence de ma page » — refonte 2026, destination NEUVE de « Plus » (la maquette
@@ -253,7 +254,8 @@ export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, c
   // seuil (téléphone, ou fenêtre entre 880 et 1280px) : fenêtre centrée / feuille qui monte du
   // bas, par-dessus l'écran, comme avant cette passe — `feuilleOuverte` est le même élément dans
   // les deux cas, seule sa prop `panneau` et son EMPLACEMENT dans ce JSX changent.
-  const panneauActif = coteACote && feuille !== null
+  // Sur ordinateur (éditeur en cartes, `ApparenceBureauV2`), les fenêtres s'ouvrent par-dessus.
+  const panneauActif = coteACote && feuille !== null && !grandEcran
   const feuilleOuverte = feuille === 'logo' ? (
     <FeuilleLogoV2
       nom={nom}
@@ -300,45 +302,8 @@ export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, c
     <FeuillePixelV2 pixel={h.pixel} onEnregistrer={h.enregistrerPixel} conversions={h.conversions} onEnregistrerCle={h.enregistrerCleConversions} onClose={fermer} panneau={panneauActif} />
   ) : null
 
-  const contenu = (
-    <div
-      className={grandEcran
-        ? 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'
-        : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}
-    >
-      <div className="flex items-center gap-1 pb-3">
-        <Link
-          href="/dashboard/parametres"
-          aria-label={t('Retour à Plus')}
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-        >
-          <ChevronLeft size={22} strokeWidth={2} />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className={`text-[21px] leading-none ${titre}`}>{t('Apparence de ma page')}</h1>
-          <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
-            {t('Ce que vos clients voient en ouvrant votre lien')}
-          </p>
-        </div>
-      </div>
-
-      {coteACote ? (
-        <div className="flex items-start gap-8">
-          <div className="shrink-0" style={{ width: LARGEUR_REGLAGES_PX }}>
-            {panneauActif ? feuilleOuverte : blocReglages}
-          </div>
-          <div className="min-w-0 flex-1" style={{ maxWidth: LARGEUR_APERCU_MAX_PX }}>{blocApercu}</div>
-        </div>
-      ) : (
-        <>
-          {/* Même plafond que ci-dessus, pour la fenêtre stackée entre 880 et 1280px (le site
-              étroit et le téléphone restent de toute façon bien en dessous) — sans lui, l'aperçu
-              s'étirait sur toute la colonne dans cette plage et recréait des bandes vides. */}
-          <div style={{ maxWidth: LARGEUR_APERCU_MAX_PX }}>{blocApercu}</div>
-          {blocReglages}
-        </>
-      )}
-
+  const annexes = (
+    <>
       <input
         ref={inputLogo}
         type="file"
@@ -388,17 +353,74 @@ export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, c
           onClose={() => setRetrait(null)}
         />
       )}
+    </>
+  )
+
+  const contenu = (
+    <div
+      className={grandEcran
+        ? 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'
+        : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}
+    >
+      <div className="flex items-center gap-1 pb-3">
+        <Link
+          href="/dashboard/parametres"
+          aria-label={t('Retour à Plus')}
+          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
+        >
+          <ChevronLeft size={22} strokeWidth={2} />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className={`text-[21px] leading-none ${titre}`}>{t('Apparence de ma page')}</h1>
+          <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
+            {t('Ce que vos clients voient en ouvrant votre lien')}
+          </p>
+        </div>
+      </div>
+
+      {coteACote ? (
+        <div className="flex items-start gap-8">
+          <div className="shrink-0" style={{ width: LARGEUR_REGLAGES_PX }}>
+            {panneauActif ? feuilleOuverte : blocReglages}
+          </div>
+          <div className="min-w-0 flex-1" style={{ maxWidth: LARGEUR_APERCU_MAX_PX }}>{blocApercu}</div>
+        </div>
+      ) : (
+        <>
+          {/* Même plafond que ci-dessus, pour la fenêtre stackée entre 880 et 1280px (le site
+              étroit et le téléphone restent de toute façon bien en dessous) — sans lui, l'aperçu
+              s'étirait sur toute la colonne dans cette plage et recréait des bandes vides. */}
+          <div style={{ maxWidth: LARGEUR_APERCU_MAX_PX }}>{blocApercu}</div>
+          {blocReglages}
+        </>
+      )}
+
+      {annexes}
     </div>
   )
 
   if (!grandEcran) return contenu
 
+  // Ordinateur (étape 2 de la piste H, 2026-12-27) : l'en-tête à onglets de Plus, puis l'éditeur
+  // en cartes avec l'aperçu en direct à côté, de même largeur.
   return (
-    <div className="flex flex-col gap-5">
-      <div className="w-full">
-        <ListeReglagesV2 {...liste} selection="apparence" />
-      </div>
-      <div className="min-w-0 flex-1">{contenu}</div>
+    <div className="space-y-1 text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]">
+      <ListeReglagesV2 {...liste} selection="apparence" />
+      <ApparenceBureauV2
+        nom={nom}
+        h={h}
+        pageMode={pageMode}
+        enTete={<>
+          <BookingPageModePicker mode={pageMode} onChange={setPageMode} v2 />
+          {pageMode === 'default' && couleursSite && <CouleursSiteV2 initial={couleursEtat} siteInitial={h.site} autorise={couleursSiteAutorisees} onChange={setCouleursEtat} />}
+        </>}
+        apercu={blocApercu}
+        onOuvrir={setFeuille}
+        onRetirerLogo={() => demanderRetrait('logo')}
+        onChoisirPhoto={() => inputPhoto.current?.click()}
+        onRetirerPhoto={() => demanderRetrait('photo')}
+      />
+      {annexes}
     </div>
   )
 }
