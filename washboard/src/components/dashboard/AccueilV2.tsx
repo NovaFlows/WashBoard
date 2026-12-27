@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Check, Lock, MapPin, MoreHorizontal, Navigation, Phone, Store } from 'lucide-react'
+import { useEcranRail } from '@/hooks/useEcranRail'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { dateStrParis, formatHeure } from '@/lib/dateUtils'
 import AuraAccueil from '@/components/dashboard/AuraAccueil'
@@ -381,6 +382,7 @@ function AccueilInterne({
   // double. `false` au rendu serveur et jusqu'à l'hydratation : l'écran démarre donc toujours en
   // disposition à une colonne, comme avant cette passe (voir ce même hook, ClientsViewV2.tsx).
   const grandEcran = useGrandEcran()
+  const rail = useEcranRail()
 
   // « Prochain » veut dire À VENIR. Le serveur met dans `rdvProchains` tout ce qui n'est ni
   // terminé ni annulé, sans borne de date : un rendez-vous d'avant-hier jamais clôturé s'y
@@ -585,7 +587,8 @@ function AccueilInterne({
       )}
       </div>
 
-      {!employe && !premierJour && equipe && <EquipeAccueilV2 equipe={equipe} />}
+      {/* Téléphone seulement : sur ordinateur, « Mon équipe » est dans le menu de gauche. */}
+      {!rail && !employe && !premierJour && equipe && <EquipeAccueilV2 equipe={equipe} />}
 
       {grandEcran ? (
         // Châssis bureau (passe « bureau », 2026-10-05) : planche `Main.dc.html` — deux colonnes,

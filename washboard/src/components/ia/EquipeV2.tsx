@@ -7,14 +7,18 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { Check, Copy, Pencil } from 'lucide-react'
 import { BOUTON, CHAMP, Feuille, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import type { ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
+import { TitreSection } from '@/components/dashboard/ListeV2'
 import { useT } from '@/components/i18n/I18nProvider'
+import { useEcranRail } from '@/hooks/useEcranRail'
 import { AGENTS_IA } from '@/lib/ia/agents'
 import { FICHES, type Membre } from '@/lib/ia/equipe'
-import { FOND_SERVICE, NOM_SERVICE, SERVICES_IA, type ServiceIA } from '@/lib/ia/services'
+import { FOND_SERVICE, NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
 import CadreAssistants from './CadreAssistants'
+import ConnexionsAssistants from './ConnexionsAssistants'
 import Personnage from './Personnage'
 
 // « Mon équipe » : les Agents IA en personnages. Le laveur en touche un, choisit une phrase, et son assistant s'ouvre avec la phrase déjà écrite.
+// Sur ordinateur, c'est un onglet du menu de gauche : Claude et ChatGPT s'y relient aussi, à droite de l'équipe (Alexandre, 2026-12-27).
 
 const ASSISTANTS = '/dashboard/parametres/assistants'
 /** La phrase arrive écrite grâce à `?q=`. Copiée en plus, car l'application du téléphone peut l'ignorer. */
@@ -22,10 +26,12 @@ const PARLER: Partial<Record<ServiceIA, string>> = { claude: 'https://claude.ai/
 const QUOI = Object.fromEntries(AGENTS_IA.map(a => [a.id, a.quoi]))
 
 /** `qui` : la fiche à ouvrir d'emblée (visage touché sur l'accueil). */
-export default function EquipeV2({ equipe, qui, relies, liste }: { equipe: Membre[]; qui?: string; relies: ServiceIA[]; liste: ReglagesListeProps }) {
+export default function EquipeV2({ equipe, qui, adresse, connexions, liste }: { equipe: Membre[]; qui?: string; adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps }) {
   const t = useT()
   const router = useRouter()
   const immobile = useReducedMotion()
+  const onglet = useEcranRail()
+  const [aRelier, setARelier] = useState<ServiceIA | null>(null)
   const [ouvert, setOuvert] = useState<string | null>(qui ?? null)
   const [phrase, setPhrase] = useState(0)
   const [libre, setLibre] = useState('')
@@ -34,7 +40,7 @@ export default function EquipeV2({ equipe, qui, relies, liste }: { equipe: Membr
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [renommes, setRenommes] = useState<Record<string, string>>({})
-  const services = SERVICES_IA.filter(s => relies.includes(s))
+  const services = SERVICES_IA.filter(s => connexions.some(c => c.service === s))
   const membres = equipe.map(m => ({ ...m, prenom: renommes[m.id] ?? m.prenom }))
   const membre = membres.find(m => m.id === ouvert)
   // « Passe-moi Léa » d'abord : appelée sans rien préciser, elle déroule tout son travail (roleDe, lib/ia/equipe.ts).
@@ -66,33 +72,43 @@ export default function EquipeV2({ equipe, qui, relies, liste }: { equipe: Membr
   }
 
   return (
-    <CadreAssistants titre={t('Mon équipe')} sousTitre={services.length ? t('Touchez un collègue pour lui parler') : t('Sept collègues prêts à vous aider')} parent={{ href: ASSISTANTS, label: t('Mes assistants') }} liste={liste}>
-      {services.length === 0 && (
+    <CadreAssistants titre={t('Mon équipe')} sousTitre={services.length ? t('Touchez un collègue pour lui parler') : t('Sept collègues prêts à vous aider')} parent={onglet ? undefined : { href: ASSISTANTS, label: t('Mes assistants') }} seul liste={liste}>
+      {!onglet && services.length === 0 && (
         <div className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
           <p className={`text-[15px] leading-snug ${corps}`}>{t('Pour parler à votre équipe, connectez d’abord Claude ou ChatGPT. Une seule fois suffit.')}</p>
           <Link href={ASSISTANTS} className={`${BOUTON} mt-3 w-full text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('Connecter un assistant')}</Link>
         </div>
       )}
-      <ul className="grid grid-cols-2 gap-3">
-        {membres.map((m, i) => (
-          <motion.li key={m.id} className={i === 0 ? 'col-span-2' : ''} initial={immobile ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}>
-            <button type="button" onClick={() => ouvrir(m.id)} style={PRESSION}
-              className={`flex h-full w-full overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] text-left transition-transform active:scale-[.98] ${i === 0 ? 'items-stretch' : 'flex-col'}`}>
-              <Personnage id={m.id} className={i === 0 ? 'w-[46%] max-w-[190px] shrink-0 self-stretch' : 'aspect-[1.08] w-full'} />
-              <span className={`flex min-w-0 flex-1 flex-col ${i === 0 ? 'justify-center p-4' : 'p-3'}`}>
-                <span className={`block truncate ${i === 0 ? 'text-[24px]' : 'text-[18px]'} leading-tight ${titre}`}>{m.prenom}</span>
-                <span className={`mt-0.5 block text-[13.5px] leading-snug ${corpsFort}`}>{t(FICHES[m.id].metier)}</span>
-                {i === 0 && <span className={`mt-2 block text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t(QUOI[m.id])}</span>}
-                {services.length > 0 && (
-                  <span className={`flex items-center gap-1.5 text-[12.5px] leading-tight ${corps} text-[color:var(--v2-color-gris)] ${i === 0 ? 'mt-3' : 'mt-auto pt-2'}`}>
-                    <span aria-hidden className="h-[7px] w-[7px] shrink-0 rounded-full bg-[color:var(--v2-color-vert)]" />{etatDe(m)}
-                  </span>
-                )}
-              </span>
-            </button>
-          </motion.li>
-        ))}
-      </ul>
+      <div className={onglet ? 'flex flex-col gap-6 min-[1180px]:flex-row min-[1180px]:items-start' : ''}>
+        <ul className={`grid min-w-0 flex-1 gap-3 ${onglet ? 'grid-cols-4' : 'grid-cols-2'}`}>
+          {membres.map((m, i) => (
+            <motion.li key={m.id} className={i === 0 ? 'col-span-2' : ''} initial={immobile ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}>
+              <button type="button" onClick={() => ouvrir(m.id)} style={PRESSION}
+                className={`flex h-full w-full overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] text-left transition-transform active:scale-[.98] ${i === 0 ? 'items-stretch' : 'flex-col'}`}>
+                <Personnage id={m.id} className={i === 0 ? 'w-[46%] max-w-[190px] shrink-0 self-stretch' : 'aspect-[1.08] w-full'} />
+                <span className={`flex min-w-0 flex-1 flex-col ${i === 0 ? 'justify-center p-4' : 'p-3'}`}>
+                  <span className={`block truncate ${i === 0 ? 'text-[24px]' : 'text-[18px]'} leading-tight ${titre}`}>{m.prenom}</span>
+                  <span className={`mt-0.5 block text-[13.5px] leading-snug ${corpsFort}`}>{t(FICHES[m.id].metier)}</span>
+                  {i === 0 && <span className={`mt-2 block text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t(QUOI[m.id])}</span>}
+                  {services.length > 0 && (
+                    <span className={`flex items-center gap-1.5 text-[12.5px] leading-tight ${corps} text-[color:var(--v2-color-gris)] ${i === 0 ? 'mt-3' : 'mt-auto pt-2'}`}>
+                      <span aria-hidden className="h-[7px] w-[7px] shrink-0 rounded-full bg-[color:var(--v2-color-vert)]" />{etatDe(m)}
+                    </span>
+                  )}
+                </span>
+              </button>
+            </motion.li>
+          ))}
+        </ul>
+        {onglet && (
+          // Fenêtre étroite : au-dessus de l'équipe tant que rien n'est relié, en dessous ensuite.
+          <aside className={`w-full shrink-0 min-[1180px]:w-[300px] ${services.length ? '' : 'max-[1179px]:order-first'}`}>
+            <TitreSection>{t('Mes assistants')}</TitreSection>
+            {services.length === 0 && <p className={`mb-2.5 px-0.5 text-[14px] leading-snug ${corps}`}>{t('Pour parler à votre équipe, connectez d’abord Claude ou ChatGPT. Une seule fois suffit.')}</p>}
+            <ConnexionsAssistants adresse={adresse} connexions={connexions} ouvert={aRelier} onOuvrir={setARelier} />
+          </aside>
+        )}
+      </div>
 
       {membre && (
         <Feuille
@@ -108,6 +124,8 @@ export default function EquipeV2({ equipe, qui, relies, liste }: { equipe: Membr
                 </a>
               ))}
             </div>
+          ) : onglet ? (
+            <button type="button" onClick={() => { setOuvert(null); setARelier(SERVICES_IA[0]) }} className={`${BOUTON} w-full text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('Connecter {nom}', { nom: NOM_SERVICE[SERVICES_IA[0]] })}</button>
           ) : (
             <Link href={ASSISTANTS} className={`${BOUTON} w-full text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('Connecter un assistant')}</Link>
           )}

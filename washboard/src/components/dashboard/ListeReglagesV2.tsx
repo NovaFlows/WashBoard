@@ -16,6 +16,8 @@ import { NOMS_PROPOSES, iaOuverte } from '@/lib/ia/services'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
 import Link from 'next/link'
 import { useRef, useState, useEffect } from 'react'
+import { equipeOuverte } from '@/lib/ia/equipe'
+import { useEcranRail } from '@/hooks/useEcranRail'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { annoncerNavigation } from '@/components/dashboard/BarreBasV2'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
@@ -157,6 +159,9 @@ export default function ListeReglagesV2({
   const { estEquipeSupport, unreadSupportCount, unreadTeamCount, devisATraiter } = useSupportBadges()
   const { peut } = useOffre()
   const contrats = contratsOuverts(slug) && peut('contrats')
+  // Sur ordinateur, « Mon équipe » du menu de gauche les remplace.
+  const rail = useEcranRail()
+  const assistants = iaOuverte(slug) && !(rail && equipeOuverte(slug) && peut('assistants_ia'))
   const { etat: etatNotifications } = useNotificationsPush()
   const mobile = useDesignMobile()
   // Conservée telle quelle (voir ParametresFormV2 avant cette passe, 2026-09-27) : la carte
@@ -217,7 +222,7 @@ export default function ListeReglagesV2({
           <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
           <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
           <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
-          {iaOuverte(slug) && <LigneIcone ouvert={ouvert === '/dashboard/parametres/assistants'} onOuvrir={naviguer} href="/dashboard/parametres/assistants" icone={ICONES.bulle} label={t('Mes assistants')} valeur={NOMS_PROPOSES} />}
+          {assistants && <LigneIcone ouvert={ouvert === '/dashboard/parametres/assistants'} onOuvrir={naviguer} href="/dashboard/parametres/assistants" icone={ICONES.bulle} label={t('Mes assistants')} valeur={NOMS_PROPOSES} />}
           <LigneIcone
             ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
             href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
@@ -371,7 +376,7 @@ export default function ListeReglagesV2({
             href="/dashboard/parrainage"
             selected={selection === 'parrainage'}
           />
-          {iaOuverte(slug) && <Ligne label={t('Mes assistants')} sousLabel={NOMS_PROPOSES} href="/dashboard/parametres/assistants" selected={selection === 'assistants'} />}
+          {assistants && <Ligne label={t('Mes assistants')} sousLabel={NOMS_PROPOSES} href="/dashboard/parametres/assistants" selected={selection === 'assistants'} />}
           <Ligne
             label={t('Réglages')}
             signal={notifications.ton === 'ambre'

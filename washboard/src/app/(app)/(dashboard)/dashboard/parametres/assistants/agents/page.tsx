@@ -4,6 +4,7 @@ import EquipeV2 from '@/components/ia/EquipeV2'
 import { listerConnexions } from '@/lib/ia/connexions'
 import { equipeOuverte } from '@/lib/ia/equipe'
 import { lireEquipe } from '@/lib/ia/equipeServeur'
+import { adresseMcp } from '@/lib/ia/regles'
 import { iaOuverte, iaPermise } from '@/lib/ia/services'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
@@ -23,6 +24,6 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
   if (!iaPermise(washer)) redirect('/dashboard/parametres/assistants')
   const admin = createAdminClient()
   const [connexions, equipe] = await Promise.all([listerConnexions(admin, washer.id), equipeOuverte(washer.slug) ? lireEquipe(admin, washer.id) : null])
-  const props = { relies: connexions.map(c => c.service), liste: { nom: washer.name, slug: washer.slug, plan: washer.plan, grandfathered: washer.grandfathered } }
-  return equipe ? <EquipeV2 equipe={equipe} qui={(await searchParams).qui} {...props} /> : <AgentsV2 {...props} />
+  const liste = { nom: washer.name, slug: washer.slug, plan: washer.plan, grandfathered: washer.grandfathered }
+  return equipe ? <EquipeV2 equipe={equipe} qui={(await searchParams).qui} adresse={adresseMcp()} connexions={connexions} liste={liste} /> : <AgentsV2 relies={connexions.map(c => c.service)} liste={liste} />
 }

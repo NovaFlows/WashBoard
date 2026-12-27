@@ -69,6 +69,12 @@ const ICONE_CLIENTS = (
     <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
   </svg>
 )
+const ICONE_EQUIPE = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M12 3.5v3M6.5 6.5h11A2.5 2.5 0 0 1 20 9v7a2.5 2.5 0 0 1-2.5 2.5h-6L7 21.5v-3h-.5A2.5 2.5 0 0 1 4 16V9a2.5 2.5 0 0 1 2.5-2.5z" />
+    <path d="M9 11.5v1.5M15 11.5v1.5" />
+  </svg>
+)
 const ICONE_CHIFFRES = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M5 20V11M12 20V4M19 20v-7" />
@@ -89,7 +95,9 @@ const ICONE_DOCUMENT = (
   </svg>
 )
 
-function destinations(employe = false): Destination[] {
+const ASSISTANTS = '/dashboard/parametres/assistants'
+
+function destinations(employe = false, equipe = false): Destination[] {
   // Un employé (offre Business) n'a que son tableau de bord et son agenda : ni clients, ni chiffres, ni réglages.
   if (employe) {
     return [
@@ -110,7 +118,9 @@ function destinations(employe = false): Destination[] {
         || p.startsWith('/dashboard/compta'),
       icone: ICONE_CHIFFRES,
     },
-    { href: '/dashboard/parametres', label: 'Plus', actif: p => p.startsWith('/dashboard/parametres'), icone: ICONE_PLUS_DESTINATION, cibleVisite: 'rail-plus' },
+    // « Mon équipe » (Alexandre, 2026-12-27) : les collègues IA, et la connexion de Claude ou ChatGPT, sortis de « Plus ».
+    ...(equipe ? [{ href: `${ASSISTANTS}/agents`, label: 'Mon équipe', actif: (p: string) => p.startsWith(ASSISTANTS), icone: ICONE_EQUIPE }] : []),
+    { href: '/dashboard/parametres', label: 'Plus', actif: p => p.startsWith('/dashboard/parametres') && !(equipe && p.startsWith(ASSISTANTS)), icone: ICONE_PLUS_DESTINATION, cibleVisite: 'rail-plus' },
   ]
 }
 
@@ -206,15 +216,17 @@ type Props = {
   /** « Demander un devis » ouvert à ce laveur : une ligne de plus. */
   devis?: boolean
   devisATraiter?: number | null
+  /** « Mon équipe » ouverte à ce laveur (lib/ia/equipe.ts) : une destination de plus. */
+  equipe?: boolean
 }
 
-export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, employe = false, nonLus, devis = false, devisATraiter }: Props) {
+export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, employe = false, nonLus, devis = false, devisATraiter, equipe = false }: Props) {
   const t = useT()
   const pathname = usePathname() ?? ''
   const [enAttente, viser] = useAttenteNavigation()
   // La ligne touchée s'allume tout de suite, sans attendre que sa page soit prête.
   const adresse = enAttente ?? pathname
-  const items = destinations(employe)
+  const items = destinations(employe, equipe)
   const docs = destinationDocuments()
   const [choixOuvert, setChoixOuvert] = useState(false)
 

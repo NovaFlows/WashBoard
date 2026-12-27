@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { BarreBasV2 } from './BarreBasV2'
 import { RailBureauV2 } from './RailBureauV2'
+import { equipeOuverte } from '@/lib/ia/equipe'
 import ConfirmationEnvoiV2 from './ConfirmationEnvoiV2'
 import GesteRefuseV2 from './GesteRefuseV2'
 import RetourGesteV2 from './RetourGesteV2'
@@ -896,6 +897,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
             nonLus={unreadSupportCount}
             devis={devisEnLigneOuvert(slug) && hasFeature(fiche, 'facturation')}
             devisATraiter={devisATraiter}
+            equipe={equipeOuverte(slug) && hasFeature(fiche, 'assistants_ia')}
           />
           {/* `min-w-0`/`min-h-0` : sans eux, un enfant flex refuse de rétrécir sous la taille
               de son contenu (ex. une ligne de tableau large, ou le panneau de fiche) et

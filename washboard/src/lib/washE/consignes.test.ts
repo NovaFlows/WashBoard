@@ -60,7 +60,7 @@ describe('fiche produit', () => {
     const texte = consignes({ assistants: true }), { readFileSync } = await import('fs')
     expect(texte).toContain('## Mes assistants')
     expect(liensAutorises().has('/dashboard/parametres/assistants')).toBe(true)
-    const ecran = readFileSync('src/components/ia/AssistantsV2.tsx', 'utf8')
+    const ecran = readFileSync('src/components/ia/ConnexionsAssistants.tsx', 'utf8')
     for (const b of ['Ajouter un connecteur personnalisé', 'Ajouter un serveur MCP personnalisé', 'URL du serveur', 'Je comprends et souhaite continuer', 'Créer en tant que plugin', 'Connecter WashBoard']) {
       expect(ecran).toContain(b)
       expect(texte).toContain(b)
