@@ -14,7 +14,7 @@ import { corps, corpsFort, police } from '@/components/dashboard/typographieV2'
 /** Les cartes, empilées (maquette validée : titre à gauche, contenu à droite). Deux cartes
  *  `demi` qui se suivent se partagent une rangée (Horaires et Zone). */
 export function GrilleCartes({ children }: { children: React.ReactNode }) {
-  return <div className="mt-5 grid grid-cols-2 items-stretch gap-4">{children}</div>
+  return <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(480px,100%),1fr))] items-stretch gap-4">{children}</div>
 }
 
 export function CartePlus({ id, titre, sousTitre, action, etiquette, demi, empile, children }: {
@@ -33,7 +33,7 @@ export function CartePlus({ id, titre, sousTitre, action, etiquette, demi, empil
 }) {
   const enTete = (
     <div className="min-w-0">
-      <h2 id={`${id}-titre`} className={`flex flex-wrap items-center gap-2 text-[15px] ${corpsFort} tracking-tight`}>
+      <h2 id={`${id}-titre`} className={`flex flex-wrap items-center gap-2 text-[17px] ${corpsFort} tracking-tight`}>
         {titre}
         {etiquette}
       </h2>
@@ -49,14 +49,16 @@ export function CartePlus({ id, titre, sousTitre, action, etiquette, demi, empil
     <section
       id={id}
       aria-labelledby={`${id}-titre`}
-      className={`scroll-mt-6 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-5 ${demi ? 'col-span-2 min-[1180px]:col-span-1' : 'col-span-2'}`}
+      className={`scroll-mt-6 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-5 ${demi ? '' : 'col-span-full'}`}
     >
       {empile ? (
         <>{enTete}{children && <div className="mt-4">{children}</div>}</>
       ) : (
-        <div className={`grid items-start gap-6 ${demi ? 'grid-cols-[150px_minmax(0,1fr)]' : 'grid-cols-[220px_minmax(0,1fr)]'}`}>
-          {enTete}
-          <div className="min-w-0">{children}</div>
+        // Comme la maquette : titre (220px) et contenu (340px mini) côte à côte quand la carte est
+        // assez large, sinon le contenu passe sous le titre (demi-cartes).
+        <div className="flex flex-wrap gap-x-7 gap-y-3.5">
+          <div className="min-w-0 flex-[0_0_220px]">{enTete}</div>
+          <div className="min-w-0 flex-[1_1_340px]">{children}</div>
         </div>
       )}
     </section>
