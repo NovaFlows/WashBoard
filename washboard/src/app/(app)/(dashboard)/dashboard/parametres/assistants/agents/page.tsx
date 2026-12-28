@@ -2,7 +2,7 @@ import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import EquipeV2 from '@/components/ia/EquipeV2'
 import { listerConnexions } from '@/lib/ia/connexions'
-import { lireUsageDuJour, usagePourEcran } from '@/lib/ia/usage'
+import { lancementEnCours, lireUsageDuJour, usagePourEcran } from '@/lib/ia/usage'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { lireDiscussions } from '@/lib/ia/discussionsServeur'
 import { lireEquipe } from '@/lib/ia/equipeServeur'
@@ -28,6 +28,6 @@ export default async function AgentsPage() {
   const admin = createAdminClient()
   // L'équipe WashBoard en dépannage sur un compte ne lit pas les discussions du laveur.
   const support = (await cookies()).has(COOKIE_ACCES_SUPPORT)
-  const [connexions, equipe, depense, discussions] = await Promise.all([listerConnexions(admin, washer.id), lireEquipe(admin, washer.id), lireUsageDuJour(admin, washer, fuseauDuLaveur(washer)), support ? null : lireDiscussions(admin, washer.id)])
-  return <EquipeV2 equipe={equipe} adresse={adresseMcp()} connexions={connexions} slug={washer.slug} usage={usagePourEcran(depense, washer)} discussions={discussions} micro={!!process.env.OPENAI_API_KEY} />
+  const [connexions, equipe, { depense, jour }, discussions] = await Promise.all([listerConnexions(admin, washer.id), lireEquipe(admin, washer.id), lireUsageDuJour(admin, washer, fuseauDuLaveur(washer)), support ? null : lireDiscussions(admin, washer.id)])
+  return <EquipeV2 equipe={equipe} adresse={adresseMcp()} connexions={connexions} slug={washer.slug} usage={usagePourEcran(depense, washer, jour)} lancement={lancementEnCours(jour)} discussions={discussions} micro={!!process.env.OPENAI_API_KEY} />
 }

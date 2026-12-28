@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { NOTIFICATION_EQUIPE, PRESENTATION } from './annonce'
 import { chargerSuiviUsage, resumerUsage } from './suiviUsage'
 import { fauxAdmin } from './fauxAdmin.test-aide'
-import { BUDGET_JOUR } from './usage'
+import { budgetDuJour } from './usage'
 
 const MIDI = Date.parse('2026-12-28T12:00:00Z')
 const laveur = (id: string, slug: string, plus = {}) => ({ id, slug, name: id.toUpperCase(), plan: 'starter', subscription_status: 'active', ...plus }) as never
@@ -13,7 +13,7 @@ describe('qui parle à « Mon équipe » (outil interne)', () => {
     const r = resumerUsage([laveur('nous', 'autonettoyage'), laveur('a', 'a'), laveur('b', 'b'), laveur('c', 'c'), laveur('d', 'd')], [
       ...Array.from({ length: 5 }, () => msg('nous', '2026-12-28T09:00:00Z')), msg('a', '2026-12-28T09:00:00Z', 'prix'),
       msg('b', '2026-12-28T08:00:00Z', 'secretaire'), msg('b', '2026-12-28T08:01:00Z'), msg('b', '2026-12-28T08:02:00Z'), msg('b', '2026-12-27T08:00:00Z', 'chiffres'), msg('d', '2026-12-10T08:00:00Z'),
-    ], [{ washer_id: 'b', jour: '2026-12-28', montant: BUDGET_JOUR.starter / 2 }, { washer_id: 'c', jour: '2026-12-28', montant: 10 }], MIDI)
+    ], [{ washer_id: 'b', jour: '2026-12-28', montant: budgetDuJour('starter', '2026-12-28') / 2 }, { washer_id: 'c', jour: '2026-12-28', montant: 10 }], MIDI)
     expect(r.jour).toEqual([
       { id: 'b', name: 'B', interne: false, messages: 3, avec: ['Toute l’équipe', 'Léa'], pourcent: 50 },
       { id: 'a', name: 'A', interne: false, messages: 1, avec: ['Sofia'], pourcent: 0 },

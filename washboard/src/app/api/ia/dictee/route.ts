@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   }
   const jour = jourUsage(Date.now(), fuseauDuLaveur(washer))
   const depense = await lireUsage(admin, washer, jour)
-  const usage = usagePourEcran(depense, washer)
+  const usage = usagePourEcran(depense, washer, jour)
   if (usage.pourcent >= 100) return NextResponse.json({ error: 'Votre équipe a atteint sa limite du jour. Elle revient demain.', usage }, { status: 429 })
 
   let avant = ''
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     }
     const lu = await r.json() as { text?: unknown; usage?: { seconds?: unknown } }
     const cout = coutDictee(lu.usage?.seconds, audio.byteLength)
-    const apres = usagePourEcran(await ajouterUsage(admin, washer, jour, cout), washer)
+    const apres = usagePourEcran(await ajouterUsage(admin, washer, jour, cout), washer, jour)
     logger.info('ia.dictee', { washerId, cout, octets: audio.byteLength })
     return NextResponse.json({ texte: typeof lu.text === 'string' ? lu.text.trim() : '', usage: apres })
   } catch (e) {

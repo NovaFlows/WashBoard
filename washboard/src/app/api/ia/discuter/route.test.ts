@@ -20,7 +20,7 @@ vi.mock('@/lib/ia/session', () => ({
 vi.mock('@anthropic-ai/sdk', () => ({
   default: class { messages = { create: async (a: Record<string, unknown>) => { etat.recus.push(structuredClone(a)); const r = etat.reponses.shift(); if (r instanceof Error) throw r; return r } } },
 }))
-const { BUDGET_JOUR, jourUsage, lireUsageDuJour } = await import('@/lib/ia/usage')
+const { budgetDuJour, jourUsage, lireUsageDuJour } = await import('@/lib/ia/usage')
 const { POST } = await import('./route')
 
 const rep = (stop_reason: string, ...content: Bloc[]) => ({ stop_reason, content, usage: { input_tokens: 1, output_tokens: 1 } })
@@ -217,7 +217,7 @@ describe('POST /api/ia/discuter', () => {
   describe('limite du jour', () => {
     const jour = () => jourUsage(Date.now(), 'Europe/Paris')
     const depense = () => etat.tables.usage_equipe_ia?.find(l => l.washer_id === etat.id)?.montant
-    const plein = () => { etat.tables.usage_equipe_ia = [{ washer_id: etat.id, jour: jour(), montant: BUDGET_JOUR.pro }] }
+    const plein = () => { etat.tables.usage_equipe_ia = [{ washer_id: etat.id, jour: jour(), montant: budgetDuJour('pro', jour()) }] }
     it('atteinte : le collègue ne répond plus, et l’IA n’est pas appelée', async () => {
       plein()
       const { statut, j } = await envoyer(demande())
@@ -246,7 +246,7 @@ describe('POST /api/ia/discuter', () => {
       await envoyer(demande())
       expect(depense()).toBe(3000)
       // L'écran « Mon équipe », rouvert ensuite, lit le même total.
-      expect(await lireUsageDuJour(fauxAdmin(etat.tables), { id: etat.id, plan: 'pro', subscription_status: 'active' } as never, 'Europe/Paris')).toBe(3000)
+      expect(await lireUsageDuJour(fauxAdmin(etat.tables), { id: etat.id, plan: 'pro', subscription_status: 'active' } as never, 'Europe/Paris')).toEqual({ depense: 3000, jour: jour() })
     })
   })
 })

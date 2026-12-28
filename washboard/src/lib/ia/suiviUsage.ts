@@ -36,7 +36,7 @@ export function resumerUsage(laveurs: readonly Laveur[], messages: readonly { wa
       r[periode].push({
         id: w.id, name: w.name, interne: INTERNES.has(w.slug), messages: m.length,
         avec: [...parAgent].sort((a, b) => b[1] - a[1]).map(([a]) => (a === GROUPE ? 'Toute l’équipe' : FICHES[a]?.prenom ?? a)),
-        pourcent: Math.max(0, ...d.map(u => pourcentage(Number(u.montant), planEffectif(w)))),
+        pourcent: Math.max(0, ...d.map(u => pourcentage(Number(u.montant), planEffectif(w), u.jour))),
       })
     }
   }

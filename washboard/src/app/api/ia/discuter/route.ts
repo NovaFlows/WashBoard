@@ -68,10 +68,10 @@ export async function POST(req: NextRequest) {
 
   const fuseau = fuseauDuLaveur(washer), jour = jourUsage(debut, fuseau)
   let depense = await lireUsage(admin, washer, jour)
-  const epuise = usagePourEcran(depense, washer).pourcent >= 100
+  const epuise = usagePourEcran(depense, washer, jour).pourcent >= 100
   // Une modification déjà proposée se valide même à 100 % : la faire ne coûte rien, seule la réponse du collègue manque.
   if (epuise && !actions) {
-    return NextResponse.json({ error: 'Votre équipe a atteint sa limite du jour. Elle revient demain.', usage: usagePourEcran(depense, washer) }, { status: 429 })
+    return NextResponse.json({ error: 'Votre équipe a atteint sa limite du jour. Elle revient demain.', usage: usagePourEcran(depense, washer, jour) }, { status: 429 })
   }
   const ctx: ContexteIA = {
     admin, washer: washer as LaveurIA, fuseau, peutModifier: true, maintenant: debut, agir: faire => commeLeLaveur(admin, washer.user_id, faire),
@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
   }
   let cout = 0
   /** Compté juste avant de répondre, même quand la réponse est ratée : elle a été payée. */
-  const compter = async () => { if (cout) { depense = await ajouterUsage(admin, washer, jour, cout); cout = 0 } return usagePourEcran(depense, washer) }
+  const compter = async () => { if (cout) { depense = await ajouterUsage(admin, washer, jour, cout); cout = 0 } return usagePourEcran(depense, washer, jour) }
   const repondre = async (r: Pick<ReponseEquipe, 'texte' | 'actions'>) => NextResponse.json({ ...r, usage: await compter(), ...(groupe ? { qui: membre!.id } : {}), ...(note ? { note, faites } : {}) } satisfies ReponseEquipe)
   /** Le collègue n'a pas pu répondre. Si des modifications ont été faites, le laveur doit quand même le savoir : jamais une simple erreur. */
   const muet = async (statut: number) => (note ? repondre({ texte: '', actions: [] }) : NextResponse.json({ error: 'Je n’ai pas réussi à répondre. Réessayez.', usage: await compter() }, { status: statut }))

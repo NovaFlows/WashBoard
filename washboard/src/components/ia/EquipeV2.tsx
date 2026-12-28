@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
+import { Rocket } from 'lucide-react'
 import { PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { Chevron, TitreSection } from '@/components/dashboard/ListeV2'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -24,7 +25,7 @@ import TetesGroupe from './TetesGroupe'
 // On y vient par le menu de gauche (ordinateur) ou par la carte de l'accueil (téléphone), jamais par « Plus » (Alexandre, 2026-12-28).
 
 /** `?qui=` : la conversation ouverte (visage touché sur l'accueil, ou ici). Dans l'adresse, pour que « Précédent » ramène à l'équipe. */
-export default function EquipeV2({ equipe, adresse, connexions, slug, usage, discussions: initiales, micro }: { equipe: Membre[]; adresse: string; connexions: ConnexionIA[]; slug: string; usage: UsageEquipe; discussions: Fils | null; /** La transcription est en service. */ micro: boolean }) {
+export default function EquipeV2({ equipe, adresse, connexions, slug, usage, lancement = false, discussions: initiales, micro }: { equipe: Membre[]; adresse: string; connexions: ConnexionIA[]; slug: string; usage: UsageEquipe; /** Limites doublées en ce moment (lib/ia/usage.ts). */ lancement?: boolean; discussions: Fils | null; /** La transcription est en service. */ micro: boolean }) {
   const t = useT()
   const router = useRouter()
   const immobile = useReducedMotion()
@@ -65,7 +66,18 @@ export default function EquipeV2({ equipe, adresse, connexions, slug, usage, dis
 
   return (
     <CadreAssistants titre={t('Mon équipe')} sousTitre={t('Touchez un collègue pour lui parler')} parent={onglet ? undefined : { href: '/dashboard', label: t('Aujourd’hui') }}>
-      <JaugeEquipe usage={discussions.usage} />
+      <div className="space-y-3.5">
+        {lancement && (
+          <div className="flex max-w-[560px] items-center gap-3 rounded-[var(--v2-radius-surface)] px-4 py-3 text-[color:var(--v2-color-sur-accent)]" style={{ background: 'var(--v2-color-accent)' }}>
+            <Rocket size={22} strokeWidth={1.9} aria-hidden className="shrink-0" />
+            <p className="min-w-0">
+              <span className={`block text-[16px] leading-tight ${titre}`}>{t('Lancement des IA')}</span>
+              <span className={`mt-1 block text-[14px] leading-snug ${corps}`}>{t('Vos limites sont doublées jusqu’au dimanche 3 janvier.')}</span>
+            </p>
+          </div>
+        )}
+        <JaugeEquipe usage={discussions.usage} />
+      </div>
       <div className="flex flex-col gap-6 min-[1180px]:flex-row min-[1180px]:items-start">
         <div className="min-w-0 flex-1">
         <button type="button" onClick={() => ouvrir(GROUPE)} style={PRESSION}

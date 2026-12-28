@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fauxAdmin } from './fauxAdmin.test-aide'
-import { BUDGET_JOUR, ajouterUsage, coutReponse, jourUsage, lireUsage, pourcentage, usagePourEcran } from './usage'
+import { BUDGET_JOUR, ajouterUsage, budgetDuJour, coutReponse, jourUsage, lancementEnCours, lireUsage, pourcentage, usagePourEcran } from './usage'
 
+const NORMAL = '2027-02-01'
 const w = (id: string, plan = 'starter') => ({ id, plan, subscription_status: 'active', grandfathered: false })
 let tables: Record<string, Record<string, unknown>[]>
 beforeEach(() => { tables = { usage_equipe_ia: [{ washer_id: 'a', jour: '2026-12-28', montant: 25_000 }] } })
@@ -13,11 +14,17 @@ describe('limite d’utilisation de « Mon équipe »', () => {
     expect(coutReponse({ input_tokens: 200_000, output_tokens: 0 })).toBe(100_000)
   })
   it('en pourcentage de l’offre', () => {
-    expect([0, 1, 25_000, 49_999, 50_000, 90_000].map(x => pourcentage(x, 'starter'))).toEqual([0, 1, 50, 99, 100, 100])
-    expect(pourcentage(0, 'decouverte')).toBe(100)
+    expect([0, 1, 25_000, 49_999, 50_000, 90_000].map(x => pourcentage(x, 'starter', NORMAL))).toEqual([0, 1, 50, 99, 100, 100])
+    expect(pourcentage(0, 'decouverte', NORMAL)).toBe(100)
     expect(BUDGET_JOUR.starter < BUDGET_JOUR.pro && BUDGET_JOUR.pro < BUDGET_JOUR.business).toBe(true)
-    expect(usagePourEcran(25_000, w('a'))).toEqual({ pourcent: 50, plusHaut: true })
-    expect(usagePourEcran(75_000, w('a', 'pro'))).toEqual({ pourcent: 50, plusHaut: false })
+    expect(usagePourEcran(25_000, w('a'), NORMAL)).toEqual({ pourcent: 50, plusHaut: true })
+    expect(usagePourEcran(75_000, w('a', 'pro'), NORMAL)).toEqual({ pourcent: 50, plusHaut: false })
+  })
+  it('lancement : limites doublées pour toutes les offres jusqu’au dimanche 3 janvier compris, puis retour à la normale', () => {
+    expect(['2026-12-27', '2026-12-28', '2027-01-03', '2027-01-04'].map(lancementEnCours)).toEqual([false, true, true, false])
+    for (const plan of ['starter', 'pro', 'business'] as const) expect([budgetDuJour(plan, '2027-01-03'), budgetDuJour(plan, '2027-01-04')]).toEqual([2 * BUDGET_JOUR[plan], BUDGET_JOUR[plan]])
+    expect(pourcentage(39_809, 'starter', '2026-12-28')).toBe(40)
+    expect(pourcentage(0, 'decouverte', '2026-12-28')).toBe(100)
   })
   it('le jour est celui du laveur', () => {
     const minuitPasseAParis = Date.parse('2026-12-28T23:30:00Z')

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EQUIPE_DE_DEPART } from '@/lib/ia/equipe'
 import { MAX_OCTETS, coutDictee, formatAudio, formulaireDictee } from '@/lib/ia/dictee'
 import { fauxAdmin } from '@/lib/ia/fauxAdmin.test-aide'
-import { BUDGET_JOUR, jourUsage } from '@/lib/ia/usage'
+import { budgetDuJour, jourUsage } from '@/lib/ia/usage'
 
 // Un message parlé devient du texte. Ce qui compte : limite du jour respectée, rien de gardé, et une demande qu'OpenAI accepte.
 const etat = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, pannes: [] as string[], connecte: true, id: 'w1', journal: [] as unknown[] }))
@@ -50,7 +50,8 @@ describe('POST /api/ia/dictee', () => {
     expect((await parler()).j.texte).toBe('')
   })
   it('limite du jour atteinte : OpenAI n’est pas appelé', async () => {
-    etat.tables.usage_equipe_ia = [{ washer_id: etat.id, jour: jourUsage(Date.now(), 'Europe/Paris'), montant: BUDGET_JOUR.pro }]
+    const jour = jourUsage(Date.now(), 'Europe/Paris')
+    etat.tables.usage_equipe_ia = [{ washer_id: etat.id, jour, montant: budgetDuJour('pro', jour) }]
     const { statut, j } = await parler()
     expect([statut, j.usage.pourcent]).toEqual([429, 100])
     expect(openai).not.toHaveBeenCalled()

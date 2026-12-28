@@ -80,6 +80,8 @@ export const equipeIA: Dictionnaire = {
   "Utilisation de votre équipe aujourd’hui": "Nutzung Ihres Teams heute",
   "{n} % utilisés aujourd’hui": "{n} % heute verbraucht",
   "Votre équipe a atteint sa limite du jour. Elle revient demain.": "Ihr Team hat das Tageslimit erreicht. Morgen ist es wieder da.",
+  "Lancement des IA": "Start der KI",
+  "Vos limites sont doublées jusqu’au dimanche 3 janvier.": "Ihre Limits sind bis Sonntag, 3. Januar, verdoppelt.",
   "Avec le Pro, la limite est trois fois plus haute.": "Mit Pro ist das Limit dreimal so hoch.",
   "Mon équipe : 8 collègues IA dans WashBoard": "Mein Team: 8 KI-Kollegen in WashBoard",
   "WashBoard dans votre Claude ou ChatGPT": "WashBoard in Ihrem Claude oder ChatGPT",
