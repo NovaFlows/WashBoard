@@ -10,13 +10,19 @@ export default async function Heros() {
     <section className="heros">
       <div className="w">
         <div>
+          <p className="essai-pastille"><b>{t('Offert')}</b>{t('14 jours d’essai, tout débloqué')}</p>
           <TitreRotatif />
           <p className="chapo">{t('Le logiciel des laveurs auto et du detailing à domicile. Tes clients réservent en ligne, ton agenda se remplit tout seul, tes factures partent dès que tu termines, et ta carte de fidélité les fait revenir.')}</p>
           <div className="heros-cta">
-            <Link className="btn btn-accent" href="/signup">{t('Essayer 14 jours gratuits')}</Link>
+            <Link className="btn btn-accent btn-essai" href="/signup">{t('Essayer 14 jours gratuits')}</Link>
             <a className="btn btn-ligne" href="#demo">{t('Manipuler la démo')}</a>
           </div>
-          <p className="rassure">{t('Sans carte bancaire.')} <b>{t('28 jours avec le code d’un collègue.')}</b></p>
+          <ul className="essai-points">
+            <li>{t('Sans carte bancaire')}</li>
+            <li>{t('Tout débloqué pendant 14 jours')}</li>
+            <li>{t('Ensuite, offre gratuite : rien n’est coupé')}</li>
+          </ul>
+          <p className="rassure"><b>{t('28 jours avec le code d’un collègue.')}</b></p>
           <div className="preuves"><span>{t('Pensé pour le téléphone')}</span><span>{t('Aussi sur ordinateur')}</span><span>{t('S’installe comme une appli')}</span></div>
         </div>
         <div className="scene" role="group" aria-label={t('Aperçu de WashBoard sur ordinateur et sur téléphone')}>
