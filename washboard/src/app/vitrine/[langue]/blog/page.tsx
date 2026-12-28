@@ -16,7 +16,7 @@ import { alt as altImage } from '@/app/blog/opengraph-image'
 // maintenant le même ordre — auto d'abord — sans lister chaque métier.
 const title = 'Le blog lavage auto & detailing | WashBoard'
 const description =
-  'Conseils concrets pour développer une activité de lavage auto & detailing à domicile, et de nettoyage de canapés et textiles : trouver des clients, fixer ses tarifs, organiser ses tournées, se lancer dans les règles. D’autres métiers mobiles (vitres, ménage, piscines, extérieur) y sont aussi couverts.'
+  'Trouver des clients, fixer ses tarifs, organiser ses tournées, utiliser l’IA : les conseils concrets de WashBoard pour les pros du lavage auto et du detailing.'
 
 export const metadata: Metadata = {
   title,

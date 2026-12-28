@@ -38,6 +38,9 @@ const SOCIAL_SAME_AS: string[] = [
   'https://www.tiktok.com/@wash_board.fr',
 ]
 
+// Codes pays : pour un moteur, chaque territoire d'outre-mer a le sien, « FR » ne les couvre pas.
+const TERRITOIRES = ['FR', 'GP', 'MQ', 'GF', 'RE', 'YT', 'NC', 'PF']
+
 export function buildSiteJsonLd(siteUrl: string = SITE_URL_FALLBACK) {
   // Seuls les prix AFFICHÉS : Business est « sur devis » (surDevis) sur la
   // grille, annoncer ses 129 € ici ferait diverger le balisage de la page.
@@ -59,7 +62,7 @@ export function buildSiteJsonLd(siteUrl: string = SITE_URL_FALLBACK) {
       contactType: 'customer support',
       telephone: '+33684140438',
       email: 'novaflows.pro@gmail.com',
-      areaServed: 'FR',
+      areaServed: TERRITOIRES,
       availableLanguage: 'French',
     },
   }

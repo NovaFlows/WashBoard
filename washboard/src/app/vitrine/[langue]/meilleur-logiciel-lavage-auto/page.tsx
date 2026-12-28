@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { SITE_URL } from '@/lib/blog'
-import { freeMonthsLabel } from '@/lib/plan'
+import { freeMonthsLabel, requiredPlanLabel } from '@/lib/plan'
 import { resumeOffres } from '@/lib/resumeOffres'
 import type { FaqItem } from '@/components/blog/Prose'
 import Coque from '@/components/landing/vitrine/Coque'
@@ -55,15 +55,16 @@ import { alt as altImage } from '@/app/meilleur-logiciel-lavage-auto/opengraph-i
 //   ancienne landing (section "Ce que tu fais encore à la main"), pas une
 //   donnée inventée pour cette page.
 //
-// Ce qui n'est PAS affirmé faute de preuve dans le code, à dessein : aucun
-// devis, aucun rendez-vous récurrent dans l'agenda (materializeRecurring.ts
-// ne matérialise que des dépenses), aucune fonctionnalité précise de Calendly
+// - collègues IA et bouton « Valider » : src/lib/ia/agents.ts, src/lib/ia/discussion.ts
+// - devis sur photos : src/lib/demandesDevis.ts ; rappels, relances, comptabilité, contrats : src/lib/faq.ts
+//
+// Ce qui n'est PAS affirmé, à dessein : aucune fonctionnalité précise de Calendly
 // ou de tout autre outil tiers au-delà de ce qui est notoire et non spécifique
 // à un produit (la prise de rendez-vous en ligne).
 
 const title = 'Meilleur logiciel de gestion pour laveur auto mobile | WashBoard'
 const description =
-  'WhatsApp, Excel, Calendly, Google Agenda ou un logiciel pensé pour le lavage auto : ce qui change vraiment selon l’outil, poste par poste. Comparatif honnête, sans donnée inventée.'
+  'WhatsApp, Excel, Calendly ou un logiciel pensé pour le lavage auto, avec son équipe IA : le comparatif, poste par poste, sans donnée inventée.'
 const url = `${SITE_URL}/meilleur-logiciel-lavage-auto`
 
 export const metadata: Metadata = {
@@ -98,6 +99,11 @@ const faqItems: FaqItem[] = [
     question: 'Pourquoi ne pas juste combiner WhatsApp, Excel et Calendly ?',
     answer:
       'Ça marche un temps, mais chaque outil ignore les autres : le rendez-vous pris sur Calendly n’a pas le prix du véhicule, qui doit être recalculé dans Excel, pendant que le client négocie encore sur WhatsApp. Un rendez-vous confirmé, c’est souvent plusieurs allers-retours de messages à lui seul. Le coût réel n’est pas le prix des outils (souvent gratuits ou peu chers pris séparément), c’est le temps passé à faire circuler l’information entre eux.',
+  },
+  {
+    question: 'Quel logiciel de lavage auto a une IA qui aide vraiment ?',
+    answer:
+      `Regarde trois choses : l’IA lit-elle tes vraies données (agenda, prix, chiffre d’affaires), peut-elle préparer un changement ou seulement répondre, et garde-t-elle ton accord avant d’agir ? Dans WashBoard, huit collègues IA font les trois : tu leur écris ou tu leur parles, ils préparent, tu touches « Valider ». Compris dès la formule ${requiredPlanLabel('assistants_ia')}.`,
   },
   {
     question: 'WashBoard remplace-t-il mon Google Agenda ?',

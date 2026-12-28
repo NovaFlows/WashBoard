@@ -1,3 +1,4 @@
+import { CLE_ANNONCE_EQUIPE } from '../src/lib/ia/annonce'
 import { test as setup, expect } from '@playwright/test'
 import path from 'path'
 import fs from 'fs'
@@ -24,5 +25,7 @@ setup('authentification laveur', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('wb-wash-e-intro-vue', '1'))
   // Et pour l'annonce des devis en ligne (NouveauDevisV2, 2026-12-25).
   await page.evaluate(() => localStorage.setItem('wb_annonce_devis_fermee', '1'))
+  // Et la présentation plein écran de « Mon équipe » (lib/ia/annonce.ts, 2026-12-28).
+  await page.evaluate(cle => localStorage.setItem(cle, '1'), CLE_ANNONCE_EQUIPE)
   await page.context().storageState({ path: SESSION_FILE })
 })

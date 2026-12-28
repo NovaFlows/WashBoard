@@ -40,9 +40,9 @@ import { alt as altImage } from '@/app/logiciel-lavage-auto/opengraph-image'
 //   src/lib/facture.ts (doitEnvoyerFactureAuClient)
 // - prix des formules : src/lib/plan.ts (PLAN_CARDS), jamais recopiés
 
-const title = 'Logiciel de gestion pour laveur auto mobile | WashBoard'
+const title = 'Logiciel de réservation et gestion lavage auto | WashBoard'
 const description =
-  'Le logiciel pour laveur auto mobile : prix et durée par prestation, frais de déplacement automatiques, créneaux au temps de trajet réel, acompte, carte de fidélité, agenda et facturation. 14 jours offerts, sans carte bancaire.'
+  'Le logiciel pour laveur auto mobile : réservation en ligne, prix par véhicule, frais de déplacement, acompte, agenda et factures. Essai gratuit de 14 jours.'
 const url = `${SITE_URL}/logiciel-lavage-auto`
 
 export const metadata: Metadata = {
@@ -156,6 +156,18 @@ const fonctionnalites: MetierFeature[] = [
     ),
   },
   {
+    titre: 'Une équipe IA qui connaît ton activité',
+    desc: (
+      <>
+        Demande ce que tu as demain, combien tu as encaissé ou quoi répondre à un client : huit collègues IA
+        lisent tes vraies données et préparent le travail. Rien ne change sans que tu valides. Dès la formule{' '}
+        {requiredPlanLabel('assistants_ia')} — voir{' '}
+        <Link href="/blog/assistant-ia-laveur-auto">ce que l’IA fait pour un laveur auto</Link>. Tu fais surtout du
+        polissage ou de la céramique ? Voir <Link href="/logiciel-detailing">le logiciel detailing</Link>.
+      </>
+    ),
+  },
+  {
     titre: 'Une facture conforme à chaque prestation',
     desc: (
       <>
@@ -260,8 +272,8 @@ export default function Page() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <MetierPageTemplate
         theme="auto"
-        eyebrow="Lavage auto & detailing mobile"
-        h1="Le logiciel de gestion pour laveur auto mobile"
+        eyebrow="Lavage auto mobile"
+        h1="Le logiciel de réservation et de gestion pour laveur auto mobile"
         intro="Tu laves des voitures chez tes clients, prestation par prestation, adresse par adresse. WashBoard est pensé pour cette réalité : un prix et une durée par prestation et par véhicule, des frais de déplacement calculés automatiquement, et un agenda qui évite les trajets inutiles entre deux rendez-vous."
         problemesTitre="Le lavage auto mobile a ses propres contraintes"
         problemes={problemes}

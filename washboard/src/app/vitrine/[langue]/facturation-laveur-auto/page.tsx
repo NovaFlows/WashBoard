@@ -43,7 +43,7 @@ import { alt as altImage } from '@/app/facturation-laveur-auto/opengraph-image'
 
 const title = 'Logiciel de facturation pour laveur auto mobile | WashBoard'
 const description =
-  'Facture conforme pour laveur auto mobile : SIRET, TVA ou franchise, numérotation continue, créée à la fin de chaque rendez-vous et envoyée à tes clients pros. 14 jours offerts, sans carte bancaire.'
+  'Facture conforme pour laveur auto mobile : SIRET, TVA ou franchise, numérotation continue, créée toute seule à la fin du rendez-vous. Essai gratuit de 14 jours.'
 const url = `${SITE_URL}/facturation-laveur-auto`
 
 export const metadata: Metadata = {

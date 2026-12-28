@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { getArticle, SITE_URL } from '@/lib/blog'
+import { getArticle, SITE_URL, titreGoogle } from '@/lib/blog'
 import { lienPageMetierTraduit } from '@/lib/metiers'
 import { PLAN_CARDS, requiredPlan, requiredPlanLabel } from '@/lib/plan'
 import { VALIDITE_DEVIS_JOURS } from '@/lib/documents'
@@ -17,7 +17,7 @@ const url = `${SITE_URL}/blog/${article.slug}`
 const offreDevis = PLAN_CARDS.find(c => c.key === requiredPlan('facturation'))!
 
 export const metadata: Metadata = {
-  title: `${article.title} | WashBoard`,
+  title: titreGoogle(article),
   description: article.description,
   alternates: { canonical: url },
   openGraph: {
