@@ -45,16 +45,18 @@ test.describe('Identité de la page client', () => {
 
     await page.goto('/dashboard/parametres/apparence')
     await expectNoAppError(page)
-    const reglages = page.getByRole('region', { name: 'Réglages de la page' })
-    for (const ligne of [/^Logo/, /^Couleur de ma marque/, /^Mon site web/]) {
-      await expect(reglages.getByRole('button', { name: ligne })).toBeVisible({ timeout: 15_000 })
+    // Sur ordinateur (2026-12-27), chaque réglage est une carte.
+    const carte = (titre: string) => page.getByRole('region', { name: titre, exact: true })
+    for (const titre of ['Logo', 'Couleur de ma marque', 'Avis et liens']) {
+      await expect(carte(titre)).toBeVisible({ timeout: 15_000 })
     }
+    await expect(carte('Avis et liens').getByText('Mon site web')).toBeVisible()
     // Le message d'accueil et le fond n'habillent que la page personnalisée : avec la page
     // par défaut, ils sont masqués. On ne bascule pas l'interrupteur, qui enregistre aussitôt.
     const personnalisee = await page.getByRole('switch', { name: 'Fond et message personnalisés' }).isChecked()
     if (personnalisee) {
-      await expect(reglages.getByRole('button', { name: /^Message d’accueil/ })).toBeVisible()
-      await expect(reglages.getByRole('button', { name: /^Fond de la page/ })).toBeVisible()
+      await expect(carte('Message d’accueil').getByLabel('Votre message')).toBeVisible()
+      await expect(carte('Fond de la page').getByRole('button').first()).toBeVisible()
     }
   })
 

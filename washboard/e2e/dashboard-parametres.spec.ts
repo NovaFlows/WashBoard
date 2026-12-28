@@ -35,10 +35,18 @@ async function feuille(page: Page, ligne: RegExp, titre: string) {
 
 test.describe('Plus — accès aux réglages', () => {
   test('le menu Plus mène à chaque écran de réglages', async ({ page }) => {
-    await page.goto('/dashboard/parametres')
-    await expectNoAppError(page)
-    for (const ecran of ['Mon profil', 'Mes liens', 'Prestations et prix', 'Horaires', 'Apparence de ma page', 'Abonnement', 'Réglages']) {
-      await expect(page.getByRole('main').getByRole('link', { name: new RegExp(`^${ecran}`) }).first()).toBeVisible({ timeout: 15_000 })
+    // Sur ordinateur (2026-12-27), Plus est rangé en onglets de cartes : chaque écran s'ouvre depuis une carte.
+    const parOnglet: [string, string[]][] = [
+      ['/dashboard/parametres', ['parametres/liens', 'parametres/prestations', 'parametres/horaires', 'parametres/apparence', 'parametres/argent', 'parametres/compte']],
+      ['/dashboard/parametres/argent', ['chiffres/documents', 'parametres/acompte', 'parametres/promotions', 'parametres/fidelite', 'parametres/remises']],
+      ['/dashboard/parametres/compte', ['parametres/profil', 'abonnement', 'parametres/reglages']],
+    ]
+    for (const [onglet, ecrans] of parOnglet) {
+      await page.goto(onglet)
+      await expectNoAppError(page)
+      for (const ecran of ecrans) {
+        await expect(page.getByRole('main').locator(`a[href^="/dashboard/${ecran}"]`).first(), `${onglet} → ${ecran}`).toBeVisible({ timeout: 15_000 })
+      }
     }
   })
 })
