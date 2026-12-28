@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowUp, Check, ChevronLeft, Copy, ExternalLink, Pencil, Trash2, X } from 'lucide-react'
+import { ArrowUp, Check, ChevronLeft, Copy, ExternalLink, Mic, Pencil, Trash2, X } from 'lucide-react'
 import { BOUTON, CHAMP, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { useT } from '@/components/i18n/I18nProvider'
+import { microPossible, useDictee } from '@/hooks/useDictee'
 import type { Discussions } from '@/hooks/useDiscussions'
 import { FICHES, PASSE_MOI, POINT_COMPLET, type Membre } from '@/lib/ia/equipe'
 import { estOui, morceaux, type MsgFil } from '@/lib/ia/fil'
@@ -18,7 +19,9 @@ import Personnage from './Personnage'
 /** La phrase arrive écrite grâce à `?q=`. */
 const PARLER: Partial<Record<ServiceIA, string>> = { claude: 'https://claude.ai/new?q=', chatgpt: 'https://chatgpt.com/?q=' }
 const MAX_DEMANDE = 2000
+const sansSuite = () => () => {}
 const ROND = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[color:var(--v2-color-gris)] transition-colors hover:bg-[color:var(--v2-filet)]'
+const ROND_PLEIN = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[color:var(--v2-color-sur-accent)] disabled:opacity-40'
 
 function Texte({ texte }: { texte: string }) {
   return <span className="whitespace-pre-line [overflow-wrap:anywhere]">{morceaux(texte).map((m, i) => (m.gras ? <strong key={i} className={corpsFort}>{m.texte}</strong> : m.texte))}</span>
@@ -35,8 +38,8 @@ function Points() {
   )
 }
 
-export default function DiscussionEquipe({ membres, membre, bureau, services, discussions, onChoisir, onFermer, onRenommer }: {
-  membres: Membre[]; membre: Membre; bureau: boolean; services: ServiceIA[]; discussions: Discussions
+export default function DiscussionEquipe({ membres, membre, bureau, services, discussions, micro, onChoisir, onFermer, onRenommer }: {
+  membres: Membre[]; membre: Membre; bureau: boolean; services: ServiceIA[]; discussions: Discussions; micro: boolean
   onChoisir: (id: string) => void; onFermer: () => void
   /** Rend l'erreur à afficher, ou `null` si le prénom est enregistré. */
   onRenommer: (id: string, prenom: string) => Promise<string | null>
@@ -75,6 +78,13 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
     if (valide) discussions.valider(id)
     else discussions.envoyer(id, propre)
   }
+  // Un message parlé part tout de suite, sauf « oui » à une proposition : un mot mal entendu ne doit rien modifier, le laveur le relit et l'envoie.
+  const dictee = useDictee((texte, usage) => {
+    const oui = fil.at(-1)?.etat === 'attente' && estOui(texte)
+    if (oui || ecrit || texte.length > MAX_DEMANDE || (usage && usage.pourcent >= 100)) setSaisie(texte.slice(0, MAX_DEMANDE))
+    else envoyer(texte)
+  }, discussions.majUsage)
+  const avecMicro = useSyncExternalStore(sansSuite, microPossible, () => false) && micro
   function copier(texte: string, i: number) { navigator.clipboard?.writeText(texte.replace(/\*\*/g, '')).then(() => { setCopie(i); setTimeout(() => setCopie(null), 1800) }, () => {}) }
   async function renommer(e: React.FormEvent) {
     e.preventDefault()
@@ -109,7 +119,7 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
     </div>
   )
   const deLui = (cle: React.Key, contenu: React.ReactNode, apres?: React.ReactNode) => (
-    <motion.div key={cle} initial={immobile ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="flex items-start gap-2.5">
+    <motion.div key={cle} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: immobile ? 0 : 0.2 }} className="flex items-start gap-2.5">
       <Personnage id={id} cadrage="tete" className="mt-0.5 h-9 w-9 shrink-0 rounded-full" />
       <div className="min-w-0 max-w-[min(560px,88%)]">
         {contenu && <div className={`w-fit max-w-full rounded-[4px_16px_16px_16px] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-3.5 py-2.5 text-[15px] leading-[1.45] ${corps}`}>{contenu}</div>}
@@ -176,13 +186,35 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
       </div>
 
       <form onSubmit={e => { e.preventDefault(); envoyer(saisie) }} className="shrink-0 border-t border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-3 pt-3" style={{ paddingBottom: bureau ? 10 : 'calc(10px + env(safe-area-inset-bottom, 0px))' }}>
-        <div className="flex items-end gap-2">
-          <textarea ref={champ} rows={1} value={saisie} maxLength={MAX_DEMANDE} enterKeyHint="send" onChange={e => setSaisie(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); envoyer(saisie) } }}
-            aria-label={t('Écrire à {prenom}', { prenom })} placeholder={t('Écrire à {prenom}', { prenom })}
-            className={`block min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-fond)] px-4 py-2.5 text-[16px] leading-[22px] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40 ${corps}`} />
-          <button type="submit" disabled={!saisie.trim() || ecrit} aria-label={t('Envoyer')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[color:var(--v2-color-sur-accent)] disabled:opacity-40" style={{ background: 'var(--v2-color-accent)' }}><ArrowUp size={20} aria-hidden /></button>
-        </div>
+        {dictee.etat === 'repos' ? (
+          <div className="flex items-end gap-2">
+            <textarea ref={champ} rows={1} value={saisie} maxLength={MAX_DEMANDE} enterKeyHint="send" onChange={e => setSaisie(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); envoyer(saisie) } }}
+              aria-label={t('Écrire à {prenom}', { prenom })} placeholder={t('Écrire à {prenom}', { prenom })}
+              className={`block min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-fond)] px-4 py-2.5 text-[16px] leading-[22px] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40 ${corps}`} />
+            {avecMicro && !saisie.trim() ? (
+              <button type="button" onClick={() => void dictee.commencer()} disabled={ecrit || discussions.usage.pourcent >= 100} aria-label={t('Parler à {prenom}', { prenom })} title={t('Parler à {prenom}', { prenom })} className={ROND_PLEIN} style={{ background: 'var(--v2-color-accent)' }}><Mic size={20} aria-hidden /></button>
+            ) : (
+              <button type="submit" disabled={!saisie.trim() || ecrit} aria-label={t('Envoyer')} className={ROND_PLEIN} style={{ background: 'var(--v2-color-accent)' }}><ArrowUp size={20} aria-hidden /></button>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={dictee.annuler} aria-label={t('Annuler')} className={`${ROND} border border-[color:var(--v2-filet-fort)]`}><X size={20} aria-hidden /></button>
+            <p role="status" className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[22px] bg-[color:var(--v2-color-fond)] px-4 text-[15px] ${corps}`}>
+              <motion.span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: dictee.etat === 'ecoute' ? 'var(--v2-color-rouge)' : 'var(--v2-color-gris)' }} animate={immobile ? undefined : { opacity: [1, 0.3, 1] }} transition={{ duration: 1.2, repeat: Infinity }} />
+              <span className="min-w-0 flex-1 truncate">{dictee.etat === 'ecoute' ? t('Je vous écoute…') : dictee.etat === 'demande' ? t('Autorisez le micro…') : t('J’écris votre message…')}</span>
+              {dictee.etat === 'ecoute' && <span aria-hidden className="shrink-0 tabular-nums text-[color:var(--v2-color-gris)]">{Math.floor(dictee.secondes / 60)}:{String(dictee.secondes % 60).padStart(2, '0')}</span>}
+            </p>
+            <button type="button" onClick={dictee.terminer} disabled={dictee.etat !== 'ecoute'} aria-label={t('Envoyer')} className={ROND_PLEIN} style={{ background: 'var(--v2-color-accent)' }}><ArrowUp size={20} aria-hidden /></button>
+          </div>
+        )}
+        {dictee.erreur && (
+          <p role="alert" className={`mt-2 flex flex-wrap items-center gap-x-3 text-[13.5px] leading-snug ${corps}`} style={{ color: 'var(--v2-color-rouge)' }}>
+            {t(dictee.erreur)}
+            {dictee.reessayer && <button type="button" onClick={dictee.reessayer} className={`min-h-11 underline ${corpsFort}`}>{t('Réessayer')}</button>}
+          </p>
+        )}
         <div className="mt-2.5"><JaugeEquipe usage={discussions.usage} /></div>
         <p className={`mt-1.5 text-[12px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('{prenom} est une IA et peut se tromper. Rien ne change sans votre accord.', { prenom })}</p>
       </form>

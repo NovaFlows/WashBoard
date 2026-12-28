@@ -58,6 +58,12 @@ export const GUIDE_EQUIPE: GuideSection = {
       keywords: ['equipe', 'ia', 'assistant', 'lea', 'hugo', 'ines', 'marc', 'sofia', 'jules', 'nina', 'malik', 'collegue', 'agent', 'discussion'],
     },
     {
+      id: 'equipe-micro',
+      question: "Puis-je parler à mon équipe au lieu d'écrire ?",
+      answer: "Oui. Dans une discussion de [Mon équipe](/dashboard/parametres/assistants/agents), touchez le micro, parlez, puis touchez la flèche : votre message s'écrit et part tout seul. La première fois, votre appareil demande d'autoriser le micro. L'enregistrement n'est pas gardé, seulement le texte. Pratique les mains prises, mais jamais en conduisant.",
+      keywords: ['micro', 'voix', 'parler', 'dicter', 'vocal', 'equipe', 'ia'],
+    },
+    {
       id: 'equipe-valider',
       question: 'Mon équipe peut-elle modifier mon compte toute seule ?',
       answer: "Non. Quand un collègue veut changer quelque chose, il vous montre ce qu'il va faire, avec un bouton « Valider ». Tant que vous ne le touchez pas, rien ne change. S'il déplace ou annule un rendez-vous, le client n'est pas prévenu : pensez à l'appeler.",

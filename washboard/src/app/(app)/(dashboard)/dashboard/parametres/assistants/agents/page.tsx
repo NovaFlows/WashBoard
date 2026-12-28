@@ -30,5 +30,5 @@ export default async function AgentsPage() {
   const support = (await cookies()).has(COOKIE_ACCES_SUPPORT)
   const [connexions, equipe, depense, discussions] = await Promise.all([listerConnexions(admin, washer.id), lireEquipe(admin, washer.id), lireUsageDuJour(admin, washer, fuseauDuLaveur(washer)), support ? null : lireDiscussions(admin, washer.id)])
   const liste = { nom: washer.name, slug: washer.slug, plan: washer.plan, grandfathered: washer.grandfathered }
-  return <EquipeV2 equipe={equipe} adresse={adresseMcp()} connexions={connexions} liste={liste} usage={usagePourEcran(depense, washer)} discussions={discussions} />
+  return <EquipeV2 equipe={equipe} adresse={adresseMcp()} connexions={connexions} liste={liste} usage={usagePourEcran(depense, washer)} discussions={discussions} micro={!!process.env.OPENAI_API_KEY} />
 }

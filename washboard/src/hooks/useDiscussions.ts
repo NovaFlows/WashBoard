@@ -107,7 +107,7 @@ export function useDiscussions(slug: string, usageInitial: UsageEquipe, initiale
   }
 
   return {
-    fils, ecrit, erreurs, usage,
+    fils, ecrit, erreurs, usage, majUsage: setUsage,
     envoyer(id: string, texte: string) {
       poser(id, [...fil(id).map(m => (m.etat === 'attente' ? { ...m, etat: 'remplacee' as const } : m)), { de: 'moi', texte }])
       void demander(id)

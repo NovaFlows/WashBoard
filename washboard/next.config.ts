@@ -27,9 +27,9 @@ const ENTETES_COMMUNS = [
   // Ne pas divulguer l'URL complète — qui contient le lien public du laveur —
   // aux sites tiers vers lesquels on navigue.
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  // Le produit ne demande ni caméra ni micro : le dire explicitement empêche
-  // un script tiers compromis de les réclamer au nom du site.
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=()' },
+  // Pas de caméra. Le micro ne sert qu'à parler à « Mon équipe », et seulement depuis nos propres pages : posé sur tout le
+  // site, car le navigateur garde la règle de la première page ouverte (ex. la connexion) pendant toute la visite.
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(self)' },
   // Un an de HTTPS obligatoire. Sans `preload` : l'inscription à la liste des
   // navigateurs est un engagement difficile à défaire, à décider séparément.
   { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },

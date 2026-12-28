@@ -141,6 +141,7 @@ export default function Confidentialite() {
               ['Stripe Inc.', 'Paiement en ligne sécurisé', 'USA'],
               ['Meta Platforms Ireland Ltd', 'Mesure publicitaire, seulement si le prestataire l’a activée et si vous l’avez acceptée (voir §7.2). Meta est responsable de traitement, pas sous-traitant', 'UE / USA'],
               ['Anthropic PBC', 'Assistant d’aide Wash-E (réservé aux laveurs) : le texte de la question posée, la page consultée, l’offre souscrite et l’état de configuration du compte (réglages faits ou non, sans leur contenu) sont transmis pour générer la réponse. Si la question porte sur vos rendez-vous ou votre chiffre d’affaires, s’y ajoutent vos rendez-vous du jour et du lendemain (heure, prestation, statut, prix et prénom du client) et vos totaux encaissés. Le nom de famille, le téléphone, l’e-mail et l’adresse de vos clients enregistrés dans WashBoard ne sont pas joints. « Mon équipe » (réservée aux laveurs, si leur offre l’ouvre) : voir ci-dessous', 'USA'],
+              ['OpenAI', 'Transcription des messages parlés à « Mon équipe » (réservée aux laveurs, seulement quand ils touchent le micro) : l’enregistrement de la voix et les prénoms donnés aux collègues IA', 'USA'],
               ['Cloudflare Inc.', 'Vérification anti-robots des formulaires de réservation (Turnstile)', 'USA / CDN mondial'],
             ].map(([p, r, l]) => (
               <tr key={p}>
@@ -173,6 +174,13 @@ export default function Confidentialite() {
           est supprimé automatiquement au bout de 30 jours, et le laveur peut effacer une discussion à tout moment. Elle
           n&apos;est affichée qu&apos;au laveur, pas aux personnes qui dépannent son compte. WashBoard conserve aussi la date du dernier échange avec chaque
           collègue et, pour chaque jour, la part utilisée de la limite du compte.
+        </p>
+        <p>
+          Le laveur peut aussi parler au lieu d&apos;écrire. Le micro ne s&apos;active que lorsqu&apos;il touche le bouton,
+          et s&apos;arrête à la fin du message. L&apos;enregistrement est transmis à OpenAI, sous-traitant de WashBoard, qui
+          le transforme en texte. WashBoard ne conserve pas l&apos;enregistrement, seulement le texte, comme un message
+          écrit. Selon la documentation d&apos;OpenAI, ce service ne conserve pas les données et ne s&apos;en sert pas pour
+          entraîner ses modèles.
         </p>
         <h3>Assistants reliés par le laveur (Claude, ChatGPT)</h3>
         <p>

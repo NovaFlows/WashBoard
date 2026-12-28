@@ -25,7 +25,7 @@ import Personnage from './Personnage'
 const ASSISTANTS = '/dashboard/parametres/assistants'
 
 /** `?qui=` : la conversation ouverte (visage touché sur l'accueil, ou ici). Dans l'adresse, pour que « Précédent » ramène à l'équipe. */
-export default function EquipeV2({ equipe, adresse, connexions, liste, usage, discussions: initiales }: { equipe: Membre[]; adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps; usage: UsageEquipe; discussions: Fils | null }) {
+export default function EquipeV2({ equipe, adresse, connexions, liste, usage, discussions: initiales, micro }: { equipe: Membre[]; adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps; usage: UsageEquipe; discussions: Fils | null; /** La transcription est en service. */ micro: boolean }) {
   const t = useT()
   const router = useRouter()
   const immobile = useReducedMotion()
@@ -61,7 +61,7 @@ export default function EquipeV2({ equipe, adresse, connexions, liste, usage, di
   }
 
   if (membre) {
-    return <DiscussionEquipe key={membre.id} membres={membres} membre={membre} bureau={onglet} services={services} discussions={discussions} onChoisir={ouvrir} onFermer={fermer} onRenommer={renommer} />
+    return <DiscussionEquipe key={membre.id} membres={membres} membre={membre} bureau={onglet} services={services} discussions={discussions} micro={micro} onChoisir={ouvrir} onFermer={fermer} onRenommer={renommer} />
   }
 
   return (
@@ -70,7 +70,7 @@ export default function EquipeV2({ equipe, adresse, connexions, liste, usage, di
       <div className={onglet ? 'flex flex-col gap-6 min-[1180px]:flex-row min-[1180px]:items-start' : ''}>
         <ul className={`grid min-w-0 flex-1 gap-3 ${onglet ? 'grid-cols-4' : 'grid-cols-2'}`}>
           {membres.map((m, i) => (
-            <motion.li key={m.id} initial={immobile ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}>
+            <motion.li key={m.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={immobile ? { duration: 0 } : { duration: 0.32, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}>
               <button type="button" onClick={() => ouvrir(m.id)} style={PRESSION}
                 className="flex h-full w-full flex-col overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] text-left transition-transform active:scale-[.98]">
                 <Personnage id={m.id} className="aspect-[1.08] w-full" />
