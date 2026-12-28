@@ -144,7 +144,7 @@ const LIGNE_PLUS: Record<string, ClePlus> = {
   '/dashboard/parametres/profil': 'profil', '/dashboard/parametres/liens': 'liens', '/dashboard/parametres/prestations': 'prestations',
   '/dashboard/parametres/acompte': 'acompte', '/dashboard/parametres/horaires': 'horaires', '/dashboard/parametres/apparence': 'apparence',
   '/dashboard/parametres/reglages': 'reglages', '/dashboard/parametres/remises': 'remises', '/dashboard/parametres/fidelite': 'remises',
-  '/dashboard/parametres/promotions': 'remises',
+  '/dashboard/parametres/promotions': 'remises', '/dashboard/parametres/argent': 'argent', '/dashboard/parametres/compte': 'compte',
 }
 
 function SousEcran({ grandEcran, chemin }: { grandEcran: boolean; chemin: string }) {
@@ -159,9 +159,9 @@ function SousEcran({ grandEcran, chemin }: { grandEcran: boolean; chemin: string
   if (!grandEcran) return <div className={`${TELEPHONE} pt-6 ${ENVELOPPE}`}>{contenu}</div>
   if (!fiche || !(chemin in LIGNE_PLUS)) return <div className={ENVELOPPE}>{contenu}</div>
   return (
-    <div className={`flex items-start gap-5 ${ENVELOPPE}`}>
-      <div className="sticky top-0 w-[320px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto"><ListeReglagesV2 {...fiche} selection={LIGNE_PLUS[chemin]} /></div>
-      <div className="min-w-0 flex-1 max-w-[680px]">{contenu}</div>
+    <div className={`flex flex-col gap-5 ${ENVELOPPE}`}>
+      <div className="w-full"><ListeReglagesV2 {...fiche} selection={LIGNE_PLUS[chemin]} /></div>
+      <div className="min-w-0 w-full">{contenu}</div>
     </div>
   )
 }
@@ -173,9 +173,10 @@ function Plus({ grandEcran }: { grandEcran: boolean }) {
   return (
     <>
     <EnteteParametres />
-    <div className={`flex items-start gap-5 ${ENVELOPPE} ${police}`}>
-      <div className="w-[320px] shrink-0 min-[1320px]:w-[660px]"><ListeReglagesV2 {...fiche} selection={null} deuxColonnes /></div>
-      <div className={`w-full max-w-[380px] space-y-5 ${PULSE}`}><Barre className="h-[190px] rounded-[var(--v2-radius-surface)]" /><Lignes nombre={2} /></div>
+    <div className={`flex flex-col gap-5 ${ENVELOPPE} ${police}`}>
+      <div className="w-full"><ListeReglagesV2 {...fiche} selection={null} /></div>
+      {/* Les cartes de l'onglet « Ma page » : deux colonnes, comme le vrai écran. */}
+      <div className={`grid grid-cols-[repeat(auto-fill,minmax(min(440px,100%),1fr))] gap-5 ${PULSE}`}><Carte className="h-[220px]" /><Carte className="h-[220px]" /><Carte className="h-[180px]" /><Carte className="h-[180px]" /></div>
     </div>
     </>
   )

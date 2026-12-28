@@ -4,7 +4,7 @@ import { resumeNotifications } from '@/components/dashboard/FeuilleNotifications
 import { useNotificationsPush } from '@/hooks/useNotificationsPush'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
 import { CLE_CARTE_CACHEE } from '@/lib/reglagesMasques'
-import { CarteListe, Chevron, LIGNE_SELECTIONNEE, Ligne, NonLus, TitreSection } from '@/components/dashboard/ListeV2'
+import { CarteListe, Chevron, NonLus, TitreSection } from '@/components/dashboard/ListeV2'
 import { IconeAide } from '@/components/dashboard/IconeAide'
 import { PastilleNombre } from '@/components/dashboard/PastilleNombre'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
@@ -53,7 +53,7 @@ import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 // donc `selection="reglages"` ET son propre fil d'Ariane « ‹ Réglages », exactement comme la
 // maquette (écrans 63/64 : la ligne surlignée à gauche reste « Réglages », un petit lien
 // « ‹ Réglages » apparaît en haut du panneau).
-export type ClePlus = 'profil' | 'liens' | 'prestations' | 'remises' | 'acompte' | 'horaires' | 'apparence' | 'reglages' | 'abonnement' | 'parrainage' | null
+export type ClePlus = 'profil' | 'liens' | 'prestations' | 'remises' | 'acompte' | 'horaires' | 'apparence' | 'reglages' | 'abonnement' | 'parrainage' | 'argent' | 'compte' | null
 
 export type ReglagesListeProps = {
   nom: string
@@ -82,6 +82,9 @@ const ICONES = {
   reglages: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   copier: 'M11 9h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5 15V6a2 2 0 0 1 2-2h8',
   etiquette: 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01',
+  globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9M12 3c-2.5 2.5-3.5 5.5-3.5 9s1 6.5 3.5 9',
+  externe: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+  loupe: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5',
   billet: 'M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
 } as const
 
@@ -136,20 +139,13 @@ function initiales(texte: string): string {
   return (mots[0][0] + mots[mots.length - 1][0]).toUpperCase()
 }
 
-// `deuxColonnes` : seul l'écran de repos de « Plus » (ParametresFormV2) s'en sert. Les cinq
-// écrans qui ouvrent un réglage gardent la colonne unique de 320px à gauche du détail — c'est
-// elle qui reste l'ancre pendant qu'on fait défiler le détail. Au repos il n'y a pas de détail :
-// la même liste en une colonne fait 748px de haut (mesuré) à côté d'un bloc de 191px, soit
-// ~557px de vide à droite à TOUTES les largeurs. Sur deux colonnes elle retombe vers ~430px et
-// l'écran tient sans défilement. Le basculement est purement CSS (`min-[1320px]`, soit la
-// largeur minimale où les deux colonnes de 320px tiennent en laissant de quoi afficher la
-// vignette à droite — 1366px, le portable le plus courant, en fait partie) : pas de
-// sixième mécanisme de décision en JavaScript à côté des quatre déjà en place.
-type Props = ReglagesListeProps & { selection: ClePlus; deuxColonnes?: boolean }
+// Sur ordinateur, la même colonne de 320px sert à la page « Plus » ET à chaque écran qui ouvre
+// un réglage : un seul sous-menu, la ligne ouverte allumée (l'ancien affichage sur deux colonnes
+// a disparu avec la refonte du 2026-12-24).
+type Props = ReglagesListeProps & { selection: ClePlus }
 
 export default function ListeReglagesV2({
   nom, slug, brandColor, plan, grandfathered, servicesCount, resumeHoraires, facturationIncomplete, selection,
-  deuxColonnes = false,
 }: Props) {
   const t = useT()
   const { estEquipeSupport, unreadSupportCount, unreadTeamCount, devisATraiter } = useSupportBadges()
@@ -164,6 +160,8 @@ export default function ListeReglagesV2({
   const planLabel = grandfathered ? t('Accès complet') : PLAN_LABELS[plan]
   const grandEcran = useGrandEcran()
   const [copie, setCopie] = useState<'ok' | 'echec' | null>(null)
+  const [filtre, setFiltre] = useState('')
+  const [rubrique, setRubrique] = useState<string | null>(null)
   const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (minuterie.current) clearTimeout(minuterie.current) }, [])
   // Destination touchée : la ligne reste grisée et le contour de la barre tourne jusqu'à l'arrivée
@@ -263,141 +261,204 @@ export default function ListeReglagesV2({
     )
   }
 
-  // `grid-cols-1` + `gap-y-6` se comporte exactement comme le `space-y-6` d'avant : c'est le
-  // même rythme vertical, mais on peut y ajouter une seconde colonne sans toucher aux sections.
+  // Ordinateur (refonte du 2026-12-27, piste H « onglets en haut » validée par Yanis sur la
+  // maquette « Refonte de la page Plus (ordinateur) ») : un en-tête commun à toutes les pages de
+  // Plus. Titre et recherche sur une ligne, puis 4 onglets par sujet (Ma page, Apparence, Mon
+  // argent, Mon compte). Étape 2 : chaque onglet ouvre UNE page de cartes (`PlusMaPageBureau`,
+  // `ApparenceBureauV2`, `PlusArgentBureau`, `PlusCompteBureau`) ; les pastilles sous l'onglet
+  // font défiler jusqu'à la carte (ancre `#…`). Les écrans détaillés (Prestations, Horaires…)
+  // restent : on y arrive par « Modifier » d'une carte, leur onglet reste allumé.
+  // Chiffres et Déconnexion restent dans la barre latérale.
+  const onglets: OngletPlus[] = [
+    {
+      cle: 'page', label: t('Ma page'), icone: ICONES.globe, href: '/dashboard/parametres',
+      cles: ['page', 'prestations', 'horaires', 'liens'],
+      rubriques: [
+        { ancre: 'lien', label: t('Mon lien'), mots: 'lien voir apercu partager copier', cibleVisite: 'lien' },
+        { ancre: 'zone', label: t('Zone'), mots: 'zone intervention deplacement rayon km ville' },
+        { ancre: 'prestations', label: t('Prestations et prix'), mots: 'tarif prix duree service' },
+        { ancre: 'horaires', label: t('Horaires'), mots: 'jours ouverture creneaux conges' },
+      ],
+    },
+    {
+      cle: 'apparence', label: t('Apparence'), icone: ICONES.palette, href: '/dashboard/parametres/apparence',
+      cles: ['apparence'],
+      rubriques: [
+        { ancre: 'logo', label: t('Logo'), mots: 'logo image' },
+        { ancre: 'couleur', label: t('Couleur'), mots: 'couleur marque theme' },
+        { ancre: 'fond', label: t('Fond'), mots: 'fond photo degrade theme' },
+        { ancre: 'message', label: t('Message'), mots: 'message accueil phrase' },
+        { ancre: 'avis', label: t('Avis et liens'), mots: 'avis google note site web pixel meta publicite' },
+      ],
+    },
+    {
+      cle: 'argent', label: t('Mon argent'), icone: ICONES.billet, href: '/dashboard/parametres/argent',
+      cles: ['argent', 'acompte', 'remises'],
+      badge: <PastilleNombre n={devisATraiter} />,
+      rubriques: [
+        { ancre: 'documents', label: contrats ? t('Documents') : t('Devis et factures'), mots: 'devis facture document comptabilite', droite: <PastilleNombre n={devisATraiter} /> },
+        { ancre: 'acompte', label: t('Acompte'), mots: 'paiement reservation avance' },
+        { ancre: 'promos', label: t('Promotions'), mots: 'promotion promo code reduction' },
+        { ancre: 'fidelite', label: t('Fidélité'), mots: 'fidelite carte tampons recompense' },
+        { ancre: 'creneaux', label: t('Créneaux intelligents'), mots: 'creneaux intelligents remise tournee' },
+      ],
+    },
+    {
+      cle: 'compte', label: t('Mon compte'), icone: ICONES.profil, href: '/dashboard/parametres/compte',
+      cles: ['compte', 'profil', 'abonnement', 'parrainage', 'reglages'],
+      badge: facturationIncomplete || notifications.ton === 'ambre'
+        ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} title={t('À compléter')} aria-label={t('À compléter')} />
+        : undefined,
+      rubriques: [
+        { ancre: 'entreprise', label: t('Infos d’entreprise'), mots: 'entreprise siret facturation adresse email mot de passe telephone profil' },
+        { ancre: 'abonnement', label: t('Abonnement'), mots: 'offre plan formule paiement' },
+        { ancre: 'parrainage', label: t('Inviter un collègue'), mots: 'parrainage collegue mois offert inviter' },
+        { ancre: 'reglages', label: t('Notifications et langue'), mots: 'notifications langue theme reglages' },
+        { ancre: 'aide', label: t('Aide'), mots: 'aide guide support assistance visite' },
+      ],
+    },
+  ]
+  const cleActive = selection ?? 'page'
+  const ongletActif = onglets.find(o => o.cles.includes(cleActive)) ?? onglets[0]
+  // Sur la page de l'onglet elle-même, les pastilles défilent sur place ; depuis un écran détaillé,
+  // elles ramènent à la page de l'onglet, à la bonne carte.
+  const surPageOnglet = cleActive === ongletActif.cles[0]
+  const recherche = normaliser(filtre)
+  const resultats = recherche
+    ? onglets.flatMap(o => o.rubriques.map(r => ({ ...r, href: `${o.href}#${r.ancre}`, onglet: o.label, icone: o.icone })))
+      .filter(l => normaliser(`${l.label} ${l.onglet} ${l.mots}`).includes(recherche))
+    : []
+
+  function allerA(e: React.MouseEvent, href: string, ancre: string, local: boolean) {
+    setRubrique(ancre)
+    if (local) {
+      const cible = document.getElementById(ancre)
+      if (cible) {
+        e.preventDefault()
+        const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        cible.scrollIntoView({ behavior: reduit ? 'auto' : 'smooth', block: 'start' })
+        history.replaceState(null, '', `#${ancre}`)
+      }
+      return
+    }
+    naviguer(href)
+  }
+
   return (
-    <div
-      className={`grid grid-cols-1 items-start gap-x-5 gap-y-6 ${deuxColonnes ? 'min-[1320px]:grid-cols-2' : ''} ${police}`}
-    >
-      {/* La carte d'identité reste en tête, sur toute la largeur : c'est l'en-tête de la liste,
-          pas une section parmi les autres. */}
-      <CarteListe className="col-span-full">
-        <div className="flex items-center gap-3 py-3.5">
-          <span
-            className={`w-[42px] h-[42px] shrink-0 rounded-[12px] bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)] flex items-center justify-center text-[16px] ${corpsFort} tracking-tight`}
-            aria-hidden
-          >
-            {initiales(nom)}
-          </span>
-          <span className="flex-1 min-w-0 flex flex-col gap-px">
-            <span className={`text-[16px] ${nom2} truncate`}>{nom}</span>
-            <span className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Votre page de réservation')}</span>
-          </span>
-          {slug && (
-            <a href={`/book/${slug}`} data-visite-cible="voir-page" className={`text-[13px] ${corpsFort} shrink-0`} style={{ color: 'var(--v2-color-accent)' }}>
-              {t('Voir')}
-            </a>
+    <nav aria-label={t('Plus')} className={police}>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className={`text-[20px] ${corpsFort} tracking-tight`}>{t('Plus')}</h1>
+        <div className="relative w-[320px] max-w-[50%]">
+          <label className="flex h-10 items-center gap-2.5 rounded-[12px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] px-3 hover:border-[color:var(--v2-color-gris)] focus-within:border-[color:var(--v2-color-accent)]">
+            <Icone d={ICONES.loupe} taille={16} className="text-[color:var(--v2-color-gris)]" />
+            <span className="sr-only">{t('Rechercher un réglage')}</span>
+            <input
+              type="search"
+              value={filtre}
+              onChange={e => setFiltre(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') setFiltre('') }}
+              placeholder={t('Rechercher un réglage')}
+              className={`min-w-0 flex-1 bg-transparent text-[14px] outline-none ${corps} placeholder:text-[color:var(--v2-color-gris)]`}
+            />
+          </label>
+          {recherche && (
+            <div className="absolute right-0 top-[calc(100%+6px)] z-30 w-full overflow-hidden rounded-[14px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] p-1.5 shadow-[0_12px_32px_rgba(0,0,0,.12)]">
+              {resultats.length === 0 ? (
+                <p className={`px-3 py-3 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Aucun réglage ne correspond.')}</p>
+              ) : resultats.map(r => (
+                <Link key={r.href} href={r.href} onClick={() => { setFiltre(''); setRubrique(r.ancre); naviguer(r.href) }} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-[color:var(--v2-filet)]">
+                  <Icone d={r.icone} taille={16} className="text-[color:var(--v2-color-gris)]" />
+                  <span className={`min-w-0 flex-1 truncate text-[14px] ${corps}`}>{r.label}</span>
+                  <span className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{r.onglet}</span>
+                </Link>
+              ))}
+            </div>
           )}
         </div>
-      </CarteListe>
-
-      <div>
-        <TitreSection>{t('L’argent')}</TitreSection>
-        <CarteListe>
-          <Ligne label={t('Chiffres')} sousLabel={t('Argent, acquisition, clients')} href="/dashboard/chiffres" />
-          <Ligne label={contrats ? t('Documents') : t('Devis et factures')} sousLabel={contrats ? t('Devis, factures, abonnements') : devisATraiter === null ? t('Écrits à la main') : t('Demandes reçues')} href="/dashboard/chiffres/documents" signal={<PastilleNombre n={devisATraiter} />} />
-          <Ligne label={t('Acompte')} sousLabel={t('À la réservation')} href="/dashboard/parametres/acompte" selected={selection === 'acompte'} />
-        </CarteListe>
       </div>
 
-      <div>
-        <TitreSection>{t('De temps en temps')}</TitreSection>
-        <CarteListe>
-          <Ligne
-            label={t('Mon profil')}
-            sousLabel={t('Entreprise, factures')}
-            valeur={facturationIncomplete ? t('À compléter') : undefined}
-            href="/dashboard/parametres/profil"
-            selected={selection === 'profil'}
-          />
-          <Ligne
-            label={t('Mes liens')}
-            sousLabel={t('Réservation, réseaux')}
-            href="/dashboard/parametres/liens"
-            selected={selection === 'liens'}
-            cibleVisite="lien"
-          />
-        </CarteListe>
+      <div className="mt-2 flex items-end gap-7 border-b border-[color:var(--v2-filet-fort)]">
+        {onglets.map(o => {
+          const actif = o.cle === ongletActif.cle
+          return (
+            <Link
+              key={o.cle}
+              href={o.href}
+              aria-current={actif ? 'page' : undefined}
+              aria-busy={ouvert === o.href || undefined}
+              onClick={() => naviguer(o.href)}
+              className={`-mb-px flex h-12 items-center gap-2 border-b-[3px] px-1 text-[15px] transition-colors duration-100 ${actif ? `${corpsFort} border-[color:var(--v2-color-accent)] text-[color:var(--v2-color-accent)]` : `${corps} border-transparent text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]`}`}
+            >
+              <Icone d={o.icone} taille={18} />
+              {o.label}
+              {o.badge}
+            </Link>
+          )
+        })}
+        <span className="ml-auto flex h-12 items-center gap-4">
+          {estEquipeSupport && (
+            <Link href="/dashboard/support" className={`inline-flex items-center gap-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)] hover:text-[color:var(--v2-color-encre)]`}>
+              {t('Équipe')}
+              <NonLus count={unreadTeamCount} />
+            </Link>
+          )}
+          {slug && (
+            <a href={`/book/${slug}`} data-visite-cible="voir-page" className={`inline-flex items-center gap-1.5 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>
+              {t('Voir ma page')}
+              <Icone d={ICONES.externe} taille={15} />
+            </a>
+          )}
+        </span>
       </div>
 
-      <div>
-        <TitreSection>{t('Une fois')}</TitreSection>
-        <CarteListe>
-          <Ligne
-            label={t('Prestations et prix')}
-            sousLabel={t('Zone d’intervention')}
-            valeur={typeof servicesCount === 'number' ? String(servicesCount) : undefined}
-            href="/dashboard/parametres/prestations"
-            selected={selection === 'prestations'}
-          />
-          <Ligne
-            label={t('Remises et fidélité')}
-            href="/dashboard/parametres/remises"
-            selected={selection === 'remises'}
-          />
-          <Ligne
-            label={t('Horaires')}
-            valeur={resumeHoraires}
-            href="/dashboard/parametres/horaires"
-            selected={selection === 'horaires'}
-          />
-          <Link
-            href="/dashboard/parametres/apparence"
-            className={`flex items-center gap-2.5 min-h-[46px] py-1.5 w-full ${selection === 'apparence' ? LIGNE_SELECTIONNEE : ''}`}
-          >
-            <span className={`flex-1 text-[15px] ${corps}`}>{t('Apparence de ma page')}</span>
-            {brandColor && (
-              <span
-                className="w-3.5 h-3.5 rounded-full shrink-0 border border-[color:var(--v2-filet-fort)]"
-                style={{ backgroundColor: brandColor }}
-                aria-hidden
-              />
-            )}
-            <Chevron />
-          </Link>
-        </CarteListe>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {ongletActif.rubriques.map(r => {
+          const href = `${ongletActif.href}#${r.ancre}`
+          const actif = surPageOnglet && rubrique === r.ancre
+          return (
+            <Link
+              key={r.ancre}
+              href={href}
+              data-visite-cible={r.cibleVisite}
+              aria-current={actif ? 'location' : undefined}
+              aria-busy={!surPageOnglet && ouvert === href ? true : undefined}
+              onClick={e => allerA(e, href, r.ancre, surPageOnglet)}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] transition-colors duration-100 ${actif ? `${corpsFort} border-transparent text-[color:var(--v2-color-accent)]` : `${corps} border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] hover:bg-[color:var(--v2-filet)]`}`}
+              style={actif ? { background: 'color-mix(in srgb, var(--v2-color-accent) 12%, transparent)' } : undefined}
+            >
+              {r.label}
+              {r.droite}
+            </Link>
+          )
+        })}
       </div>
 
-      <div>
-        <TitreSection>{t('Mon compte')}</TitreSection>
-        <CarteListe>
-          <Ligne label={t('Abonnement')} valeur={planLabel} href="/dashboard/abonnement" selected={selection === 'abonnement'} />
-          <Ligne
-            label={t('Parrainage')}
-            sousLabel={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')}
-            href="/dashboard/parrainage"
-            selected={selection === 'parrainage'}
-          />
-          <Ligne
-            label={t('Réglages')}
-            signal={notifications.ton === 'ambre'
-              ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} aria-hidden />
-              : undefined}
-            href="/dashboard/parametres/reglages"
-            selected={selection === 'reglages'}
-          />
-          <form action="/api/auth/logout" method="POST" className="flex items-center min-h-[46px] py-1.5">
-            <button type="submit" className={`text-[15px] ${corps} text-left`} style={{ color: 'var(--v2-color-rouge)' }}>
-              {t('Déconnexion')}
-            </button>
-          </form>
-        </CarteListe>
-      </div>
-
-      {aUnEspaceTest(slug) && <LigneEspaceTest />}
-
-      {estEquipeSupport && (
-        <div>
-          <TitreSection>{t('Outil interne')}</TitreSection>
-          <CarteListe>
-            <Ligne
-              label={t('Équipe')}
-              href="/dashboard/support"
-              signal={<NonLus count={unreadTeamCount} />}
-            />
-          </CarteListe>
-        </div>
-      )}
-    </div>
+      {aUnEspaceTest(slug) && ongletActif.cle === 'compte' && <div className="mt-4 max-w-sm"><LigneEspaceTest /></div>}
+    </nav>
   )
+}
+
+type RubriqueOnglet = {
+  /** Identifiant de la carte visée sur la page de l'onglet. */
+  ancre: string
+  label: string
+  /** Mots-clés (sans accents) pour la recherche, en plus du libellé. */
+  mots: string
+  droite?: React.ReactNode
+  cibleVisite?: string
+}
+type OngletPlus = {
+  cle: string
+  label: string
+  icone: string
+  /** Page de l'onglet (ses cartes). */
+  href: string
+  /** Sélections qui allument cet onglet ; la première est sa propre page. */
+  cles: Array<NonNullable<ClePlus> | 'page'>
+  badge?: React.ReactNode
+  rubriques: RubriqueOnglet[]
+}
+
+function normaliser(texte: string): string {
+  return texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 }

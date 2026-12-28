@@ -992,8 +992,8 @@ export default function PrestationsV2({
   if (!grandEcran) return contenu
 
   return (
-    <div className="flex items-start gap-5">
-      <div className="sticky top-0 w-[320px] shrink-0 max-h-[calc(100vh-60px)] overflow-y-auto">
+    <div className="flex flex-col gap-5">
+      <div className="w-full">
         <ListeReglagesV2 {...liste} servicesCount={services.length} selection="prestations" />
       </div>
       <div className="min-w-0 flex-1">{contenu}</div>
