@@ -8,7 +8,7 @@ import { CarteListe } from '@/components/dashboard/ListeV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { FOND_SERVICE, NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
 
-// Relier Claude ou ChatGPT : un bouton par assistant et la marche à suivre. Dans « Mes assistants » et, sur ordinateur, dans « Mon équipe ».
+// Relier Claude ou ChatGPT : un bouton par assistant et la marche à suivre. Dans « Mon équipe ».
 // Aucun des trois ne permet d'ouvrir son écran d'ajout déjà rempli : on copie donc l'adresse de WashBoard, on ouvre le service, et
 // l'autorisation se fait ensuite chez nous (/connecter-ia).
 // Étapes de Claude et de ChatGPT relevées sur le vrai parcours d'Alexandre, depuis son iPhone (2026-12-26). Celles de Gemini restent à vérifier.

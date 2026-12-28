@@ -199,7 +199,7 @@ export default function Confidentialite() {
         <p>
           Ces services ne sont pas des sous-traitants de WashBoard : le laveur les choisit, y a son propre compte, et
           ils traitent ces informations selon leurs propres conditions, y compris hors de l&apos;Union européenne. Il
-          peut limiter l&apos;accès à la lecture, et le couper à tout moment dans « Mes assistants ». L&apos;accès
+          peut limiter l&apos;accès à la lecture, et le couper à tout moment dans « Mon équipe ». L&apos;accès
           s&apos;arrête aussi après 90 jours sans utilisation.
         </p>
       </Section>

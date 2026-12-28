@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import { PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
-import type { ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { Chevron, TitreSection } from '@/components/dashboard/ListeV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { useDiscussions } from '@/hooks/useDiscussions'
@@ -21,18 +20,17 @@ import Personnage from './Personnage'
 import TetesGroupe from './TetesGroupe'
 
 // « Mon équipe » : les collègues IA en personnages. Le laveur en touche un et lui parle ici même (DiscussionEquipe.tsx), sans rien connecter.
-// Sur ordinateur, c'est un onglet du menu de gauche : Claude et ChatGPT s'y relient aussi, à droite de l'équipe (Alexandre, 2026-12-27).
-
-const ASSISTANTS = '/dashboard/parametres/assistants'
+// Claude et ChatGPT se relient ici aussi : à droite de l'équipe sur ordinateur, tout en bas sur téléphone.
+// On y vient par le menu de gauche (ordinateur) ou par la carte de l'accueil (téléphone), jamais par « Plus » (Alexandre, 2026-12-28).
 
 /** `?qui=` : la conversation ouverte (visage touché sur l'accueil, ou ici). Dans l'adresse, pour que « Précédent » ramène à l'équipe. */
-export default function EquipeV2({ equipe, adresse, connexions, liste, usage, discussions: initiales, micro }: { equipe: Membre[]; adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps; usage: UsageEquipe; discussions: Fils | null; /** La transcription est en service. */ micro: boolean }) {
+export default function EquipeV2({ equipe, adresse, connexions, slug, usage, discussions: initiales, micro }: { equipe: Membre[]; adresse: string; connexions: ConnexionIA[]; slug: string; usage: UsageEquipe; discussions: Fils | null; /** La transcription est en service. */ micro: boolean }) {
   const t = useT()
   const router = useRouter()
   const immobile = useReducedMotion()
   const onglet = useEcranRail()
   const qui = useSearchParams().get('qui')
-  const discussions = useDiscussions(liste.slug ?? '', usage, initiales)
+  const discussions = useDiscussions(slug, usage, initiales)
   const [aRelier, setARelier] = useState<ServiceIA | null>(null)
   const [renommes, setRenommes] = useState<Record<string, string>>({})
   const services = SERVICES_IA.filter(s => connexions.some(c => c.service === s))
@@ -66,9 +64,9 @@ export default function EquipeV2({ equipe, adresse, connexions, liste, usage, di
   }
 
   return (
-    <CadreAssistants titre={t('Mon équipe')} sousTitre={t('Touchez un collègue pour lui parler')} parent={onglet ? undefined : { href: ASSISTANTS, label: t('Mes assistants') }} seul liste={liste}>
+    <CadreAssistants titre={t('Mon équipe')} sousTitre={t('Touchez un collègue pour lui parler')} parent={onglet ? undefined : { href: '/dashboard', label: t('Aujourd’hui') }}>
       <JaugeEquipe usage={discussions.usage} />
-      <div className={onglet ? 'flex flex-col gap-6 min-[1180px]:flex-row min-[1180px]:items-start' : ''}>
+      <div className="flex flex-col gap-6 min-[1180px]:flex-row min-[1180px]:items-start">
         <div className="min-w-0 flex-1">
         <button type="button" onClick={() => ouvrir(GROUPE)} style={PRESSION}
           className="mb-3 flex w-full items-center gap-4 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-3.5 text-left transition-transform active:scale-[.98]">
@@ -97,13 +95,11 @@ export default function EquipeV2({ equipe, adresse, connexions, liste, usage, di
           ))}
         </ul>
         </div>
-        {onglet && (
-          <aside className="w-full shrink-0 min-[1180px]:w-[300px]">
-            <TitreSection>{t('Mes assistants')}</TitreSection>
-            <p className={`mb-2.5 px-0.5 text-[14px] leading-snug ${corps}`}>{t('Vous pouvez aussi parler à votre équipe depuis Claude ou ChatGPT.')}</p>
-            <ConnexionsAssistants adresse={adresse} connexions={connexions} ouvert={aRelier} onOuvrir={setARelier} />
-          </aside>
-        )}
+        <aside className="w-full shrink-0 min-[1180px]:w-[300px]">
+          <TitreSection>{t('Claude et ChatGPT')}</TitreSection>
+          <p className={`mb-2.5 px-0.5 text-[14px] leading-snug ${corps}`}>{t('Vous pouvez aussi parler à votre équipe depuis Claude ou ChatGPT.')}</p>
+          <ConnexionsAssistants adresse={adresse} connexions={connexions} ouvert={aRelier} onOuvrir={setARelier} />
+        </aside>
       </div>
     </CadreAssistants>
   )

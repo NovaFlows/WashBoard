@@ -84,7 +84,7 @@ export const GUIDE_EQUIPE: GuideSection = {
     {
       id: 'equipe-claude',
       question: 'Puis-je utiliser mon Claude ou mon ChatGPT ?',
-      answer: "Oui, en plus. Dans [Mes assistants](/dashboard/parametres/assistants), touchez « Connecter » et suivez les étapes, une seule fois. Vous pourrez ensuite gérer WashBoard en parlant à votre Claude ou à votre ChatGPT, avec votre propre abonnement : cela n'entame pas la limite de votre équipe dans WashBoard.",
+      answer: "Oui, en plus. En bas de [Mon équipe](/dashboard/parametres/assistants/agents) (à droite sur ordinateur), touchez « Connecter » et suivez les étapes, une seule fois. Vous pourrez ensuite gérer WashBoard en parlant à votre Claude ou à votre ChatGPT, avec votre propre abonnement : cela n'entame pas la limite de votre équipe dans WashBoard.",
       keywords: ['claude', 'chatgpt', 'connecter', 'assistant', 'mcp', 'connecteur'],
     },
   ],

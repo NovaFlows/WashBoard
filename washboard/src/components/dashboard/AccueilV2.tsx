@@ -587,8 +587,8 @@ function AccueilInterne({
       )}
       </div>
 
-      {/* Téléphone seulement : sur ordinateur, « Mon équipe » est dans le menu de gauche. */}
-      {!rail && !employe && !premierJour && equipe && <EquipeAccueilV2 equipe={equipe} />}
+      {/* Téléphone et tablette : le seul chemin vers « Mon équipe ». Sur ordinateur, elle est dans le menu de gauche. */}
+      {!rail && !employe && equipe && <EquipeAccueilV2 equipe={equipe} />}
 
       {grandEcran ? (
         // Châssis bureau (passe « bureau », 2026-10-05) : planche `Main.dc.html` — deux colonnes,

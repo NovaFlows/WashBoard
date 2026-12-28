@@ -55,11 +55,11 @@ describe('fiche produit', () => {
     expect(consignes()).toContain('Rappel de rendez-vous par e-mail')
     expect(liensAutorises().has('/dashboard/clients/messages')).toBe(true)
   })
-  it('le guide de « Mes assistants » ne va qu’aux laveurs qui ont l’écran, avec les mêmes boutons que lui', async () => {
-    expect(consignes()).not.toContain('## Mes assistants')
+  it('le guide de connexion à Claude et ChatGPT ne va qu’aux laveurs qui ont l’écran, avec les mêmes boutons que lui', async () => {
+    expect(consignes()).not.toContain('## Relier Claude')
     const texte = consignes({ assistants: true }), { readFileSync } = await import('fs')
-    expect(texte).toContain('## Mes assistants')
-    expect(liensAutorises().has('/dashboard/parametres/assistants')).toBe(true)
+    expect(texte).toContain('## Relier Claude')
+    expect(liensAutorises().has('/dashboard/parametres/assistants/agents')).toBe(true)
     const ecran = readFileSync('src/components/ia/ConnexionsAssistants.tsx', 'utf8')
     for (const b of ['Ajouter un connecteur personnalisé', 'Ajouter un serveur MCP personnalisé', 'URL du serveur', 'Je comprends et souhaite continuer', 'Créer en tant que plugin', 'Connecter WashBoard']) {
       expect(ecran).toContain(b)

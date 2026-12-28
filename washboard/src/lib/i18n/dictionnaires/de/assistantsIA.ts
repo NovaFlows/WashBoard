@@ -2,8 +2,6 @@ import type { Dictionnaire } from '../../traduire'
 
 // Relier Claude, ChatGPT ou Gemini à WashBoard (lib/ia), 2026-12-26.
 export const assistantsIA: Dictionnaire = {
-  "Mes assistants": "Meine Assistenten",
-  "Gérez WashBoard en parlant à votre assistant": "WashBoard steuern, indem Sie mit Ihrem Assistenten sprechen",
   "Connexion impossible": "Verbindung nicht möglich",
   "Cette demande n’est plus valable. Recommencez depuis votre assistant.": "Diese Anfrage ist nicht mehr gültig. Beginnen Sie in Ihrem Assistenten noch einmal.",
   "Seul le laveur peut relier un assistant.": "Nur der Kontoinhaber kann einen Assistenten verbinden.",
@@ -28,11 +26,6 @@ export const assistantsIA: Dictionnaire = {
   "Il peut lire votre compte, sans rien modifier.": "Er kann Ihr Konto lesen, aber nichts ändern.",
   "D’abord, copiez cette adresse": "Kopieren Sie zuerst diese Adresse",
   "Copie impossible : maintenez le doigt sur l’adresse pour la copier.": "Kopieren nicht möglich: Halten Sie die Adresse gedrückt, um sie zu kopieren.",
-  "Ce que vous pourrez lui dire": "Was Sie ihm sagen können",
-  "J’ai quoi demain ?": "Was habe ich morgen?",
-  "Décale le rendez-vous de Thomas à 15 h.": "Verschiebe den Termin von Thomas auf 15 Uhr.",
-  "Bloque samedi après-midi.": "Sperre Samstagnachmittag.",
-  "Comment améliorer ma page de réservation ?": "Wie kann ich meine Buchungsseite verbessern?",
   "À l’écrit ou à la voix. Votre assistant ne voit que le prénom de vos clients. Quand il déplace ou annule un rendez-vous, le client n’est pas prévenu : pensez à l’appeler.": "Per Text oder Sprache. Ihr Assistent sieht nur die Vornamen Ihrer Kunden. Wenn er einen Termin verschiebt oder absagt, wird der Kunde nicht benachrichtigt: Denken Sie daran, ihn anzurufen.",
   "Marche aussi avec un compte Claude gratuit.": "Funktioniert auch mit einem kostenlosen Claude-Konto.",
   "Demande un abonnement ChatGPT payant. Selon l’abonnement, il peut seulement lire.": "Erfordert ein kostenpflichtiges ChatGPT-Abo. Je nach Abo kann er nur lesen.",

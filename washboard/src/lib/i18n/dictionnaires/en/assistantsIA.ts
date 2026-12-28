@@ -2,8 +2,6 @@ import type { Dictionnaire } from '../../traduire'
 
 // Relier Claude, ChatGPT ou Gemini à WashBoard (lib/ia), 2026-12-26.
 export const assistantsIA: Dictionnaire = {
-  "Mes assistants": "My assistants",
-  "Gérez WashBoard en parlant à votre assistant": "Run WashBoard by talking to your assistant",
   "Connexion impossible": "Unable to connect",
   "Cette demande n’est plus valable. Recommencez depuis votre assistant.": "This request is no longer valid. Start again from your assistant.",
   "Seul le laveur peut relier un assistant.": "Only the account owner can connect an assistant.",
@@ -28,11 +26,6 @@ export const assistantsIA: Dictionnaire = {
   "Il peut lire votre compte, sans rien modifier.": "It can read your account, without changing anything.",
   "D’abord, copiez cette adresse": "First, copy this address",
   "Copie impossible : maintenez le doigt sur l’adresse pour la copier.": "Couldn’t copy: press and hold the address to copy it.",
-  "Ce que vous pourrez lui dire": "What you can say to it",
-  "J’ai quoi demain ?": "What do I have tomorrow?",
-  "Décale le rendez-vous de Thomas à 15 h.": "Move Thomas’s appointment to 3 pm.",
-  "Bloque samedi après-midi.": "Block Saturday afternoon.",
-  "Comment améliorer ma page de réservation ?": "How can I improve my booking page?",
   "À l’écrit ou à la voix. Votre assistant ne voit que le prénom de vos clients. Quand il déplace ou annule un rendez-vous, le client n’est pas prévenu : pensez à l’appeler.": "By text or by voice. Your assistant only sees your clients’ first names. When it moves or cancels an appointment, the client is not notified: remember to call them.",
   "Marche aussi avec un compte Claude gratuit.": "Also works with a free Claude account.",
   "Demande un abonnement ChatGPT payant. Selon l’abonnement, il peut seulement lire.": "Requires a paid ChatGPT plan. Depending on the plan, it may only be able to read.",
