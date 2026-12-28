@@ -7,6 +7,8 @@ export type MsgFil = {
   /** Posés par `completer` dès que le message entre dans un fil. */
   id?: string; le?: number
   de: 'moi' | 'collegue' | 'note'; texte: string
+  /** Dans la discussion de toute l'équipe : qui a écrit. */
+  qui?: string
   actions?: ActionProposee[]
   /** Où en est la proposition. `remplacee` : le laveur a écrit autre chose sans répondre. */
   etat?: 'attente' | 'envoi' | 'validee' | 'refusee' | 'remplacee'
@@ -22,11 +24,12 @@ export const estOui = (texte: string): boolean =>
 /** Ce qui part au serveur : la proposition elle-même est redite au collègue, sinon il ne saurait plus ce qu'il avait préparé. */
 export function toursDuFil(fil: readonly MsgFil[]): TourEquipe[] {
   return fil.flatMap(m => {
-    const tours: TourEquipe[] = m.texte.trim() ? [{ de: m.de, texte: m.texte }] : []
+    const qui = m.qui ? { qui: m.qui } : {}
+    const tours: TourEquipe[] = m.texte.trim() ? [{ de: m.de, texte: m.texte, ...qui }] : []
     if (m.actions?.length) {
       const quoi = m.actions.map(a => `${a.titre} (${a.resume})`).join(' ; ')
       const suite = { attente: 'en attente de sa réponse', envoi: 'il vient de toucher « Valider »', validee: 'il a touché « Valider »', refusee: 'il a touché « Non » : rien n’a été fait', remplacee: 'il a écrit autre chose sans valider : rien n’a été fait' }[m.etat ?? 'attente']
-      tours.push({ de: 'note', texte: `Tu as proposé au laveur : ${quoi}. ${suite[0].toUpperCase()}${suite.slice(1)}.` })
+      tours.push({ de: 'note', texte: `Tu as proposé au laveur : ${quoi}. ${suite[0].toUpperCase()}${suite.slice(1)}.`, ...qui })
     }
     return tours
   })

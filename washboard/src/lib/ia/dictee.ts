@@ -18,7 +18,7 @@ export function formatAudio(type: string | null): { type: string; nom: string } 
   return Object.hasOwn(EXTENSIONS, t) ? { type: t, nom: `message.${EXTENSIONS[t]}` } : null
 }
 
-export function formulaireDictee(audio: ArrayBuffer, format: { type: string; nom: string }, langue: string, equipe: readonly Membre[]): FormData {
+export function formulaireDictee(audio: ArrayBuffer, format: { type: string; nom: string }, langue: string, equipe: readonly Membre[], avant = ''): FormData {
   const f = new FormData()
   f.append('file', new File([audio], format.nom, { type: format.type }))
   f.append('model', MODELE_DICTEE)
@@ -26,6 +26,8 @@ export function formulaireDictee(audio: ArrayBuffer, format: { type: string; nom
   for (const l of new Set([langue, 'fr'])) f.append('languages[]', l)
   // Les noms propres que le modèle écrirait de travers. Un retour à la ligne ou un chevron ferait refuser toute la demande.
   for (const k of ['WashBoard', ...equipe.map(m => m.prenom)]) if (!/[<>\r\n]/.test(k)) f.append('keywords[]', k)
+  // Le message arrive par morceaux (pauses.ts) : ce qui précède évite une phrase reprise de travers.
+  if (avant) f.append('prompt', avant)
   return f
 }
 

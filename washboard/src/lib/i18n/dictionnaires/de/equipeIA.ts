@@ -111,4 +111,11 @@ export const equipeIA: Dictionnaire = {
   "Votre message est trop long. Parlez moins de deux minutes.": "Ihre Nachricht ist zu lang. Sprechen Sie weniger als zwei Minuten.",
   "Puis-je parler à mon équipe au lieu d'écrire ?": "Kann ich mit meinem Team sprechen, statt zu tippen?",
   "Oui. Dans une discussion de [Mon équipe](/dashboard/parametres/assistants/agents), touchez le micro, parlez, puis touchez la flèche : votre message s'écrit et part tout seul. La première fois, votre appareil demande d'autoriser le micro. L'enregistrement n'est pas gardé, seulement le texte. Pratique les mains prises, mais jamais en conduisant.": "Ja. Tippen Sie in einem Chat von [Mein Team](/dashboard/parametres/assistants/agents) auf das Mikrofon, sprechen Sie und tippen Sie dann auf den Pfeil: Ihre Nachricht wird geschrieben und automatisch gesendet. Beim ersten Mal fragt Ihr Gerät nach der Mikrofonfreigabe. Die Aufnahme wird nicht gespeichert, nur der Text. Praktisch, wenn Sie die Hände voll haben, aber nie am Steuer.",
+  "Toute l’équipe": "Das ganze Team",
+  "toute l’équipe": "dem ganzen Team",
+  "Écrivez ici, la bonne personne vous répond.": "Schreiben Sie hier, die richtige Person antwortet Ihnen.",
+  "La bonne personne vous répond": "Die richtige Person antwortet",
+  "Vos collègues sont des IA et peuvent se tromper. Rien ne change sans votre accord.": "Ihre Kollegen sind KIs und können sich irren. Ohne Ihre Zustimmung ändert sich nichts.",
+  "À quoi sert la discussion « Toute l'équipe » ?": "Wozu dient der Chat „Das ganze Team“?",
+  "À écrire sans vous demander à qui. En haut de [Mon équipe](/dashboard/parametres/assistants/agents), touchez « Toute l'équipe » et posez votre question : la bonne personne vous répond, Léa pour l'agenda, Marc pour les chiffres, Nina pour une idée de post. Pour quelqu'un en particulier, commencez par son prénom. Cette discussion est séparée de celles avec chaque collègue.": "Um zu schreiben, ohne zu überlegen, an wen. Tippen Sie oben in [Mein Team](/dashboard/parametres/assistants/agents) auf „Das ganze Team“ und stellen Sie Ihre Frage: Die richtige Person antwortet, Léa zum Kalender, Marc zu den Zahlen, Nina mit einer Beitragsidee. Möchten Sie jemand Bestimmtes, beginnen Sie mit dem Vornamen. Dieser Chat ist von denen mit den einzelnen Kollegen getrennt.",
 }

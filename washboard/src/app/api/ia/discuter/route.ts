@@ -5,10 +5,12 @@ import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import {
   MAX_ACTIONS, MAX_DEMANDE, MODELE_EQUIPE, consignesDiscussion, lireActions, lireTours, messagesEquipe, outilsDiscussion, preparerAction,
-  type ActionProposee, type ReponseEquipe,
+  type ActionProposee, type ReponseEquipe, type TourEquipe,
 } from '@/lib/ia/discussion'
 import { prendreProposition } from '@/lib/ia/discussionsServeur'
+import { GROUPE } from '@/lib/ia/equipe'
 import { lireEquipe, noterAppel } from '@/lib/ia/equipeServeur'
+import { choisirCollegue, toursPour } from '@/lib/ia/groupe'
 import { OUTILS, appelerOutil, type LaveurIA } from '@/lib/ia/outils'
 import { iaPermise } from '@/lib/ia/services'
 import { ajouterUsage, coutReponse, jourUsage, lireUsage, usagePourEcran } from '@/lib/ia/usage'
@@ -49,7 +51,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Cette fonction n’est pas encore ouverte sur votre compte.' }, { status: 403 })
   }
   const equipe = await lireEquipe(admin, washerId)
-  const membre = equipe.find(m => m.id === corps.agent)
+  // Toute l'équipe : qui répond se décide plus bas. Une proposition validée revient à celui qui l'a faite.
+  const groupe = corps.agent === GROUPE
+  let membre = groupe ? equipe.find(m => m.id === corps.qui) ?? equipe[0] : equipe.find(m => m.id === corps.agent)
   if (!membre) return requeteInvalide()
 
   const cle = process.env.ANTHROPIC_API_KEY
@@ -101,16 +105,23 @@ export async function POST(req: NextRequest) {
   let cout = 0
   /** Compté juste avant de répondre, même quand la réponse est ratée : elle a été payée. */
   const compter = async () => { if (cout) { depense = await ajouterUsage(admin, washer, jour, cout); cout = 0 } return usagePourEcran(depense, washer) }
-  const repondre = async (r: Pick<ReponseEquipe, 'texte' | 'actions'>) => NextResponse.json({ ...r, usage: await compter(), ...(note ? { note, faites } : {}) } satisfies ReponseEquipe)
+  const repondre = async (r: Pick<ReponseEquipe, 'texte' | 'actions'>) => NextResponse.json({ ...r, usage: await compter(), ...(groupe ? { qui: membre!.id } : {}), ...(note ? { note, faites } : {}) } satisfies ReponseEquipe)
   /** Le collègue n'a pas pu répondre. Si des modifications ont été faites, le laveur doit quand même le savoir : jamais une simple erreur. */
   const muet = async (statut: number) => (note ? repondre({ texte: '', actions: [] }) : NextResponse.json({ error: 'Je n’ai pas réussi à répondre. Réessayez.', usage: await compter() }, { status: statut }))
   if (epuise) return await repondre({ texte: '', actions: [] })
 
   try {
+    const client = new Anthropic({ apiKey: cle, timeout: 30_000, maxRetries: 1 })
+    if (groupe && !actions) {
+      const choix = await choisirCollegue(client, tours, equipe)
+      membre = choix.membre
+      if (choix.jetons) cout += coutReponse(choix.jetons)
+      if (choix.panne) logger.warn('ia.groupe_choix_failed', { washerId }, choix.panne)
+    }
     await noterAppel(admin, washerId, membre.id, debut)
     const quand = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: fuseau }).format(debut)
-    const messages: Anthropic.MessageParam[] = messagesEquipe(note ? [...tours, { de: 'note', texte: note }] : tours, quand)
-    const client = new Anthropic({ apiKey: cle, timeout: 30_000, maxRetries: 1 })
+    const suite: TourEquipe[] = note ? [...tours, { de: 'note', texte: note }] : tours
+    const messages: Anthropic.MessageParam[] = messagesEquipe(groupe ? toursPour(membre, suite, equipe) : suite, quand)
     const outils = outilsDiscussion() as Anthropic.Tool[]
     const usage = { entree: 0, cacheLu: 0, sortie: 0 }
 

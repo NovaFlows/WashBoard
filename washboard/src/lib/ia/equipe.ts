@@ -56,6 +56,11 @@ export const FICHES: Record<string, Fiche> = {
   },
 }
 
+/** La discussion avec tout le monde (groupe.ts) : son identifiant, à la place de celui d'un collègue. */
+export const GROUPE = 'equipe'
+/** Une question par collègue différent : on voit tout de suite que ce n'est pas toujours le même qui répond. */
+export const IDEES_GROUPE = [FICHES.secretaire.idees[0], FICHES.chiffres.idees[0], FICHES.publications.idees[0]] as const
+
 /** Le collègue déroule alors tout son travail (les étapes de `roleDe`). */
 export const POINT_COMPLET = 'Fais-moi un point complet.'
 /** Ce que le laveur dit à Claude ou ChatGPT. « Dans WashBoard » est nécessaire : sans lui, Claude a pris Léa pour une vraie personne (2026-12-27). */

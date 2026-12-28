@@ -46,6 +46,11 @@ describe('discussions de « Mon équipe »', () => {
     await DELETE(requete('DELETE', { agent: 'prix' }))
     expect(etat.tables[T].map(l => l.washer_id)).toEqual(['voisin'])
   })
+  it('la discussion de toute l’équipe garde qui a répondu', async () => {
+    expect(await garder({ agent: 'equipe', messages: [msg(1, { de: 'collegue', qui: 'chiffres' })] })).toBe(200)
+    expect((await (await GET()).json()).fils.equipe[0].qui).toBe('chiffres')
+    expect(await garder({ agent: 'equipe', messages: [msg(1, { qui: 'pirate' })] })).toBe(400)
+  })
   it('la corbeille n’efface que ce collègue', async () => {
     await garder({ agent: 'prix', messages: [msg(1)] }); await garder({ agent: 'page', messages: [msg(2)] })
     expect((await DELETE(requete('DELETE', { agent: 'prix' }))).status).toBe(200)

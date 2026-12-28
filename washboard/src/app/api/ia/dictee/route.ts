@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   }
   const cle = process.env.OPENAI_API_KEY
   if (!cle) return NextResponse.json({ error: ECHEC }, { status: 503 })
-  const debit = rateLimit(`dictee:${washerId}`, 30, 10 * 60_000)
+  const debit = rateLimit(`dictee:${washerId}`, 200, 10 * 60_000)
   if (!debit.ok) {
     return NextResponse.json({ error: 'Vous avez envoyé beaucoup de messages. Réessayez dans quelques minutes.' }, { status: 429, headers: { 'Retry-After': String(debit.retryAfter) } })
   }
@@ -42,13 +42,15 @@ export async function POST(req: NextRequest) {
   const usage = usagePourEcran(depense, washer)
   if (usage.pourcent >= 100) return NextResponse.json({ error: 'Votre équipe a atteint sa limite du jour. Elle revient demain.', usage }, { status: 429 })
 
+  let avant = ''
+  try { avant = decodeURIComponent(req.headers.get('x-avant') ?? '').slice(-200) } catch { /* en-tête abîmé : on s'en passe */ }
   const audio = await req.arrayBuffer()
   if (!audio.byteLength) return requeteInvalide()
   if (audio.byteLength > MAX_OCTETS) return tropLong()
   try {
     const [langue, equipe] = await Promise.all([getLangue(), lireEquipe(admin, washerId)])
     const r = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-      method: 'POST', headers: { Authorization: `Bearer ${cle}` }, body: formulaireDictee(audio, format, langue, equipe), signal: AbortSignal.timeout(35_000),
+      method: 'POST', headers: { Authorization: `Bearer ${cle}` }, body: formulaireDictee(audio, format, langue, equipe, avant), signal: AbortSignal.timeout(35_000),
     })
     if (!r.ok) {
       const code = ((await r.json().catch(() => null)) as { error?: { code?: string; type?: string } } | null)?.error

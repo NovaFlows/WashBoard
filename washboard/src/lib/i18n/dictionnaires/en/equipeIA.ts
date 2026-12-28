@@ -111,4 +111,11 @@ export const equipeIA: Dictionnaire = {
   "Votre message est trop long. Parlez moins de deux minutes.": "Your message is too long. Keep it under two minutes.",
   "Puis-je parler à mon équipe au lieu d'écrire ?": "Can I speak to my team instead of typing?",
   "Oui. Dans une discussion de [Mon équipe](/dashboard/parametres/assistants/agents), touchez le micro, parlez, puis touchez la flèche : votre message s'écrit et part tout seul. La première fois, votre appareil demande d'autoriser le micro. L'enregistrement n'est pas gardé, seulement le texte. Pratique les mains prises, mais jamais en conduisant.": "Yes. In a [My team](/dashboard/parametres/assistants/agents) chat, tap the microphone, speak, then tap the arrow: your message is written and sent by itself. The first time, your device asks you to allow the microphone. The recording isn’t kept, only the text. Handy when your hands are full, but never while driving.",
+  "Toute l’équipe": "Whole team",
+  "toute l’équipe": "the whole team",
+  "Écrivez ici, la bonne personne vous répond.": "Write here and the right person will reply.",
+  "La bonne personne vous répond": "The right person replies",
+  "Vos collègues sont des IA et peuvent se tromper. Rien ne change sans votre accord.": "Your colleagues are AIs and can make mistakes. Nothing changes without your approval.",
+  "À quoi sert la discussion « Toute l'équipe » ?": "What is the “Whole team” chat for?",
+  "À écrire sans vous demander à qui. En haut de [Mon équipe](/dashboard/parametres/assistants/agents), touchez « Toute l'équipe » et posez votre question : la bonne personne vous répond, Léa pour l'agenda, Marc pour les chiffres, Nina pour une idée de post. Pour quelqu'un en particulier, commencez par son prénom. Cette discussion est séparée de celles avec chaque collègue.": "To write without wondering who to ask. At the top of [My team](/dashboard/parametres/assistants/agents), tap “Whole team” and ask your question: the right person replies, Léa for the schedule, Marc for the numbers, Nina for a post idea. For someone in particular, start with their name. This chat is separate from the ones with each colleague.",
 }

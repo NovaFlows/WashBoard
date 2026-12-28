@@ -5,11 +5,11 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import { PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import type { ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
-import { TitreSection } from '@/components/dashboard/ListeV2'
+import { Chevron, TitreSection } from '@/components/dashboard/ListeV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { useDiscussions } from '@/hooks/useDiscussions'
 import { useEcranRail } from '@/hooks/useEcranRail'
-import { FICHES, type Membre } from '@/lib/ia/equipe'
+import { FICHES, GROUPE, type Membre } from '@/lib/ia/equipe'
 import type { Fils } from '@/lib/ia/fil'
 import { SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
 import type { UsageEquipe } from '@/lib/ia/usage'
@@ -18,6 +18,7 @@ import ConnexionsAssistants from './ConnexionsAssistants'
 import DiscussionEquipe from './DiscussionEquipe'
 import JaugeEquipe from './JaugeEquipe'
 import Personnage from './Personnage'
+import TetesGroupe from './TetesGroupe'
 
 // « Mon équipe » : les collègues IA en personnages. Le laveur en touche un et lui parle ici même (DiscussionEquipe.tsx), sans rien connecter.
 // Sur ordinateur, c'est un onglet du menu de gauche : Claude et ChatGPT s'y relient aussi, à droite de l'équipe (Alexandre, 2026-12-27).
@@ -36,7 +37,7 @@ export default function EquipeV2({ equipe, adresse, connexions, liste, usage, di
   const [renommes, setRenommes] = useState<Record<string, string>>({})
   const services = SERVICES_IA.filter(s => connexions.some(c => c.service === s))
   const membres = equipe.map(m => ({ ...m, prenom: renommes[m.id] ?? m.prenom }))
-  const membre = membres.find(m => m.id === qui)
+  const membre = qui === GROUPE ? { id: GROUPE, prenom: t('Toute l’équipe'), ilYaMin: null } : membres.find(m => m.id === qui)
 
   function etatDe(m: Membre): string {
     if (discussions.ecrit[m.id]) return t('écrit…')
@@ -68,7 +69,17 @@ export default function EquipeV2({ equipe, adresse, connexions, liste, usage, di
     <CadreAssistants titre={t('Mon équipe')} sousTitre={t('Touchez un collègue pour lui parler')} parent={onglet ? undefined : { href: ASSISTANTS, label: t('Mes assistants') }} seul liste={liste}>
       <JaugeEquipe usage={discussions.usage} />
       <div className={onglet ? 'flex flex-col gap-6 min-[1180px]:flex-row min-[1180px]:items-start' : ''}>
-        <ul className={`grid min-w-0 flex-1 gap-3 ${onglet ? 'grid-cols-4' : 'grid-cols-2'}`}>
+        <div className="min-w-0 flex-1">
+        <button type="button" onClick={() => ouvrir(GROUPE)} style={PRESSION}
+          className="mb-3 flex w-full items-center gap-4 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-3.5 text-left transition-transform active:scale-[.98]">
+          <TetesGroupe className="h-[68px] w-[68px] shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className={`block text-[18px] leading-tight ${titre}`}>{t('Toute l’équipe')}</span>
+            <span className={`mt-1 block text-[14px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{discussions.ecrit[GROUPE] ? t('écrit…') : t('Écrivez ici, la bonne personne vous répond.')}</span>
+          </span>
+          <Chevron />
+        </button>
+        <ul className={`grid gap-3 ${onglet ? 'grid-cols-4' : 'grid-cols-2'}`}>
           {membres.map((m, i) => (
             <motion.li key={m.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={immobile ? { duration: 0 } : { duration: 0.32, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}>
               <button type="button" onClick={() => ouvrir(m.id)} style={PRESSION}
@@ -85,6 +96,7 @@ export default function EquipeV2({ equipe, adresse, connexions, liste, usage, di
             </motion.li>
           ))}
         </ul>
+        </div>
         {onglet && (
           <aside className="w-full shrink-0 min-[1180px]:w-[300px]">
             <TitreSection>{t('Mes assistants')}</TitreSection>

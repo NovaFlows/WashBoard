@@ -40,6 +40,11 @@ describe('POST /api/ia/dictee', () => {
     expect(o.body.getAll('keywords[]')).toContain('Léa')
     expect(o.body.has('language')).toBe(false)
   })
+  it('un morceau suivant part avec ce qui a été dit avant', async () => {
+    const avec = async (v: string) => { await POST(new Request('https://x.fr', { method: 'POST', headers: { 'Content-Type': 'audio/mp4', 'X-Avant': v }, body: 'x' }) as never); return (openai.mock.calls.at(-1)![1] as { body: FormData }).body.get('prompt') }
+    expect(await avec(encodeURIComponent('Samedi, à Orléans'))).toBe('Samedi, à Orléans')
+    expect(await avec('%E0%A4%A')).toBeNull()
+  })
   it('silence : un texte vide, pas une erreur', async () => {
     openai.mockImplementation(async () => Response.json({ usage: {} }))
     expect((await parler()).j.texte).toBe('')
@@ -73,7 +78,7 @@ describe('POST /api/ia/dictee', () => {
   })
   it('trop de messages d’un coup', async () => {
     let dernier = 0
-    for (let i = 0; i < 31; i++) dernier = (await parler()).statut
+    for (let i = 0; i < 201; i++) dernier = (await parler()).statut
     expect(dernier).toBe(429)
   })
 })

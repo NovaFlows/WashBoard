@@ -158,6 +158,36 @@ describe('POST /api/ia/discuter', () => {
     for (let i = 0; i < 31; i++) { etat.reponses = [dit('ok')]; dernier = (await envoyer(demande())).statut }
     expect(dernier).toBe(429)
   })
+  describe('toute l’équipe', () => {
+    const choix = (qui: string) => rep('end_turn', { type: 'text', text: JSON.stringify({ qui }) })
+    const groupe = (texte: string, avant: object[] = []) => ({ agent: 'equipe', tours: [...avant, { de: 'moi', texte }] })
+    it('la bonne personne répond, avec son rôle, et l’écran sait qui', async () => {
+      etat.reponses = [choix('chiffres'), dit('1 200 €.')]
+      const { j } = await envoyer(groupe('Mes chiffres du mois ?', [{ de: 'moi', texte: 'Demain ?' }, { de: 'collegue', texte: 'Thomas à 9 h.', qui: 'secretaire' }]))
+      expect(j).toEqual({ texte: '1 200 €.', actions: [], usage: PEU, qui: 'chiffres' })
+      const [tri, reponse] = etat.recus as { system: string | { text: string }[]; messages: { role: string; content: string }[] }[]
+      expect(tri.messages[0].content).toContain('Léa : Thomas à 9 h.')
+      expect((reponse.system as { text: string }[])[0].text).toContain('Tu es Marc')
+      // Ce que Léa a dit est raconté à Marc, jamais mis dans sa bouche.
+      expect(reponse.messages.every(m => m.role === 'user')).toBe(true)
+      expect(reponse.messages[0].content).toContain('Léa a répondu au laveur : Thomas à 9 h.')
+      expect(etat.tables.equipe_ia[0]).toMatchObject({ agent: 'chiffres' })
+      expect(etat.tables.usage_equipe_ia[0].montant).toBe(2)
+    })
+    it('choix impossible : le dernier qui a parlé, sinon Léa', async () => {
+      etat.reponses = [new Error('panne'), dit('ok'), rep('end_turn', { type: 'text', text: '{"qui":' }), dit('ok')]
+      expect((await envoyer(groupe('et après ?', [{ de: 'collegue', texte: 'x', qui: 'prix' }]))).j.qui).toBe('prix')
+      expect((await envoyer(groupe('Bonjour'))).j.qui).toBe('secretaire')
+    })
+    it('« Valider » revient à celui qui a proposé, sans choisir à nouveau', async () => {
+      etat.reponses = [dit('C’est fait.')]
+      const { j } = await envoyer({ ...groupe('Bloque samedi'), qui: 'planning', actions: [{ outil: 'bloquer_un_moment', args: BLOQUER }] })
+      expect(j).toMatchObject({ qui: 'planning', faites: [{ ok: true }] })
+      expect(etat.recus).toHaveLength(1)
+      etat.reponses = [dit('ok')]
+      expect((await envoyer({ ...groupe('x'), qui: 'pirate', actions: [{ outil: 'bloquer_un_moment', args: BLOQUER }] })).j.qui).toBe('secretaire')
+    })
+  })
   describe('limite du jour', () => {
     const jour = () => jourUsage(Date.now(), 'Europe/Paris')
     const depense = () => etat.tables.usage_equipe_ia?.find(l => l.washer_id === etat.id)?.montant

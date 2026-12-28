@@ -58,6 +58,12 @@ export const GUIDE_EQUIPE: GuideSection = {
       keywords: ['equipe', 'ia', 'assistant', 'lea', 'hugo', 'ines', 'marc', 'sofia', 'jules', 'nina', 'malik', 'collegue', 'agent', 'discussion'],
     },
     {
+      id: 'equipe-groupe',
+      question: "À quoi sert la discussion « Toute l'équipe » ?",
+      answer: "À écrire sans vous demander à qui. En haut de [Mon équipe](/dashboard/parametres/assistants/agents), touchez « Toute l'équipe » et posez votre question : la bonne personne vous répond, Léa pour l'agenda, Marc pour les chiffres, Nina pour une idée de post. Pour quelqu'un en particulier, commencez par son prénom. Cette discussion est séparée de celles avec chaque collègue.",
+      keywords: ['groupe', 'toute', 'equipe', 'ensemble', 'ia'],
+    },
+    {
       id: 'equipe-micro',
       question: "Puis-je parler à mon équipe au lieu d'écrire ?",
       answer: "Oui. Dans une discussion de [Mon équipe](/dashboard/parametres/assistants/agents), touchez le micro, parlez, puis touchez la flèche : votre message s'écrit et part tout seul. La première fois, votre appareil demande d'autoriser le micro. L'enregistrement n'est pas gardé, seulement le texte. Pratique les mains prises, mais jamais en conduisant.",

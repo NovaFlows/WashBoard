@@ -3,97 +3,147 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { UsageEquipe } from '@/lib/ia/usage'
 import { MAX_SECONDES } from '@/lib/ia/dictee'
+import { assembler, suivrePauses, type Pauses } from '@/lib/ia/pauses'
 
 const FORMATS = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus']
 export const microPossible = (): boolean => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
 type Etat = 'repos' | 'demande' | 'ecoute' | 'transcrit'
-/** Enregistrer un message parlé et rendre son texte. Rien n'est écouté avant l'appui sur le micro, et le micro est coupé dès la fin. */
+type Morceau = { audio: Blob; texte: string | null }
+/** Tout ce qui appartient à UN message parlé. Annuler ou recommencer en crée un autre : ce qui arrive après n'a plus d'effet. */
+type Prise = { flux: MediaStream | null; son: AudioContext | null; appareil: MediaRecorder | null; pauses: Pauses | null; horloge: ReturnType<typeof setInterval> | null; morceaux: Morceau[]; enCours: Promise<unknown>[]; vivante: boolean }
+
+/** Enregistrer un message parlé et rendre son texte, qui s'écrit au fur et à mesure (`apercu`). Rien n'est écouté avant l'appui sur le micro, et le micro est coupé dès la fin. */
 export function useDictee(onTexte: (texte: string, usage: UsageEquipe | null) => void, onUsage: (u: UsageEquipe) => void) {
   const [etat, setEtat] = useState<Etat>('repos')
   const [secondes, setSecondes] = useState(0)
+  const [apercu, setApercu] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
-  /** Transcription ratée : le message parlé reste là, pour ne pas avoir à le redire. */
-  const [garde, setGarde] = useState<Blob | null>(null)
-  const appareil = useRef<MediaRecorder | null>(null)
-  const horloge = useRef<ReturnType<typeof setInterval> | null>(null)
-  /** Change à chaque nouvel enregistrement, annulation ou départ : ce qui arrive après appartient au passé. */
-  const tour = useRef(0)
+  const [reessayable, setReessayable] = useState(false)
+  const prise = useRef<Prise | null>(null)
   const rendre = useRef(onTexte), noter = useRef(onUsage)
   useEffect(() => { rendre.current = onTexte; noter.current = onUsage })
 
-  const couper = useCallback(() => {
-    if (horloge.current) clearInterval(horloge.current)
-    horloge.current = null
-    const a = appareil.current
-    appareil.current = null
-    if (a && a.state !== 'inactive') a.stop()
-    a?.stream.getTracks().forEach(p => p.stop())
+  /** Coupe le micro. Le dernier morceau part tout seul (`onstop`). */
+  const couper = useCallback((p: Prise | null) => {
+    if (!p) return
+    if (p.horloge) clearInterval(p.horloge)
+    p.horloge = null
+    if (p.appareil?.state === 'recording') p.appareil.stop()
+    p.flux?.getTracks().forEach(x => x.stop())
+    void p.son?.close().catch(() => {})
+    p.son = null
   }, [])
-  const annuler = useCallback(() => { tour.current++; couper(); setEtat('repos'); setErreur(null); setGarde(null) }, [couper])
-  useEffect(() => () => { tour.current++; couper() }, [couper])
+  const jeter = useCallback(() => { const p = prise.current; prise.current = null; if (p) { p.vivante = false; couper(p) } }, [couper])
+  useEffect(() => jeter, [jeter])
+  const annuler = useCallback(() => { jeter(); setEtat('repos'); setErreur(null); setApercu(''); setReessayable(false) }, [jeter])
 
-  const transcrire = useCallback(async (audio: Blob) => {
-    const n = ++tour.current
-    setEtat('transcrit'); setErreur(null); setGarde(null)
-    let texte: string | null = null, echec = 'Pas de connexion. Réessayez.', usage: UsageEquipe | null = null, reessayable = true
+  const suite = useRef<{ usage: UsageEquipe | null; echec: string; definitif: boolean }>({ usage: null, echec: '', definitif: false })
+  const transcrire = useCallback(async (p: Prise, m: Morceau) => {
+    let echec = 'Pas de connexion. Réessayez.', definitif = false
     try {
-      const r = await fetch('/api/ia/dictee', { method: 'POST', headers: { 'Content-Type': audio.type || 'audio/mp4' }, body: audio })
+      const avant = assembler(p.morceaux.slice(0, p.morceaux.indexOf(m)).map(x => x.texte)).slice(-200)
+      const r = await fetch('/api/ia/dictee', { method: 'POST', headers: { 'Content-Type': m.audio.type || 'audio/mp4', ...(avant ? { 'X-Avant': encodeURIComponent(avant) } : {}) }, body: m.audio })
       const j = await r.json().catch(() => null)
-      if (typeof j?.usage?.pourcent === 'number') usage = j.usage
-      if (r.ok && typeof j?.texte === 'string') texte = j.texte
-      else { echec = j?.error ?? 'Je n’ai pas réussi à écouter votre message. Réessayez.'; reessayable = r.status !== 413 && !(usage && usage.pourcent >= 100) }
+      if (!p.vivante) return
+      if (typeof j?.usage?.pourcent === 'number') { suite.current.usage = j.usage; noter.current(j.usage) }
+      if (r.ok && typeof j?.texte === 'string') { m.texte = j.texte; setApercu(assembler(p.morceaux.map(x => x.texte))); return }
+      echec = j?.error ?? 'Je n’ai pas réussi à écouter votre message. Réessayez.'
+      definitif = r.status === 413 || j?.usage?.pourcent >= 100
     } catch { /* message « pas de connexion » */ }
-    if (n !== tour.current) return
-    if (usage) noter.current(usage)
-    setEtat('repos')
-    if (texte) rendre.current(texte, usage)
-    else if (texte === '') setErreur('Je n’ai rien entendu. Réessayez plus près du micro.')
-    else { setErreur(echec); if (reessayable) setGarde(audio) }
+    Object.assign(suite.current, { echec, definitif })
   }, [])
+
+  const conclure = useCallback(async (p: Prise) => {
+    await Promise.all(p.enCours)
+    if (!p.vivante) return
+    const texte = assembler(p.morceaux.map(m => m.texte)), manque = p.morceaux.some(m => m.texte === null)
+    setEtat('repos')
+    if (manque && !suite.current.definitif) { setErreur(suite.current.echec); setReessayable(true); return }
+    prise.current = null; p.vivante = false; setApercu('')
+    if (texte) rendre.current(texte, suite.current.usage)
+    if (manque) setErreur(suite.current.echec)
+    else if (!texte) setErreur('Je n’ai rien entendu. Réessayez plus près du micro.')
+  }, [])
+  /** Seuls les morceaux qui ont échoué repartent : le laveur n'a rien à redire. */
+  const reessayer = useCallback(() => {
+    const p = prise.current
+    if (!p) return
+    setErreur(null); setReessayable(false); setEtat('transcrit')
+    p.enCours = p.morceaux.filter(m => m.texte === null).map(m => transcrire(p, m))
+    void conclure(p)
+  }, [conclure, transcrire])
 
   const commencer = useCallback(async () => {
-    const n = ++tour.current
-    setErreur(null); setGarde(null); setSecondes(0); setEtat('demande')
-    let flux: MediaStream
-    try { flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }) } catch (e) {
-      if (n !== tour.current) return
+    jeter()
+    const p: Prise = { flux: null, son: null, appareil: null, pauses: null, horloge: null, morceaux: [], enCours: [], vivante: true }
+    prise.current = p
+    suite.current = { usage: null, echec: '', definitif: false }
+    setErreur(null); setReessayable(false); setApercu(''); setSecondes(0); setEtat('demande')
+    try { p.flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }) } catch (e) {
+      if (!p.vivante) return
       setEtat('repos')
       setErreur((e as { name?: string })?.name === 'NotFoundError' ? 'Aucun micro trouvé sur cet appareil.' : 'Le micro est bloqué. Autorisez-le pour WashBoard dans les réglages de votre appareil, puis réessayez.')
       return
     }
-    if (n !== tour.current) { flux.getTracks().forEach(p => p.stop()); return }
-    try {
-      const mimeType = FORMATS.find(f => MediaRecorder.isTypeSupported(f))
+    const flux = p.flux
+    if (!p.vivante) { flux.getTracks().forEach(x => x.stop()); return }
+    const mimeType = FORMATS.find(f => MediaRecorder.isTypeSupported(f))
+    const enregistrer = () => {
       const a = new MediaRecorder(flux, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32_000 })
-      const morceaux: Blob[] = []
-      a.ondataavailable = e => { if (e.data.size) morceaux.push(e.data) }
+      const bouts: Blob[] = []
+      let parole = true
+      a.ondataavailable = e => { if (e.data.size) bouts.push(e.data) }
       a.onstop = () => {
-        flux.getTracks().forEach(p => p.stop())
-        if (n === tour.current) void transcrire(new Blob(morceaux, { type: a.mimeType || mimeType || 'audio/mp4' }))
+        // Un morceau sans voix n'est pas envoyé : il coûterait, et une transcription de silence invente parfois des mots.
+        if (p.vivante && parole && bouts.length) {
+          const m: Morceau = { audio: new Blob(bouts, { type: a.mimeType || mimeType || 'audio/mp4' }), texte: null }
+          p.morceaux.push(m); p.enCours.push(transcrire(p, m))
+        }
+        if (p.vivante && p.appareil === a) { setEtat('transcrit'); void conclure(p) }
       }
-      appareil.current = a
+      const arreter = a.stop.bind(a)
+      a.stop = () => { parole = p.pauses?.parole() ?? true; arreter() }
+      p.appareil = a
       a.start()
+    }
+    try {
+      enregistrer()
       setEtat('ecoute')
       const debut = Date.now()
-      horloge.current = setInterval(() => {
-        const s = Math.floor((Date.now() - debut) / 1000)
+      let lire: (() => number) | null = null
+      try {
+        const son = new AudioContext(), oreille = son.createAnalyser(), ondes = new Float32Array(1024)
+        oreille.fftSize = 1024; son.createMediaStreamSource(flux).connect(oreille); p.son = son
+        void son.resume().catch(() => {})
+        lire = () => { oreille.getFloatTimeDomainData(ondes); return Math.sqrt(ondes.reduce((s, x) => s + x * x, 0) / ondes.length) }
+      } catch { /* Pas de mesure du son : le message part d'un seul bloc, à la fin. */ }
+      p.horloge = setInterval(() => {
+        const t = Date.now(), s = Math.floor((t - debut) / 1000)
         setSecondes(s)
-        if (s >= MAX_SECONDES) couper()
-      }, 250)
+        if (s >= MAX_SECONDES) { couper(p); return }
+        if (!lire || p.son?.state !== 'running') return
+        const niveau = lire()
+        // Un micro muet depuis le début ne prouve pas un silence : tant que rien n'est mesuré, on ne coupe pas et on n'écarte rien.
+        if (!p.pauses) { if (niveau > 0) p.pauses = suivrePauses(t); return }
+        if (!p.pauses.mesurer(niveau, t)) return
+        // L'ancien d'abord : un iPhone n'enregistre pas deux fois en même temps. Si le suivant ne démarre pas, l'ancien conclut le message.
+        p.appareil!.stop()
+        try { enregistrer(); p.pauses.recommencer(t) } catch { couper(p) }
+      }, 60)
     } catch {
-      flux.getTracks().forEach(p => p.stop())
-      setEtat('repos'); setErreur('Je n’ai pas réussi à écouter votre message. Réessayez.')
+      jeter(); setEtat('repos'); setErreur('Je n’ai pas réussi à écouter votre message. Réessayez.')
     }
-  }, [couper, transcrire])
+  }, [conclure, couper, jeter, transcrire])
+  const terminer = useCallback(() => couper(prise.current), [couper])
 
   // Téléphone verrouillé ou autre appli ouverte : le micro s'arrête, et ce qui a été dit n'est pas perdu.
   useEffect(() => {
     if (etat !== 'ecoute') return
-    const cache = () => { if (document.visibilityState === 'hidden') couper() }
+    const cache = () => { if (document.visibilityState === 'hidden') terminer() }
     document.addEventListener('visibilitychange', cache)
     return () => document.removeEventListener('visibilitychange', cache)
-  }, [etat, couper])
+  }, [etat, terminer])
 
-  return { etat, secondes, erreur, commencer, /** Fin du message : il part à la transcription. */ terminer: couper, annuler, reessayer: garde ? () => void transcrire(garde) : null }
+  return { etat, secondes, apercu, erreur, commencer, /** Fin du message : la fin part à la transcription, puis tout est envoyé. */ terminer, annuler, reessayer: reessayable ? reessayer : null }
 }

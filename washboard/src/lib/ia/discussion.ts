@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ACCORD_ECRIT, APPELER, CONSIGNES, OUTILS, decrireOutils } from './outils'
-import { listeEquipe, roleDe, type Membre } from './equipe'
+import { FICHES, listeEquipe, roleDe, type Membre } from './equipe'
 import type { UsageEquipe } from './usage'
 
 // Parler à un collègue de « Mon équipe » directement dans WashBoard (Alexandre, 2026-12-28), sans passer par Claude ni ChatGPT.
@@ -17,15 +17,15 @@ const MAX_TOURS = 24
 export const MAX_ACTIONS = 8
 
 /** `note` : ce que WashBoard dit au collègue (proposition validée ou refusée, et son résultat). Jamais montrée au laveur. */
-export type TourEquipe = { de: 'moi' | 'collegue' | 'note'; texte: string }
+export type TourEquipe = { de: 'moi' | 'collegue' | 'note'; texte: string; /** Dans la discussion de toute l'équipe : le collègue qui a écrit ou proposé. */ qui?: string }
 /** Une modification préparée. `resume` : la phrase montrée au laveur au-dessus du bouton. */
 export type ActionProposee = { outil: string; titre: string; resume: string; args: Record<string, unknown> }
-export type ReponseEquipe = { texte: string; actions: ActionProposee[]; usage: UsageEquipe; note?: string; faites?: { titre: string; ok: boolean }[] }
+export type ReponseEquipe = { texte: string; actions: ActionProposee[]; usage: UsageEquipe; note?: string; faites?: { titre: string; ok: boolean }[]; /** Discussion de toute l'équipe : qui a répondu. */ qui?: string }
 
 export function lireTours(v: unknown): TourEquipe[] {
   if (!Array.isArray(v)) return []
   return v.filter((t): t is TourEquipe => !!t && ['moi', 'collegue', 'note'].includes(t.de) && typeof t.texte === 'string' && !!t.texte.trim())
-    .slice(-MAX_TOURS).map(t => ({ de: t.de, texte: t.texte.slice(0, 3000) }))
+    .slice(-MAX_TOURS).map(t => ({ de: t.de, texte: t.texte.slice(0, 3000), ...(typeof t.qui === 'string' && Object.hasOwn(FICHES, t.qui) ? { qui: t.qui } : {}) }))
 }
 
 /** Les tours, dans l'ordre exigé par l'API : le laveur d'abord, puis chacun son tour. */

@@ -77,7 +77,7 @@ export function useDiscussions(slug: string, usageInitial: UsageEquipe, initiale
     try {
       const res = await fetch('/api/ia/discuter', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agent: id, tours: toursDuFil(fil(id)), ...(actions ? { proposition: proposition.id, actions: actions.map(a => ({ outil: a.outil, args: a.args })) } : {}) }),
+        body: JSON.stringify({ agent: id, tours: toursDuFil(fil(id)), ...(actions ? { proposition: proposition.id, qui: proposition.qui, actions: actions.map(a => ({ outil: a.outil, args: a.args })) } : {}) }),
       })
       const j = await res.json().catch(() => null)
       if (typeof j?.usage?.pourcent === 'number') setUsage(j.usage)
@@ -102,7 +102,7 @@ export function useDiscussions(slug: string, usageInitial: UsageEquipe, initiale
     }
     const suite: MsgFil[] = fil(id).map(m => (m.etat === 'envoi' ? { ...m, etat: 'validee' as const, faites: r.faites } : m))
     if (r.note) suite.push({ de: 'note', texte: r.note })
-    if (r.texte || r.actions.length) suite.push({ de: 'collegue', texte: r.texte, ...(r.actions.length ? { actions: r.actions, etat: 'attente' as const } : {}) })
+    if (r.texte || r.actions.length) suite.push({ de: 'collegue', texte: r.texte, ...(r.qui ? { qui: r.qui } : {}), ...(r.actions.length ? { actions: r.actions, etat: 'attente' as const } : {}) })
     poser(id, suite)
   }
 

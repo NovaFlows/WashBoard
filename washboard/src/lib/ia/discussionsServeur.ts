@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { logger } from '@/lib/logger'
 import { migrationEnAttente } from '@/lib/migrationEnAttente'
 import { MAX_ACTIONS } from './discussion'
-import { FICHES } from './equipe'
+import { FICHES, GROUPE } from './equipe'
 import type { Fils, MsgFil } from './fil'
 
 // Les discussions avec « Mon équipe », enregistrées pour se retrouver sur le téléphone et sur l'ordinateur (Alexandre, 2026-12-28).
@@ -20,12 +20,13 @@ const limite = (maintenant: number) => new Date(maintenant - CONSERVATION_JOURS 
 
 const message = z.object({
   id: z.uuid(), le: z.number(), de: z.enum(['moi', 'collegue', 'note']), texte: z.string().max(20_000),
+  qui: z.string().refine(v => Object.hasOwn(FICHES, v)).optional(),
   etat: z.enum(['attente', 'validee', 'refusee', 'remplacee']).optional(),
   actions: z.array(z.object({ outil: z.string().max(60), titre: z.string().max(100), resume: z.string().max(400), args: z.record(z.string(), z.unknown()) })).max(MAX_ACTIONS).optional(),
   faites: z.array(z.object({ titre: z.string().max(100), ok: z.boolean() })).max(MAX_ACTIONS).optional(),
 })
 export type MessageGarde = z.infer<typeof message>
-export const agentConnu = (v: unknown): v is string => typeof v === 'string' && Object.hasOwn(FICHES, v)
+export const agentConnu = (v: unknown): v is string => typeof v === 'string' && (v === GROUPE || Object.hasOwn(FICHES, v))
 /** Les messages envoyés par l'écran. `null` si l'un d'eux n'a pas la bonne forme ou est démesuré. */
 export function lireMessages(v: unknown): MessageGarde[] | null {
   const lu = z.array(message).min(1).max(MAX_AFFICHES).safeParse(v)
@@ -34,12 +35,12 @@ export function lireMessages(v: unknown): MessageGarde[] | null {
 
 /** `null` : table absente ou base muette. L'écran garde alors les discussions sur l'appareil. */
 export async function lireDiscussions(admin: Admin, washerId: string, maintenant = Date.now()): Promise<Fils | null> {
-  const lus = await Promise.all(Object.keys(FICHES).map(async agent => ({
+  const lus = await Promise.all([...Object.keys(FICHES), GROUPE].map(async agent => ({
     agent, ...await admin.from(T).select('id, cree_le, etat, contenu').eq('washer_id', washerId).eq('agent', agent).gt('cree_le', limite(maintenant)).order('cree_le', { ascending: false }).limit(MAX_AFFICHES),
   })))
   const panne = lus.find(l => l.error)?.error
   if (panne) { if (!migrationEnAttente(panne)) logger.error('ia.discussions_illisibles', { washerId }, panne); return null }
-  return Object.fromEntries(lus.filter(l => l.data?.length).map(l => [l.agent, (l.data as { id: string; cree_le: string; etat: MsgFil['etat'] | null; contenu: Pick<MsgFil, 'de' | 'texte' | 'actions' | 'faites'> }[])
+  return Object.fromEntries(lus.filter(l => l.data?.length).map(l => [l.agent, (l.data as { id: string; cree_le: string; etat: MsgFil['etat'] | null; contenu: Pick<MsgFil, 'de' | 'texte' | 'qui' | 'actions' | 'faites'> }[])
     .map(m => ({ ...m.contenu, id: m.id, le: Date.parse(m.cree_le), ...(m.etat ? { etat: m.etat } : {}) })).reverse()]))
 }
 

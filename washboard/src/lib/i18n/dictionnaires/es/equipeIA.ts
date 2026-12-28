@@ -111,4 +111,11 @@ export const equipeIA: Dictionnaire = {
   "Votre message est trop long. Parlez moins de deux minutes.": "Su mensaje es demasiado largo. Hable menos de dos minutos.",
   "Puis-je parler à mon équipe au lieu d'écrire ?": "¿Puedo hablar con mi equipo en lugar de escribir?",
   "Oui. Dans une discussion de [Mon équipe](/dashboard/parametres/assistants/agents), touchez le micro, parlez, puis touchez la flèche : votre message s'écrit et part tout seul. La première fois, votre appareil demande d'autoriser le micro. L'enregistrement n'est pas gardé, seulement le texte. Pratique les mains prises, mais jamais en conduisant.": "Sí. En una conversación de [Mi equipo](/dashboard/parametres/assistants/agents), toque el micrófono, hable y toque la flecha: su mensaje se escribe y se envía solo. La primera vez, su dispositivo le pide autorizar el micrófono. La grabación no se guarda, solo el texto. Práctico con las manos ocupadas, pero nunca al volante.",
+  "Toute l’équipe": "Todo el equipo",
+  "toute l’équipe": "todo el equipo",
+  "Écrivez ici, la bonne personne vous répond.": "Escriba aquí y le responderá la persona adecuada.",
+  "La bonne personne vous répond": "Le responde la persona adecuada",
+  "Vos collègues sont des IA et peuvent se tromper. Rien ne change sans votre accord.": "Sus compañeros son IA y pueden equivocarse. Nada cambia sin su acuerdo.",
+  "À quoi sert la discussion « Toute l'équipe » ?": "¿Para qué sirve la conversación «Todo el equipo»?",
+  "À écrire sans vous demander à qui. En haut de [Mon équipe](/dashboard/parametres/assistants/agents), touchez « Toute l'équipe » et posez votre question : la bonne personne vous répond, Léa pour l'agenda, Marc pour les chiffres, Nina pour une idée de post. Pour quelqu'un en particulier, commencez par son prénom. Cette discussion est séparée de celles avec chaque collègue.": "Para escribir sin preguntarse a quién. En la parte superior de [Mi equipo](/dashboard/parametres/assistants/agents), toque «Todo el equipo» y haga su pregunta: le responde la persona adecuada, Léa para la agenda, Marc para las cifras, Nina para una idea de publicación. Para alguien en concreto, empiece por su nombre. Esta conversación es independiente de las de cada compañero.",
 }

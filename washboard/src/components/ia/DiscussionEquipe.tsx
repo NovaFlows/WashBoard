@@ -7,11 +7,12 @@ import { BOUTON, CHAMP, PRESSION, corps, corpsFort, titre } from '@/components/d
 import { useT } from '@/components/i18n/I18nProvider'
 import { microPossible, useDictee } from '@/hooks/useDictee'
 import type { Discussions } from '@/hooks/useDiscussions'
-import { FICHES, PASSE_MOI, POINT_COMPLET, type Membre } from '@/lib/ia/equipe'
+import { FICHES, GROUPE, IDEES_GROUPE, PASSE_MOI, POINT_COMPLET, type Membre } from '@/lib/ia/equipe'
 import { estOui, morceaux, type MsgFil } from '@/lib/ia/fil'
 import { NOM_SERVICE, type ServiceIA } from '@/lib/ia/services'
 import JaugeEquipe from './JaugeEquipe'
 import Personnage from './Personnage'
+import TetesGroupe from './TetesGroupe'
 
 // La conversation avec un collègue, comme une messagerie d'entreprise (Alexandre, 2026-12-28 : « comme Teams, avec le bitmoji de Léa sur le côté »).
 // Ordinateur : l'équipe à gauche, la conversation au milieu, le collègue en grand à droite. Téléphone : la conversation en plein écran.
@@ -47,6 +48,11 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
   const t = useT()
   const immobile = useReducedMotion()
   const { id, prenom } = membre
+  /** Toute l'équipe : chaque réponse porte le visage de celui qui a répondu. */
+  const groupe = id === GROUPE
+  const nom = groupe ? t('toute l’équipe') : prenom
+  const prenomDe = (x: string) => membres.find(m => m.id === x)?.prenom ?? FICHES[x].prenom
+  const visage = (qui: string | undefined, taille: string) => (groupe && !qui ? <TetesGroupe className={taille} /> : <Personnage id={qui ?? id} cadrage="tete" className={`${taille} rounded-full`} />)
   const fil = discussions.fils[id] ?? []
   const visibles = fil.filter(m => m.de !== 'note')
   const ecrit = !!discussions.ecrit[id], erreur = discussions.erreurs[id]
@@ -84,6 +90,8 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
     if (oui || ecrit || texte.length > MAX_DEMANDE || (usage && usage.pourcent >= 100)) setSaisie(texte.slice(0, MAX_DEMANDE))
     else envoyer(texte)
   }, discussions.majUsage)
+  const bas = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { bas.current?.scrollTo({ top: bas.current.scrollHeight }) }, [dictee.apercu])
   const avecMicro = useSyncExternalStore(sansSuite, microPossible, () => false) && micro
   function copier(texte: string, i: number) { navigator.clipboard?.writeText(texte.replace(/\*\*/g, '')).then(() => { setCopie(i); setTimeout(() => setCopie(null), 1800) }, () => {}) }
   async function renommer(e: React.FormEvent) {
@@ -118,10 +126,11 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
       {(m.etat === 'refusee' || m.etat === 'remplacee') && <p className={`px-3.5 pb-3 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Rien n’a été changé.')}</p>}
     </div>
   )
-  const deLui = (cle: React.Key, contenu: React.ReactNode, apres?: React.ReactNode) => (
+  const deLui = (cle: React.Key, contenu: React.ReactNode, apres?: React.ReactNode, qui?: string) => (
     <motion.div key={cle} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: immobile ? 0 : 0.2 }} className="flex items-start gap-2.5">
-      <Personnage id={id} cadrage="tete" className="mt-0.5 h-9 w-9 shrink-0 rounded-full" />
+      {visage(qui, 'mt-0.5 h-9 w-9 shrink-0')}
       <div className="min-w-0 max-w-[min(560px,88%)]">
+        {groupe && qui && <p className={`mb-1 text-[12.5px] leading-tight ${corps} text-[color:var(--v2-color-gris)]`}><span className={`${corpsFort} text-[color:var(--v2-color-encre)]`}>{prenomDe(qui)}</span> · {t(FICHES[qui].metier)}</p>}
         {contenu && <div className={`w-fit max-w-full rounded-[4px_16px_16px_16px] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-3.5 py-2.5 text-[15px] leading-[1.45] ${corps}`}>{contenu}</div>}
         {apres}
       </div>
@@ -129,18 +138,18 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
   )
 
   const conversation = (
-    <section aria-label={t('Discussion avec {prenom}', { prenom })} className={bureau
+    <section aria-label={t('Discussion avec {prenom}', { prenom: nom })} className={bureau
       ? 'flex min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-fond)]'
       : 'fixed inset-0 z-[60] flex flex-col bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
       <header className="shrink-0 border-b border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-2 py-2" style={bureau ? undefined : { paddingTop: 'calc(8px + env(safe-area-inset-top, 0px))' }}>
         <div className="flex items-center gap-1.5">
           <button type="button" onClick={onFermer} aria-label={t('Retour à {ecran}', { ecran: t('Mon équipe') })} className={ROND}><ChevronLeft size={22} aria-hidden /></button>
-          <Personnage id={id} cadrage="tete" className="h-10 w-10 shrink-0 rounded-full" />
+          {visage(undefined, 'h-10 w-10 shrink-0')}
           <div className="min-w-0 flex-1 pl-1.5">
             <h1 className={`truncate text-[17px] leading-tight ${titre}`}>{prenom}</h1>
-            <p role="status" className={`truncate text-[13px] leading-tight ${corps} text-[color:var(--v2-color-gris)]`}>{ecrit ? t('écrit…') : t(FICHES[id].metier)}</p>
+            <p role="status" className={`truncate text-[13px] leading-tight ${corps} text-[color:var(--v2-color-gris)]`}>{ecrit ? t('écrit…') : groupe ? membres.map(m => m.prenom).join(', ') : t(FICHES[id].metier)}</p>
           </div>
-          <button type="button" onClick={() => { setNouveau(nouveau === null ? prenom : null); setErreurPrenom(null) }} aria-label={t('Changer son prénom')} title={t('Changer son prénom')} className={ROND}><Pencil size={17} aria-hidden /></button>
+          {!groupe && <button type="button" onClick={() => { setNouveau(nouveau === null ? prenom : null); setErreurPrenom(null) }} aria-label={t('Changer son prénom')} title={t('Changer son prénom')} className={ROND}><Pencil size={17} aria-hidden /></button>}
           {fil.length > 0 && !ecrit && <button type="button" onClick={() => discussions.effacer(id)} aria-label={t('Effacer la discussion')} title={t('Effacer la discussion')} className={ROND}><Trash2 size={17} aria-hidden /></button>}
         </div>
         {nouveau !== null && (
@@ -153,7 +162,7 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
       </header>
 
       <div ref={liste} aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain px-3.5 py-4">
-        {deLui('accueil', t(FICHES[id].accueil))}
+        {deLui('accueil', t(groupe ? 'Écrivez ici, la bonne personne vous répond.' : FICHES[id].accueil))}
         {visibles.map((m, i) => (m.de === 'moi' ? (
           <div key={i} className="flex justify-end">
             <div className={`max-w-[min(520px,85%)] rounded-[16px_16px_4px_16px] px-3.5 py-2.5 text-[15px] leading-[1.45] text-[color:var(--v2-color-sur-accent)] ${corps}`} style={{ background: 'var(--v2-color-accent)' }}><span className="whitespace-pre-line [overflow-wrap:anywhere]">{m.texte}</span></div>
@@ -167,7 +176,7 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
               </button>
             )}
           </>
-        ))))}
+        ), m.qui)))}
         {ecrit && deLui('ecrit', <Points />)}
         {erreur && (
           <div role="alert" className={`flex flex-wrap items-center gap-x-3 pl-[46px] text-[14px] ${corps}`} style={{ color: 'var(--v2-color-rouge)' }}>
@@ -177,7 +186,7 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
         )}
         {visibles.length === 0 && !ecrit && (
           <div className="flex flex-col items-start gap-2 pl-[46px]">
-            {[...FICHES[id].idees, POINT_COMPLET].map(x => (
+            {(groupe ? IDEES_GROUPE : [...FICHES[id].idees, POINT_COMPLET]).map(x => (
               <button key={x} type="button" onClick={() => envoyer(t(x))} style={{ ...PRESSION, borderColor: 'var(--v2-color-accent)', color: 'var(--v2-color-accent)' }}
                 className={`min-h-11 rounded-[22px] border bg-[color:var(--v2-color-surface)] px-4 py-2 text-left text-[14.5px] leading-snug transition-transform active:scale-[.97] ${corpsFort}`}>{t(x)}</button>
             ))}
@@ -190,22 +199,25 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
           <div className="flex items-end gap-2">
             <textarea ref={champ} rows={1} value={saisie} maxLength={MAX_DEMANDE} enterKeyHint="send" onChange={e => setSaisie(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); envoyer(saisie) } }}
-              aria-label={t('Écrire à {prenom}', { prenom })} placeholder={t('Écrire à {prenom}', { prenom })}
+              aria-label={t('Écrire à {prenom}', { prenom: nom })} placeholder={t('Écrire à {prenom}', { prenom: nom })}
               className={`block min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-fond)] px-4 py-2.5 text-[16px] leading-[22px] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40 ${corps}`} />
             {avecMicro && !saisie.trim() ? (
-              <button type="button" onClick={() => void dictee.commencer()} disabled={ecrit || discussions.usage.pourcent >= 100} aria-label={t('Parler à {prenom}', { prenom })} title={t('Parler à {prenom}', { prenom })} className={ROND_PLEIN} style={{ background: 'var(--v2-color-accent)' }}><Mic size={20} aria-hidden /></button>
+              <button type="button" onClick={() => void dictee.commencer()} disabled={ecrit || discussions.usage.pourcent >= 100} aria-label={t('Parler à {prenom}', { prenom: nom })} title={t('Parler à {prenom}', { prenom: nom })} className={ROND_PLEIN} style={{ background: 'var(--v2-color-accent)' }}><Mic size={20} aria-hidden /></button>
             ) : (
               <button type="submit" disabled={!saisie.trim() || ecrit} aria-label={t('Envoyer')} className={ROND_PLEIN} style={{ background: 'var(--v2-color-accent)' }}><ArrowUp size={20} aria-hidden /></button>
             )}
           </div>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex items-end gap-2">
             <button type="button" onClick={dictee.annuler} aria-label={t('Annuler')} className={`${ROND} border border-[color:var(--v2-filet-fort)]`}><X size={20} aria-hidden /></button>
-            <p role="status" className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[22px] bg-[color:var(--v2-color-fond)] px-4 text-[15px] ${corps}`}>
-              <motion.span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: dictee.etat === 'ecoute' ? 'var(--v2-color-rouge)' : 'var(--v2-color-gris)' }} animate={immobile ? undefined : { opacity: [1, 0.3, 1] }} transition={{ duration: 1.2, repeat: Infinity }} />
-              <span className="min-w-0 flex-1 truncate">{dictee.etat === 'ecoute' ? t('Je vous écoute…') : dictee.etat === 'demande' ? t('Autorisez le micro…') : t('J’écris votre message…')}</span>
-              {dictee.etat === 'ecoute' && <span aria-hidden className="shrink-0 tabular-nums text-[color:var(--v2-color-gris)]">{Math.floor(dictee.secondes / 60)}:{String(dictee.secondes % 60).padStart(2, '0')}</span>}
-            </p>
+            <div className="min-h-11 min-w-0 flex-1 rounded-[22px] bg-[color:var(--v2-color-fond)] px-4 py-2.5">
+              {dictee.apercu && <p ref={bas} aria-live="polite" className={`mb-1.5 max-h-[110px] overflow-y-auto text-[16px] leading-[22px] [overflow-wrap:anywhere] ${corps}`}>{dictee.apercu}</p>}
+              <p role="status" className={`flex min-h-6 items-center gap-2.5 text-[15px] ${corps} ${dictee.apercu ? 'text-[color:var(--v2-color-gris)]' : ''}`}>
+                <motion.span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: dictee.etat === 'ecoute' ? 'var(--v2-color-rouge)' : 'var(--v2-color-gris)' }} animate={immobile ? undefined : { opacity: [1, 0.3, 1] }} transition={{ duration: 1.2, repeat: Infinity }} />
+                <span className="min-w-0 flex-1 truncate">{dictee.etat === 'ecoute' ? t('Je vous écoute…') : dictee.etat === 'demande' ? t('Autorisez le micro…') : t('J’écris votre message…')}</span>
+                {dictee.etat === 'ecoute' && <span aria-hidden className="shrink-0 tabular-nums text-[color:var(--v2-color-gris)]">{Math.floor(dictee.secondes / 60)}:{String(dictee.secondes % 60).padStart(2, '0')}</span>}
+              </p>
+            </div>
             <button type="button" onClick={dictee.terminer} disabled={dictee.etat !== 'ecoute'} aria-label={t('Envoyer')} className={ROND_PLEIN} style={{ background: 'var(--v2-color-accent)' }}><ArrowUp size={20} aria-hidden /></button>
           </div>
         )}
@@ -216,27 +228,30 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
           </p>
         )}
         <div className="mt-2.5"><JaugeEquipe usage={discussions.usage} /></div>
-        <p className={`mt-1.5 text-[12px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('{prenom} est une IA et peut se tromper. Rien ne change sans votre accord.', { prenom })}</p>
+        <p className={`mt-1.5 text-[12px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{groupe ? t('Vos collègues sont des IA et peuvent se tromper. Rien ne change sans votre accord.') : t('{prenom} est une IA et peut se tromper. Rien ne change sans votre accord.', { prenom })}</p>
       </form>
     </section>
   )
   if (!bureau) return conversation
+  // Toute l'équipe : en grand, le dernier qui a répondu.
+  const enGrand = groupe ? visibles.findLast(m => m.qui)?.qui ?? 'secretaire' : id
 
   return (
     <div className="absolute inset-x-[34px] bottom-6 top-[26px] flex gap-4 text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]">
       <nav aria-label={t('Mon équipe')} className="hidden w-[232px] shrink-0 overflow-y-auto min-[1040px]:block">
         <ul className="space-y-0.5">
-          {membres.map(m => {
+          {[{ id: GROUPE, prenom: t('Toute l’équipe') }, ...membres].map(m => {
+            const tous = m.id === GROUPE
             const dernier = (discussions.fils[m.id] ?? []).filter(x => x.de !== 'note').at(-1)
             return (
               <li key={m.id}>
                 <button type="button" onClick={() => onChoisir(m.id)} aria-current={m.id === id ? 'true' : undefined}
                   className={`flex min-h-[60px] w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left transition-colors ${m.id === id ? 'bg-[color:var(--v2-color-surface)] shadow-[0_0_0_1px_var(--v2-filet)]' : 'hover:bg-[color:var(--v2-filet)]'}`}>
-                  <Personnage id={m.id} cadrage="tete" className="h-10 w-10 shrink-0 rounded-full" />
+                  {tous ? <TetesGroupe className="h-11 w-11 shrink-0" /> : <Personnage id={m.id} cadrage="tete" className="h-10 w-10 shrink-0 rounded-full" />}
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-[15px] leading-tight ${corpsFort}`}>{m.prenom}</span>
                     <span className={`mt-0.5 block truncate text-[13px] leading-tight ${corps} text-[color:var(--v2-color-gris)]`}>
-                      {discussions.ecrit[m.id] ? t('écrit…') : dernier ? (dernier.texte || dernier.actions?.[0]?.resume || '').replace(/\*\*/g, '') : t(FICHES[m.id].metier)}
+                      {discussions.ecrit[m.id] ? t('écrit…') : dernier ? (dernier.texte || dernier.actions?.[0]?.resume || '').replace(/\*\*/g, '') : t(tous ? 'La bonne personne vous répond' : FICHES[m.id].metier)}
                     </span>
                   </span>
                 </button>
@@ -247,12 +262,12 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
       </nav>
       {conversation}
       <aside className="hidden w-[236px] shrink-0 flex-col gap-4 min-[1240px]:flex">
-        <Personnage key={`${id}-${visibles.length}`} id={id} parle={!ecrit && visibles.at(-1)?.de !== 'moi'} className="aspect-[.92] w-full rounded-[var(--v2-radius-surface)]" />
+        <Personnage key={`${id}-${visibles.length}`} id={enGrand} parle={!ecrit && visibles.at(-1)?.de !== 'moi'} className="aspect-[.92] w-full rounded-[var(--v2-radius-surface)]" />
         <div>
-          <p className={`text-[22px] leading-tight ${titre}`}>{prenom}</p>
-          <p className={`mt-1 text-[14.5px] ${corpsFort}`}>{t(FICHES[id].metier)}</p>
+          <p className={`text-[22px] leading-tight ${titre}`}>{prenomDe(enGrand)}</p>
+          <p className={`mt-1 text-[14.5px] ${corpsFort}`}>{t(FICHES[enGrand].metier)}</p>
         </div>
-        {services.map(s => PARLER[s] && (
+        {!groupe && services.map(s => PARLER[s] && (
           <a key={s} href={PARLER[s] + encodeURIComponent(t(PASSE_MOI, { prenom }))} target="_blank" rel="noopener noreferrer" className={`flex min-h-11 items-center gap-2 text-[14px] ${corpsFort}`} style={{ color: 'var(--v2-color-accent)' }}>
             <ExternalLink size={16} aria-hidden className="shrink-0" />{t('Parler à {prenom} dans {nom}', { prenom, nom: NOM_SERVICE[s] })}
           </a>

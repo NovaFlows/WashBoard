@@ -15,6 +15,9 @@ describe('les conversations de « Mon équipe » dans le navigateur', () => {
     expect(toursDuFil(fil('remplacee'))[1].texte).toContain('sans valider')
     expect(toursDuFil(fil())[1].texte).toContain('En attente')
   })
+  it('dans le groupe, chaque message garde qui l’a écrit', () => {
+    expect(toursDuFil([{ de: 'collegue', qui: 'prix', texte: 'x', actions, etat: 'attente' }]).map(t => t.qui)).toEqual(['prix', 'prix'])
+  })
   it('garde les 60 derniers messages, par laveur', () => {
     const d = depot()
     garderFils('a', { secretaire: Array.from({ length: 70 }, (_, i) => ({ de: 'moi' as const, texte: `${i}` })) }, d)
