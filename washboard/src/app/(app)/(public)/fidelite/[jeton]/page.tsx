@@ -7,6 +7,8 @@ import { jetonValide, phraseCarte } from '@/lib/fidelite'
 import { fideliteActive } from '@/lib/fideliteSchema'
 import { apparenceCarte, etatDuClient } from '@/lib/fideliteServeur'
 import CarteFidelite3D from '@/components/fidelite/CarteFidelite3D'
+import RetenirCarte from '@/components/fidelite/RetenirCarte'
+import AjouterALEcran from '@/components/fidelite/AjouterALEcran'
 import { getT } from '@/lib/i18n/serveur'
 
 // Page de la carte de fidélité d'un client (lien reçu dans ses emails de réservation) :
@@ -19,9 +21,22 @@ import { getT } from '@/lib/i18n/serveur'
 // véhicule si le laveur l'a choisi) frappent la carte sous ses yeux. Sans ce paramètre, la
 // carte est simplement montrée.
 
-export const metadata: Metadata = {
-  title: 'Ma carte de fidélité',
-  robots: { index: false, follow: false },
+// Le manifeste et l'icône propres à CETTE carte (lib/carteFideliteAcces.ts) : ajoutée à l'écran d'accueil, elle
+// s'ouvre directement sur la carte de ce client chez ce laveur, au nom et à la couleur du laveur.
+export async function generateMetadata({ params }: { params: Promise<{ jeton: string }> }): Promise<Metadata> {
+  const { jeton } = await params
+  const base: Metadata = { title: 'Ma carte de fidélité', robots: { index: false, follow: false } }
+  if (!jetonValide(jeton)) return base
+  const admin = createAdminClient()
+  const { data: carte } = await admin.from('fidelite_cartes').select('washer_id').eq('jeton', jeton).maybeSingle()
+  const { data: laveur } = carte ? await admin.from('washers').select('name').eq('id', carte.washer_id).maybeSingle() : { data: null }
+  if (!laveur) return base
+  return {
+    ...base,
+    manifest: `/fidelite/${jeton}/manifest.webmanifest`,
+    icons: { icon: `/fidelite/${jeton}/icone?taille=192`, apple: `/fidelite/${jeton}/icone?taille=180` },
+    appleWebApp: { capable: true, title: String(laveur.name), statusBarStyle: 'default' },
+  }
 }
 
 export default async function CarteFidelite({ params, searchParams }: { params: Promise<{ jeton: string }>; searchParams: Promise<{ tampon?: string }> }) {
@@ -82,6 +97,9 @@ export default async function CarteFidelite({ params, searchParams }: { params: 
         ) : (
           <p className="mt-6 text-[15px]">{t('{name} ne propose plus de carte de fidélité pour le moment.', { name: laveur.name })}</p>
         )}
+
+        {reglages && etat && <RetenirCarte slug={laveur.slug} jeton={jeton} />}
+        {reglages && etat && <AjouterALEcran />}
 
         <Link href={`/book/${laveur.slug}`} className="mt-6 flex min-h-12 items-center justify-center rounded-2xl bg-[#16161A] px-4 text-[15px] font-semibold text-white active:scale-[.98] dark:bg-white dark:text-[#16161A]">
           {t('Réserver un lavage')}

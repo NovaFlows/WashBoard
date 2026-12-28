@@ -885,7 +885,7 @@ export default function ClientProfileModalV2({
             </div>
           )}
 
-          <FideliteClientV2 cle={profile.cle} />
+          <FideliteClientV2 cle={profile.cle} telephone={profile.phone} nom={profile.name} />
 
           <div className="mt-6 border-t border-[color:var(--v2-filet)] pt-1">
             <h3 className="sr-only">{tr('Historique')}</h3>

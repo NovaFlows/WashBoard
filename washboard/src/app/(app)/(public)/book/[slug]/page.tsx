@@ -1,3 +1,4 @@
+import LienMaCarte from '@/components/booking/LienMaCarte'
 import LegacyBookingPage from '@/components/booking/LegacyBookingPage'
 import { bookingPageMode } from '@/lib/bookingPageMode'
 import { cache, Suspense } from 'react'
@@ -322,7 +323,7 @@ export default async function BookingPage({ params, searchParams }: Props & { se
   const avecDevis = washer.is_preview !== true && await devisPropose(admin, washer)
 
   if (bookingPageMode(washer.booking_page_mode) === 'custom') {
-    return <><PageIntegree /><LegacyBookingPage washer={{ ...washer, codes_promo: avecCodesPromo }} services={prestationsReservables} categories={categories ?? []}
+    return <><PageIntegree />{fideliteProposee && <div className="mx-auto max-w-lg px-3.5 pt-3"><LienMaCarte slug={washer.slug} /></div>}<LegacyBookingPage washer={{ ...washer, codes_promo: avecCodesPromo }} services={prestationsReservables} categories={categories ?? []}
       availabilities={availabilities ?? []} plafondAtteint={plafondAtteint} facturationPrete={facturationPrete} pixelId={pixelId} conversions={conversions}
       promotion={promotion} acompte={acompte} fideliteProposee={fideliteProposee} centreAuto={centreAuto}
       plusieursPrestations={plusieursPrestations} silhouettesCouleur={silhouettesCouleur} rechercheVoiture={rechercheVoiture} fuseau={fuseau}
@@ -417,6 +418,7 @@ export default async function BookingPage({ params, searchParams }: Props & { se
           ? <Suspense fallback={null}><ReviewSummary websiteUrl={washer.website_url} googlePlaceId={washer.google_place_id ?? null} /></Suspense>
           : null} />}
       <main id="main-content" className={`relative max-w-lg mx-auto bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 ${integree ? '' : '-mt-6 rounded-t-[28px] '}${integre === '1' ? 'pb-4' : 'pb-[calc(180px+env(safe-area-inset-bottom,0px))]'}`}>
+        {fideliteProposee && !integree && <LienMaCarte slug={washer.slug} />}
         {avecDevis
           ? <OngletsReservation laveur={{ id: washer.id, name: washer.name, indicatif_defaut: codeParDefautDuTelephone(washer.phone) }}
               objets={(categories ?? []).map(c => String(c.name))} accent={accent}>{formulaire}</OngletsReservation>
