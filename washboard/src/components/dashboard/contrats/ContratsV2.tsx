@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { ChevronRight, Plus } from 'lucide-react'
-import { PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
+import { PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import OngletsDocuments from '@/components/dashboard/OngletsDocuments'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
+import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { GENRES, LIBELLE_RYTHME, TITRE_MODELE, contratFini, euros, manqueAuModele, type ContratListe, type GenreContrat } from '@/lib/contrats'
 import { appelContrats, type EcranContrats } from '@/lib/contratsApi'
@@ -38,6 +39,7 @@ export default function ContratsV2({ initial, prestations, fuseau, aujourdhui, o
 }) {
   const t = useT()
   const loc = useLocale()
+  const grandEcran = useGrandEcran()
   const [ecran, setEcran] = useState(initial)
   const [modele, setModele] = useState<GenreContrat | null>(null)
   const [nouveau, setNouveau] = useState(false)
@@ -61,9 +63,13 @@ export default function ContratsV2({ initial, prestations, fuseau, aujourdhui, o
   const rang = (c: ContratListe, etat: Etat, bas = `${c.prestation} · ${t(LIBELLE_RYTHME[c.rythme])} · ${euros(c.prix)}`) =>
     <Rang key={c.id} haut={nom(c)} bas={bas} etat={etat} onClick={() => setOuvert(c.id)} />
 
-  return <div className="max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]">
-    <EnTete titre={t('Documents')} retour="/dashboard/parametres"
-      droite={<button type="button" onClick={() => setNouveau(true)} className={`${NOIR} px-3.5`} style={PRESSION}><Plus size={17} aria-hidden />{t('Contrat')}</button>} />
+  const ajouter = <button type="button" onClick={() => setNouveau(true)} className={`${NOIR} px-3.5`} style={PRESSION}><Plus size={17} aria-hidden />{t('Contrat')}</button>
+
+  return <div className={`${grandEcran ? '' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3'} pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]`}>
+    {/* Ordinateur : même en-tête que Devis et Factures, pour que rien ne saute en changeant d'onglet. */}
+    {grandEcran
+      ? <div className="mb-5 flex items-center gap-1 pb-2"><h1 className={`min-w-0 flex-1 text-[21px] ${titre}`}>{t('Documents')}</h1>{ajouter}</div>
+      : <EnTete titre={t('Documents')} retour="/dashboard/parametres" droite={ajouter} />}
     <OngletsDocuments actif="contrats" />
     {erreur && <Constat ton="rouge" role="alert">{t(erreur)}</Constat>}
 

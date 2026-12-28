@@ -113,7 +113,7 @@ function destinations(employe = false, equipe = false): Destination[] {
       href: '/dashboard/chiffres',
       label: 'Chiffres',
       actif: p =>
-        (p.startsWith('/dashboard/chiffres') && !p.startsWith('/dashboard/chiffres/documents') && !p.startsWith('/dashboard/chiffres/devis'))
+        (p.startsWith('/dashboard/chiffres') && !p.startsWith('/dashboard/chiffres/documents'))
         || p.startsWith('/dashboard/crm')
         || p.startsWith('/dashboard/compta'),
       icone: ICONE_CHIFFRES,
@@ -124,20 +124,7 @@ function destinations(employe = false, equipe = false): Destination[] {
   ]
 }
 
-// « Devis » : les demandes reçues en ligne et les devis, avec le nombre de demandes à traiter. Seulement pour un laveur à qui
-// « Demander un devis » est ouvert (lib/demandesDevis.ts).
-const DEVIS: Destination = {
-  href: '/dashboard/chiffres/devis',
-  label: 'Devis',
-  actif: p => p.startsWith('/dashboard/chiffres/devis'),
-  icone: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M3.5 12.5v-8a1 1 0 0 1 1-1h8l8 8-9 9z" />
-      <circle cx="8" cy="8" r="1.2" />
-    </svg>
-  ),
-}
-
+// La ligne « Devis » a rejoint « Documents » (Yanis, 2026-12-28) : c'était le même écran. Sa pastille aussi.
 function destinationDocuments(): Destination {
   return {
     // Toujours `/dashboard/chiffres/documents` : voir le commentaire plus haut.
@@ -213,7 +200,7 @@ type Props = {
   employe?: boolean
   /** Réponses de l'équipe pas encore lues. Reçu en prop : le rail est hors de `SupportBadgesContext`. */
   nonLus?: number | null
-  /** « Demander un devis » ouvert à ce laveur : une ligne de plus. */
+  /** « Demander un devis » ouvert à ce laveur : « Documents » porte le nombre de demandes à traiter. */
   devis?: boolean
   devisATraiter?: number | null
   /** « Mon équipe » ouverte à ce laveur (lib/ia/equipe.ts) : une destination de plus. */
@@ -281,8 +268,7 @@ export function RailBureauV2({ washerName, isPwa, offreLabel, offreCouleur, empl
           (Alexandre, 2026-10-03). */}
       {!employe && (
         <div className="mt-2.5 flex flex-col gap-0.5 border-t border-[color:var(--v2-filet)] pt-2.5">
-          {devis && <LigneRail item={DEVIS} actif={DEVIS.actif(adresse)} onViser={viser} nombre={devisATraiter} />}
-          <LigneRail item={docs} actif={docs.actif(adresse)} onViser={viser} />
+          <LigneRail item={docs} actif={docs.actif(adresse)} onViser={viser} nombre={devis ? devisATraiter : null} />
           <LigneRail item={AIDE} actif={AIDE.actif(adresse)} onViser={viser} nonLus={nonLus ?? 0} />
         </div>
       )}

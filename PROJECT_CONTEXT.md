@@ -15,6 +15,10 @@ Dernière mise à jour : 2026-12-24.
 - Base (SQL donné à Alexandre) : table `demandes_devis`, bucket privé `demandes-devis`, `bookings.service_id` facultatif (le rendez-vous né d'un devis n'a pas de prestation du catalogue, voir `ligneRendezVous`). Sans le SQL, rien n'apparaît.
 - Demandes et photos effacées après 6 mois (cron `purge-accounts`) ; la facture se fait en terminant le rendez-vous, jamais depuis le devis accepté en ligne.
 
+## Devis et Documents réunis sur ordinateur (branche `feat/documents-onglets`, 2026-12-28, PAS sur master)
+- Demande de Yanis. La ligne « Devis » du menu ordinateur a disparu : c'était le même écran que « Documents », qui porte maintenant la pastille des demandes à traiter et trois onglets (Devis, Factures, Contrats si ouverts) dans `OngletsDocuments.tsx`. Onglet Factures : `?onglet=factures`. Téléphone inchangé.
+- `/dashboard/chiffres/devis` redirige vers Documents. Pas fait : ranger aussi dans l'onglet Factures celles des rendez-vous et les importées (`/dashboard/factures`), un lien y mène en attendant.
+
 ## Continuité de travail
 L'utilisateur développe ce projet depuis plusieurs mois et alterne entre Claude Code (deux comptes) et Codex selon les crédits disponibles. Il souhaite que les assistants entretiennent le contexte dans les fichiers du projet pour faciliter les reprises.
 
