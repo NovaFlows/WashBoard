@@ -87,6 +87,15 @@ describe('POST /api/ia/discuter', () => {
     expect(j).toMatchObject({ texte: 'C’est bloqué.', faites: [{ titre: 'Bloquer un moment', ok: true }] })
     expect(JSON.stringify(etat.recus[0].messages)).toContain('Bloquer un moment : fait')
   })
+  it('même proposition validée sur deux appareils : faite une seule fois', async () => {
+    const id = '00000000-0000-4000-8000-000000000001'
+    etat.tables.discussions_equipe = [{ washer_id: etat.id, id, agent: 'secretaire', etat: 'attente', contenu: {} }]
+    etat.reponses = [dit('Fait.')]
+    const corps = { ...demande(), proposition: id, actions: [{ outil: 'bloquer_un_moment', args: BLOQUER }] }
+    expect((await envoyer(corps)).statut).toBe(200)
+    expect((await envoyer(corps)).statut).toBe(409)
+    expect(etat.routes).toHaveLength(1)
+  })
   it('s’arrête à la première modification refusée, et le dit', async () => {
     etat.refus = 'Pas possible.'
     etat.reponses = [dit('Refusé.')]

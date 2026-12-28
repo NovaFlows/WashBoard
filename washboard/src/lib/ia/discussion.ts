@@ -9,7 +9,7 @@ import type { UsageEquipe } from './usage'
 // WashBoard, comme pour Wash-E. Mêmes outils et même cloisonnement que l'assistant relié (outils.ts).
 //
 // Une modification n'est JAMAIS faite par le modèle : il la prépare, l'écran montre ce qui va changer, et seul le bouton « Valider » la lance.
-// La conversation vit dans le navigateur du laveur ; le serveur ne la garde pas.
+// L'écran envoie la conversation à chaque message ; elle est enregistrée à part (discussionsServeur.ts).
 
 export const MODELE_EQUIPE = 'claude-haiku-5-5'
 export const MAX_DEMANDE = 2000

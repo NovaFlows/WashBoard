@@ -10,6 +10,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { useDiscussions } from '@/hooks/useDiscussions'
 import { useEcranRail } from '@/hooks/useEcranRail'
 import { FICHES, type Membre } from '@/lib/ia/equipe'
+import type { Fils } from '@/lib/ia/fil'
 import { SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
 import type { UsageEquipe } from '@/lib/ia/usage'
 import CadreAssistants from './CadreAssistants'
@@ -24,13 +25,13 @@ import Personnage from './Personnage'
 const ASSISTANTS = '/dashboard/parametres/assistants'
 
 /** `?qui=` : la conversation ouverte (visage touché sur l'accueil, ou ici). Dans l'adresse, pour que « Précédent » ramène à l'équipe. */
-export default function EquipeV2({ equipe, adresse, connexions, liste, usage }: { equipe: Membre[]; adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps; usage: UsageEquipe }) {
+export default function EquipeV2({ equipe, adresse, connexions, liste, usage, discussions: initiales }: { equipe: Membre[]; adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps; usage: UsageEquipe; discussions: Fils | null }) {
   const t = useT()
   const router = useRouter()
   const immobile = useReducedMotion()
   const onglet = useEcranRail()
   const qui = useSearchParams().get('qui')
-  const discussions = useDiscussions(liste.slug ?? '', usage)
+  const discussions = useDiscussions(liste.slug ?? '', usage, initiales)
   const [aRelier, setARelier] = useState<ServiceIA | null>(null)
   const [renommes, setRenommes] = useState<Record<string, string>>({})
   const services = SERVICES_IA.filter(s => connexions.some(c => c.service === s))

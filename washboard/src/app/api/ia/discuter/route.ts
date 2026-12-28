@@ -7,6 +7,7 @@ import {
   MAX_ACTIONS, MAX_DEMANDE, MODELE_EQUIPE, consignesDiscussion, lireActions, lireTours, messagesEquipe, outilsDiscussion, preparerAction,
   type ActionProposee, type ReponseEquipe,
 } from '@/lib/ia/discussion'
+import { prendreProposition } from '@/lib/ia/discussionsServeur'
 import { lireEquipe, noterAppel } from '@/lib/ia/equipeServeur'
 import { OUTILS, appelerOutil, type LaveurIA } from '@/lib/ia/outils'
 import { iaPermise } from '@/lib/ia/services'
@@ -24,6 +25,7 @@ export const maxDuration = 60
 
 /** Allers-retours avec les outils pour une seule réponse. */
 const MAX_ETAPES = 8
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 /** Au-delà, on arrête de chercher : la page doit répondre avant la limite de 60 s. */
 const TEMPS_MAX_MS = 40_000
 
@@ -75,6 +77,10 @@ export async function POST(req: NextRequest) {
   }
 
   // Ce que le laveur vient de valider est fait ici, dans l'ordre, et s'arrête au premier refus : la suite en dépend souvent.
+  // La même proposition est visible sur le téléphone et sur l'ordinateur : elle ne part qu'une fois.
+  if (actions && typeof corps.proposition === 'string' && UUID.test(corps.proposition) && !await prendreProposition(admin, washerId, corps.proposition)) {
+    return NextResponse.json({ error: 'Vous avez déjà répondu à cette proposition sur un autre appareil.' }, { status: 409 })
+  }
   const faites: { titre: string; ok: boolean }[] = []
   let note: string | undefined
   if (actions) {

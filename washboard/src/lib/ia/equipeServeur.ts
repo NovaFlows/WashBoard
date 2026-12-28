@@ -3,7 +3,7 @@ import { logger } from '@/lib/logger'
 import { migrationEnAttente } from '@/lib/migrationEnAttente'
 import { EQUIPE_DE_DEPART, prenomPropre, type Membre } from './equipe'
 
-// Table `equipe_ia` : une ligne par collègue renommé ou déjà appelé. On garde qui et quand, jamais la conversation. Lue et écrite par le serveur seulement.
+// Table `equipe_ia` : une ligne par collègue renommé ou déjà appelé. On garde qui et quand ; les messages sont dans `discussions_equipe`. Lue et écrite par le serveur seulement.
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = SupabaseClient<any, any, any>

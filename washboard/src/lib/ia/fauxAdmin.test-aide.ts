@@ -4,13 +4,14 @@ export function fauxAdmin(tables: Record<string, L[]>, pannes: string[] = []) {
   let n = 0
   const from = (table: string) => {
     const filtres: ((l: L) => boolean)[] = []
-    let mode: 'lire' | 'maj' | 'ajout' = 'lire', valeurs: L = {}, seul = false, compte = false
+    let mode: 'lire' | 'maj' | 'ajout' | 'retrait' = 'lire', valeurs: L = {}, seul = false, compte = false
     const cmp = (f: (a: string, b: string) => boolean) => (c: string, v: unknown) => { filtres.push(l => f(String(l[c]), String(v))); return q }
     const executer = () => {
       if (pannes.includes(table)) return { data: null, error: { code: 'XX000', message: 'panne' }, count: null }
       const lignes = (tables[table] ??= [])
       if (mode === 'ajout') { const l = { id: `n${++n}`, cree_le: '2026-12-26T10:00:00.000Z', ...valeurs }; lignes.push(l); return { data: l, error: null } }
       const vus = lignes.filter(l => filtres.every(f => f(l)))
+      if (mode === 'retrait') { tables[table] = lignes.filter(l => !vus.includes(l)); return { data: null, error: null } }
       if (mode === 'maj') vus.forEach(l => Object.assign(l, valeurs))
       return { data: seul ? vus[0] ?? null : vus, error: null, count: compte ? vus.length : null }
     }
@@ -18,7 +19,10 @@ export function fauxAdmin(tables: Record<string, L[]>, pannes: string[] = []) {
       select: (_: string, o?: { count?: string }) => { compte = !!o?.count; return q },
       insert: (v: L) => { mode = 'ajout'; valeurs = v; return q },
       update: (v: L) => { mode = 'maj'; valeurs = v; return q },
-      upsert: (v: L, o: { onConflict: string }) => {
+      delete: () => { mode = 'retrait'; return q },
+      in: (c: string, v: unknown[]) => { filtres.push(l => v.includes(l[c])); return q },
+      upsert: (v: L | L[], o: { onConflict: string }) => {
+        if (Array.isArray(v)) return Promise.all(v.map(x => (from(table).upsert as (x: L, o: unknown) => Promise<unknown>)(x, o))).then(() => ({ data: null, error: pannes.includes(table) ? { code: 'XX000', message: 'panne' } : null }))
         const deja = (tables[table] ??= []).find(l => o.onConflict.split(',').every(c => l[c] === v[c]))
         mode = deja ? 'maj' : 'ajout'; valeurs = v
         if (deja) filtres.push(l => l === deja)

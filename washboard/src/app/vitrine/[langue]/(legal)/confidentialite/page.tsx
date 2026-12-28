@@ -169,8 +169,9 @@ export default function Confidentialite() {
           artificielle et peuvent contenir des erreurs ; aucune modification n&apos;est faite sans la validation du laveur.
         </p>
         <p>
-          La discussion est conservée dans le navigateur du laveur, qui peut l&apos;effacer à tout moment : WashBoard ne
-          l&apos;enregistre pas dans sa base. WashBoard conserve seulement la date du dernier échange avec chaque
+          La discussion est enregistrée par WashBoard, pour que le laveur la retrouve sur tous ses appareils. Chaque message
+          est supprimé automatiquement au bout de 30 jours, et le laveur peut effacer une discussion à tout moment. Elle
+          n&apos;est affichée qu&apos;au laveur, pas aux personnes qui dépannent son compte. WashBoard conserve aussi la date du dernier échange avec chaque
           collègue et, pour chaque jour, la part utilisée de la limite du compte.
         </p>
         <h3>Assistants reliés par le laveur (Claude, ChatGPT)</h3>

@@ -98,4 +98,6 @@ export const equipeIA: Dictionnaire = {
   "Puis-je utiliser mon Claude ou mon ChatGPT ?": "¿Puedo usar mi Claude o mi ChatGPT?",
   "Oui, en plus. Dans [Mes assistants](/dashboard/parametres/assistants), touchez « Connecter » et suivez les étapes, une seule fois. Vous pourrez ensuite gérer WashBoard en parlant à votre Claude ou à votre ChatGPT, avec votre propre abonnement : cela n'entame pas la limite de votre équipe dans WashBoard.": "Sí, además. En [Mis asistentes](/dashboard/parametres/assistants), toque «Conectar» y siga los pasos, una sola vez. Después podrá gestionar WashBoard hablando con su Claude o su ChatGPT, con su propia suscripción: no consume el límite de su equipo en WashBoard.",
   "Fait": "Hecho",
+  "Vous avez déjà répondu à cette proposition sur un autre appareil.": "Ya ha respondido a esta propuesta en otro dispositivo.",
+  "La discussion n’a pas pu être effacée. Réessayez.": "No se pudo borrar la conversación. Inténtelo de nuevo.",
 }

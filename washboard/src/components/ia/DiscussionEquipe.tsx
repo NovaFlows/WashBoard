@@ -93,7 +93,7 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
           const f = m.faites?.[i]
           return (
             <li key={i} className="flex gap-2.5">
-              {m.etat === 'validee' && <span className="mt-0.5 shrink-0" style={{ color: f?.ok ? 'var(--v2-color-vert)' : 'var(--v2-color-gris)' }}>{f?.ok ? <Check size={18} aria-label={t('Fait')} /> : <X size={18} aria-label={t('Pas fait')} />}</span>}
+              {m.etat === 'validee' && m.faites && <span className="mt-0.5 shrink-0" style={{ color: f?.ok ? 'var(--v2-color-vert)' : 'var(--v2-color-gris)' }}>{f?.ok ? <Check size={18} aria-label={t('Fait')} /> : <X size={18} aria-label={t('Pas fait')} />}</span>}
               <span className="min-w-0"><span className={`block text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t(a.titre)}</span><span className={`block text-[15px] leading-snug ${corpsFort}`}>{a.resume}</span></span>
             </li>
           )

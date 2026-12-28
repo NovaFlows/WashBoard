@@ -1,8 +1,11 @@
 import type { ActionProposee, TourEquipe } from './discussion'
 
-// Les conversations avec « Mon équipe », côté navigateur : elles restent sur l'appareil du laveur (rien en base).
+// Les conversations avec « Mon équipe », côté écran. Elles sont enregistrées par le serveur (discussionsServeur.ts) ; le stockage du navigateur
+// ne sert que de réserve, tant que l'enregistrement n'est pas possible.
 
 export type MsgFil = {
+  /** Posés par `completer` dès que le message entre dans un fil. */
+  id?: string; le?: number
   de: 'moi' | 'collegue' | 'note'; texte: string
   actions?: ActionProposee[]
   /** Où en est la proposition. `remplacee` : le laveur a écrit autre chose sans répondre. */
@@ -41,6 +44,33 @@ export function lireFils(slug: string, depot: Pick<Storage, 'getItem'>): Fils {
 }
 export function garderFils(slug: string, fils: Fils, depot: Pick<Storage, 'setItem'>): void {
   try { depot.setItem(cle(slug), JSON.stringify(Object.fromEntries(Object.entries(fils).map(([id, f]) => [id, f.slice(-MAX_PAR_FIL)])))) } catch { /* stockage plein ou refusé : la conversation vit le temps de la page */ }
+}
+
+export const oublierFils = (slug: string, depot: Pick<Storage, 'removeItem'>): void => { try { depot.removeItem(cle(slug)) } catch { /* stockage refusé : rien n'y était */ } }
+
+/** `randomUUID` manque sur les iPhone d'avant iOS 15.4. */
+function identifiant(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const o = crypto.getRandomValues(new Uint8Array(16)); o[6] = (o[6] & 15) | 64; o[8] = (o[8] & 63) | 128
+  return Array.from(o, x => x.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-')
+}
+/** Donne à chaque message nouveau un identifiant et une date, toujours après celui d'avant. Les autres ne sont pas recopiés. */
+export function completer(fil: readonly MsgFil[], maintenant = Date.now()): MsgFil[] {
+  let avant = 0
+  return fil.map(m => {
+    const n = m.id && m.le ? m : { ...m, id: m.id ?? identifiant(), le: m.le ?? Math.max(maintenant, avant + 1) }
+    avant = Math.max(avant, n.le!)
+    return n
+  })
+}
+/** Ce que l'appareil avait gardé rejoint ce que le serveur connaît. Le serveur a raison sur un message connu des deux. */
+export function fusionner(serveur: Fils, appareil: Fils): Fils {
+  const r: Fils = { ...serveur }
+  for (const [id, fil] of Object.entries(appareil)) {
+    const connus = new Set((serveur[id] ?? []).map(m => m.id))
+    r[id] = [...(serveur[id] ?? []), ...fil.filter(m => !connus.has(m.id))].sort((a, b) => a.le! - b.le!)
+  }
+  return r
 }
 
 /** « **gras** », tirets et retours à la ligne : la seule mise en forme demandée au collègue. */

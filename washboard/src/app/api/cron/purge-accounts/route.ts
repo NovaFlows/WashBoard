@@ -9,6 +9,7 @@ import { TABLE_PASSAGES } from '@/lib/antiRobotCompteurs'
 import { migrationEnAttente } from '@/lib/migrationEnAttente'
 import { limiteConservation } from '@/lib/demandesAbandonnees'
 import { purgerDemandesDevis } from '@/lib/demandesDevisServeur'
+import { purgerDiscussions } from '@/lib/ia/discussionsServeur'
 import { poserTousLesPassages } from '@/lib/contratsServeur'
 
 // Purge définitive des comptes dont la suppression a été demandée il y a plus
@@ -63,6 +64,9 @@ export async function GET(request: NextRequest) {
   if (demandesError && !migrationEnAttente(demandesError)) {
     logger.error('purge.demandes_abandonnees.delete_failed', {}, demandesError)
   }
+
+  // Discussions avec « Mon équipe » : 30 jours (lib/ia/discussionsServeur.ts).
+  await purgerDiscussions(admin)
 
   // Demandes de devis et leurs photos : six mois après la dernière action (lib/demandesDevis.ts).
   await purgerDemandesDevis(admin)
