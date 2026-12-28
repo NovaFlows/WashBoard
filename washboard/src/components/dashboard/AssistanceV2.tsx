@@ -13,6 +13,7 @@ import { BullesConversationV2, ComposerReponseV2, FeuilleFilV2, FeuilleNouvelleQ
 import AccesSupportV2 from '@/components/dashboard/AccesSupportV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import type { SupportThread } from '@/lib/support'
+import { apercuMessage } from '@/lib/appelWhatsapp'
 import { BoutonSupprimerSurvol } from '@/components/dashboard/BoutonSupprimerSurvol'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -42,7 +43,7 @@ function triParRecence(fils: SupportThread[]): SupportThread[] {
 function apercu(fil: SupportThread): string {
   const dernier = fil.messages.at(-1)
   if (!dernier) return ''
-  return `${dernier.from === 'laveur' ? 'Vous' : 'Équipe'} : ${dernier.text}`
+  return `${dernier.from === 'laveur' ? 'Vous' : 'Équipe'} : ${dernier.from === 'equipe' ? apercuMessage(dernier.text) : dernier.text}`
 }
 
 function LigneFil({

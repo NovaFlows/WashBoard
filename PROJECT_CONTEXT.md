@@ -40,6 +40,10 @@ L'utilisateur développe ce projet depuis plusieurs mois et alterne entre Claude
 - Le code : calculs purs dans `lib/ficheLaveur.ts` et `lib/suiviAppels.ts` (testés), lectures dans `lib/ficheLaveurDonnees.ts` (`exigerEquipe` = garde SUPPORT_ADMIN_USER_IDS), écrans dans `components/dashboard/equipe/`.
 - Banc local, hors git : `/banc-equipe?ecran=accueil|liste|fiche`.
 
+## Proposer un appel WhatsApp depuis l'assistance (2026-12-28, branche `feat/appel-whatsapp`)
+- Espace équipe › Questions des laveurs : bouton « Proposer un appel » → choix Yanis / Alex / Ryan → envoie un message d'équipe ordinaire (pas de migration) dont le texte finit par le lien wa.me. Côté laveur (`BullesConversationV2`), ce message devient une carte avec bouton « Appeler … sur WhatsApp ».
+- Numéros et format : `washboard/src/lib/appelWhatsapp.ts` (seul endroit à modifier). Maquette validée : https://claude.ai/artifact/148jFA188nhvfiQFGx27a6
+
 ## Fuseau horaire par laveur — EN PRODUCTION depuis le 2026-11-26 (`b55a720`, fusion de `feat/fuseau-horaire` demandée par Alexandre)
 - Déclencheur : un client à Cayenne (UTC−3). Tout était en dur « Europe/Paris » : « aujourd'hui » basculait à 20 h/21 h chez lui, les créneaux du matin passaient pour « déjà passés », les rappels partaient 4 à 5 h trop tôt.
 - **Aucune colonne, aucun réglage** (Alexandre : « ça doit se faire tout seul ») : le fuseau se DÉDUIT de la fiche (`lib/fuseaux.ts`, `fuseauDuLaveur`) — adresse de départ d'abord (code postal 971–976/986–988 → outre-mer ; code postal de métropole → Paris ; sinon nom de territoire en fin d'adresse), puis téléphone (0594/0694 Guyane, 0596/0696/0697 Martinique, 0590/0690/0691 Guadeloupe, 0262/0263/0692/0693 Réunion, 0269/0639 Mayotte, +1 Québec → America/Toronto), sinon Paris. L'heure du téléphone n'est PAS utilisée (vacances). `lib/fuseauLaveur.ts` lit `base_address, phone`. L'écran Horaires n'affiche le fuseau que s'il n'est pas Paris (lecture seule). Toutes les fonctions de `dateUtils`, `bookingWindow`, `slots`, `chiffresPeriode` prennent un `fuseau` en dernier argument (défaut Paris).

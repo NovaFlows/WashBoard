@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Send } from 'lucide-react'
+import { Phone, Send } from 'lucide-react'
 import { Feuille, BOUTON, CHAMP, PRESSION, corps } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
 import { BoutonJoindrePhotoV2, NotePhotosV2, usePhotosJointes, VignettesAvantEnvoiV2 } from '@/components/dashboard/JoindrePhotosV2'
@@ -10,6 +10,7 @@ import { TEXTE_PHOTOS_SEULES } from '@/lib/photosSupport'
 import { estClavierTactile, shouldSendOnEnter } from '@/lib/composerKeyboard'
 import { formatSupportDate, type SupportThread } from '@/lib/support'
 import { useT } from '@/components/i18n/I18nProvider'
+import { lienWhatsapp, lirePropositionAppel, numeroLisible } from '@/lib/appelWhatsapp'
 
 // Feuilles du bas de « Aide et assistance » : poser une nouvelle question, et lire /
 // poursuivre une conversation avec l'équipe. La logique d'envoi vient de `useSupportThreads`.
@@ -112,6 +113,8 @@ export function BullesConversationV2({ fil, erreur, finRef }: {
       {fil.messages.map((m, i) => {
         const moi = m.from === 'laveur'
         const dernier = i === fil.messages.length - 1
+        // Proposition d'appel de l'équipe : carte avec bouton WhatsApp (voir lib/appelWhatsapp.ts).
+        const appel = moi ? null : lirePropositionAppel(m.text)
         return (
           <div key={m.id} className={`flex flex-col ${moi ? 'items-end' : 'items-start'}`}>
             <div
@@ -124,7 +127,21 @@ export function BullesConversationV2({ fil, erreur, finRef }: {
             >
               <span className="sr-only">{moi ? tr('Vous') : tr('Support WashBoard')} : </span>
               {m.photos && m.photos.length > 0 && <PhotosMessageV2 photos={m.photos} />}
-              {!(m.photos?.length && m.text === TEXTE_PHOTOS_SEULES) && (
+              {appel ? (
+                <div className="space-y-2.5">
+                  <p className={`text-[15px] leading-snug ${corps}`}>{tr('On en parle de vive voix ? Appelle {prenom} sur WhatsApp.', { prenom: appel.prenom })}</p>
+                  <a
+                    href={lienWhatsapp(appel.numero)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-[var(--v2-radius-bouton)] px-4 text-[15px] font-semibold text-white"
+                    style={{ background: 'var(--v2-color-vert)', ...PRESSION }}
+                  >
+                    <Phone size={17} aria-hidden /> {tr('Appeler {prenom} sur WhatsApp', { prenom: appel.prenom })}
+                  </a>
+                  <p className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{numeroLisible(appel.numero)}</p>
+                </div>
+              ) : !(m.photos?.length && m.text === TEXTE_PHOTOS_SEULES) && (
                 <p className={`whitespace-pre-wrap text-[15px] leading-snug ${corps}`}>{m.text}</p>
               )}
               <p className={`mt-1 text-[11px] ${corps} ${moi ? 'text-white/70' : 'text-[color:var(--v2-color-gris)]'}`}>

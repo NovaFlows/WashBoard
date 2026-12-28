@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion'
-import { ChevronDown, ChevronLeft, CheckCircle2, RotateCcw, Send, AlertCircle, X, Archive, ArchiveRestore, Undo2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, CheckCircle2, RotateCcw, Send, AlertCircle, X, Archive, ArchiveRestore, Undo2, Phone } from 'lucide-react'
 import { formatSupportDate, type SupportConversationEquipe } from '@/lib/support'
 import { logger } from '@/lib/logger'
 import { shouldSendOnEnter, estClavierTactile } from '@/lib/composerKeyboard'
@@ -13,6 +13,7 @@ import AccesRapide from '@/components/dashboard/AccesRapide'
 import { BoutonJoindrePhotoV2, NotePhotosV2, usePhotosJointes, VignettesAvantEnvoiV2 } from '@/components/dashboard/JoindrePhotosV2'
 import { PhotosMessageV2 } from '@/components/dashboard/PhotosMessageV2'
 import { TEXTE_PHOTOS_SEULES } from '@/lib/photosSupport'
+import { EQUIPE_APPEL, apercuMessage, lirePropositionAppel, numeroLisible, texteProposition } from '@/lib/appelWhatsapp'
 
 /**
  * Même précaution que `fusionnerFilsAvecServeur` côté laveur
@@ -118,6 +119,8 @@ function ConversationRow({
   const photos = usePhotosJointes()
   const { restituer } = photos
   const peutEnvoyer = (texte.trim() !== '' || photos.prets.length > 0) && !photos.enPreparation
+  // « Proposer un appel » : liste Yanis / Alex / Ryan dépliée sous le bouton.
+  const [choixAppel, setChoixAppel] = useState(false)
   const dernier = conv.messages.at(-1)
   // Nombre plutôt que pastille (demande de Ryan, 2026-09-19) : le gras et la
   // teinte de l'avatar suivent désormais ce nombre, jamais l'inverse — un
@@ -255,7 +258,7 @@ function ConversationRow({
                 // côté laveur. Sans ça, seul le
                 // nom ressortait et le message lui-même restait en gris clair.
                 <p className={`text-xs truncate mt-0.5 ${estNonLu ? 'font-bold text-slate-700 dark:text-slate-200' : 'text-slate-400 dark:text-slate-500'}`}>
-                  {dernier.from === 'equipe' ? 'Vous : ' : ''}{dernier.text}
+                  {dernier.from === 'equipe' ? 'Vous : ' : ''}{apercuMessage(dernier.text)}
                 </p>
               )}
             </div>
@@ -298,9 +301,12 @@ function ConversationRow({
                       : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-bl-sm'
                   }`}>
                     {m.photos && m.photos.length > 0 && <PhotosMessageV2 photos={m.photos} />}
-                    {!(m.photos?.length && m.text === TEXTE_PHOTOS_SEULES) && (
-                      <p className="text-sm leading-[1.5] whitespace-pre-wrap">{m.text}</p>
-                    )}
+                    {(() => {
+                      const appel = m.from === 'equipe' ? lirePropositionAppel(m.text) : null
+                      if (appel) return <p className="text-sm leading-[1.5] flex items-center gap-1.5"><Phone size={14} aria-hidden /> Appel WhatsApp proposé avec {appel.prenom} · {numeroLisible(appel.numero)}</p>
+                      if (m.photos?.length && m.text === TEXTE_PHOTOS_SEULES) return null
+                      return <p className="text-sm leading-[1.5] whitespace-pre-wrap">{m.text}</p>
+                    })()}
                     <p className={`text-[10px] mt-1 ${m.from === 'equipe' ? 'text-blue-100/80' : 'text-slate-400 dark:text-slate-500'}`}>
                       {formatSupportDate(m.createdAt)}
                     </p>
@@ -368,15 +374,50 @@ function ConversationRow({
             <NotePhotosV2 photos={photos} sansConsigne />
           </form>
 
+          <div className="flex flex-wrap gap-2 mt-3">
+          <button
+            type="button"
+            onClick={() => setChoixAppel(v => !v)}
+            aria-expanded={choixAppel}
+            className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl bg-[#127A4B] hover:bg-[#0E5E3A] text-sm font-semibold text-white transition-colors"
+          >
+            <Phone size={15} /> Proposer un appel
+          </button>
           <button
             type="button"
             onClick={onToggleStatus}
-            className="inline-flex items-center gap-1.5 mt-3 min-h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             {conv.status === 'resolue'
               ? <><RotateCcw size={15} /> Rouvrir</>
               : <><CheckCircle2 size={15} /> Marquer résolue</>}
           </button>
+          </div>
+
+          {choixAppel && (
+            <div className="mt-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2">
+              <p className="px-2 pt-1 pb-2 text-xs text-slate-500 dark:text-slate-400">
+                Qui prend l’appel ? {conv.washerName} recevra un bouton qui ouvre WhatsApp sur ce numéro.
+              </p>
+              {EQUIPE_APPEL.map(membre => (
+                <button
+                  key={membre.id}
+                  type="button"
+                  onClick={() => { onReply(texteProposition(membre), []); setChoixAppel(false) }}
+                  className="w-full flex items-center gap-3 min-h-12 px-2 rounded-lg text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <span className="w-8 h-8 shrink-0 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-[#127A4B] dark:text-emerald-400 flex items-center justify-center text-sm font-bold" aria-hidden>
+                    {membre.prenom[0]}
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">{membre.prenom}</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">{numeroLisible(membre.numero)}</span>
+                  </span>
+                  <span className="text-xs font-semibold text-[#127A4B] dark:text-emerald-400">Envoyer</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Le laveur qui écrit est souvent celui qu'on veut aider à configurer :
               le lien est déjà connu, un bouton suffit (même route et mêmes verrous que
@@ -424,7 +465,7 @@ function ArchivedRow({
           </div>
           {dernier && (
             <p className="text-xs truncate mt-0.5 text-slate-400 dark:text-slate-500">
-              {dernier.from === 'equipe' ? 'Vous : ' : ''}{dernier.text}
+              {dernier.from === 'equipe' ? 'Vous : ' : ''}{apercuMessage(dernier.text)}
             </p>
           )}
         </div>
