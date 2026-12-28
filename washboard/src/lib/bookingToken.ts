@@ -94,7 +94,7 @@ export function lienDevis(demandeId: string, origine: string): string | null {
 // Clés des contrats (lib/contrats.ts, 2026-12-25). « contrat: » ouvre un contrat, pour le signer puis le gérer. « abonnement: »
 // ouvre la proposition d'abonnement d'une réservation : distincte du jeton du PDF, qui se transmet à un tiers.
 
-type UsageContrat = 'contrat' | 'abonnement'
+type UsageContrat = 'contrat' | 'abonnement' | 'depot' | 'alerte'
 
 function signer(usage: UsageContrat, id: string): string | null {
   const secret = cle()
@@ -119,3 +119,16 @@ export const jetonContratValide = (id: string, jeton: string | null | undefined)
 export const jetonAbonnementValide = (id: string, jeton: string | null | undefined) => verifier('abonnement', id, jeton)
 export const lienContrat = (id: string, origine: string) => lienSigne('contrat', id, origine)
 export const lienAbonnement = (bookingId: string, origine: string) => lienSigne('abonnement', bookingId, origine)
+
+// Clés des outils reliés par le laveur (lib/liaison.ts, 2026-12-28). « depot: » n'autorise qu'à déposer une demande de devis ;
+// « alerte: » signe ce que WashBoard envoie. Calculées, jamais enregistrées : changer le numéro de version périme les anciennes.
+
+const texteLiaison = (washerId: string, version: number) => `${washerId}:${version}`
+
+export function cleDepot(washerId: string, version: number): string | null {
+  const jeton = signer('depot', texteLiaison(washerId, version))
+  return jeton ? `${washerId}.${jeton}` : null
+}
+
+export const jetonDepotValide = (washerId: string, version: number, jeton: string | null | undefined) => verifier('depot', texteLiaison(washerId, version), jeton)
+export const secretAlerte = (washerId: string, version: number) => signer('alerte', texteLiaison(washerId, version))

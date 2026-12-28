@@ -44,6 +44,8 @@ export type DemandeDevis = {
   /** Client professionnel ; vides pour un particulier. */
   entreprise?: string | null
   siret?: string | null
+  /** Demande arrivée d'un formulaire de publicité (lib/liaison.ts) : son nom. Adresse, e-mail ou téléphone peuvent alors être vides. */
+  source?: string | null
   /** Liens temporaires vers les photos. */
   photos: string[]
   document_id: string | null

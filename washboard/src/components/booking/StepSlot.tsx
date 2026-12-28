@@ -49,6 +49,8 @@ type Props = {
   initialAddress?: string
   /** Devis accepté (ReponseDevis) : l'adresse et le prix sont déjà convenus. Ni saisie, ni zone, ni déplacement, ni remise. */
   adresseFixe?: boolean
+  /** Prix déjà accepté, adresse encore à donner : rien n'annonce de frais de déplacement. */
+  prixConvenu?: boolean
   /** Texte du bouton une fois le créneau choisi ; « Continuer » par défaut. */
   libelleAction?: string
   active: boolean
@@ -60,7 +62,7 @@ type Props = {
 export default function StepSlot({
   besoinPrise = false, besoinEau = false,
   availabilities: toutesPlages, existingBookings, unavailabilities, teamSize, serviceDuration, servicePrice, washerId,
-  hasTravelFee = false, travelFeeMode = 'base', reservationJourMeme = false, fuseau = FUSEAU, centre: centreComplet = null, lieuPrestation = null, heuresPrestation = null, centresPrestation = null, initialLieu, onNext, accent = '#2563eb', initialAddress = '', adresseFixe = false, libelleAction, active, actionTarget, onDraft,
+  hasTravelFee = false, travelFeeMode = 'base', reservationJourMeme = false, fuseau = FUSEAU, centre: centreComplet = null, lieuPrestation = null, heuresPrestation = null, centresPrestation = null, initialLieu, onNext, accent = '#2563eb', initialAddress = '', adresseFixe = false, prixConvenu = false, libelleAction, active, actionTarget, onDraft,
 }: Props) {
   const loc = useLocale()
   const tr = useT()
@@ -341,7 +343,7 @@ export default function StepSlot({
     <ConditionsSurPlace prise={besoinPrise} eau={besoinEau} />
     </>}
     <div ref={suiteRef}><div className="flow-root">
-    {!addressReady && <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed mt-6 mb-3">{tr('Les créneaux et le prix exact s’affichent dès que l’adresse est indiquée : les frais de déplacement en dépendent.')}</p>}
+    {!addressReady && <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed mt-6 mb-3">{prixConvenu ? tr('Les créneaux s’affichent dès que l’adresse est indiquée.') : tr('Les créneaux et le prix exact s’affichent dès que l’adresse est indiquée : les frais de déplacement en dépendent.')}</p>}
     {addressReady && <>
       {!auCentre && !adresseFixe && (fetchingZone ? <p role="status" className="text-sm text-zinc-500 mt-3">{tr('Vérification de votre adresse…')}</p>
         : zoneMessage ? <p role="alert" className="text-sm text-red-600 mt-3">{zoneMessage} <button type="button" className="underline" onClick={() => setRetry(v => v + 1)}>{tr('Réessayer')}</button></p>

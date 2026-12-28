@@ -24,6 +24,8 @@ type Props = {
   laveur: { id: string; name: string; telephone: string | null; slug: string | null; reservationJourMeme: boolean; equipe: number; fuseau: string }
   devis: { numero: string; lignes: { designation: string; quantite: number; total: number }[]; remise: number; total: number; note: string | null; valable: string | null; entreprise?: { nom: string; numero: string | null } | null } | null
   adresse: string
+  /** Le client n'a pas laissé d'e-mail : aucun récapitulatif ne part. */
+  sansEmail?: boolean
   dureeMinutes: number
   photos: string[]
   availabilities: Availability[]
@@ -32,11 +34,13 @@ type Dispos = { bookings: ExistingBooking[]; unavailabilities: UnavailabilityIte
 
 const CARTE = 'rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5'
 
-export default function ReponseDevis({ id, jeton, etat: etatInitial, accent, laveur, devis, adresse, dureeMinutes, photos, availabilities }: Props) {
+export default function ReponseDevis({ id, jeton, etat: etatInitial, accent, laveur, devis, adresse: adresseDevis, sansEmail = false, dureeMinutes, photos, availabilities }: Props) {
   const t = useT()
   const loc = useLocale()
   const [etat, setEtat] = useState<EtatDevisClient>(etatInitial)
   const [creneau, setCreneau] = useState(false)
+  // Vide pour une demande venue d'une publicité : le client la donne en choisissant son créneau.
+  const [adresse, setAdresse] = useState(adresseDevis)
   const [confirme, setConfirme] = useState<string | null>(null)
   const [rdv, setRdv] = useState<{ bookingId: string; jeton: string | null } | null>(null)
   const [refus, setRefus] = useState(false)
@@ -60,7 +64,7 @@ export default function ReponseDevis({ id, jeton, etat: etatInitial, accent, lav
     return () => { abandonne = true }
   }, [creneau, laveur.id, version])
 
-  async function repondre(corps: { action: 'refuser' } | { action: 'accepter'; scheduled_at: string }) {
+  async function repondre(corps: { action: 'refuser' } | { action: 'accepter'; scheduled_at: string; adresse?: string }) {
     if (envoi) return
     setEnvoi(true)
     setErreur(null)
@@ -73,6 +77,7 @@ export default function ReponseDevis({ id, jeton, etat: etatInitial, accent, lav
         throw new Error(json?.error)
       }
       if (corps.action === 'accepter') {
+        if (corps.adresse) setAdresse(corps.adresse)
         setConfirme(corps.scheduled_at)
         if (json?.bookingId) setRdv({ bookingId: json.bookingId, jeton: json.jeton ?? null })
       }
@@ -94,7 +99,7 @@ export default function ReponseDevis({ id, jeton, etat: etatInitial, accent, lav
     return <div className={`wb-booking text-center ${CARTE}`}>
       <Coche />
       <h2 className="text-xl font-bold mb-1" role="status">{t('Devis accepté, créneau réservé')}</h2>
-      <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">{t('{name} a reçu votre réponse. Un récapitulatif vous est envoyé par e-mail.', { name: laveur.name })}</p>
+      <p className="text-slate-500 dark:text-slate-400 text-sm mb-6">{sansEmail ? t('{name} a reçu votre réponse.', { name: laveur.name }) : t('{name} a reçu votre réponse. Un récapitulatif vous est envoyé par e-mail.', { name: laveur.name })}</p>
       <dl className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4 text-left space-y-3 text-sm">
         {[
           [t('Date'), quand.toLocaleDateString(loc, { timeZone: laveur.fuseau, weekday: 'long', day: 'numeric', month: 'long' })],
@@ -136,7 +141,7 @@ export default function ReponseDevis({ id, jeton, etat: etatInitial, accent, lav
         {devis.remise > 0 && <li className="flex justify-between gap-3 text-sm text-emerald-700 dark:text-emerald-400"><span>{t('Remise')}</span><span>−{formatPrice(devis.remise)}</span></li>}
       </ul>
       {devis.note && <p className="mt-3 whitespace-pre-line text-sm text-zinc-500 dark:text-zinc-400">{devis.note}</p>}
-      <p className="text-xs text-zinc-500 mt-3">{t('Environ {duree} sur place', { duree: formatDureeFr(dureeMinutes) })} · {adresse}</p>
+      <p className="text-xs text-zinc-500 mt-3">{t('Environ {duree} sur place', { duree: formatDureeFr(dureeMinutes) })}{adresseDevis && ` · ${adresseDevis}`}</p>
       {photos.length > 0 && <div className="mt-5"><PhotosDemande photos={photos} /></div>}
       <div className="mt-5 pt-4 border-t border-zinc-200 dark:border-zinc-700 text-sm leading-relaxed">
         <p className="font-semibold">{t('Rien à payer maintenant')}</p>
@@ -148,10 +153,10 @@ export default function ReponseDevis({ id, jeton, etat: etatInitial, accent, lav
     </SectionCard>
 
     <SectionCard id="wb-reponse-2" numero={2} titre={t('Votre créneau')} etat={creneau ? 'open' : 'locked'} resume="" onModifier={() => {}}>
-      {dispos ? <StepSlot key={version} adresseFixe initialAddress={adresse} active={creneau} actionTarget={creneau && !envoi ? cible : null} onDraft={ignorerBrouillon}
+      {dispos ? <StepSlot key={version} adresseFixe={!!adresseDevis} prixConvenu initialAddress={adresseDevis} active={creneau} actionTarget={creneau && !envoi ? cible : null} onDraft={ignorerBrouillon}
         availabilities={availabilities} existingBookings={dispos.bookings} unavailabilities={dispos.unavailabilities} teamSize={laveur.equipe}
         serviceDuration={dureeMinutes} servicePrice={devis.total} washerId={laveur.id} reservationJourMeme={laveur.reservationJourMeme} fuseau={laveur.fuseau}
-        libelleAction={t('Confirmer le rendez-vous')} accent={accent} onNext={d => void repondre({ action: 'accepter', scheduled_at: d.scheduled_at })} />
+        libelleAction={t('Confirmer le rendez-vous')} accent={accent} onNext={d => void repondre({ action: 'accepter', scheduled_at: d.scheduled_at, ...(adresseDevis ? {} : { adresse: d.address }) })} />
         : disposEnEchec ? <p role="alert" className="py-6 text-center text-sm">{t('Impossible d’afficher les disponibilités')}{' '}
           <button type="button" className="underline min-h-11" onClick={() => { setDisposEnEchec(false); setVersion(v => v + 1) }}>{t('Réessayer')}</button></p>
           : <p role="status" className="py-6 text-center text-sm text-zinc-500">{t('Recherche des créneaux disponibles…')}</p>}

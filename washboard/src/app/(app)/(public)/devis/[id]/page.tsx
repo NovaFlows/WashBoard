@@ -78,7 +78,7 @@ export default async function PageDevis({ params, searchParams }: {
             ? new Date(`${document.valable_jusquau}T12:00:00Z`).toLocaleDateString(loc, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
             : null,
         } : null}
-        adresse={demande.adresse} dureeMinutes={dureeMinutes}
+        adresse={demande.adresse} sansEmail={!demande.email} dureeMinutes={dureeMinutes}
         photos={demande.photos.flatMap((p: string) => liens.get(p) ?? [])}
         availabilities={(horaires ?? []) as Availability[]}
       />

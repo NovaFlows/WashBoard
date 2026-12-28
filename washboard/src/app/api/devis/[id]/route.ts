@@ -12,6 +12,10 @@ import { notifierLaveur } from '@/lib/push'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
 import { formatPrice } from '@/lib/pricing'
 import { formatHeure } from '@/lib/dateUtils'
+import { prevenirOutil } from '@/lib/liaisonServeur'
+import { getMapsApiKey } from '@/lib/googleMaps'
+import { verdictZone } from '@/lib/zone'
+import type { ZoneConfig } from '@/types'
 import { apresReponse } from '@/lib/apresReponse'
 import { errorResponse, withErrorHandling } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
@@ -35,7 +39,7 @@ export const POST = withErrorHandling('devis_client.post', async (req: Request, 
   }
   if (!jetonDevisValide(id, new URL(req.url).searchParams.get('j'))) return NextResponse.json({ error: 'Lien invalide' }, { status: 403 })
 
-  const corps = await req.json().catch(() => null) as { action?: unknown; scheduled_at?: unknown } | null
+  const corps = await req.json().catch(() => null) as { action?: unknown; scheduled_at?: unknown; adresse?: unknown } | null
   const admin = createAdminClient()
   const ctx = await chargerDevisClient(admin, id)
   if (!ctx) return NextResponse.json({ error: 'Devis introuvable' }, { status: 404 })
@@ -75,6 +79,15 @@ export const POST = withErrorHandling('devis_client.post', async (req: Request, 
   }
   const debut = instant.toISOString()
 
+  // Demande venue d'un formulaire de publicité : souvent sans adresse, le client la donne ici. Sinon, celle du devis ne change pas.
+  let adresse: string = demande.adresse
+  if (!adresse) {
+    adresse = typeof corps?.adresse === 'string' ? corps.adresse.trim() : ''
+    if (adresse.length < 6 || adresse.length > 300) return NextResponse.json({ error: 'Indiquez l’adresse du lavage.' }, { status: 400 })
+    const zone = await verdictZone(laveur.zone_config as ZoneConfig | null, adresse, getMapsApiKey(), { washerId: laveur.id })
+    if (!zone.allowed) return NextResponse.json({ error: 'Cette adresse est en dehors de la zone desservie par ce prestataire.' }, { status: 409 })
+  }
+
   const creneau = await verifierCreneau(admin, { washer: laveur, debut, dureeMinutes, fuseau })
   if (!creneau.ok) return NextResponse.json({ error: creneau.erreur }, { status: creneau.statut })
 
@@ -88,7 +101,7 @@ export const POST = withErrorHandling('devis_client.post', async (req: Request, 
   const { error } = await admin.rpc('create_booking_atomic', {
     p_booking: {
       id: bookingId, washer_id: laveur.id, service_id: null, vehicle_count: 1,
-      client_name: demande.nom, client_email: demande.email, client_phone: demande.telephone, address: demande.adresse,
+      client_name: demande.nom, client_email: demande.email, client_phone: demande.telephone, address: adresse,
       scheduled_at: debut, ends_at: new Date(instant.getTime() + dureeMinutes * 60_000).toISOString(),
       notes: [`Devis ${document.numero ?? ''} — ${prestation} (${demande.objet})`, demande.besoin].filter(Boolean).join('\n'),
       booked_price: prix, travel_fee: 0, is_smart_slot: false, smart_discount: 0,
@@ -106,7 +119,7 @@ export const POST = withErrorHandling('devis_client.post', async (req: Request, 
     return errorResponse('devis_client.booking.insert', error, { demandeId: id, washerId: laveur.id })
   }
 
-  const { error: errLien } = await admin.from('demandes_devis').update({ booking_id: bookingId }).eq('id', id)
+  const { error: errLien } = await admin.from('demandes_devis').update({ booking_id: bookingId, ...(demande.adresse ? {} : { adresse }) }).eq('id', id)
   if (errLien) logger.error('devis_client.booking_id.write_failed', { demandeId: id, bookingId }, errLien)
   await repondreDocument('accepte')
   logger.info('devis_client.accepte', { demandeId: id, bookingId, washerId: laveur.id })
@@ -115,13 +128,13 @@ export const POST = withErrorHandling('devis_client.post', async (req: Request, 
     const jour = instant.toLocaleDateString('fr-FR', { timeZone: fuseau, weekday: 'long', day: 'numeric', month: 'long' })
     const { data: { user } } = await admin.auth.admin.getUserById(laveur.user_id)
     await Promise.all([
-      sendBookingRequest({
+      demande.email ? sendBookingRequest({
         to: demande.email, clientName: demande.nom, washerName: laveur.name, serviceName: prestation, servicePrice: prix,
-        address: demande.adresse, scheduledAt: debut, fuseau, bookingId, lienAnnulation: lienAnnulation(bookingId, SITE_URL_FALLBACK),
-      }).catch(e => logger.error('devis_client.email_client_failed', { bookingId }, e)),
+        address: adresse, scheduledAt: debut, fuseau, bookingId, lienAnnulation: lienAnnulation(bookingId, SITE_URL_FALLBACK),
+      }).catch(e => logger.error('devis_client.email_client_failed', { bookingId }, e)) : null,
       user?.email ? sendWasherNotification({
         to: user.email, washerName: laveur.name, clientName: demande.nom, clientEmail: demande.email, clientPhone: demande.telephone,
-        serviceName: prestation, address: demande.adresse, scheduledAt: debut, fuseau, bookedPrice: prix, bookingId, notes: demande.besoin || undefined,
+        serviceName: prestation, address: adresse, scheduledAt: debut, fuseau, bookedPrice: prix, bookingId, notes: demande.besoin || undefined,
       }).catch(e => logger.error('devis_client.email_laveur_failed', { bookingId }, e)) : null,
       notifierLaveur(laveur.id, {
         title: '✅ Devis accepté', body: `👤 ${demande.nom}\n✨ ${prestation} · ${formatPrice(prix)}\n📅 ${jour} à ${formatHeure(instant, fuseau)}`,
@@ -129,5 +142,8 @@ export const POST = withErrorHandling('devis_client.post', async (req: Request, 
       }).catch(e => logger.error('devis_client.push_failed', { bookingId }, e)),
     ])
   })
+  await apresReponse('devis_client.outil.failed', () => prevenirOutil(admin, laveur.id, 'reservation.creee', {
+    id: bookingId, debut, prix, adresse, prestation, nom: demande.nom, telephone: demande.telephone, email: demande.email,
+  }))
   return NextResponse.json({ ok: true, bookingId, jeton: genererJetonReservation(bookingId) }, { status: 201 })
 })

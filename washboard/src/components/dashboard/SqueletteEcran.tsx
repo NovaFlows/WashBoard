@@ -144,7 +144,7 @@ const LIGNE_PLUS: Record<string, ClePlus> = {
   '/dashboard/parametres/profil': 'profil', '/dashboard/parametres/liens': 'liens', '/dashboard/parametres/prestations': 'prestations',
   '/dashboard/parametres/acompte': 'acompte', '/dashboard/parametres/horaires': 'horaires', '/dashboard/parametres/apparence': 'apparence',
   '/dashboard/parametres/reglages': 'reglages', '/dashboard/parametres/remises': 'remises', '/dashboard/parametres/fidelite': 'remises',
-  '/dashboard/parametres/promotions': 'remises', '/dashboard/parametres/argent': 'argent', '/dashboard/parametres/compte': 'compte',
+  '/dashboard/parametres/promotions': 'remises', '/dashboard/parametres/argent': 'argent', '/dashboard/parametres/compte': 'compte', '/dashboard/parametres/outils': 'outils',
 }
 
 function SousEcran({ grandEcran, chemin }: { grandEcran: boolean; chemin: string }) {

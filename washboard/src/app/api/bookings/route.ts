@@ -44,6 +44,7 @@ import { graceEnded, quotaReservations, quotaDepasse, debutPeriodeQuota, debutSo
 import { withErrorHandling, errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
 import { apresReponse, lancer } from '@/lib/apresReponse'
+import { prevenirOutil } from '@/lib/liaisonServeur'
 import { AccordMetaSchema, signalerReservation } from '@/lib/metaConversions'
 import { genererJetonReservation, lienAnnulation } from '@/lib/bookingToken'
 import { remiseALaSaisie } from '@/lib/remiseLaveur'
@@ -1142,6 +1143,14 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     }))
   }
   if (utm_campaign) await apresReponse('bookings.attribution.failed', attribuer)
+  // Jamais une réservation masquée (quota dépassé) : l'outil relié en donnerait le nom et le téléphone.
+  if (!auDelaDuQuota && !estReservationDeTest(bookingData.client_name)) {
+    await apresReponse('bookings.outil.failed', () => prevenirOutil(admin, bookingData.washer_id, 'reservation.creee', {
+      id, debut: bookingData.scheduled_at, prix: finalDisplayPrice(booked_price, is_smart_slot ?? false, smart_discount ?? 0), adresse: bookingData.address,
+      prestation: service ? nomsPrestations({ services: service, vehicles_detail, selected_addons }).join(' + ') : '',
+      nom: bookingData.client_name, telephone: bookingData.client_phone, email: bookingData.client_email,
+    }))
+  }
   if (!isOwner) await apresReponse('bookings.demandes.failed', () => supprimerDemandesDuClient(admin, bookingData.washer_id, bookingData.client_phone, bookingData.client_email))
 
   logger.info('bookings.created', { bookingId: id, washerId: bookingData.washer_id, bookedPrice: booked_price })
