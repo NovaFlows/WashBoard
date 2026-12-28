@@ -348,7 +348,7 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
     schema: z.object({
       nom_entreprise: z.string().min(1).max(120).optional(), site_web: z.string().max(300).optional(), adresse_de_depart: z.string().max(300).optional(),
       rappels_de_rendez_vous: z.object({ actif: z.boolean().optional(), heures_avant: z.array(z.number().int().positive()).min(1).max(5).optional() }).optional(),
-      avis_google: z.object({ actif: z.boolean().optional(), delai_heures: z.number().int().min(0).max(168).optional(), canal: z.enum(['email', 'sms']).optional() }).optional(),
+      avis_google: z.object({ actif: z.boolean().optional(), delai_heures: z.number().int().min(0).max(168).optional(), canal: z.enum(['email', 'sms', 'both']).optional() }).optional(),
       relances: z.object({ actif: z.boolean().optional(), apres_jours: z.number().int().min(1).max(730).optional(), message: z.string().max(500).optional() }).optional(),
       creneaux_intelligents: z.object({ actif: z.boolean().optional(), rayon_minutes: z.number().int().min(5).max(60).optional(), type_remise: z.enum(['pourcentage', 'montant']).optional(), valeur: euros.optional() }).optional(),
       frais_de_deplacement: z.object({

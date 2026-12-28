@@ -110,7 +110,7 @@ function GeneralTab({ washer, email }: { washer: WasherNavigateur; email: string
   const [reviewEnabled, setReviewEnabled] = useState(washer.review_enabled ?? true)
   const [reviewUrl, setReviewUrl] = useState(washer.google_review_url ?? '')
   const [reviewDelay, setReviewDelay] = useState(String(washer.review_delay_hours ?? 3))
-  const [reviewChannel, setReviewChannel] = useState<'email' | 'sms'>(washer.review_channel ?? 'email')
+  const [reviewChannel, setReviewChannel] = useState<'email' | 'sms' | 'both'>(washer.review_channel ?? 'email')
   const [smsSender, setSmsSender] = useState(washer.sms_sender ?? '')
   const [senderEnregistre, setSenderEnregistre] = useState(washer.sms_sender ?? '')
   const [statutSender, setStatutSender] = useState<string>(washer.sms_sender_statut ?? 'aucun')
@@ -495,8 +495,8 @@ function GeneralTab({ washer, email }: { washer: WasherNavigateur; email: string
           <div>
             <label className={labelClass}>Canal d&apos;envoi</label>
             <div className="flex gap-2">
-              {(['email', 'sms'] as const).map(c => {
-                const isSms = c === 'sms'
+              {(['email', 'sms', 'both'] as const).map(c => {
+                const isSms = c !== 'email'
                 const disabled = isSms && !hasFeature(washer, 'avis_sms')
                 return (
                   <button
@@ -512,7 +512,7 @@ function GeneralTab({ washer, email }: { washer: WasherNavigateur; email: string
                           : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-blue-300'
                     }`}
                   >
-                    {c === 'email' ? 'Email' : 'SMS'}
+                    {c === 'email' ? 'Email' : c === 'sms' ? 'SMS' : 'Email + SMS'}
                     {disabled && <span className="ml-1 text-xs">(Pro)</span>}
                   </button>
                 )

@@ -6,7 +6,7 @@ import {
   Feuille, BOUTON, CHAMP, PRESSION, corps, corpsFort,
 } from '@/components/dashboard/FeuilleV2'
 import {
-  apercuRelance, lienAvisValide, texteSmsAvis, libelleCanal,
+  apercuRelance, lienAvisValide, texteSmsAvis, libelleCanal, canalSms, canalEmail,
   DELAI_AVIS_MAX_HEURES, DELAI_RELANCE_MAX_JOURS, RELANCE_MESSAGE_MAX,
   type Canal, type RdvMessage, type ReglagesMessages,
 } from '@/lib/messagesAutomatiques'
@@ -78,19 +78,30 @@ function ChoixCanal({
   canal, onChange, smsAutorise, cible,
 }: { canal: Canal; onChange: (c: Canal) => void; smsAutorise: boolean; cible: string }) {
   const t = useT()
+  // Deux cases à cocher, pas un choix unique : « les deux » est un canal à part entière.
+  // On ne peut pas tout décocher : il faut au moins un canal.
+  const email = canalEmail(canal)
+  const sms = canalSms(canal)
+  function basculer(c: 'email' | 'sms') {
+    const nouveau = { email, sms, [c]: !(c === 'email' ? email : sms) }
+    if (!nouveau.email && !nouveau.sms) return
+    onChange(nouveau.email && nouveau.sms ? 'both' : nouveau.sms ? 'sms' : 'email')
+  }
   return (
     <>
       <div className="flex gap-2.5" role="group" aria-label={t('Canal d’envoi')}>
         {(['email', 'sms'] as const).map(c => {
-          const bloque = c === 'sms' && !smsAutorise && canal !== 'sms'
-          const actif = canal === c
+          const actif = c === 'email' ? email : sms
+          // SMS réservé au Pro ; déjà coché, il reste décochable.
+          const bloque = c === 'sms' && !smsAutorise && !sms
           return (
             <button
               key={c}
               type="button"
-              aria-pressed={actif}
+              role="checkbox"
+              aria-checked={actif}
               disabled={bloque}
-              onClick={() => onChange(c)}
+              onClick={() => basculer(c)}
               className={`${BOUTON} flex-1 border ${
                 actif
                   ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)] border-[color:var(--v2-color-encre)]'
@@ -98,12 +109,14 @@ function ChoixCanal({
               }`}
               style={PRESSION}
             >
-              {t(libelleCanal(c))}{bloque && <span className="ml-1.5 text-[12px]">{t('Pro')}</span>}
+              {actif ? '✓ ' : ''}{t(libelleCanal(c))}{bloque && <span className="ml-1.5 text-[12px]">{t('Pro')}</span>}
             </button>
           )
         })}
       </div>
       <p className={`mt-2 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)] leading-[1.55]`}>
+        {smsAutorise && t('Cochez les deux pour envoyer l’email et le SMS au même client. Si le client n’a qu’un email ou qu’un numéro, seul celui-là est utilisé.')}
+        {smsAutorise && ' '}
         {t('Ce choix vaut aussi pour {cible}. WhatsApp n’est pas encore proposé.', { cible })}
       </p>
     </>
@@ -460,6 +473,8 @@ export function ReglageAvisV2({
             <p className={`text-[14px] ${corps} leading-[1.6]`}>
               {canal === 'sms'
                 ? texteSmsAvis()
+                : canal === 'both'
+                ? <>{t('Email « Votre avis compte pour {nom} », avec un bouton « Laisser un avis Google » qui ouvre votre lien.', { nom: nomLaveur })}<br />{texteSmsAvis()}</>
                 : t('Email « Votre avis compte pour {nom} », avec un bouton « Laisser un avis Google » qui ouvre votre lien.', { nom: nomLaveur })}
             </p>
           </div>
@@ -629,7 +644,7 @@ export function ReglageRelanceV2({
               {t('devient le prénom du client')}
             </span>
           </div>
-          {canal === 'sms' && message.length > 160 && (
+          {canalSms(canal) && message.length > 160 && (
             <p className={`mt-1.5 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
               {t('Au-delà de 160 caractères, un SMS part en plusieurs morceaux.')}
             </p>

@@ -188,7 +188,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             review_delay_hours: washer.review_delay_hours ?? DELAI_AVIS_DEFAUT_HEURES,
             google_review_url: washer.google_review_url ?? null,
             google_place_id: washer.google_place_id ?? null,
-            review_channel: washer.review_channel === 'sms' ? 'sms' : 'email',
+            review_channel: washer.review_channel === 'sms' || washer.review_channel === 'both' ? washer.review_channel : 'email',
             followup_enabled: !!washer.followup_enabled,
             followup_delay_days: washer.followup_delay_days ?? DELAI_RELANCE_DEFAUT_JOURS,
             followup_message: washer.followup_message ?? null,

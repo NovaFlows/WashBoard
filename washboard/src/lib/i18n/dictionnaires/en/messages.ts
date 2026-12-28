@@ -41,6 +41,8 @@ export const messages: Dictionnaire = {
   'Canal d’envoi': 'Sending channel',
   'Pro': 'Pro',
   'Ce choix vaut aussi pour {cible}. WhatsApp n’est pas encore proposé.': 'This choice also applies to {cible}. WhatsApp is not offered yet.',
+  'Email + SMS': 'Email + SMS',
+  'Cochez les deux pour envoyer l’email et le SMS au même client. Si le client n’a qu’un email ou qu’un numéro, seul celui-là est utilisé.': 'Tick both to send the email and the text message to the same client. If the client only has an email or only a phone number, only that one is sent.',
   'Annuler': 'Cancel',
   'Indiquez un nombre d’heures entre 0 et {max}.': 'Enter a number of hours between 0 and {max}.',
   'Ce lien doit commencer par https://': 'This link must start with https://',

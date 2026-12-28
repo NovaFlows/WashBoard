@@ -8,6 +8,7 @@ import { isAuthorizedCron, createAdminClient, parseTestMode } from '@/lib/cronRe
 import { lienAvisPourSms } from '@/lib/lienAvisSms'
 import { logger } from '@/lib/logger'
 import { cleClient } from '@/lib/clientProfile'
+import { canalSms, canalEmail } from '@/lib/messagesAutomatiques'
 import { notifierEquipe } from '@/lib/push'
 
 // Envoie les demandes d'avis Google dont l'heure programmée est passée.
@@ -116,23 +117,29 @@ export async function GET(request: NextRequest) {
       continue
     }
 
-    let channel = washer.review_channel ?? 'email'
+    // Canal du laveur : l'email, le SMS, ou les deux (« both »).
+    const canal = washer.review_channel ?? 'email'
+    const veutSms = canalSms(canal)
 
     // Destination lointaine (PF, NC, WF, PM) hors du territoire du laveur : pas de SMS. La demande
     // passe par email s'il y en a un ; sinon elle est close par le contrôle qui suit, sans nouvel essai.
-    if (channel === 'sms' && b.client_phone && hasFeature(washer, 'avis_sms') && !smsClientAutorise(washer.phone, b.client_phone)) {
+    const smsVerrouille = veutSms && !!b.client_phone && hasFeature(washer, 'avis_sms') && !smsClientAutorise(washer.phone, b.client_phone)
+    if (smsVerrouille) {
       logger.warn('cron.send-reviews.sms_destination_verrouillee', { washerId: b.washer_id, bookingId: b.id, repliEmail: !!b.client_email?.trim() })
-      channel = 'email'
     }
+    const parSms = veutSms && !!b.client_phone && hasFeature(washer, 'avis_sms') && !smsVerrouille
+    const parEmail = !!b.client_email?.trim() && (canalEmail(canal) || smsVerrouille)
 
     // Rendez-vous pris par téléphone, sans email : la demande part quand même par SMS si
     // c'est le canal du laveur, sinon il n'y a personne à qui l'envoyer.
-    if (channel === 'email' && !b.client_email?.trim()) {
+    if (!parEmail && !parSms && canalEmail(canal) && !b.client_email?.trim()) {
       await admin.from('bookings').update({ review_request_sent_at: nowIso }).eq('id', b.id)
       continue
     }
 
-    if (channel === 'email') {
+    let livre = false
+
+    if (parEmail) {
       try {
         await sendReviewRequest({
           to: b.client_email,
@@ -141,13 +148,15 @@ export async function GET(request: NextRequest) {
           reviewUrl: washer.google_review_url,
         })
         emailSent++
+        livre = true
       } catch (e) {
         failed++
         echecEnvoi = true
         premiereCause ??= e instanceof Error ? e.message : String(e)
         logger.error('cron.reviews.email_failed', { bookingId: b.id }, e)
       }
-    } else if (channel === 'sms' && b.client_phone && hasFeature(washer, 'avis_sms')) {
+    }
+    if (parSms) {
       const quota = quotaSmsMensuel(washer)
       if (quota > 0) {
         const monthStart = new Date()
@@ -181,6 +190,7 @@ export async function GET(request: NextRequest) {
             })
             await admin.from('bookings').update({ review_sms_sent_at: nowIso }).eq('id', b.id)
             smsSent++
+            livre = true
           } catch (e) {
             failed++
             echecEnvoi = true
@@ -190,6 +200,9 @@ export async function GET(request: NextRequest) {
         }
       }
     }
+
+    // Une des deux voies est partie : on ne retente pas l'autre (le client recevrait deux fois la première).
+    if (livre) echecEnvoi = false
 
     // Le marquage n'est plus inconditionnel : une demande dont l'envoi a
     // échoué reste en attente et repassera à l'exécution suivante — sauf si

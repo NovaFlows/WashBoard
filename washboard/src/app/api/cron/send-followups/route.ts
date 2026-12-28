@@ -6,6 +6,7 @@ import { smsClientAutorise } from '@/lib/smsDestination'
 import { graceEnded, hasFeature, quotaSmsMensuel, SMS_ILLIMITES } from '@/lib/plan'
 import { isAuthorizedCron, createAdminClient, parseTestMode } from '@/lib/cronRequest'
 import { logger } from '@/lib/logger'
+import { canalSms, canalEmail } from '@/lib/messagesAutomatiques'
 import { notifierEquipe } from '@/lib/push'
 import { repartirParClient, decisionPlusRecents } from '@/lib/relances'
 import { cleClient } from '@/lib/clientProfile'
@@ -111,7 +112,7 @@ export async function GET(request: NextRequest) {
     // Si le compte est illisible on n'envoie aucun SMS : un plafond qui saute en silence
     // laisserait une réservation publique frauduleuse faire partir des SMS sans limite.
     let smsRestants = Infinity
-    if (channel === 'sms') {
+    if (canalSms(channel)) {
       const quota = quotaSmsMensuel(washer)
       if (quota < SMS_ILLIMITES) {
         smsRestants = 0
@@ -145,14 +146,16 @@ export async function GET(request: NextRequest) {
 
       // Destination lointaine (PF, NC, WF, PM) hors du territoire du laveur : pas de SMS, repli sur
       // l'email s'il y en a un, sinon la relance est close ci-dessous. Hors plafond SMS.
-      const smsVerrouille = channel === 'sms' && !!booking.client_phone && !smsClientAutorise(washer.phone, booking.client_phone)
+      const smsVerrouille = canalSms(channel) && !!booking.client_phone && !smsClientAutorise(washer.phone, booking.client_phone)
       if (smsVerrouille) {
         logger.warn('cron.send-followups.sms_destination_verrouillee', { washerId: washer.id, bookingId: booking.id, repliEmail: !!clientEmail?.trim() })
       }
-      const smsPossible = channel === 'sms' && !!booking.client_phone && !smsVerrouille
+      const smsPossible = canalSms(channel) && !!booking.client_phone && !smsVerrouille
+      // L'email part si c'est le canal choisi (seul ou avec le SMS), ou en repli quand le SMS est verrouillé.
+      const emailPossible = !!clientEmail?.trim() && (canalEmail(channel) || smsVerrouille)
 
       // Sans email (rendez-vous pris par téléphone) : pas de relance par email possible.
-      if (!clientEmail?.trim() && !smsPossible) {
+      if (!emailPossible && !smsPossible) {
         aClore.push(booking.id)
         continue
       }
@@ -183,19 +186,34 @@ export async function GET(request: NextRequest) {
       const firstName = booking.client_name.split(' ')[0] ?? booking.client_name
       const message = washer.followup_message!.replace(/\{\{nom\}\}/gi, firstName)
 
-      const parSms = smsPossible
-      // Plafond atteint : pas de SMS, la relance reste en attente (mois suivant).
-      if (parSms && smsRestants <= 0) { sautesLaveur++; continue }
+      // Plafond atteint : pas de SMS. Seul canal possible → la relance reste en attente (mois suivant) ;
+      // avec l'email en plus, l'email part quand même.
+      const parSms = smsPossible && smsRestants > 0
+      const parEmail = emailPossible
+      if (!parSms && !parEmail) { sautesLaveur++; continue }
 
-      try {
-        if (parSms) {
+      let envoye = false
+      let smsPartie = false
+      if (parSms) {
+        try {
           // Le nom du laveur seulement s'il a été approuvé chez Brevo ; sinon
           // l'identifiant commun, qui l'est. Voir EXPEDITEUR_SMS_DEFAUT.
           const sender = expediteurPour(washer)
           await sendSms({ to: booking.client_phone, sender, content: message })
           smsRestants--
           smsSent++
-        } else {
+          envoye = true
+          smsPartie = true
+        } catch (e) {
+          failed++
+          // La cause telle quelle, pour la notification : « not enough credit »
+          // dit quoi faire, « 3 échecs » envoie fouiller les journaux.
+          premiereCause ??= e instanceof Error ? e.message : String(e)
+          logger.error('cron.followups.send_failed', { bookingId: booking.id }, e)
+        }
+      }
+      if (parEmail) {
+        try {
           await sendFollowupEmail({
             to: clientEmail,
             clientName: booking.client_name,
@@ -203,24 +221,25 @@ export async function GET(request: NextRequest) {
             message,
           })
           emailSent++
+          envoye = true
+        } catch (e) {
+          failed++
+          premiereCause ??= e instanceof Error ? e.message : String(e)
+          logger.error('cron.followups.send_failed', { bookingId: booking.id }, e)
         }
+      }
+      // Rien n'est parti : on retentera. Une des deux voies est partie : relance traitée.
+      if (!envoye) continue
 
-        const { error: errMarqueur } = await admin
-          .from('bookings')
-          .update(parSms ? { followup_sent_at: nowIso, followup_sms_sent_at: nowIso } : { followup_sent_at: nowIso })
-          .eq('id', booking.id)
-        if (errMarqueur) {
-          // Sans marqueur, la relance repartirait à chaque exécution et ne serait
-          // pas comptée dans le plafond : on arrête les envois de ce laveur.
-          logger.error('cron.send-followups.marqueur_echec', { washerId: washer.id, bookingId: booking.id }, errMarqueur)
-          break
-        }
-      } catch (e) {
-        failed++
-        // La cause telle quelle, pour la notification : « not enough credit »
-        // dit quoi faire, « 3 échecs » envoie fouiller les journaux.
-        premiereCause ??= e instanceof Error ? e.message : String(e)
-        logger.error('cron.followups.send_failed', { bookingId: booking.id }, e)
+      const { error: errMarqueur } = await admin
+        .from('bookings')
+        .update(smsPartie ? { followup_sent_at: nowIso, followup_sms_sent_at: nowIso } : { followup_sent_at: nowIso })
+        .eq('id', booking.id)
+      if (errMarqueur) {
+        // Sans marqueur, la relance repartirait à chaque exécution et ne serait
+        // pas comptée dans le plafond : on arrête les envois de ce laveur.
+        logger.error('cron.send-followups.marqueur_echec', { washerId: washer.id, bookingId: booking.id }, errMarqueur)
+        break
       }
     }
 
