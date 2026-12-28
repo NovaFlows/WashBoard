@@ -10,6 +10,8 @@ export const PAGES_VITRINE = [
   '/confidentialite',
   '/mentions-legales',
   '/logiciel-lavage-auto',
+  '/logiciel-detailing',
+  '/logiciel-lavage-auto-outre-mer',
   '/logiciel-nettoyage-canape',
   '/logiciel-services-a-domicile',
   '/meilleur-logiciel-lavage-auto',

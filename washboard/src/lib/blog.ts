@@ -38,6 +38,16 @@ export { SITE_URL_FALLBACK as SITE_URL } from '@/lib/plan'
 
 export const ARTICLES: Article[] = [
   {
+    slug: 'assistant-ia-laveur-auto',
+    title: 'Assistant IA pour laveur auto : à quoi ça sert vraiment',
+    description:
+      'Agenda, chiffres, prix, réponses aux clients : ce qu’une IA branchée sur votre activité fait pour un laveur auto, ce qu’elle ne fait pas, et comment commencer en deux minutes.',
+    theme: 'auto',
+    publishedAt: '2026-12-28',
+    updatedAt: '2026-12-28',
+    readingMinutes: 4,
+  },
+  {
     slug: 'devenir-laveur-de-vitres-independant',
     title: 'Devenir laveur de vitres indépendant : tarifs, matériel, clients',
     description:

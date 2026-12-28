@@ -32,7 +32,7 @@ export function slugValide(slug: string): boolean {
 export const SEGMENTS_RESERVES: readonly string[] = [
   'abonnement', 'annuler', 'api', 'auth', 'blog', 'book', 'booking', 'changer-email', 'cgv', 'confidentialite', 'confirmation', 'connecter-ia',
   'contrat', 'dashboard', 'demo', 'desinscription', 'dev', 'devis', 'employe', 'facturation-laveur-auto', 'fidelite', 'forgot-password',
-  'hors-ligne', 'login', 'logiciel-lavage-auto', 'logiciel-nettoyage-canape', 'logiciel-services-a-domicile', 'meilleur-logiciel-lavage-auto',
+  'hors-ligne', 'login', 'logiciel-detailing', 'logiciel-lavage-auto', 'logiciel-lavage-auto-outre-mer', 'logiciel-nettoyage-canape', 'logiciel-services-a-domicile', 'meilleur-logiciel-lavage-auto',
   'mentions-legales', 'onboarding', 'optimisation-tournee-lavage-auto', 'reset-password', 'signup', 'verifier-email', 'vitrine', 'washboard',
 ]
 

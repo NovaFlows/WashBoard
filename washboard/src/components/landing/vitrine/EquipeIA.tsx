@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import Link from 'next/link'
 import { requiredPlanLabel } from '@/lib/plan'
 import { AGENTS_IA } from '@/lib/ia/agents'
 import { FICHES } from '@/lib/ia/equipe'
@@ -24,7 +25,7 @@ export default async function EquipeIA() {
             </li>
           ))}
         </ul>
-        <p className="eq-note">{t('Compris dès l’offre {offre}, avec une limite d’utilisation par jour. Tu as déjà Claude ou ChatGPT ? Connecte-le et gère WashBoard en lui parlant.', { offre: requiredPlanLabel('assistants_ia') })}</p>
+        <p className="eq-note">{t('Compris dès l’offre {offre}, avec une limite d’utilisation par jour. Tu as déjà Claude ou ChatGPT ? Connecte-le et gère WashBoard en lui parlant.', { offre: requiredPlanLabel('assistants_ia') })}{' '}<Link href="/blog/assistant-ia-laveur-auto">{t('Voir ce que l’IA fait pour un laveur auto')}</Link></p>
       </div>
     </section>
   )

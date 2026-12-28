@@ -156,6 +156,18 @@ const fonctionnalites: MetierFeature[] = [
     ),
   },
   {
+    titre: 'Une équipe IA qui connaît ton activité',
+    desc: (
+      <>
+        Demande ce que tu as demain, combien tu as encaissé ou quoi répondre à un client : huit collègues IA
+        lisent tes vraies données et préparent le travail. Rien ne change sans que tu valides. Dès la formule{' '}
+        {requiredPlanLabel('assistants_ia')} — voir{' '}
+        <Link href="/blog/assistant-ia-laveur-auto">ce que l’IA fait pour un laveur auto</Link>. Tu fais surtout du
+        polissage ou de la céramique ? Voir <Link href="/logiciel-detailing">le logiciel detailing</Link>.
+      </>
+    ),
+  },
+  {
     titre: 'Une facture conforme à chaque prestation',
     desc: (
       <>

@@ -1,4 +1,5 @@
 import { quotaSmsEnClair, requiredPlanLabel } from '@/lib/plan'
+import { AGENTS_IA } from '@/lib/ia/agents'
 
 // Contenu du comparatif « à la main / outil généraliste / WashBoard », utilisé
 // à la fois sur la page dédiée (/meilleur-logiciel-lavage-auto) et, en
@@ -25,6 +26,12 @@ export const besoinsRows: string[][] = [
     'Oui',
   ],
   [
+    'Une équipe d’assistants IA qui connaît ton activité',
+    'Non',
+    'Parfois une IA générale, qui ne connaît ni tes prestations, ni tes prix, ni tes chiffres',
+    `Oui, ${AGENTS_IA.length} collègues IA pour l’agenda, les chiffres, les prix ou les réponses aux clients. Rien ne change sans que tu valides (dès la formule ${requiredPlanLabel('assistants_ia')})`,
+  ],
+  [
     'Prix qui suit le type de véhicule (citadine, SUV, utilitaire…)',
     'Recalculé à la main à chaque fois',
     'Non — un rendez-vous a une durée et un prix uniques',
@@ -43,16 +50,34 @@ export const besoinsRows: string[][] = [
     `Oui, groupés au temps de trajet réel (formule ${requiredPlanLabel('creneaux_intelligents')})`,
   ],
   [
+    'Devis en ligne, avec les photos du client',
+    'Photos et prix échangés par message',
+    'Non — un rendez-vous, pas un devis',
+    `Oui, le client envoie ses photos, tu réponds avec ton prix, il accepte et choisit son créneau (dès la formule ${requiredPlanLabel('facturation')})`,
+  ],
+  [
     'Acompte à la réservation',
     'À réclamer par message',
     'Dépend de l’outil et de son offre',
     'Oui, payé par ton propre lien de paiement : WashBoard n’encaisse rien',
   ],
   [
+    'Rappels avant le rendez-vous',
+    'À envoyer soi-même, client par client',
+    'Dépend de l’outil et de son offre',
+    'Oui, par email, 24 h puis 3 h avant, réglable',
+  ],
+  [
     'Facturation conforme (SIRET, TVA, numérotation continue)',
     'Non — à refaire à part',
     'Non',
     `Oui, créée automatiquement à la fin du rendez-vous, envoyée par email aux clients professionnels (dès la formule ${requiredPlanLabel('facturation')})`,
+  ],
+  [
+    'Chiffre d’affaires et dépenses suivis',
+    'Un tableau Excel à tenir à jour',
+    'Non',
+    `Oui, par jour, semaine, mois ou année (dès la formule ${requiredPlanLabel('compta')})`,
   ],
   [
     'Clients réguliers sous abonnement ou contrat',
@@ -65,6 +90,12 @@ export const besoinsRows: string[][] = [
     'Carton papier, s’il ne le perd pas',
     'Non',
     'Oui, tampons et récompense appliqués automatiquement',
+  ],
+  [
+    'Anciens clients relancés',
+    'De mémoire, quand on y pense',
+    'Non',
+    `Oui, un message part tout seul après la dernière prestation (dès la formule ${requiredPlanLabel('followup')})`,
   ],
   [
     'Avis Google demandés après chaque prestation',

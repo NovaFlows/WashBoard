@@ -46,6 +46,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.8,
     },
+    ...['/logiciel-detailing', '/logiciel-lavage-auto-outre-mer'].map(chemin => ({
+      url: `${SITE_URL}${chemin}`,
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    })),
     {
       url: `${SITE_URL}/facturation-laveur-auto`,
       changeFrequency: 'monthly',

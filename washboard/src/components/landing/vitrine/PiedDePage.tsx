@@ -6,12 +6,15 @@ import { getT } from '@/lib/i18n/serveur'
 const COLONNES = [
   { titre: 'Métiers', liens: [
     { href: '/logiciel-lavage-auto', label: 'Logiciel lavage auto' },
+    { href: '/logiciel-detailing', label: 'Logiciel detailing' },
+    { href: '/logiciel-lavage-auto-outre-mer', label: 'Lavage auto en outre-mer' },
     { href: '/logiciel-nettoyage-canape', label: 'Nettoyage de canapés' },
     { href: '/optimisation-tournee-lavage-auto', label: 'Optimiser sa tournée' },
     { href: '/meilleur-logiciel-lavage-auto', label: 'Meilleur logiciel lavage auto' },
   ] },
   { titre: 'Ressources', liens: [
     { href: '/blog', label: 'Blog' },
+    { href: '/blog/assistant-ia-laveur-auto', label: 'L’IA pour laveur auto' },
     { href: '#faq', label: 'FAQ' },
     { href: '#tarifs', label: 'Tarifs' },
   ] },
