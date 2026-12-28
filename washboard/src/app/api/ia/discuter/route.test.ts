@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SLUG_DEMO } from '@/lib/slugDemo'
 import { fauxAdmin } from '@/lib/ia/fauxAdmin.test-aide'
 
 // Parler à un collègue de « Mon équipe ». Ce qui compte : rien n'est modifié sans « Valider », et un laveur ne voit que ses données.
@@ -19,6 +20,7 @@ vi.mock('@/lib/ia/session', () => ({
 vi.mock('@anthropic-ai/sdk', () => ({
   default: class { messages = { create: async (a: Record<string, unknown>) => { etat.recus.push(structuredClone(a)); const r = etat.reponses.shift(); if (r instanceof Error) throw r; return r } } },
 }))
+const { BUDGET_JOUR, jourUsage, lireUsageDuJour } = await import('@/lib/ia/usage')
 const { POST } = await import('./route')
 
 const rep = (stop_reason: string, ...content: Bloc[]) => ({ stop_reason, content, usage: { input_tokens: 1, output_tokens: 1 } })
@@ -27,6 +29,8 @@ const outil = (name: string, input: unknown, id = 't1') => ({ type: 'tool_use', 
 const envoyer = async (corps: unknown) => { const r = await POST(new Request('https://www.washboard.fr/x', { method: 'POST', body: JSON.stringify(corps) }) as never); return { statut: r.status, j: await r.json() } }
 const demande = (texte = 'Bloque samedi') => ({ agent: 'secretaire', tours: [{ de: 'moi', texte }] })
 const BLOQUER = { du: '2099-01-02', au: '2099-01-02' }
+/** Une réponse coûte trois fois rien, mais compte toujours au moins 1 %. */
+const PEU = { pourcent: 1, plusHaut: false }
 let n = 0
 
 beforeEach(() => {
@@ -46,7 +50,7 @@ describe('POST /api/ia/discuter', () => {
   it('lit les données du laveur connecté, au prénom, puis répond', async () => {
     etat.reponses = [rep('tool_use', { type: 'thinking', thinking: '', signature: 's' }, outil('voir_planning', { du: '2099-01-02', au: '2099-01-02' })), dit('Thomas à 10 h.')]
     const { statut, j } = await envoyer(demande('Qui samedi ?'))
-    expect([statut, j]).toEqual([200, { texte: 'Thomas à 10 h.', actions: [] }])
+    expect([statut, j]).toEqual([200, { texte: 'Thomas à 10 h.', actions: [], usage: PEU }])
     const suite = etat.recus[1].messages as { role: string; content: Bloc[] }[]
     // La réflexion est rendue telle quelle, l'API l'exige.
     expect(suite[1].content[0]).toEqual({ type: 'thinking', thinking: '', signature: 's' })
@@ -73,7 +77,7 @@ describe('POST /api/ia/discuter', () => {
   it('ne modifie RIEN tant que le laveur n’a pas validé', async () => {
     etat.reponses = [rep('tool_use', { type: 'text', text: 'Voici.' }, outil('bloquer_un_moment', { ...BLOQUER, resume: 'Fermer le samedi 2.' }))]
     const { j } = await envoyer(demande())
-    expect(j).toEqual({ texte: 'Voici.', actions: [{ outil: 'bloquer_un_moment', titre: 'Bloquer un moment', resume: 'Fermer le samedi 2.', args: BLOQUER }] })
+    expect(j).toEqual({ texte: 'Voici.', actions: [{ outil: 'bloquer_un_moment', titre: 'Bloquer un moment', resume: 'Fermer le samedi 2.', args: BLOQUER }], usage: PEU })
     expect(etat.routes).toEqual([])
   })
   it('« Valider » : passe par la route de l’écran, au nom du laveur connecté, puis le collègue conclut', async () => {
@@ -105,7 +109,7 @@ describe('POST /api/ia/discuter', () => {
       rep('tool_use', outil('bloquer_un_moment', BLOQUER)), dit('Quel samedi ?'),
     ]
     const { j } = await envoyer(demande())
-    expect(j).toEqual({ texte: 'Quel samedi ?', actions: [] })
+    expect(j).toEqual({ texte: 'Quel samedi ?', actions: [], usage: PEU })
     const erreurs = JSON.stringify(etat.recus[2].messages)
     expect(erreurs).toContain('Informations invalides')
     expect(erreurs).toContain('Il manque « resume »')
@@ -117,11 +121,13 @@ describe('POST /api/ia/discuter', () => {
     for (const c of mauvais) expect((await envoyer(c)).statut, JSON.stringify(c)?.slice(0, 80)).toBe(400)
     expect(etat.recus).toEqual([])
   })
-  it('fermée sans connexion, hors AutoNett, compte suspendu, fiche illisible, sans clé', async () => {
+  it('fermée sans connexion, en Découverte, sur la démo, compte suspendu, fiche illisible, sans clé', async () => {
     etat.connecte = false
     expect((await envoyer(demande())).statut).toBe(401)
     etat.connecte = true
-    etat.tables.washers[0].slug = 'kookii-clean-test'
+    etat.tables.washers[0].plan = 'decouverte'
+    expect((await envoyer(demande())).statut).toBe(403)
+    Object.assign(etat.tables.washers[0], { plan: 'pro', slug: SLUG_DEMO })
     expect((await envoyer(demande())).statut).toBe(403)
     Object.assign(etat.tables.washers[0], { slug: 'autonettoyage', account_status: 'suspended' })
     expect((await envoyer(demande())).statut).toBe(403)
@@ -142,5 +148,40 @@ describe('POST /api/ia/discuter', () => {
     let dernier = 0
     for (let i = 0; i < 31; i++) { etat.reponses = [dit('ok')]; dernier = (await envoyer(demande())).statut }
     expect(dernier).toBe(429)
+  })
+  describe('limite du jour', () => {
+    const jour = () => jourUsage(Date.now(), 'Europe/Paris')
+    const depense = () => etat.tables.usage_equipe_ia?.find(l => l.washer_id === etat.id)?.montant
+    const plein = () => { etat.tables.usage_equipe_ia = [{ washer_id: etat.id, jour: jour(), montant: BUDGET_JOUR.pro }] }
+    it('atteinte : le collègue ne répond plus, et l’IA n’est pas appelée', async () => {
+      plein()
+      const { statut, j } = await envoyer(demande())
+      expect([statut, j.usage]).toEqual([429, { pourcent: 100, plusHaut: false }])
+      expect(etat.recus).toEqual([])
+    })
+    it('atteinte : « Valider » fait quand même la modification déjà proposée', async () => {
+      plein()
+      const { statut, j } = await envoyer({ ...demande(), actions: [{ outil: 'bloquer_un_moment', args: BLOQUER }] })
+      expect(statut).toBe(200)
+      expect(j).toMatchObject({ texte: '', faites: [{ ok: true }], usage: { pourcent: 100 } })
+      expect(etat.routes).toHaveLength(1)
+      expect(etat.recus).toEqual([])
+    })
+    it('celle d’un autre laveur ou d’hier ne compte pas', async () => {
+      etat.tables.usage_equipe_ia = [{ washer_id: 'voisin', jour: jour(), montant: 9e9 }, { washer_id: etat.id, jour: '2020-01-01', montant: 9e9 }]
+      etat.reponses = [dit('ok')]
+      expect((await envoyer(demande())).statut).toBe(200)
+    })
+    it('compte tous les échanges d’une réponse, même quand elle échoue ensuite', async () => {
+      const cher = (r: ReturnType<typeof rep>) => ({ ...r, usage: { input_tokens: 10_000, output_tokens: 1000 } })
+      etat.reponses = [cher(rep('tool_use', outil('voir_planning', { du: '2099-01-02', au: '2099-01-02' }))), new Error('panne')]
+      const { statut, j } = await envoyer(demande())
+      expect([statut, depense(), j.usage]).toEqual([502, 1500, PEU])
+      etat.reponses = [cher(dit('ok'))]
+      await envoyer(demande())
+      expect(depense()).toBe(3000)
+      // L'écran « Mon équipe », rouvert ensuite, lit le même total.
+      expect(await lireUsageDuJour(fauxAdmin(etat.tables), { id: etat.id, plan: 'pro', subscription_status: 'active' } as never, 'Europe/Paris')).toBe(3000)
+    })
   })
 })

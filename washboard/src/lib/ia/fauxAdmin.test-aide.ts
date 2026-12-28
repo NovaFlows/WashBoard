@@ -35,6 +35,15 @@ export function fauxAdmin(tables: Record<string, L[]>, pannes: string[] = []) {
     }
     return q
   }
+  /** `ajouter_usage_equipe` : la seule fonction de la base utilisée ici, elle additionne la dépense du jour. */
+  const rpc = async (_: string, p: L) => {
+    if (pannes.includes('rpc')) return { data: null, error: { code: 'XX000', message: 'panne' } }
+    const lignes = (tables.usage_equipe_ia ??= [])
+    let l = lignes.find(x => x.washer_id === p.p_washer_id && x.jour === p.p_jour)
+    if (!l) lignes.push(l = { washer_id: p.p_washer_id, jour: p.p_jour, montant: 0 })
+    l.montant = Number(l.montant) + Number(p.p_montant)
+    return { data: l.montant, error: null }
+  }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { from } as any
+  return { from, rpc } as any
 }

@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { ReponseEquipe } from '@/lib/ia/discussion'
+import type { UsageEquipe } from '@/lib/ia/usage'
 import { garderFils, lireFils, toursDuFil, type Fils, type MsgFil } from '@/lib/ia/fil'
 
 /** Les conversations avec « Mon équipe ». On peut changer de collègue pendant qu'un autre écrit : sa réponse arrive dans son fil. */
-export function useDiscussions(slug: string) {
+export function useDiscussions(slug: string, usageInitial: UsageEquipe) {
+  const [usage, setUsage] = useState(usageInitial)
   const [fils, setFils] = useState<Fils>({})
   const [ecrit, setEcrit] = useState<Record<string, boolean>>({})
   const [erreurs, setErreurs] = useState<Record<string, string | null>>({})
@@ -29,7 +31,10 @@ export function useDiscussions(slug: string) {
         body: JSON.stringify({ agent: id, tours: toursDuFil(fil(id)), ...(actions ? { actions: actions.map(a => ({ outil: a.outil, args: a.args })) } : {}) }),
       })
       const j = await res.json().catch(() => null)
+      if (typeof j?.usage?.pourcent === 'number') setUsage(j.usage)
       if (res.ok && typeof j?.texte === 'string') r = j as ReponseEquipe
+      // Limite du jour atteinte : la jauge le dit déjà.
+      else if (j?.usage?.pourcent >= 100) erreur = ''
       else erreur = j?.error ?? 'Je n’ai pas réussi à répondre. Réessayez.'
     } catch { /* message « pas de connexion » */ }
     setEcrit(x => ({ ...x, [id]: false }))
@@ -49,7 +54,7 @@ export function useDiscussions(slug: string) {
   }
 
   return {
-    fils, ecrit, erreurs,
+    fils, ecrit, erreurs, usage,
     envoyer(id: string, texte: string) {
       poser(id, [...fil(id).map(m => (m.etat === 'attente' ? { ...m, etat: 'remplacee' as const } : m)), { de: 'moi', texte }])
       void demander(id)

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
-import { FICHES, equipeOuverte, prenomPris, prenomPropre } from '@/lib/ia/equipe'
+import { FICHES, prenomPris, prenomPropre } from '@/lib/ia/equipe'
 import { lireEquipe, renommer } from '@/lib/ia/equipeServeur'
 import { iaPermise } from '@/lib/ia/services'
 import { migrationEnAttente } from '@/lib/migrationEnAttente'
@@ -22,7 +22,7 @@ export async function PATCH(req: NextRequest) {
   const admin = createAdminClient()
   const { data: fiche, error } = await admin.from('washers').select('*').eq('id', washerId).maybeSingle()
   if (error || !fiche) return errorResponse('ia.fiche_illisible', error ?? new Error('Fiche absente'), { washerId })
-  if (!iaPermise(fiche) || !equipeOuverte(fiche.slug)) return NextResponse.json({ error: 'Cette fonction n’est pas encore ouverte sur votre compte.' }, { status: 403 })
+  if (!iaPermise(fiche)) return NextResponse.json({ error: 'Cette fonction n’est pas encore ouverte sur votre compte.' }, { status: 403 })
   if (prenomPris(await lireEquipe(admin, washerId), agent, prenom)) return NextResponse.json({ error: 'Ce prénom est déjà pris dans votre équipe.' }, { status: 409 })
   try {
     await renommer(admin, washerId, agent, prenom)

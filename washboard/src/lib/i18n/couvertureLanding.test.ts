@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FAQ_ITEMS } from '@/lib/faq'
 import { besoinsHead, besoinsRows } from '@/lib/comparatifAuto'
-import { PLAN_CARDS, LIBELLE_CONTACT, LIBELLE_RDV_BUSINESS, freeMonthsLabel } from '@/lib/plan'
+import { PLAN_CARDS, LIBELLE_CONTACT, LIBELLE_RDV_BUSINESS, LIGNES_EQUIPE_IA, freeMonthsLabel } from '@/lib/plan'
 import { COLONNES, ET_AUSSI } from '@/components/landing/vitrine/ToutEnUn'
 import { en } from './dictionnaires/en'
 import { es } from './dictionnaires/es'
@@ -15,7 +15,7 @@ const SANS_LETTRES = /^[^A-Za-zÀ-ÿ]*[A-Za-zÀ-ÿ]?[^A-Za-zÀ-ÿ]*$/
 const textes = [
   ...FAQ_ITEMS.flatMap(i => [i.q, i.a]),
   ...besoinsHead, ...besoinsRows.flat(),
-  ...PLAN_CARDS.flatMap(c => [c.tagline, ...c.features]), LIBELLE_CONTACT, LIBELLE_RDV_BUSINESS, freeMonthsLabel(),
+  ...PLAN_CARDS.flatMap(c => [c.tagline, ...c.features]), LIBELLE_CONTACT, LIBELLE_RDV_BUSINESS, ...LIGNES_EQUIPE_IA, freeMonthsLabel(),
   ...COLONNES.flatMap(c => [c.titre, c.sous, ...c.items.flatMap(i => [i.titre, i.texte])]), ...ET_AUSSI,
 ].filter(t => !SANS_LETTRES.test(t))
 

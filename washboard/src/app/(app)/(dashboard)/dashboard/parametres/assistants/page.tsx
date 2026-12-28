@@ -2,7 +2,6 @@ import { notFound, redirect } from 'next/navigation'
 import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
 import AssistantsV2 from '@/components/ia/AssistantsV2'
 import { listerConnexions } from '@/lib/ia/connexions'
-import { equipeOuverte } from '@/lib/ia/equipe'
 import { adresseMcp } from '@/lib/ia/regles'
 import { getT } from '@/lib/i18n/serveur'
 import { iaOuverte, iaPermise } from '@/lib/ia/services'
@@ -22,12 +21,11 @@ export default async function AssistantsPage() {
   if (!iaOuverte(washer.slug)) notFound()
   if (!iaPermise(washer)) {
     const t = await getT()
-    return <OffreVerrouilleeV2 feature="assistants_ia" titre={t('Mes assistants')} description={t('Demandez votre planning, déplacez un rendez-vous ou changez vos réglages en parlant à Claude ou ChatGPT.')} />
+    return <OffreVerrouilleeV2 feature="assistants_ia" titre={t('Mon équipe')} description={t('Huit collègues IA vous aident dans WashBoard : agenda, prix, chiffres, réponses aux clients. Et vous pouvez aussi tout gérer en parlant à Claude ou ChatGPT.')} />
   }
   return (
     <AssistantsV2
       adresse={adresseMcp()}
-      equipe={equipeOuverte(washer.slug)}
       connexions={await listerConnexions(createAdminClient(), washer.id)}
       liste={{ nom: washer.name, slug: washer.slug, plan: washer.plan, grandfathered: washer.grandfathered }}
     />

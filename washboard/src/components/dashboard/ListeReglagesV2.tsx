@@ -16,7 +16,6 @@ import { NOMS_PROPOSES, iaOuverte } from '@/lib/ia/services'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
 import Link from 'next/link'
 import { useRef, useState, useEffect } from 'react'
-import { equipeOuverte } from '@/lib/ia/equipe'
 import { useEcranRail } from '@/hooks/useEcranRail'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { annoncerNavigation } from '@/components/dashboard/BarreBasV2'
@@ -161,7 +160,7 @@ export default function ListeReglagesV2({
   const contrats = contratsOuverts(slug) && peut('contrats')
   // Sur ordinateur, « Mon équipe » du menu de gauche les remplace.
   const rail = useEcranRail()
-  const assistants = iaOuverte(slug) && !(rail && equipeOuverte(slug) && peut('assistants_ia'))
+  const assistants = iaOuverte(slug) && !(rail && peut('assistants_ia'))
   const { etat: etatNotifications } = useNotificationsPush()
   const mobile = useDesignMobile()
   // Conservée telle quelle (voir ParametresFormV2 avant cette passe, 2026-09-27) : la carte

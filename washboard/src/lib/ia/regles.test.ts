@@ -1,3 +1,5 @@
+import { SLUG_DEMO } from '@/lib/slugDemo'
+import { IA_OUVERTE_A_TOUS } from './ouverture'
 import { describe, expect, it } from 'vitest'
 import { adressesDuClient, baseSite, creerClientId, defiRespecte, lireDemande, ressourceAcceptee, retourVers, serviceDeLAdresse } from './regles'
 import { iaOuverte, iaPermise, suiteConnexion } from './services'
@@ -49,13 +51,14 @@ describe('demande d’autorisation', () => {
     expect(suiteConnexion('/connecter-ia?a=1&b=%20')).toBe('/connecter-ia?a=1&b=%20')
     for (const v of ['https://pirate.fr', '//pirate.fr', '/dashboard', '/connecter-ia', '/connecter-ia/../x?', '/connecter-ia?a\\b', null]) expect(suiteConnexion(v)).toBeNull()
   })
-  it('réservé aux comptes d’AutoNett', () => {
+  it('ouvert aux comptes d’essai, ou à tous, à partir du Starter ; jamais sur la démo', () => {
     for (const s of ['autonettoyage', 'kookii-clean-test']) expect(iaOuverte(s)).toBe(true)
-    for (const s of ['kookii-clean', 'un-autre-laveur', '', null]) expect(iaOuverte(s)).toBe(false)
+    expect(iaOuverte('un-autre-laveur')).toBe(IA_OUVERTE_A_TOUS)
+    for (const s of [SLUG_DEMO, '', null]) expect(iaOuverte(s)).toBe(false)
     const w = { slug: 'autonettoyage', subscription_status: 'active' }
     for (const plan of ['starter', 'pro', 'business']) expect(iaPermise({ ...w, plan })).toBe(true)
     expect(iaPermise({ ...w, plan: 'decouverte' })).toBe(false)
-    expect(iaPermise({ ...w, plan: 'pro', slug: 'kookii-clean' })).toBe(false)
+    expect(iaPermise({ ...w, plan: 'pro', slug: SLUG_DEMO })).toBe(false)
     expect(iaPermise(null)).toBe(false)
   })
 })

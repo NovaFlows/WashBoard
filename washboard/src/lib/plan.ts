@@ -22,6 +22,7 @@
 // Les laveurs `grandfathered` (clients historiques) ont tout débloqué et aucun
 // plafond, quel que soit leur plan, pour ne jamais leur retirer un acquis.
 
+import { IA_OUVERTE_A_TOUS } from '@/lib/ia/ouverture'
 import { dateStrParis, minuitParisUTC } from '@/lib/dateUtils'
 
 /** Domaine servi en production (celui vers lequel washboard.fr redirige). */
@@ -584,7 +585,10 @@ export type PlanCard = {
 }
 
 /** Lignes des cartes marquées « Nouveau » (page d'accueil et écran Abonnement) : sorties de décembre 2026. */
+/** « Mon équipe » n'est annoncée qu'une fois ouverte à tous (lib/ia/ouverture.ts). */
+export const LIGNES_EQUIPE_IA: readonly string[] = ['Mon équipe : 8 collègues IA dans WashBoard', 'WashBoard dans votre Claude ou ChatGPT']
 export const NOUVEAUTES_OFFRES: readonly string[] = [
+  ...LIGNES_EQUIPE_IA,
   'Wash-E, l’assistant qui répond aux questions', 'Demandes de devis en ligne, avec photos', 'Abonnements et contrats signés en ligne',
   'Offres par email aux anciens clients', 'Coordonnées des visiteurs partis sans réserver', 'Page de réservation aux couleurs du site web',
 ]
@@ -625,6 +629,7 @@ export const PLAN_CARDS: PlanCard[] = [
       // Descendus du Pro le 2026-10-18 (voir MIN_PLAN).
       'Comptabilité et facturation conforme (SIRET, TVA)',
       'Demandes de devis en ligne, avec photos',
+      ...(IA_OUVERTE_A_TOUS ? LIGNES_EQUIPE_IA : []),
       `Avis Google automatiques — email et SMS (${SMS_QUOTA.starter}/mois)`,
       'Relances de suivi client',
     ],

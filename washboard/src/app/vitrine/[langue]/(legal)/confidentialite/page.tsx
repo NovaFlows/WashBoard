@@ -140,7 +140,7 @@ export default function Confidentialite() {
               ['Google LLC', 'Geocoding / Maps (calcul des zones)', 'USA'],
               ['Stripe Inc.', 'Paiement en ligne sécurisé', 'USA'],
               ['Meta Platforms Ireland Ltd', 'Mesure publicitaire, seulement si le prestataire l’a activée et si vous l’avez acceptée (voir §7.2). Meta est responsable de traitement, pas sous-traitant', 'UE / USA'],
-              ['Anthropic PBC', 'Assistant d’aide Wash-E (réservé aux laveurs) : le texte de la question posée, la page consultée, l’offre souscrite et l’état de configuration du compte (réglages faits ou non, sans leur contenu) sont transmis pour générer la réponse. Si la question porte sur vos rendez-vous ou votre chiffre d’affaires, s’y ajoutent vos rendez-vous du jour et du lendemain (heure, prestation, statut, prix et prénom du client) et vos totaux encaissés. Le nom de famille, le téléphone, l’e-mail et l’adresse de vos clients enregistrés dans WashBoard ne sont pas joints', 'USA'],
+              ['Anthropic PBC', 'Assistant d’aide Wash-E (réservé aux laveurs) : le texte de la question posée, la page consultée, l’offre souscrite et l’état de configuration du compte (réglages faits ou non, sans leur contenu) sont transmis pour générer la réponse. Si la question porte sur vos rendez-vous ou votre chiffre d’affaires, s’y ajoutent vos rendez-vous du jour et du lendemain (heure, prestation, statut, prix et prénom du client) et vos totaux encaissés. Le nom de famille, le téléphone, l’e-mail et l’adresse de vos clients enregistrés dans WashBoard ne sont pas joints. « Mon équipe » (réservée aux laveurs, si leur offre l’ouvre) : voir ci-dessous', 'USA'],
               ['Cloudflare Inc.', 'Vérification anti-robots des formulaires de réservation (Turnstile)', 'USA / CDN mondial'],
             ].map(([p, r, l]) => (
               <tr key={p}>
@@ -154,6 +154,24 @@ export default function Confidentialite() {
         <p>
           Les transferts hors UE sont encadrés par les clauses contractuelles types de la Commission européenne ou
           le mécanisme EU-US Data Privacy Framework selon les prestataires.
+        </p>
+        <h3>« Mon équipe » : les collègues IA dans WashBoard</h3>
+        <p>
+          Quand un laveur écrit à un collègue de « Mon équipe », son message, la discussion en cours et les informations
+          nécessaires pour répondre sont transmis à Anthropic, sous-traitant de WashBoard, qui génère la réponse :
+          rendez-vous (date, heure, prestation, prix, statut et prénom du client), clients qui ne sont pas revenus
+          (prénom, dernière prestation et date), absences, chiffres et dépenses, prestations, promotions et réglages du
+          compte. Rien n&apos;est transmis tant que le laveur n&apos;écrit pas.
+        </p>
+        <p>
+          WashBoard ne transmet ni le nom de famille, ni le téléphone, ni l&apos;e-mail, ni l&apos;adresse des clients,
+          sauf si le laveur les écrit lui-même dans la discussion. Les réponses sont produites par une intelligence
+          artificielle et peuvent contenir des erreurs ; aucune modification n&apos;est faite sans la validation du laveur.
+        </p>
+        <p>
+          La discussion est conservée dans le navigateur du laveur, qui peut l&apos;effacer à tout moment : WashBoard ne
+          l&apos;enregistre pas dans sa base. WashBoard conserve seulement la date du dernier échange avec chaque
+          collègue et, pour chaque jour, la part utilisée de la limite du compte.
         </p>
         <h3>Assistants reliés par le laveur (Claude, ChatGPT)</h3>
         <p>

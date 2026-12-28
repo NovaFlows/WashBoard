@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ACCORD_ECRIT, APPELER, CONSIGNES, OUTILS, decrireOutils } from './outils'
 import { listeEquipe, roleDe, type Membre } from './equipe'
+import type { UsageEquipe } from './usage'
 
 // Parler à un collègue de « Mon équipe » directement dans WashBoard (Alexandre, 2026-12-28), sans passer par Claude ni ChatGPT.
 //
@@ -19,7 +20,7 @@ export const MAX_ACTIONS = 8
 export type TourEquipe = { de: 'moi' | 'collegue' | 'note'; texte: string }
 /** Une modification préparée. `resume` : la phrase montrée au laveur au-dessus du bouton. */
 export type ActionProposee = { outil: string; titre: string; resume: string; args: Record<string, unknown> }
-export type ReponseEquipe = { texte: string; actions: ActionProposee[]; note?: string; faites?: { titre: string; ok: boolean }[] }
+export type ReponseEquipe = { texte: string; actions: ActionProposee[]; usage: UsageEquipe; note?: string; faites?: { titre: string; ok: boolean }[] }
 
 export function lireTours(v: unknown): TourEquipe[] {
   if (!Array.isArray(v)) return []

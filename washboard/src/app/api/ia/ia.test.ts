@@ -1,5 +1,6 @@
 import { createHash } from 'crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SLUG_DEMO } from '@/lib/slugDemo'
 import { fauxAdmin } from '@/lib/ia/fauxAdmin.test-aide'
 
 // Mêmes réponses en local, sur la CI et chez Vercel (qui lance les tests avec NODE_ENV=production).
@@ -60,7 +61,7 @@ describe('du bouton « Connecter » au premier appel', () => {
     expect((await autoriser(json({ demande: await demander(), accepte: true }))).status).toBe(403)
     Object.assign(etat.tables.washers[0], { plan: 'starter' })
     expect((await appel(access_token)).status).toBe(200)
-    Object.assign(etat.tables.washers[0], { slug: 'un-autre' })
+    Object.assign(etat.tables.washers[0], { slug: SLUG_DEMO })
     expect((await appel(access_token)).status).toBe(401)
   })
   it('« Refuser » ne crée rien', async () => {
@@ -76,7 +77,7 @@ describe('du bouton « Connecter » au premier appel', () => {
     expect((await autoriser(json(corps))).status).toBe(403)
     etat.support = false; etat.connecte = false
     expect((await autoriser(json(corps))).status).toBe(401)
-    etat.connecte = true; etat.tables.washers[0].slug = 'kookii-clean'
+    etat.connecte = true; etat.tables.washers[0].slug = SLUG_DEMO
     expect((await autoriser(json(corps))).status).toBe(403)
     expect(etat.tables.connexions_ia).toBeUndefined()
   })

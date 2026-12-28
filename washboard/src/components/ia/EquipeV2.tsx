@@ -11,24 +11,26 @@ import { useDiscussions } from '@/hooks/useDiscussions'
 import { useEcranRail } from '@/hooks/useEcranRail'
 import { FICHES, type Membre } from '@/lib/ia/equipe'
 import { SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
+import type { UsageEquipe } from '@/lib/ia/usage'
 import CadreAssistants from './CadreAssistants'
 import ConnexionsAssistants from './ConnexionsAssistants'
 import DiscussionEquipe from './DiscussionEquipe'
+import JaugeEquipe from './JaugeEquipe'
 import Personnage from './Personnage'
 
-// « Mon équipe » : les Agents IA en personnages. Le laveur en touche un et lui parle ici même (DiscussionEquipe.tsx), sans rien connecter.
+// « Mon équipe » : les collègues IA en personnages. Le laveur en touche un et lui parle ici même (DiscussionEquipe.tsx), sans rien connecter.
 // Sur ordinateur, c'est un onglet du menu de gauche : Claude et ChatGPT s'y relient aussi, à droite de l'équipe (Alexandre, 2026-12-27).
 
 const ASSISTANTS = '/dashboard/parametres/assistants'
 
 /** `?qui=` : la conversation ouverte (visage touché sur l'accueil, ou ici). Dans l'adresse, pour que « Précédent » ramène à l'équipe. */
-export default function EquipeV2({ equipe, adresse, connexions, liste }: { equipe: Membre[]; adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps }) {
+export default function EquipeV2({ equipe, adresse, connexions, liste, usage }: { equipe: Membre[]; adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps; usage: UsageEquipe }) {
   const t = useT()
   const router = useRouter()
   const immobile = useReducedMotion()
   const onglet = useEcranRail()
   const qui = useSearchParams().get('qui')
-  const discussions = useDiscussions(liste.slug ?? '')
+  const discussions = useDiscussions(liste.slug ?? '', usage)
   const [aRelier, setARelier] = useState<ServiceIA | null>(null)
   const [renommes, setRenommes] = useState<Record<string, string>>({})
   const services = SERVICES_IA.filter(s => connexions.some(c => c.service === s))
@@ -63,6 +65,7 @@ export default function EquipeV2({ equipe, adresse, connexions, liste }: { equip
 
   return (
     <CadreAssistants titre={t('Mon équipe')} sousTitre={t('Touchez un collègue pour lui parler')} parent={onglet ? undefined : { href: ASSISTANTS, label: t('Mes assistants') }} seul liste={liste}>
+      <JaugeEquipe usage={discussions.usage} />
       <div className={onglet ? 'flex flex-col gap-6 min-[1180px]:flex-row min-[1180px]:items-start' : ''}>
         <ul className={`grid min-w-0 flex-1 gap-3 ${onglet ? 'grid-cols-4' : 'grid-cols-2'}`}>
           {membres.map((m, i) => (

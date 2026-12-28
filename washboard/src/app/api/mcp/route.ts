@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { porteurDuJeton } from '@/lib/ia/connexions'
-import { consigneEquipe, equipeOuverte } from '@/lib/ia/equipe'
+import { consigneEquipe } from '@/lib/ia/equipe'
 import { lireEquipe } from '@/lib/ia/equipeServeur'
 import { CONSIGNES, OUTILS, appelerOutil, decrireOutils, type LaveurIA } from '@/lib/ia/outils'
 import { traiterMessage } from '@/lib/ia/protocole'
@@ -39,9 +39,9 @@ export async function POST(req: Request) {
     let message: unknown = null
     try { message = JSON.parse(texte) } catch { /* `traiterMessage` refuse un message vide */ }
 
-    const equipe = equipeOuverte(washer.slug) ? await lireEquipe(admin, washer.id) : undefined
+    const equipe = await lireEquipe(admin, washer.id)
     const { statut, corps } = await traiterMessage(message, {
-      nom: 'WashBoard', version: '1.0.0', consignes: equipe ? `${CONSIGNES}\n${consigneEquipe(equipe)}` : CONSIGNES, outils: decrireOutils(porteur.peut_modifier, equipe),
+      nom: 'WashBoard', version: '1.0.0', consignes: `${CONSIGNES}\n${consigneEquipe(equipe)}`, outils: decrireOutils(porteur.peut_modifier, equipe),
       appeler: async (nom, args) => {
         const r = await appelerOutil({
           admin, washer: washer as LaveurIA, fuseau: fuseauDuLaveur(washer), peutModifier: porteur.peut_modifier, maintenant: Date.now(), equipe,

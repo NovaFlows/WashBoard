@@ -9,6 +9,7 @@ import type { Discussions } from '@/hooks/useDiscussions'
 import { FICHES, PASSE_MOI, POINT_COMPLET, type Membre } from '@/lib/ia/equipe'
 import { estOui, morceaux, type MsgFil } from '@/lib/ia/fil'
 import { NOM_SERVICE, type ServiceIA } from '@/lib/ia/services'
+import JaugeEquipe from './JaugeEquipe'
 import Personnage from './Personnage'
 
 // La conversation avec un collègue, comme une messagerie d'entreprise (Alexandre, 2026-12-28 : « comme Teams, avec le bitmoji de Léa sur le côté »).
@@ -66,9 +67,12 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
   function envoyer(texte: string) {
     const propre = texte.trim()
     if (!propre || ecrit) return
+    const valide = fil.at(-1)?.etat === 'attente' && estOui(propre)
+    // Limite du jour atteinte : le texte reste dans le champ. Seule une proposition déjà faite peut encore être validée.
+    if (discussions.usage.pourcent >= 100 && !valide) return
     setSaisie('')
     // « Oui » tapé au clavier vaut le bouton : c'est la réponse la plus naturelle à une proposition.
-    if (fil.at(-1)?.etat === 'attente' && estOui(propre)) discussions.valider(id)
+    if (valide) discussions.valider(id)
     else discussions.envoyer(id, propre)
   }
   function copier(texte: string, i: number) { navigator.clipboard?.writeText(texte.replace(/\*\*/g, '')).then(() => { setCopie(i); setTimeout(() => setCopie(null), 1800) }, () => {}) }
@@ -179,7 +183,8 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
             className={`block min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-fond)] px-4 py-2.5 text-[16px] leading-[22px] placeholder:text-[color:var(--v2-color-gris)] focus:outline-none focus:ring-2 focus:ring-[color:var(--v2-color-accent)]/40 ${corps}`} />
           <button type="submit" disabled={!saisie.trim() || ecrit} aria-label={t('Envoyer')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[color:var(--v2-color-sur-accent)] disabled:opacity-40" style={{ background: 'var(--v2-color-accent)' }}><ArrowUp size={20} aria-hidden /></button>
         </div>
-        <p className={`mt-2 text-[12px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('{prenom} est une IA et peut se tromper. Rien ne change sans votre accord.', { prenom })}</p>
+        <div className="mt-2.5"><JaugeEquipe usage={discussions.usage} /></div>
+        <p className={`mt-1.5 text-[12px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('{prenom} est une IA et peut se tromper. Rien ne change sans votre accord.', { prenom })}</p>
       </form>
     </section>
   )

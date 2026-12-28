@@ -4,6 +4,7 @@ import CreneauxGroupes from './CreneauxGroupes'
 import { DemoProvider } from './demo'
 import Douleurs from './Douleurs'
 import Facturation from './Facturation'
+import EquipeIA from './EquipeIA'
 import Faq from './Faq'
 import Fidelite from './Fidelite'
 import Final from './Final'
@@ -15,6 +16,7 @@ import PiedDePage from './PiedDePage'
 import SectionDemo from './SectionDemo'
 import Tarifs from './Tarifs'
 import ToutEnUn from './ToutEnUn'
+import { IA_OUVERTE_A_TOUS } from '@/lib/ia/ouverture'
 import './base.css'
 import './vitrine.css'
 
@@ -33,6 +35,7 @@ export default function LandingVitrine() {
           <SectionDemo />
           <CoteClient />
           <Facturation />
+          {IA_OUVERTE_A_TOUS && <EquipeIA />}
           <Fidelite />
           <CreneauxGroupes />
           <ToutEnUn />

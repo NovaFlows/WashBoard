@@ -9,7 +9,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { useEcranRail } from '@/hooks/useEcranRail'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 
-/** En-tête et mise en page communs à « Mes assistants » et « Agents IA ». `parent` : l'écran juste au-dessus, quand ce n'est pas « Plus ».
+/** En-tête et mise en page communs à « Mes assistants » et « Mon équipe ». `parent` : l'écran juste au-dessus, quand ce n'est pas « Plus ».
  *  `seul` : sur ordinateur, l'écran vit dans l'onglet « Mon équipe », sans la liste de « Plus » à gauche. */
 export default function CadreAssistants({ titre: intitule, sousTitre, parent, seul = false, liste, children }: { titre: string; sousTitre: string; parent?: { href: string; label: string }; seul?: boolean; liste: ReglagesListeProps; children: React.ReactNode }) {
   const t = useT()

@@ -22,7 +22,6 @@ import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { ajouterJours, bornesInstants, jourParisDe } from '@/lib/chiffresPeriode'
 import { semaineAccueil } from '@/lib/semaineAccueil'
 import AccueilV2 from '@/components/dashboard/AccueilV2'
-import { equipeOuverte } from '@/lib/ia/equipe'
 import { lireEquipe } from '@/lib/ia/equipeServeur'
 import { iaPermise } from '@/lib/ia/services'
 import { washEOuvert } from '@/lib/washE/ouverture'
@@ -215,7 +214,7 @@ export default async function DashboardPage() {
     // Pastille « prospects à rappeler » (visiteurs partis sans réserver), là où la fonction est ouverte.
     demandesAbandonneesActives(washer) ? compterProspectsARappeler(admin, washer.id, 'dashboard') : Promise.resolve(0),
     // « Mon équipe » (agents IA), là où elle est ouverte.
-    iaPermise(washer) && equipeOuverte(washer.slug) ? lireEquipe(admin, washer.id) : Promise.resolve(undefined),
+    iaPermise(washer) ? lireEquipe(admin, washer.id) : Promise.resolve(undefined),
   ])
 
   // Même règle que dans les Paramètres : un comptage en échec ne doit pas

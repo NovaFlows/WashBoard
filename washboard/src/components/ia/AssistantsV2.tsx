@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Bot } from 'lucide-react'
 import { corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { CarteListe, Chevron, TitreSection } from '@/components/dashboard/ListeV2'
 import type { ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
@@ -17,14 +16,13 @@ import Personnage from './Personnage'
 // est plus proposé, mais son adresse reste valable (aide, Wash-E).
 const EXEMPLES = ['J’ai quoi demain ?', 'Décale le rendez-vous de Thomas à 15 h.', 'Bloque samedi après-midi.', 'Comment améliorer ma page de réservation ?']
 
-
-export default function AssistantsV2({ adresse, equipe = false, connexions, liste }: { adresse: string; equipe?: boolean; connexions: ConnexionIA[]; liste: ReglagesListeProps }) {
+export default function AssistantsV2({ adresse, connexions, liste }: { adresse: string; connexions: ConnexionIA[]; liste: ReglagesListeProps }) {
   const t = useT()
-  const ongletEquipe = useEcranRail() && equipe
+  const ongletEquipe = useEcranRail()
   const [ouvert, setOuvert] = useState<ServiceIA | null>(null)
 
   return (
-    <CadreAssistants titre={t('Mes assistants')} sousTitre={t('Gérez WashBoard en parlant à votre assistant')} liste={liste} seul={equipe} parent={ongletEquipe ? { href: '/dashboard/parametres/assistants/agents', label: t('Mon équipe') } : undefined}>
+    <CadreAssistants titre={t('Mes assistants')} sousTitre={t('Gérez WashBoard en parlant à votre assistant')} liste={liste} seul parent={ongletEquipe ? { href: '/dashboard/parametres/assistants/agents', label: t('Mon équipe') } : undefined}>
       <div><ConnexionsAssistants adresse={adresse} connexions={connexions} ouvert={ouvert} onOuvrir={setOuvert} /></div>
 
       <div>
@@ -35,12 +33,10 @@ export default function AssistantsV2({ adresse, equipe = false, connexions, list
       </div>
 
       <Link href="/dashboard/parametres/assistants/agents" className="flex min-h-[68px] items-center gap-3.5 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-3 transition-colors duration-100 active:bg-[color:var(--v2-filet)]">
-        {equipe
-          ? <span aria-hidden className="flex shrink-0 -space-x-3">{['secretaire', 'planning', 'page'].map(id => <Personnage key={id} id={id} cadrage="tete" className="h-11 w-11 rounded-full ring-2 ring-[color:var(--v2-color-surface)]" />)}</span>
-          : <Bot size={24} strokeWidth={1.8} aria-hidden className="shrink-0" style={{ color: 'var(--v2-color-accent)' }} />}
+        <span aria-hidden className="flex shrink-0 -space-x-3">{['secretaire', 'planning', 'page'].map(id => <Personnage key={id} id={id} cadrage="tete" className="h-11 w-11 rounded-full ring-2 ring-[color:var(--v2-color-surface)]" />)}</span>
         <span className="min-w-0 flex-1">
-          <span className={`block text-[16px] ${corpsFort}`}>{equipe ? t('Mon équipe') : t('Agents IA')}</span>
-          <span className={`mt-0.5 block text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{equipe ? t('Huit collègues prêts à vous aider') : t('Un secrétaire, un conseiller prix… prêts à l’emploi')}</span>
+          <span className={`block text-[16px] ${corpsFort}`}>{t('Mon équipe')}</span>
+          <span className={`mt-0.5 block text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('Huit collègues prêts à vous aider')}</span>
         </span>
         <Chevron />
       </Link>

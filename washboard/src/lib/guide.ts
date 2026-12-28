@@ -26,6 +26,7 @@
 // Les noms d'offre cités dans les réponses viennent de plan.ts (MIN_PLAN, SMS_QUOTA) : la
 // grille a bougé le 2026-10-18 (comptabilité, facturation, avis et relances passés au Starter),
 // et un nom d'offre écrit en dur dans une réponse était déjà devenu faux.
+import { IA_OUVERTE_A_TOUS } from '@/lib/ia/ouverture'
 import { quotaSmsEnClair, requiredPlanLabel } from '@/lib/plan'
 
 export type GuideEntry = {
@@ -42,6 +43,39 @@ export type GuideSection = {
   title: string
   summary: string
   entries: GuideEntry[]
+}
+
+/** Montrée une fois « Mon équipe » ouverte à tous. */
+export const GUIDE_EQUIPE: GuideSection = {
+  id: 'equipe-ia',
+  title: 'Mon équipe (assistants IA)',
+  summary: 'Parler à vos collègues IA, dans WashBoard ou depuis Claude et ChatGPT.',
+  entries: [
+    {
+      id: 'equipe-parler',
+      question: 'Comment parler à mon équipe ?',
+      answer: `Ouvrez [Mon équipe](/dashboard/parametres/assistants/agents), touchez un collègue et écrivez-lui, comme dans une messagerie. Léa s'occupe de l'agenda, Hugo des jours vides, Inès de votre page, Marc des chiffres, Sofia des prix, Jules des réponses aux clients, Nina des publications et Malik des clients à faire revenir. Rien à installer ni à connecter : c'est compris à partir de l'offre ${requiredPlanLabel('assistants_ia')}. Ce sont des assistants IA : ils lisent vos vraies données, mais ils peuvent se tromper.`,
+      keywords: ['equipe', 'ia', 'assistant', 'lea', 'hugo', 'ines', 'marc', 'sofia', 'jules', 'nina', 'malik', 'collegue', 'agent', 'discussion'],
+    },
+    {
+      id: 'equipe-valider',
+      question: 'Mon équipe peut-elle modifier mon compte toute seule ?',
+      answer: "Non. Quand un collègue veut changer quelque chose, il vous montre ce qu'il va faire, avec un bouton « Valider ». Tant que vous ne le touchez pas, rien ne change. S'il déplace ou annule un rendez-vous, le client n'est pas prévenu : pensez à l'appeler.",
+      keywords: ['valider', 'modifier', 'accord', 'securite', 'equipe', 'ia'],
+    },
+    {
+      id: 'equipe-limite',
+      question: 'Que veut dire le pourcentage dans Mon équipe ?',
+      answer: "C'est la part de votre limite du jour déjà utilisée. Une petite question en prend peu, un point complet davantage. À 100 %, votre équipe s'arrête et revient le lendemain à minuit. La limite est plus haute avec les offres Pro et Business.",
+      keywords: ['limite', 'pourcentage', 'credit', 'utilisation', 'quota', 'equipe', 'ia'],
+    },
+    {
+      id: 'equipe-claude',
+      question: 'Puis-je utiliser mon Claude ou mon ChatGPT ?',
+      answer: "Oui, en plus. Dans [Mes assistants](/dashboard/parametres/assistants), touchez « Connecter » et suivez les étapes, une seule fois. Vous pourrez ensuite gérer WashBoard en parlant à votre Claude ou à votre ChatGPT, avec votre propre abonnement : cela n'entame pas la limite de votre équipe dans WashBoard.",
+      keywords: ['claude', 'chatgpt', 'connecter', 'assistant', 'mcp', 'connecteur'],
+    },
+  ],
 }
 
 export const GUIDE: GuideSection[] = [
@@ -479,6 +513,7 @@ export const GUIDE: GuideSection[] = [
       },
     ],
   },
+  ...(IA_OUVERTE_A_TOUS ? [GUIDE_EQUIPE] : []),
   {
     id: 'aide',
     title: 'Besoin d’aide ?',

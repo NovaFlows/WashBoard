@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { de } from '@/lib/i18n/dictionnaires/de'
 import { en } from '@/lib/i18n/dictionnaires/en'
 import { es } from '@/lib/i18n/dictionnaires/es'
+import { SLUG_DEMO } from '@/lib/slugDemo'
 import { AGENTS_IA } from './agents'
-import { EQUIPE_DE_DEPART, FICHES, PASSE_MOI, POINT_COMPLET, consigneEquipe, equipeOuverte, prenomPris, prenomPropre, roleDe, trouverMembre } from './equipe'
+import { EQUIPE_DE_DEPART, FICHES, PASSE_MOI, POINT_COMPLET, consigneEquipe, prenomPris, prenomPropre, roleDe, trouverMembre } from './equipe'
 import { lireEquipe, noterAppel, renommer } from './equipeServeur'
+import { iaOuverte } from './services'
 import { fauxAdmin } from './fauxAdmin.test-aide'
 import { OUTILS, appelerOutil, decrireOutils, type ContexteIA } from './outils'
 
@@ -25,9 +27,9 @@ beforeEach(() => {
 const ctx = (): ContexteIA => ({ admin: fauxAdmin(etat.tables, etat.pannes), washer: { id: 'w1', slug: 'autonettoyage', name: 'T', user_id: 'u1' }, fuseau: 'Europe/Paris', peutModifier: false, maintenant: MAINTENANT, equipe: EQUIPE_DE_DEPART, agir: async () => { throw new Error('inutile') } })
 
 describe('Mon équipe', () => {
-  it('ouverte sur AutoNett seulement', () => {
-    expect(equipeOuverte('autonettoyage')).toBe(true)
-    for (const s of ['autonett-test', 'kookii-clean-test', 'kookii-clean', '', null]) expect(equipeOuverte(s)).toBe(false)
+  it('jamais sur le compte de démo, ni sans adresse de page', () => {
+    for (const s of [SLUG_DEMO, '', null]) expect(iaOuverte(s)).toBe(false)
+    expect(iaOuverte('autonettoyage')).toBe(true)
   })
   it('un collègue par agent, avec un prénom unique et valable', () => {
     expect(Object.keys(FICHES).sort()).toEqual(AGENTS_IA.map(a => a.id).sort())
@@ -91,7 +93,7 @@ describe('changer un prénom', () => {
     etat.connecte = false
     expect((await changer({ agent: 'prix', prenom: 'Zoé' })).status).toBe(401)
     etat.connecte = true
-    etat.tables.washers[0].slug = 'kookii-clean-test'
+    etat.tables.washers[0].slug = SLUG_DEMO
     expect((await changer({ agent: 'prix', prenom: 'Zoé' })).status).toBe(403)
     etat.tables.washers[0].slug = 'autonettoyage'
     etat.pannes = ['equipe_ia']
