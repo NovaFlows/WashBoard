@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { getArticle, SITE_URL } from '@/lib/blog'
+import { getArticle, SITE_URL, titreGoogle } from '@/lib/blog'
 import { lienPageMetierTraduit } from '@/lib/metiers'
 import { requiredPlanLabel } from '@/lib/plan'
 import { FICHES } from '@/lib/ia/equipe'
@@ -23,7 +23,7 @@ const url = `${SITE_URL}/blog/${article.slug}`
 // - reste dans l'application : clôture, factures, devis, abonnement : lib/ia/outils.ts (CONSIGNES)
 
 export const metadata: Metadata = {
-  title: `${article.title} | WashBoard`,
+  title: titreGoogle(article),
   description: article.description,
   alternates: { canonical: url },
   openGraph: {

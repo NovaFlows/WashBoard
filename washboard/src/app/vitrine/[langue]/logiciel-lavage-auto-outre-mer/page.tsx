@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { SITE_URL } from '@/lib/blog'
 import { requiredPlanLabel } from '@/lib/plan'
 import { resumeOffres } from '@/lib/resumeOffres'
-import MetierPageTemplate, { type MetierFeature, type MetierProblem } from '@/components/metiers/MetierPageTemplate'
+import MetierPageTemplate, { type MetierCovered, type MetierFeature, type MetierProblem } from '@/components/metiers/MetierPageTemplate'
 import type { FaqItem } from '@/components/blog/Prose'
 import { imagePartage } from '@/lib/imagePartage'
 import { alt as altImage } from '@/app/logiciel-lavage-auto-outre-mer/opengraph-image'
@@ -21,7 +21,7 @@ import { alt as altImage } from '@/app/logiciel-lavage-auto-outre-mer/opengraph-
 
 const title = 'Logiciel de lavage auto en outre-mer | WashBoard'
 const description =
-  'Laveur auto en Guadeloupe, Martinique, Guyane, à La Réunion, Mayotte ou dans le Pacifique : réservation en ligne à l’heure locale, agenda et factures.'
+  'Laveur auto en Guadeloupe, Martinique, Guyane, à La Réunion, Mayotte ou dans le Pacifique : l’application de réservation en ligne et d’agenda à l’heure locale.'
 const url = `${SITE_URL}/logiciel-lavage-auto-outre-mer`
 
 export const metadata: Metadata = {
@@ -59,7 +59,7 @@ const fonctionnalites: MetierFeature[] = [
   },
   {
     titre: 'Les adresses de chez toi sont reconnues',
-    desc: 'Ton client commence à taper, l’adresse s’affiche : Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Nouvelle-Calédonie et Polynésie française.',
+    desc: 'WashBoard cherche avec Google Maps. Ton client commence à taper, son adresse s’affiche, même à Kourou, au Tampon ou à Papeete.',
   },
   {
     titre: 'Ton numéro marche tel quel',
@@ -67,19 +67,30 @@ const fonctionnalites: MetierFeature[] = [
   },
   {
     titre: 'Des frais de déplacement au trajet réel',
-    desc: 'Au temps de route ou au kilomètre, c’est toi qui choisis. Le client voit le prix avant de réserver, et tu ne traverses plus l’île gratuitement.',
+    desc: 'Le trajet est calculé avec Google Maps, au temps de route ou au kilomètre : c’est toi qui choisis. Le client voit le prix avant de réserver, et tu ne traverses plus l’île gratuitement.',
   },
   {
     titre: 'Une page de réservation à partager',
     desc: 'Un lien pour WhatsApp, Instagram, Facebook et ta fiche Google. Ton client réserve sans compte et sans application, même quand tu as les mains prises.',
   },
   {
-    titre: 'Acompte, avis Google, fidélité',
+    titre: 'Plus visible sur Google Maps',
     desc: (
       <>
-        Un acompte contre les rendez-vous manqués, une demande d’avis après chaque lavage (dès la formule{' '}
-        {requiredPlanLabel('avis_email')}) et une carte de fidélité pour faire revenir tes clients. Tout le détail sur{' '}
-        <Link href="/logiciel-lavage-auto">le logiciel de lavage auto</Link>.
+        Après chaque lavage, ton client reçoit une demande d’avis pour ta fiche Google (dès la formule{' '}
+        {requiredPlanLabel('avis_email')}). Plus d’avis récents, c’est plus de chances d’être choisi quand quelqu’un
+        cherche un laveur près de chez lui. Voir{' '}
+        <Link href="/blog/fiche-google-laveur-auto-mobile">comment configurer ta fiche Google</Link>.
+      </>
+    ),
+  },
+  {
+    titre: 'Acompte et carte de fidélité',
+    desc: (
+      <>
+        Un acompte contre les rendez-vous manqués et une carte de fidélité pour faire revenir tes clients, dès
+        l’offre gratuite. Tout le détail sur <Link href="/logiciel-lavage-auto">le logiciel de lavage auto</Link>, et
+        nos conseils pour <Link href="/blog/lavage-auto-outre-mer">laver des voitures en outre-mer</Link>.
       </>
     ),
   },
@@ -92,6 +103,16 @@ const fonctionnalites: MetierFeature[] = [
       </>
     ),
   },
+]
+
+// Indicatifs mobiles et fuseaux : lib/phone.ts, lib/fuseaux.ts.
+const territoires: MetierCovered[] = [
+  { titre: 'Guadeloupe', desc: 'Pointe-à-Pitre, Les Abymes, Baie-Mahault, Le Gosier… Numéros en 0690 et 0691, heure de la Guadeloupe.' },
+  { titre: 'Martinique', desc: 'Fort-de-France, Le Lamentin, Schœlcher, Le Robert… Numéros en 0696 et 0697, heure de la Martinique.' },
+  { titre: 'Guyane', desc: 'Cayenne, Matoury, Rémire-Montjoly, Kourou, Saint-Laurent-du-Maroni… Numéros en 0694, heure de Cayenne.' },
+  { titre: 'La Réunion', desc: 'Saint-Denis, Saint-Paul, Saint-Pierre, Le Tampon… Numéros en 0692 et 0693, heure de La Réunion.' },
+  { titre: 'Mayotte', desc: 'Mamoudzou, Koungou, Dzaoudzi… Numéros en 0639, heure de Mayotte.' },
+  { titre: 'Nouvelle-Calédonie et Polynésie française', desc: 'Nouméa, Dumbéa, Le Mont-Dore, Papeete, Faaa, Punaauia… Numéros en +687 et +689, heure de Nouméa ou de Tahiti. Prix en euros.' },
 ]
 
 const faqItems: FaqItem[] = [
@@ -139,13 +160,17 @@ export default function Page() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <MetierPageTemplate
         theme="auto"
+        articlesChoisis={['lavage-auto-outre-mer', 'organiser-ses-tournees-lavage-auto', 'fiche-google-laveur-auto-mobile', 'assistant-ia-laveur-auto', 'lavage-auto-sans-eau', 'tarifs-lavage-auto-domicile']}
         eyebrow="Antilles, Guyane, océan Indien, Pacifique"
         h1="Le logiciel de lavage auto pour l’outre-mer"
-        intro="Tu laves des voitures à Pointe-à-Pitre, Fort-de-France, Cayenne, Saint-Denis ou Nouméa ? WashBoard marche chez toi comme en métropole : à ton heure, avec tes adresses et ton numéro."
-        problemesTitre="Les logiciels oublient souvent l’outre-mer"
+        intro="Tu laves des voitures à Pointe-à-Pitre, Fort-de-France, Cayenne, Saint-Denis ou Nouméa ? WashBoard est l’application de réservation et d’agenda qui marche chez toi comme en métropole : à ton heure, avec tes adresses et ton numéro."
+        problemesTitre="Un outil réglé sur Paris se trompe vite en outre-mer"
         problemes={problemes}
         fonctionnalitesTitre="Réglé pour chez toi, sans rien faire"
         fonctionnalites={fonctionnalites}
+        metiers={territoires}
+        metiersSurtitre="Où ça marche"
+        metiersTitre="De Pointe-à-Pitre à Papeete"
         faq={faqItems}
         ctaTitre="Ta page de réservation, à l’heure de chez toi."
         ctaTexte="En ligne en 10 minutes, avec 14 jours d’essai offerts et sans carte bancaire."

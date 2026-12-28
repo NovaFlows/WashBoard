@@ -113,6 +113,11 @@ export const FAQ_ITEMS: FaqItem[] = [
     a: `Tu partages le même lien court partout : bio Instagram, TikTok, fiche Google, ton site, WhatsApp. WashBoard reconnaît tout seul Instagram, TikTok et Facebook. Dès la formule ${requiredPlanLabel('crm')}, tu vois d’où viennent tes réservations.`,
   },
   {
+    cat: 'offres',
+    q: 'WashBoard marche-t-il en outre-mer ?',
+    a: 'Oui : Guadeloupe, Martinique, Guyane, La Réunion, Mayotte, Nouvelle-Calédonie et Polynésie française. Tes créneaux et tes rappels sont à l’heure de chez toi, les adresses sont trouvées avec Google Maps et tes numéros locaux sont acceptés. Les prix sont en euros.',
+  },
+  {
     cat: 'agenda',
     q: 'Je suis prévenu quand un client réserve ?',
     a: 'Oui, par email à chaque réservation. Et si tu installes WashBoard sur ton téléphone, aussi en notification (en bêta).',

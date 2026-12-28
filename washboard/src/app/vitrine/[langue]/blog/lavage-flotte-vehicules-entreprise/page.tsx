@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { getArticle, SITE_URL } from '@/lib/blog'
+import { getArticle, SITE_URL, titreGoogle } from '@/lib/blog'
 import { lienPageMetierTraduit } from '@/lib/metiers'
 import { PLAN_CARDS, requiredPlan, requiredPlanLabel } from '@/lib/plan'
 import { tarifOffre } from '@/lib/resumeOffres'
@@ -30,7 +30,7 @@ const offreFacturation = PLAN_CARDS.find(c => c.key === requiredPlan('facturatio
 // - une facture par rendez-vous ; pas de facture mensuelle regroupée (aucune trace dans le code)
 
 export const metadata: Metadata = {
-  title: `${article.title} | WashBoard`,
+  title: titreGoogle(article),
   description: article.description,
   alternates: { canonical: url },
   openGraph: {

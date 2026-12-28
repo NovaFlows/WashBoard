@@ -46,7 +46,7 @@ import { alt as altImage } from '@/app/optimisation-tournee-lavage-auto/opengrap
 
 const title = 'Optimiser sa tournée de lavage auto mobile | WashBoard'
 const description =
-  'Réduire les trajets à vide entre deux lavages auto à domicile : créneaux groupés au temps de trajet réel, frais de déplacement calculés automatiquement via Google Maps. La méthode WashBoard, sans rien inventer.'
+  'Moins de route entre deux lavages auto à domicile : créneaux groupés au temps de trajet réel et frais de déplacement calculés avec Google Maps.'
 const url = `${SITE_URL}/optimisation-tournee-lavage-auto`
 
 export const metadata: Metadata = {

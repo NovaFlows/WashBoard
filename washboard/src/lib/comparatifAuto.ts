@@ -1,4 +1,4 @@
-import { quotaSmsEnClair, requiredPlanLabel } from '@/lib/plan'
+import { requiredPlanLabel } from '@/lib/plan'
 import { AGENTS_IA } from '@/lib/ia/agents'
 
 // Contenu du comparatif « à la main / outil généraliste / WashBoard », utilisé
@@ -7,9 +7,12 @@ import { AGENTS_IA } from '@/lib/ia/agents'
 // fonctionnalités — voir `src/app/meilleur-logiciel-lavage-auto/page.tsx`
 // pour le détail des sources de chaque affirmation.
 //
-// Une ligne qui dépend d'une offre la nomme via requiredPlanLabel() : la
-// ligne des avis disait « par email (et SMS en formule Pro) », ce qui laissait
-// croire l'email hors de l'offre qui l'ouvre (MIN_PLAN.avis_email, aujourd'hui Starter).
+// Une ligne qui dépend d'une offre la nomme via requiredPlanLabel(). Les plus parlantes d'abord :
+// l'accueil n'en montre que LIGNES_ACCUEIL, la page dédiée les montre toutes. Le tableau doit
+// rester court (Ryan, 2026-12-28) : fusionner deux lignes plutôt qu'en ajouter une.
+
+/** Nombre de lignes montrées sur la page d'accueil. */
+export const LIGNES_ACCUEIL = 7
 
 export const besoinsHead = [
   'Besoin',
@@ -28,14 +31,14 @@ export const besoinsRows: string[][] = [
   [
     'Une équipe d’assistants IA qui connaît ton activité',
     'Non',
-    'Parfois une IA générale, qui ne connaît ni tes prestations, ni tes prix, ni tes chiffres',
-    `Oui, ${AGENTS_IA.length} collègues IA pour l’agenda, les chiffres, les prix ou les réponses aux clients. Rien ne change sans que tu valides (dès la formule ${requiredPlanLabel('assistants_ia')})`,
+    'Parfois une IA générale, qui ne connaît ni tes prix ni tes chiffres',
+    `Oui, ${AGENTS_IA.length} collègues IA pour l’agenda, les chiffres ou les réponses aux clients. Tu valides, ils font (dès la formule ${requiredPlanLabel('assistants_ia')})`,
   ],
   [
-    'Prix qui suit le type de véhicule (citadine, SUV, utilitaire…)',
-    'Recalculé à la main à chaque fois',
+    'Prix et durée selon le véhicule',
+    'Recalculés à la main à chaque fois',
     'Non — un rendez-vous a une durée et un prix uniques',
-    'Oui, prix et durée par prestation et par véhicule',
+    'Oui, même avec plusieurs véhicules dans une réservation',
   ],
   [
     'Frais de déplacement calculés automatiquement',
@@ -44,16 +47,22 @@ export const besoinsRows: string[][] = [
     'Oui, par palier de trajet réel (Google Maps)',
   ],
   [
-    'Créneaux qui limitent les trajets entre deux adresses',
-    'Non',
-    'Non — créneaux fixes, sans lien avec la géographie',
-    `Oui, groupés au temps de trajet réel (formule ${requiredPlanLabel('creneaux_intelligents')})`,
-  ],
-  [
     'Devis en ligne, avec les photos du client',
     'Photos et prix échangés par message',
     'Non — un rendez-vous, pas un devis',
-    `Oui, le client envoie ses photos, tu réponds avec ton prix, il accepte et choisit son créneau (dès la formule ${requiredPlanLabel('facturation')})`,
+    `Oui, il accepte ton prix et choisit son créneau (dès la formule ${requiredPlanLabel('facturation')})`,
+  ],
+  [
+    'Factures conformes et comptabilité',
+    'À refaire à part, dans Excel',
+    'Non',
+    `Oui, la facture se crée à la fin du rendez-vous (dès la formule ${requiredPlanLabel('facturation')})`,
+  ],
+  [
+    'Rappels, avis Google et relances',
+    'À envoyer soi-même, client par client',
+    'Rappels seulement, selon l’outil et son offre',
+    `Oui, tout part tout seul (avis et relances dès la formule ${requiredPlanLabel('avis_email')})`,
   ],
   [
     'Acompte à la réservation',
@@ -62,22 +71,10 @@ export const besoinsRows: string[][] = [
     'Oui, payé par ton propre lien de paiement : WashBoard n’encaisse rien',
   ],
   [
-    'Rappels avant le rendez-vous',
-    'À envoyer soi-même, client par client',
-    'Dépend de l’outil et de son offre',
-    'Oui, par email, 24 h puis 3 h avant, réglable',
-  ],
-  [
-    'Facturation conforme (SIRET, TVA, numérotation continue)',
-    'Non — à refaire à part',
+    'Créneaux qui limitent les trajets entre deux adresses',
     'Non',
-    `Oui, créée automatiquement à la fin du rendez-vous, envoyée par email aux clients professionnels (dès la formule ${requiredPlanLabel('facturation')})`,
-  ],
-  [
-    'Chiffre d’affaires et dépenses suivis',
-    'Un tableau Excel à tenir à jour',
-    'Non',
-    `Oui, par jour, semaine, mois ou année (dès la formule ${requiredPlanLabel('compta')})`,
+    'Non — créneaux fixes, sans lien avec la géographie',
+    `Oui, groupés au temps de trajet réel (formule ${requiredPlanLabel('creneaux_intelligents')})`,
   ],
   [
     'Clients réguliers sous abonnement ou contrat',
@@ -90,23 +87,5 @@ export const besoinsRows: string[][] = [
     'Carton papier, s’il ne le perd pas',
     'Non',
     'Oui, tampons et récompense appliqués automatiquement',
-  ],
-  [
-    'Anciens clients relancés',
-    'De mémoire, quand on y pense',
-    'Non',
-    `Oui, un message part tout seul après la dernière prestation (dès la formule ${requiredPlanLabel('followup')})`,
-  ],
-  [
-    'Avis Google demandés après chaque prestation',
-    'Non — à faire penser à soi-même',
-    'Non',
-    `Oui, par email ou SMS (dès la formule ${requiredPlanLabel('avis_email')} : ${quotaSmsEnClair()})`,
-  ],
-  [
-    'Plusieurs véhicules dans une même réservation',
-    'Possible, mais recalculé à la main',
-    'Non — un rendez-vous, un seul motif',
-    'Oui, prix et durée propres à chaque véhicule',
   ],
 ]

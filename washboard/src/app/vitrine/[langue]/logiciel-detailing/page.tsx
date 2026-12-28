@@ -166,9 +166,10 @@ export default function Page() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <MetierPageTemplate
         theme="auto"
-        eyebrow="Detailing & esthétique auto"
+        articlesChoisis={['devis-lavage-auto-domicile', 'acompte-reservation-laveur-auto-mobile', 'assistant-ia-laveur-auto', 'lavage-flotte-vehicules-entreprise', 'fiche-google-laveur-auto-mobile', 'combien-gagne-un-laveur-auto-mobile']}
+        eyebrow="Detailer, préparateur esthétique automobile"
         h1="Le logiciel de gestion pour le detailing auto"
-        intro="Polissage, céramique, rénovation intérieure : des prestations longues, chères, et jamais deux fois le même prix. WashBoard t’aide à chiffrer sur photos, à sécuriser chaque rendez-vous par un acompte et à tenir ton agenda, à l’atelier comme à domicile."
+        intro="Detailer, à l’atelier ou à domicile, tu vends du polissage, de la céramique, de la rénovation intérieure : des prestations longues, chères, et jamais deux fois le même prix. WashBoard t’aide à chiffrer sur photos, à sécuriser chaque rendez-vous par un acompte et à tenir ton agenda."
         problemesTitre="Le detailing n’est pas un simple lavage"
         problemes={problemes}
         fonctionnalitesTitre="Du devis sur photos à l’avis Google"

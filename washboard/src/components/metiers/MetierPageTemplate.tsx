@@ -46,6 +46,11 @@ export type MetierPageTemplateProps = {
    *  que ça coûte" — uniquement sur la page catégorie, hub de maillage vers
    *  les pages métier. Absente (undefined) sur une page métier classique. */
   metiers?: MetierCovered[]
+  /** Articles à lister, dans cet ordre, à la place de tous ceux du thème. */
+  articlesChoisis?: string[]
+  /** Titres de cette section quand elle liste autre chose que des métiers (les territoires d'outre-mer). */
+  metiersSurtitre?: string
+  metiersTitre?: string
   /** Encart "Voir le comparatif", juste après "Ce que ça coûte" — seulement
    *  si ce métier a une page comparatif publiée (P2 du cahier des charges).
    *  Absent (undefined) : rien ne s'affiche, comme aujourd'hui sur les
@@ -70,6 +75,9 @@ export default async function MetierPageTemplate({
   fonctionnalitesIntro,
   fonctionnalites,
   metiers,
+  articlesChoisis,
+  metiersSurtitre,
+  metiersTitre,
   comparatif,
   faq,
   ctaTitre,
@@ -83,7 +91,9 @@ export default async function MetierPageTemplate({
   // Sans thème (page catégorie, aucun métier précis) : les 6 articles les
   // plus récemment mis à jour tous thèmes confondus, pour ne favoriser aucun
   // métier dans ce maillage-là.
-  const articles = theme
+  const articles = articlesChoisis
+    ? articlesChoisis.flatMap(slug => ARTICLES.filter(a => a.slug === slug))
+    : theme
     ? ARTICLES.filter(a => a.theme === theme).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     : [...ARTICLES].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6)
 
@@ -145,8 +155,8 @@ export default async function MetierPageTemplate({
       {metiers && metiers.length > 0 && (
         <section className="section">
           <div className="w">
-            <p className="sur-titre"><span className="pt" />{t('Les métiers couverts')}</p>
-            <h2 className="pg-h2">{t('Un même outil, réglé pour chaque métier')}</h2>
+            <p className="sur-titre"><span className="pt" />{metiersSurtitre ?? t('Les métiers couverts')}</p>
+            <h2 className="pg-h2">{metiersTitre ?? t('Un même outil, réglé pour chaque métier')}</h2>
             <ul className="pg-liste">
               {metiers.map((m, i) => {
                 // Un nombre impair de cartes laisse un trou en bas à droite de la

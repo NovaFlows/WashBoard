@@ -64,7 +64,7 @@ import { alt as altImage } from '@/app/meilleur-logiciel-lavage-auto/opengraph-i
 
 const title = 'Meilleur logiciel de gestion pour laveur auto mobile | WashBoard'
 const description =
-  'WhatsApp, Excel, Calendly, Google Agenda ou un logiciel pensé pour le lavage auto : ce qui change vraiment selon l’outil, poste par poste. Comparatif honnête, sans donnée inventée.'
+  'WhatsApp, Excel, Calendly ou un logiciel pensé pour le lavage auto, avec son équipe IA : le comparatif, poste par poste, sans donnée inventée.'
 const url = `${SITE_URL}/meilleur-logiciel-lavage-auto`
 
 export const metadata: Metadata = {

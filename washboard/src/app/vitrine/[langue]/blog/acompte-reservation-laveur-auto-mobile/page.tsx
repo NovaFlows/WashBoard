@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { getArticle, SITE_URL } from '@/lib/blog'
+import { getArticle, SITE_URL, titreGoogle } from '@/lib/blog'
 import { lienPageMetierTraduit } from '@/lib/metiers'
 import { H2, H3, P, UL, Callout, Table, Summary, Faq, ArticleHeader, Cta, AlsoRead, ArticleJsonLd, type FaqItem } from '@/components/blog/Prose'
 import { getTArticle as getT } from '@/lib/i18n/serveur'
@@ -10,7 +10,7 @@ const altImage = article.title
 const url = `${SITE_URL}/blog/${article.slug}`
 
 export const metadata: Metadata = {
-  title: `${article.title} | WashBoard`,
+  title: titreGoogle(article),
   description: article.description,
   alternates: { canonical: url },
   openGraph: {

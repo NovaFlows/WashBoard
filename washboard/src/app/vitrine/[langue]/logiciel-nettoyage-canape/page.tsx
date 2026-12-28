@@ -56,7 +56,7 @@ import { alt as altImage } from '@/app/logiciel-nettoyage-canape/opengraph-image
 
 const title = 'Logiciel de nettoyage de canapés à domicile | WashBoard'
 const description =
-  'Le logiciel pour le nettoyage de canapés et textiles à domicile : prix par matière et par pièce, plusieurs pièces en une réservation, frais de déplacement automatiques, agenda, facturation et relances clients. 14 jours offerts, sans carte bancaire.'
+  'Le logiciel pour nettoyer canapés et textiles à domicile : prix par pièce et par matière, réservation en ligne, agenda et factures. Essai gratuit de 14 jours.'
 const url = `${SITE_URL}/logiciel-nettoyage-canape`
 
 export const metadata: Metadata = {

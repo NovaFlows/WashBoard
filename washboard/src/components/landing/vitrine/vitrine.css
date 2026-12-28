@@ -236,10 +236,25 @@
 .wb-vitrine .tab th { font-weight: 600; font-size: 13px; color: var(--gris); }
 .wb-vitrine .tab th:last-child, .wb-vitrine .tab td:last-child { background: var(--accent-doux); }
 .wb-vitrine .tab th:last-child { color: var(--encre); }
+.wb-vitrine .tab-suite { margin-top: 20px; font-size: 15px; }
+.wb-vitrine .tab-suite a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .wb-vitrine .tab tbody th { font-weight: 550; font-size: 14px; color: var(--encre); width: 26%; }
 .wb-vitrine .tab td { color: var(--gris); }
 .wb-vitrine .tab td:last-child { color: var(--encre); font-weight: 500; }
 .wb-vitrine .tab tbody tr:last-child > * { border-bottom: 0; }
+/* Téléphone : une carte par besoin. Le tableau défilait de côté et la colonne WashBoard restait hors de l'écran. */
+@media (max-width: 760px) {
+  .wb-vitrine .tab { display: block; min-width: 0; }
+  .wb-vitrine .tab thead { display: none; }
+  .wb-vitrine .tab tbody { display: block; }
+  .wb-vitrine .tab tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 14px 16px; border-bottom: 1px solid var(--filet-2); }
+  .wb-vitrine .tab tbody tr:last-child { border-bottom: 0; }
+  .wb-vitrine .tab tbody th, .wb-vitrine .tab tbody td { width: auto; padding: 0; border: 0; font-size: 13.5px; line-height: 1.4; }
+  .wb-vitrine .tab tbody th { grid-column: 1 / -1; font-size: 16px; font-weight: 600; }
+  .wb-vitrine .tab tbody td::before { content: attr(data-col); display: block; font-size: 12px; font-weight: 600; color: var(--gris); }
+  .wb-vitrine .tab tbody td:last-child { grid-column: 1 / -1; padding: 8px 12px; border-radius: 10px; }
+  .wb-vitrine .tab tbody td:last-child::before { color: var(--accent); }
+}
 
 /* ── Tarifs ── */
 .wb-vitrine .tarif-tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
