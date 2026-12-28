@@ -40,7 +40,7 @@ import { alt as altImage } from '@/app/logiciel-lavage-auto/opengraph-image'
 //   src/lib/facture.ts (doitEnvoyerFactureAuClient)
 // - prix des formules : src/lib/plan.ts (PLAN_CARDS), jamais recopiés
 
-const title = 'Logiciel de gestion pour laveur auto mobile | WashBoard'
+const title = 'Logiciel de réservation et gestion lavage auto | WashBoard'
 const description =
   'Le logiciel pour laveur auto mobile : réservation en ligne, prix par véhicule, frais de déplacement, acompte, agenda et factures. Essai gratuit de 14 jours.'
 const url = `${SITE_URL}/logiciel-lavage-auto`
@@ -273,7 +273,7 @@ export default function Page() {
       <MetierPageTemplate
         theme="auto"
         eyebrow="Lavage auto mobile"
-        h1="Le logiciel de gestion pour laveur auto mobile"
+        h1="Le logiciel de réservation et de gestion pour laveur auto mobile"
         intro="Tu laves des voitures chez tes clients, prestation par prestation, adresse par adresse. WashBoard est pensé pour cette réalité : un prix et une durée par prestation et par véhicule, des frais de déplacement calculés automatiquement, et un agenda qui évite les trajets inutiles entre deux rendez-vous."
         problemesTitre="Le lavage auto mobile a ses propres contraintes"
         problemes={problemes}

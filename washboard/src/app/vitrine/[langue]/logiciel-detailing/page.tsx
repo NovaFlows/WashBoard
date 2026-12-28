@@ -22,9 +22,9 @@ import { alt as altImage } from '@/app/logiciel-detailing/opengraph-image'
 // - abonnements et contrats signés en ligne : lib/contrats.ts, offre lue dans plan.ts
 // - collègues IA, bouton « Valider » : lib/ia/discussion.ts
 
-const title = 'Logiciel detailing auto : devis, acompte, agenda | WashBoard'
+const title = 'Logiciel de réservation et gestion detailing | WashBoard'
 const description =
-  'Logiciel pour detailer, à l’atelier ou à domicile : devis en ligne sur photos, acompte, agenda, factures et avis Google. Essai gratuit de 14 jours.'
+  'Logiciel pour detailer, à l’atelier ou à domicile : réservation en ligne, devis sur photos, acompte, agenda, factures et avis Google. Essai gratuit de 14 jours.'
 const url = `${SITE_URL}/logiciel-detailing`
 
 export const metadata: Metadata = {
@@ -168,7 +168,7 @@ export default function Page() {
         theme="auto"
         articlesChoisis={['devis-lavage-auto-domicile', 'acompte-reservation-laveur-auto-mobile', 'assistant-ia-laveur-auto', 'lavage-flotte-vehicules-entreprise', 'fiche-google-laveur-auto-mobile', 'combien-gagne-un-laveur-auto-mobile']}
         eyebrow="Detailer, préparateur esthétique automobile"
-        h1="Le logiciel de gestion pour le detailing auto"
+        h1="Le logiciel de réservation et de gestion pour le detailing"
         intro="Detailer, à l’atelier ou à domicile, tu vends du polissage, de la céramique, de la rénovation intérieure : des prestations longues, chères, et jamais deux fois le même prix. WashBoard t’aide à chiffrer sur photos, à sécuriser chaque rendez-vous par un acompte et à tenir ton agenda."
         problemesTitre="Le detailing n’est pas un simple lavage"
         problemes={problemes}
