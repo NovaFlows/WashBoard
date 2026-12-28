@@ -1,6 +1,8 @@
 'use client'
 
+import { useEffect } from 'react'
 import { formatPrice } from '@/lib/pricing'
+import { cleRepereCarte, jetonRetenuValide } from '@/lib/carteFideliteAcces'
 import CarteFidelite3D from '@/components/fidelite/CarteFidelite3D'
 import type { ApparenceCarte } from '@/lib/carteFidelite'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -24,6 +26,13 @@ export type FideliteDue = {
 export default function CarteApresReservation({ fidelite }: { fidelite: FideliteDue; washerId?: string }) {
   const t = useT()
   const { etat, carte } = fidelite
+  // Le client voit sa carte ici, sans forcément ouvrir sa page : on retient quand même le lien sur ce téléphone,
+  // pour que « Ma carte de fidélité » apparaisse à son prochain passage sur la page du laveur.
+  useEffect(() => {
+    const slug = window.location.pathname.match(/^\/book\/([^/]+)/)?.[1]
+    if (!slug || !jetonRetenuValide(fidelite.jeton)) return
+    try { window.localStorage.setItem(cleRepereCarte(decodeURIComponent(slug)), fidelite.jeton) } catch { /* navigation privée */ }
+  }, [fidelite.jeton])
   const complete = etat.disponibles > 0
   const surLaCarte = complete ? etat.requis : etat.progression
   const lien = `/fidelite/${fidelite.jeton}`
