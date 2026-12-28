@@ -27,6 +27,32 @@ describe('lireDemandeRecue', () => {
     expect(lire({ first_name: 'Ana', last_name: 'Lopez', email: 'a@b.fr' }).nom).toBe('Ana Lopez')
   })
 
+  it('questions écrites librement : reconnues par ressemblance', () => {
+    expect(lire({ 'Quel est votre nom ?': 'Ana Lopez', 'Votre numéro de téléphone': '06 00 00 00 05', 'Où vous écrire ?': 'ana@exemple.fr', 'Votre adresse': '4 rue Haute', 'Votre ville': 'Cergy', 'Quelle prestation ?': 'Canapé', "Nom de l'entreprise": 'Lopez SARL' }))
+      .toMatchObject({ nom: 'Ana Lopez', telephone: '0600000005', email: 'ana@exemple.fr', adresse: '4 rue Haute, Cergy', objet: 'Canapé', besoin: "Nom de l'entreprise : Lopez SARL" })
+  })
+
+  it('Tally : libellés, choix par numéro, cases répétées et fichiers', () => {
+    const d = lire({ eventId: 'e', eventType: 'FORM_RESPONSE', createdAt: '2027', data: { responseId: 'rep1', submissionId: 'sub1', formId: 'f', formName: 'Devis canapé', fields: [
+      { key: 'q1', label: 'Votre prénom', type: 'INPUT_TEXT', value: 'Ana' }, { key: 'q2', label: 'Téléphone', type: 'INPUT_PHONE_NUMBER', value: '+33600000006' },
+      { key: 'q3', label: 'Taille', type: 'MULTIPLE_CHOICE', value: ['b'], options: [{ id: 'a', text: '2 places' }, { id: 'b', text: '3 places' }] },
+      { key: 'q4', label: 'Options', type: 'CHECKBOXES', value: null }, { key: 'q4_a', label: 'Options (Tapis)', type: 'CHECKBOXES', value: false },
+      { key: 'q5', label: 'Photo', type: 'FILE_UPLOAD', value: [{ id: 'x', name: 'a.jpg', url: 'https://exemple.fr/a.jpg' }] }] } })
+    expect(d).toMatchObject({ nom: 'Ana', telephone: '0600000006', source: 'Devis canapé', reference: 'rep1', besoin: 'Taille : 3 places\nPhoto : https://exemple.fr/a.jpg' })
+  })
+
+  it('Typeform : la question est retrouvée dans la description du formulaire', () => {
+    const d = lire({ event_id: 'e', form_response: { form_id: 'f', token: 't', definition: { fields: [{ id: '1', title: 'Votre nom' }, { id: '2', title: 'Taille' }] }, answers: [
+      { type: 'text', text: 'Léo Petit', field: { id: '1' } }, { type: 'choice', choice: { label: 'Angle' }, field: { id: '2' } },
+      { type: 'email', email: 'leo@exemple.fr', field: { id: '3', ref: 'contact' } }, { type: 'number', number: 3, field: { id: '4' } }] } })
+    expect(d).toMatchObject({ nom: 'Léo Petit', email: 'leo@exemple.fr', reference: null, besoin: 'Taille : Angle\nquestion : 3' })
+  })
+
+  it('objets emboîtés : le nom du formulaire n’est pas celui du client', () => {
+    expect(lire({ form: { name: 'Contact', id: 4 }, contact: { name: { first: 'Ana', last: 'Lopez' }, email: 'ana@exemple.fr' }, lignes: [{ remarque: 'Étage 2' }] }))
+      .toMatchObject({ nom: 'Ana Lopez', source: 'Contact', besoin: 'remarque : Étage 2' })
+  })
+
   it('sans moyen de contact : refusé ; une coordonnée illisible reste visible', () => {
     expect(lireDemandeRecue({ nom: 'X', telephone: '12' }).ok).toBe(false)
     expect(lireDemandeRecue({}).ok).toBe(false)

@@ -32,7 +32,7 @@ beforeEach(() => {
 
 describe('POST /api/demandes-recues/[cle]', () => {
   it('range la demande chez ce laveur et le prévient ; renvoyée, elle ne compte qu’une fois', async () => {
-    expect((await envoyer(DEMANDE)).status).toBe(201)
+    expect((await envoyer(DEMANDE)).status).toBe(200)
     expect(tables.demandes_devis).toHaveLength(1)
     expect(tables.demandes_devis[0]).toMatchObject({ washer_id: L, nom: 'Camille Durand', telephone: '0600000001', email: '', adresse: '', photos: [], source: 'Publicité', reference_externe: 'r1' })
     expect(tables.liaisons_externes[0].derniere_demande).toBeTruthy()
@@ -49,8 +49,8 @@ describe('POST /api/demandes-recues/[cle]', () => {
   })
 
   it('formulaire classique et liste d’un élément acceptés', async () => {
-    expect((await envoyer('nom=Camille&telephone=0600000001', undefined, 'application/x-www-form-urlencoded')).status).toBe(201)
-    expect((await envoyer([{ nom: 'Léo', email: 'leo@exemple.fr' }])).status).toBe(201)
+    expect((await envoyer('nom=Camille&telephone=0600000001', undefined, 'application/x-www-form-urlencoded')).status).toBe(200)
+    expect((await envoyer([{ nom: 'Léo', email: 'leo@exemple.fr' }])).status).toBe(200)
   })
 
   it('mauvaise clé, ancienne clé ou réception coupée : même réponse', async () => {
@@ -74,6 +74,17 @@ describe('POST /api/demandes-recues/[cle]', () => {
     tables.washers[0].slug = 'un-autre'
     expect((await envoyer(DEMANDE)).status).toBe(403)
     expect(tables.demandes_devis).toHaveLength(0)
+  })
+
+  it('Google Ads : l’essai se voit sans créer de demande, un vrai client est rangé, et la réponse est « {} »', async () => {
+    const essai = await envoyer({ google_key: 'x', is_test: true, user_column_data: [{ column_id: 'FULL_NAME', string_value: 'dummy' }] })
+    expect([essai.status, await essai.json()]).toEqual([200, {}])
+    expect(tables.demandes_devis).toHaveLength(0)
+    expect(tables.liaisons_externes[0].derniere_demande).toBeTruthy()
+    expect(m.notifier).not.toHaveBeenCalled()
+    const vrai = await envoyer({ google_key: 'x', lead_id: 'g1', user_column_data: [{ column_id: 'EMAIL', string_value: 'zoe@exemple.fr' }] })
+    expect([vrai.status, await vrai.json()]).toEqual([200, {}])
+    expect(tables.demandes_devis).toHaveLength(1)
   })
 
   it('panne de la base : 500, rien n’est annoncé au laveur', async () => {

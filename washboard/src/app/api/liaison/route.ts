@@ -15,18 +15,31 @@ import { createAdminClient } from '@/lib/supabase/admin'
 
 // Réglages de « Relier mes outils » : `reception` (allumer ou couper), `renouveler` (nouvelles clés), `alerte` (adresse à prévenir,
 // vide pour arrêter), `essayer` (envoyer un faux rendez-vous à cette adresse).
-export const POST = withErrorHandling('liaison.post', async (req: NextRequest) => {
-  if (!isTrustedOrigin(req.headers.get('origin'))) return NextResponse.json({ error: 'Requête refusée' }, { status: 403 })
+async function ouvrir() {
   const auth = await requireWasher()
-  if (!auth.ok) return auth.response
+  if (!auth.ok) return { refus: auth.response }
   // Les clés d'un laveur ne se montrent pas à l'équipe en dépannage sur son compte.
-  if ((await cookies()).get(COOKIE_ACCES_SUPPORT)) return NextResponse.json({ error: 'Seul le laveur peut relier ses outils.' }, { status: 403 })
+  if ((await cookies()).get(COOKIE_ACCES_SUPPORT)) return { refus: NextResponse.json({ error: 'Seul le laveur peut relier ses outils.' }, { status: 403 }) }
 
   const { washerId } = auth.ctx
   const admin = createAdminClient()
   const { data: fiche, error: errFiche } = await admin.from('washers').select('*').eq('id', washerId).maybeSingle()
-  if (errFiche || !fiche) return errorResponse('liaison.fiche', errFiche ?? new Error('Fiche absente'), { washerId })
-  if (!liaisonOuverte(fiche.slug) || !hasFeature(fiche, 'facturation')) return NextResponse.json({ error: 'Cette fonction n’est pas encore ouverte sur votre compte.' }, { status: 403 })
+  if (errFiche || !fiche) return { refus: errorResponse('liaison.fiche', errFiche ?? new Error('Fiche absente'), { washerId }) }
+  if (!liaisonOuverte(fiche.slug) || !hasFeature(fiche, 'facturation')) return { refus: NextResponse.json({ error: 'Cette fonction n’est pas encore ouverte sur votre compte.' }, { status: 403 }) }
+  return { refus: null, washerId, admin }
+}
+
+/** L'écran se relit quand le laveur revient de Google ou de Make : il voit tout de suite si son essai est arrivé. */
+export const GET = withErrorHandling('liaison.get', async () => {
+  const o = await ouvrir()
+  return o.refus ?? NextResponse.json({ etat: etatPourEcran(await lireLiaison(o.admin, o.washerId)) })
+})
+
+export const POST = withErrorHandling('liaison.post', async (req: NextRequest) => {
+  if (!isTrustedOrigin(req.headers.get('origin'))) return NextResponse.json({ error: 'Requête refusée' }, { status: 403 })
+  const o = await ouvrir()
+  if (o.refus) return o.refus
+  const { washerId, admin } = o
 
   const corps = await corpsJson(req)
   const actuelle = await lireLiaison(admin, washerId)

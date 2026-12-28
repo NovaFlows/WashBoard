@@ -8,7 +8,7 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => (m.support ?
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => m.admin }))
 vi.mock('@/lib/requireWasher', () => ({ requireWasher: async () => ({ ok: true, ctx: { washerId: '11111111-1111-4111-8111-111111111111' } }) }))
 vi.mock('@/lib/liaisonServeur', async vrai => ({ ...(await vrai<typeof import('@/lib/liaisonServeur')>()), adresseAlerteValide: m.valide, envoyerEssai: m.essai }))
-import { POST } from './route'
+import { GET, POST } from './route'
 
 let tables: Record<string, Record<string, unknown>[]>
 const agir = (corps: unknown, origin = 'https://www.washboard.fr') => POST(new NextRequest('https://www.washboard.fr/api/liaison', { method: 'POST', headers: { origin }, body: JSON.stringify(corps) }))
@@ -31,6 +31,14 @@ describe('POST /api/liaison', () => {
     expect(a).toContain('/api/demandes-recues/')
     expect(b).not.toBe(a)
     expect((await (await agir({ action: 'reception', active: false })).json()).etat.adresseDepot).toBeNull()
+  })
+
+  it('relire l’état ; jamais par l’équipe en dépannage', async () => {
+    tables.liaisons_externes = [{ washer_id: L, version: 1, reception: true, derniere_demande: '2027-01-10T09:00:00Z' }]
+    const lire = () => GET()
+    expect((await (await lire()).json()).etat.derniereDemande).toBe('2027-01-10T09:00:00Z')
+    m.support = true
+    expect((await lire()).status).toBe(403)
   })
 
   it('adresse à prévenir : enregistrée, essayée, retirée, ou refusée si elle n’est pas joignable', async () => {

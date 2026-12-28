@@ -51,15 +51,27 @@ export const POST = withErrorHandling('demandes_recues.post', async (req: Reques
   const corps = await lireCorps(req)
   if (corps === 'trop_lourd') return refus('Demande trop lourde.', 413)
   if (!corps) return refus('Envoyez du JSON ou un formulaire.', 400)
-  const lue = lireDemandeRecue(corps)
-  if (!lue.ok) return refus(lue.erreur, 422)
-  const { reference, source, ...demande } = lue.demande
-
   const { data: laveur, error: errLaveur } = await admin.from('washers').select('*').eq('id', washerId).maybeSingle()
   if (errLaveur) return errorResponse('demandes_recues.washer', errLaveur, { washerId })
   if (!laveur || (laveur.account_status && laveur.account_status !== 'active') || !liaisonOuverte(laveur.slug) || !hasFeature(laveur, 'facturation')) {
     return refus('Ce compte ne reçoit pas de demandes.', 403)
   }
+
+  const tracer = () => admin.from(TABLE_LIAISONS).update({ derniere_demande: new Date().toISOString() }).eq('washer_id', washerId)
+    .then(({ error: e }) => { if (e) logger.error('demandes_recues.trace_failed', { washerId }, e) })
+  // Google Ads attend exactement un code 200 et « {} ».
+  const google = 'google_key' in corps || 'user_column_data' in corps
+  const recu = (reponse: Record<string, unknown>) => NextResponse.json(google ? {} : { ok: true, ...reponse })
+
+  // Le bouton « Envoyer les données de test » de Google Ads : le laveur voit que ça marche, sans fausse demande à supprimer.
+  if (google && corps.is_test === true) {
+    await tracer()
+    return recu({})
+  }
+
+  const lue = lireDemandeRecue(corps)
+  if (!lue.ok) return refus(lue.erreur, 422)
+  const { reference, source, ...demande } = lue.demande
 
   // `test: true` : WashBoard répond ce qu'il a compris, sans rien enregistrer ni prévenir personne.
   if (corps.test === true || corps.test === 'true') return NextResponse.json({ ok: true, test: true, compris: lue.demande })
@@ -73,7 +85,7 @@ export const POST = withErrorHandling('demandes_recues.post', async (req: Reques
   ])
   const errLecture = deja.error ?? duJour.error
   if (errLecture) return errorResponse('demandes_recues.lecture', errLecture, { washerId })
-  if (deja.data) return NextResponse.json({ ok: true, deja_recue: true, id: deja.data.id })
+  if (deja.data) return recu({ deja_recue: true, id: deja.data.id })
   if ((duJour.count ?? 0) >= PAR_JOUR) {
     logger.warn('demandes_recues.plafond_du_jour', { washerId })
     return refus('Trop de demandes aujourd’hui.', 429)
@@ -82,14 +94,13 @@ export const POST = withErrorHandling('demandes_recues.post', async (req: Reques
   const id = randomUUID()
   const { error } = await admin.from('demandes_devis').insert({ id, washer_id: washerId, ...demande, photos: [], source: source ?? 'Publicité', reference_externe: reference })
   // Deux envois au même instant : le premier a gagné, c'est la même demande.
-  if (error?.code === '23505') return NextResponse.json({ ok: true, deja_recue: true })
+  if (error?.code === '23505') return recu({ deja_recue: true })
   if (error) return errorResponse('demandes_recues.insert', error, { washerId })
   logger.info('demandes_recues.recue', { demandeId: id, washerId })
 
   await apresReponse('demandes_recues.prevenir.failed', async () => {
     await Promise.all([
-      admin.from(TABLE_LIAISONS).update({ derniere_demande: new Date().toISOString() }).eq('washer_id', washerId)
-        .then(({ error: e }) => { if (e) logger.error('demandes_recues.trace_failed', { washerId }, e) }),
+      tracer(),
       notifierLaveur(washerId, {
         title: '📣 Nouvelle demande de pub', body: `👤 ${demande.nom}\n${demande.objet}`,
         url: `/dashboard/chiffres/documents?demande=${id}`, tag: `devis-${id}`,
@@ -105,5 +116,5 @@ export const POST = withErrorHandling('demandes_recues.post', async (req: Reques
       })().catch(e => logger.error('demandes_recues.email_failed', { demandeId: id }, e)),
     ])
   })
-  return NextResponse.json({ ok: true, id }, { status: 201 })
+  return recu({ id })
 })
