@@ -81,6 +81,16 @@ export const AGENTS_IA: readonly AgentIA[] = [
       '4. Ne cite jamais un client et n’invente ni avis, ni chiffre, ni résultat.',
     ],
   },
+  {
+    id: 'fidelite', nom: 'Faire revenir mes clients', quoi: 'Repère les clients qui ne reviennent plus et prépare de quoi les rappeler.',
+    lignes: [
+      'Tu m’aides à faire revenir mes clients de laveur auto avec WashBoard.',
+      '1. Regarde qui n’est pas revenu depuis longtemps et donne-moi les 5 premiers à recontacter : le prénom, la dernière prestation et depuis combien de temps.',
+      '2. Écris un message court et personnel que je peux leur envoyer, avec le lien de ma page de réservation.',
+      '3. Regarde ma carte de fidélité et mes codes promo, puis propose-moi une seule idée simple pour les faire revenir.',
+      '4. Mets-la en place dans WashBoard si je suis d’accord. Les messages, c’est moi qui les envoie.',
+    ],
+  },
 ]
 
 /** Le texte à coller dans l'assistant, dans la langue du laveur. */

@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion, type Transition } from 'framer-motion'
 
-// Les 7 collègues de « Mon équipe » (Alexandre, 2026-12-27), dessinés ici pour pouvoir bouger : ils respirent, clignent des yeux et agitent leur objet.
+// Les 8 collègues de « Mon équipe » (Alexandre, 2026-12-27), dessinés ici pour pouvoir bouger : ils respirent, clignent des yeux et agitent leur objet.
 // Même corps et même tenue pour tous ; la peau, les cheveux, la couleur et l'objet tenu changent. Décoratif : le prénom est toujours écrit à côté.
 
 type Trait = { fond: string; tenue: string; ombre: string; peau: string; joue: string; cheveux: string }
@@ -14,6 +14,7 @@ const TRAITS: Record<string, Trait> = {
   prix: { fond: '#FFD3DA', tenue: '#DE3D5E', ombre: '#B92947', peau: '#F0BE98', joue: '#E08D74', cheveux: '#1F1A24' },
   reponses: { fond: '#C6EEF2', tenue: '#0E8E9E', ombre: '#0A7080', peau: '#FAD6BC', joue: '#F2A48C', cheveux: '#D9853B' },
   publications: { fond: '#FFEBA3', tenue: '#23262F', ombre: '#101218', peau: '#8A5638', joue: '#A35F43', cheveux: '#1D1412' },
+  fidelite: { fond: '#DDEDB4', tenue: '#5F8A12', ombre: '#48700A', peau: '#B57A52', joue: '#9C5F3D', cheveux: '#1E1613' },
 }
 const NOIR = '#22202A'
 
@@ -49,6 +50,12 @@ function CheveuxAvant({ id, c, t }: { id: string; c: string; t: Trait }) {
     case 'prix': return <path d="M62 88c-4-34 12-54 38-54s42 20 38 54c-4-8-6-16-6-24H68c0 8-2 16-6 24Z" fill={c} />
     case 'reponses': return <path d="M64 80c-8-14-4-24 2-28-2-8 8-14 14-12 4-8 16-10 22-5 8-5 20-1 22 7 10 1 14 10 11 18 4 6 3 14 1 20-3-8-8-14-14-16-10 4-22 2-28-2-10 6-22 6-30 18Z" fill={c} />
     case 'publications': return <><path d="M66 72c2-22 14-34 34-34s32 12 34 34Z" fill={c} /><path d="M56 60c10-24 78-24 88 0l-5 14c-14-18-64-18-78 0Z" fill="#F2B705" /></>
+    case 'fidelite': return ( // cheveux courts et bouclés, barbe courte
+      <>
+        <path d="M64 84c-6-12-4-22 0-28 0-8 6-14 13-14 5-7 15-9 23-5 8-4 18-2 23 5 7 0 13 6 13 14 4 6 6 16 0 28-2-8-4-14-8-18-18 4-38 4-56 0-4 4-6 10-8 18Z" fill={c} />
+        <path d="M65 96c0 26 15 37 35 37s35-11 35-37c-3 8-7 11-12 10-8-4-38-4-46 0-5 1-9-2-12-10Z" fill={c} />
+      </>
+    )
     default: return null
   }
 }
@@ -98,6 +105,9 @@ function Objet({ id }: { id: string }) {
     case 'publications': return ( // l'appareil photo
       <g><path d="M-12-42h24l4 8h-32Z" fill="#E25A3C" /><rect x="-30" y="-36" width="60" height="38" rx="7" fill="#F4714F" /><circle cx="0" cy="-17" r="14" fill="#fff" /><circle cx="0" cy="-17" r="9.500" fill={NOIR} /><circle cx="3" cy="-20" r="3" fill="#8FC7FF" /><rect x="18" y="-31" width="7" height="5" rx="2" fill="#FFEBA3" /></g>
     )
+    case 'fidelite': return ( // le cadeau
+      <g><rect x="-22" y="-32" width="44" height="34" rx="5" fill="#fff" /><rect x="-26" y="-40" width="52" height="13" rx="4" fill="#FFE27A" /><path d="M-5-40H5V2H-5Z" fill="#E8452F" /><path d="M0-41c-6-14-20-13-18-5 1 5 10 6 18 5 8 1 17 0 18-5 2-8-12-9-18 5Z" fill="none" stroke="#E8452F" strokeWidth="4.5" strokeLinejoin="round" /></g>
+    )
     default: return null
   }
 }
@@ -106,7 +116,7 @@ function Objet({ id }: { id: string }) {
 export default function Personnage({ id, parle = false, cadrage = 'buste', className }: { id: string; parle?: boolean; cadrage?: 'buste' | 'tete' | 'droite'; className?: string }) {
   const immobile = useReducedMotion()
   const t = TRAITS[id] ?? TRAITS.secretaire
-  // Chacun son rythme : sept personnages qui respirent ensemble feraient mécanique.
+  // Chacun son rythme : huit personnages qui respirent ensemble feraient mécanique.
   const rang = Math.max(0, Object.keys(TRAITS).indexOf(id))
   const boucle = (duree: number, plus: Transition = {}): Transition => ({ duration: duree, repeat: Infinity, ease: 'easeInOut', delay: rang * 0.35, ...plus })
   const anime = (valeurs: Record<string, number[]>) => (immobile || cadrage === 'tete' ? undefined : valeurs)

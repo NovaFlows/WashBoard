@@ -18,7 +18,7 @@ export default function EquipeAccueilV2({ equipe }: { equipe: readonly Membre[] 
         <span className={`text-[15px] ${corpsFort}`}>{t('Mon équipe')}</span>
         <Chevron />
       </Link>
-      <ul className="grid grid-cols-7 gap-1 px-2.5">
+      <ul className="grid grid-cols-8 gap-1 px-2.5">
         {equipe.map(m => (
           <li key={m.id} className="min-w-0">
             <Link href={`${EQUIPE}?qui=${m.id}`} className="flex flex-col items-center gap-1 rounded-[10px] py-1 transition-transform active:scale-95">

@@ -63,4 +63,11 @@ export const agentsIA: Dictionnaire = {
   "Copie impossible : maintenez le doigt sur le texte pour le copier.": "Kopieren nicht möglich: Halten Sie den Finger auf den Text, um ihn zu kopieren.",
   "Retour à {ecran}": "Zurück zu {ecran}",
   "Un secrétaire, un conseiller prix… prêts à l’emploi": "Sekretariat, Preisberater… sofort einsatzbereit",
+  "Faire revenir mes clients": "Meine Kunden zurückholen",
+  "Repère les clients qui ne reviennent plus et prépare de quoi les rappeler.": "Findet Kunden, die nicht mehr wiederkommen, und bereitet alles vor, um sie zurückzuholen.",
+  "Tu m’aides à faire revenir mes clients de laveur auto avec WashBoard.": "Du hilfst mir mit WashBoard, meine Kunden als Autoaufbereiter zurückzuholen.",
+  "1. Regarde qui n’est pas revenu depuis longtemps et donne-moi les 5 premiers à recontacter : le prénom, la dernière prestation et depuis combien de temps.": "1. Sieh nach, wer lange nicht mehr da war, und nenne mir die ersten 5, die ich wieder kontaktieren sollte: Vorname, letzte Leistung und wie lange es her ist.",
+  "2. Écris un message court et personnel que je peux leur envoyer, avec le lien de ma page de réservation.": "2. Schreib eine kurze, persönliche Nachricht, die ich ihnen schicken kann, mit dem Link zu meiner Buchungsseite.",
+  "3. Regarde ma carte de fidélité et mes codes promo, puis propose-moi une seule idée simple pour les faire revenir.": "3. Sieh dir meine Treuekarte und meine Rabattcodes an und schlage mir eine einzige einfache Idee vor, um sie zurückzuholen.",
+  "4. Mets-la en place dans WashBoard si je suis d’accord. Les messages, c’est moi qui les envoie.": "4. Richte sie in WashBoard ein, wenn ich einverstanden bin. Die Nachrichten verschicke ich selbst.",
 }

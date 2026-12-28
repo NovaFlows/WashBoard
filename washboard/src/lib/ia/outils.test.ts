@@ -43,6 +43,24 @@ function monde(plus: Partial<ContexteIA> = {}, reponse: { ok: boolean; statut: n
   return { faire, appels, pepin }
 }
 
+describe('clients à relancer', () => {
+  const ancien = (id: string, washer_id: string, email: string, nom: string, plus = {}) => ({ ...rdv(id, washer_id, '2026-08-01T09:00:00.000Z', '2026-08-01T10:00:00.000Z', { client_email: email, client_name: nom, status: 'done' }), ...plus })
+  const base = (clients: Record<string, unknown>[] = []) => ({
+    bookings: [ancien(U(1), 'w1', 'a@x.fr', 'Julie Morel'), ancien(U(2), 'w1', 'b@x.fr', 'Karim Stop'), ancien(U(3), 'w2', 'c@x.fr', 'Voisin Secret'),
+      ancien(U(4), 'w1', 'd@x.fr', 'Revenu Bientôt'), rdv(U(5), 'w1', '2026-12-30T09:00:00.000Z', '2026-12-30T10:00:00.000Z', { client_email: 'd@x.fr', client_name: 'Revenu Bientôt' })],
+    clients,
+  })
+  it('le prénom seulement, sans ceux qui ne veulent plus être contactés, ni les voisins, ni ceux qui ont déjà repris rendez-vous', async () => {
+    const admin = fauxAdmin(base([{ washer_id: 'w1', cle: 'b@x.fr', ne_plus_contacter: true, masque_le: null }]))
+    const { lu, texte } = await monde({ admin }).faire('voir_clients_a_relancer')
+    expect(lu).toEqual({ total: 1, clients: [{ client: 'Julie', derniere_prestation: 'Complet', jours_depuis: 147, relance: '147 j sans revenir' }] })
+    for (const interdit of ['Morel', 'x.fr', 'Voisin', 'Karim']) expect(texte).not.toContain(interdit)
+  })
+  it('liste des « ne plus contacter » illisible : on ne propose personne', async () => {
+    expect((await monde({ admin: fauxAdmin(base(), ['clients']) }).faire('voir_clients_a_relancer')).refuse).toBe(true)
+  })
+})
+
 describe('lecture', () => {
   it('le planning : les rendez-vous de CE laveur, au prénom, sans coordonnées ni notes', async () => {
     const { texte, lu } = await monde().faire('voir_planning', { du: '2026-12-28', au: '2026-12-31' })

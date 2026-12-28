@@ -1,0 +1,142 @@
+import Anthropic from '@anthropic-ai/sdk'
+import { NextRequest, NextResponse } from 'next/server'
+import { errorResponse } from '@/lib/apiError'
+import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
+import { fuseauDuLaveur } from '@/lib/fuseaux'
+import {
+  MAX_ACTIONS, MAX_DEMANDE, MODELE_EQUIPE, consignesDiscussion, lireActions, lireTours, messagesEquipe, outilsDiscussion, preparerAction,
+  type ActionProposee, type ReponseEquipe,
+} from '@/lib/ia/discussion'
+import { equipeOuverte } from '@/lib/ia/equipe'
+import { lireEquipe, noterAppel } from '@/lib/ia/equipeServeur'
+import { OUTILS, appelerOutil, type LaveurIA } from '@/lib/ia/outils'
+import { iaPermise } from '@/lib/ia/services'
+import type { ContexteIA } from '@/lib/ia/socle'
+import { commeLeLaveur } from '@/lib/ia/session'
+import { logger } from '@/lib/logger'
+import { cleanupRateLimit, rateLimit } from '@/lib/rateLimit'
+import { requireWasher } from '@/lib/requireWasher'
+import { createAdminClient } from '@/lib/supabase/admin'
+
+// Un message à un collègue de « Mon équipe », et sa réponse (règles : lib/ia/discussion.ts).
+// Coût : consignes et outils sont mis en cache chez Anthropic ; garde-fous comme Wash-E (nombre de messages par laveur, plafond dans la console).
+export const maxDuration = 60
+
+/** Allers-retours avec les outils pour une seule réponse. */
+const MAX_ETAPES = 8
+/** Au-delà, on arrête de chercher : la page doit répondre avant la limite de 60 s. */
+const TEMPS_MAX_MS = 40_000
+
+export async function POST(req: NextRequest) {
+  const auth = await requireWasher()
+  if (!auth.ok) return auth.response
+  const { washerId } = auth.ctx
+  const debut = Date.now()
+
+  const corps = await corpsJson(req)
+  const tours = lireTours(corps?.tours)
+  const actions = corps?.actions === undefined ? null : lireActions(corps.actions)
+  if (!corps || (corps.actions !== undefined && !actions)) return requeteInvalide()
+  const dernier = tours.at(-1)
+  if (!actions && (dernier?.de !== 'moi' || dernier.texte.length > MAX_DEMANDE)) return requeteInvalide()
+
+  const admin = createAdminClient()
+  const { data: washer, error } = await admin.from('washers').select('*').eq('id', washerId).maybeSingle()
+  if (error || !washer) return errorResponse('ia.fiche_illisible', error ?? new Error('Fiche absente'), { washerId })
+  if (!iaPermise(washer) || !equipeOuverte(washer.slug) || (washer.account_status && washer.account_status !== 'active')) {
+    return NextResponse.json({ error: 'Cette fonction n’est pas encore ouverte sur votre compte.' }, { status: 403 })
+  }
+  const equipe = await lireEquipe(admin, washerId)
+  const membre = equipe.find(m => m.id === corps.agent)
+  if (!membre) return requeteInvalide()
+
+  const cle = process.env.ANTHROPIC_API_KEY
+  if (!cle) return NextResponse.json({ error: 'Votre équipe ne peut pas répondre pour le moment. Réessayez plus tard.' }, { status: 503 })
+  cleanupRateLimit()
+  const court = rateLimit(`equipe:${washerId}`, 30, 10 * 60_000), jour = rateLimit(`equipe-jour:${washerId}`, 150, 24 * 3_600_000)
+  if (!court.ok || !jour.ok) {
+    return NextResponse.json({ error: 'Vous avez envoyé beaucoup de messages. Réessayez dans quelques minutes.' }, { status: 429, headers: { 'Retry-After': String(Math.max(court.retryAfter, jour.retryAfter)) } })
+  }
+
+  const fuseau = fuseauDuLaveur(washer)
+  const ctx: ContexteIA = {
+    admin, washer: washer as LaveurIA, fuseau, peutModifier: true, maintenant: debut, agir: faire => commeLeLaveur(admin, washer.user_id, faire),
+  }
+  const lancer = async (nom: string, args: unknown) => {
+    const r = await appelerOutil(ctx, nom, args, e => logger.error('ia.outil_failed', { washerId, outil: nom }, e))
+    if (r && !OUTILS[nom].lecture) logger.info('ia.action', { washerId, service: 'washboard', outil: nom, reussie: !r.isError })
+    return { ok: !!r && !r.isError, texte: r?.content[0].text ?? 'Outil inconnu.' }
+  }
+
+  // Ce que le laveur vient de valider est fait ici, dans l'ordre, et s'arrête au premier refus : la suite en dépend souvent.
+  const faites: { titre: string; ok: boolean }[] = []
+  let note: string | undefined
+  if (actions) {
+    const resultats: string[] = []
+    for (const a of actions) {
+      const r = await lancer(a.outil, a.args)
+      faites.push({ titre: OUTILS[a.outil].titre, ok: r.ok })
+      resultats.push(`${OUTILS[a.outil].titre} : ${r.ok ? 'fait' : 'PAS fait'}. ${r.texte.slice(0, 1200)}`)
+      if (!r.ok) break
+    }
+    if (faites.length < actions.length) resultats.push(`Les ${actions.length - faites.length} modifications suivantes n’ont pas été lancées.`)
+    // Un tour relu plus tard est coupé à 3 000 signes (lireTours) : la note aussi, au même endroit.
+    note = `Le laveur a touché « Valider ». ${resultats.join(' | ')}`.slice(0, 2900)
+    // Le planning ou les réglages viennent de changer : le collègue doit relire la fiche à jour.
+    const { data: relue } = await admin.from('washers').select('*').eq('id', washerId).maybeSingle()
+    if (relue) ctx.washer = relue as LaveurIA
+  }
+  const repondre = (r: Pick<ReponseEquipe, 'texte' | 'actions'>) => NextResponse.json({ ...r, ...(note ? { note, faites } : {}) } satisfies ReponseEquipe)
+  /** Le collègue n'a pas pu répondre. Si des modifications ont été faites, le laveur doit quand même le savoir : jamais une simple erreur. */
+  const muet = (statut: number) => (note ? repondre({ texte: '', actions: [] }) : NextResponse.json({ error: 'Je n’ai pas réussi à répondre. Réessayez.' }, { status: statut }))
+
+  try {
+    await noterAppel(admin, washerId, membre.id, debut)
+    const quand = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: fuseau }).format(debut)
+    const messages: Anthropic.MessageParam[] = messagesEquipe(note ? [...tours, { de: 'note', texte: note }] : tours, quand)
+    const client = new Anthropic({ apiKey: cle, timeout: 30_000, maxRetries: 1 })
+    const outils = outilsDiscussion() as Anthropic.Tool[]
+    const usage = { entree: 0, cacheLu: 0, sortie: 0 }
+
+    for (let etape = 1; etape <= MAX_ETAPES; etape++) {
+      const reponse = await client.messages.create({
+        model: MODELE_EQUIPE, max_tokens: 4000, tools: outils,
+        system: [{ type: 'text', text: consignesDiscussion(membre, equipe), cache_control: { type: 'ephemeral' } }],
+        messages, output_config: { effort: 'medium' },
+      })
+      usage.entree += reponse.usage.input_tokens; usage.cacheLu += reponse.usage.cache_read_input_tokens ?? 0; usage.sortie += reponse.usage.output_tokens
+      const texte = reponse.content.flatMap(b => (b.type === 'text' ? [b.text] : [])).join('\n').trim()
+
+      if (reponse.stop_reason === 'end_turn' && texte) {
+        logger.info('ia.discussion', { washerId, agent: membre.id, etapes: etape, ...usage })
+        return repondre({ texte, actions: [] })
+      }
+      if (reponse.stop_reason !== 'tool_use') {
+        logger.warn('ia.discussion_arret', { washerId, agent: membre.id, raison: reponse.stop_reason })
+        return muet(502)
+      }
+
+      const appels = reponse.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use')
+      const prepares = appels.map(b => preparerAction(b.name, b.input))
+      const voulues = prepares.flatMap(p => (p && 'action' in p ? [p.action] : [])) as ActionProposee[]
+      const fausse = prepares.some(p => p && 'erreur' in p)
+      if (voulues.length && !fausse && voulues.length <= MAX_ACTIONS) {
+        logger.info('ia.discussion', { washerId, agent: membre.id, etapes: etape, propose: voulues.length, ...usage })
+        return repondre({ texte, actions: voulues })
+      }
+      if (Date.now() - debut > TEMPS_MAX_MS) break
+      const resultats = await Promise.all(appels.map(async (b, i): Promise<Anthropic.ToolResultBlockParam> => {
+        const p = prepares[i]
+        const r = !p ? await lancer(b.name, b.input)
+          : { ok: false, texte: 'erreur' in p ? p.erreur : `Pas encore proposé : corrige les autres modifications, ${MAX_ACTIONS} au plus, puis relance-les toutes ensemble.` }
+        return { type: 'tool_result', tool_use_id: b.id, content: r.texte, is_error: !r.ok }
+      }))
+      messages.push({ role: 'assistant', content: reponse.content }, { role: 'user', content: resultats })
+    }
+    logger.warn('ia.discussion_trop_longue', { washerId, agent: membre.id })
+    return muet(504)
+  } catch (e) {
+    logger.error('ia.discussion_failed', { washerId, agent: membre.id }, e)
+    return muet(502)
+  }
+}

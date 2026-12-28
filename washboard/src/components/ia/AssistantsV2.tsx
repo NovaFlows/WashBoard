@@ -40,7 +40,7 @@ export default function AssistantsV2({ adresse, equipe = false, connexions, list
           : <Bot size={24} strokeWidth={1.8} aria-hidden className="shrink-0" style={{ color: 'var(--v2-color-accent)' }} />}
         <span className="min-w-0 flex-1">
           <span className={`block text-[16px] ${corpsFort}`}>{equipe ? t('Mon équipe') : t('Agents IA')}</span>
-          <span className={`mt-0.5 block text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{equipe ? t('Sept collègues prêts à vous aider') : t('Un secrétaire, un conseiller prix… prêts à l’emploi')}</span>
+          <span className={`mt-0.5 block text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{equipe ? t('Huit collègues prêts à vous aider') : t('Un secrétaire, un conseiller prix… prêts à l’emploi')}</span>
         </span>
         <Chevron />
       </Link>

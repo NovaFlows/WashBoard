@@ -9,6 +9,7 @@ import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { chargerEtatCompte } from '@/lib/washE/etatCompte'
 import { nomPrestation, prenomDe } from '@/lib/washE/donneesLaveur'
 import type { OutilDecrit, ResultatOutil } from './protocole'
+import { lireClientsARelancer } from './clientsRelance'
 import { listeEquipe, roleDe, trouverMembre, type Membre } from './equipe'
 import { noterAppel } from './equipeServeur'
 import { OUTILS_REGLAGES, REGLAGES_PAGE, apparenceVisible } from './outilsReglages'
@@ -121,7 +122,7 @@ async function rdvModifiable(ctx: ContexteIA, id: string): Promise<Rdv> {
   return data
 }
 
-const APPELER = 'appeler_un_collegue'
+export const APPELER = 'appeler_un_collegue'
 
 export const OUTILS: Record<string, Outil> = {
   voir_mon_compte: {
@@ -193,6 +194,11 @@ export const OUTILS: Record<string, Outil> = {
         heures_de_debut: p.heures_debut ?? [], lieu: p.lieu_restreint ?? 'les_deux',
       })) }
     },
+  },
+  voir_clients_a_relancer: {
+    titre: 'Voir les clients à relancer', lecture: true, schema: z.object({}),
+    description: 'Clients passés qui n’ont pas de nouveau rendez-vous : prénom, dernière prestation, depuis combien de jours, et où en est leur relance automatique. Ceux qui ne veulent plus être contactés n’y sont pas. 30 au plus, les plus urgents d’abord.',
+    faire: ctx => lireClientsARelancer(ctx),
   },
   creer_rendez_vous: {
     titre: 'Ajouter un rendez-vous', lecture: false,
@@ -296,8 +302,10 @@ export const OUTILS: Record<string, Outil> = {
   },
 }
 
+/** L'accord demandé par écrit, dans Claude et ChatGPT. Dans l'appli, c'est un bouton (discussion.ts). */
+export const ACCORD_ECRIT = "Avant toute modification, redis en une phrase ce que tu vas faire et attends son accord ; un seul accord suffit pour une demande, même si elle passe par plusieurs outils."
 export const CONSIGNES = `WashBoard gère l'agenda, les prestations, la page de réservation et tous les réglages d'un laveur de voitures. Réponds au laveur dans sa langue, court et simple, sans jargon ni identifiant technique.
-Avant toute modification, redis en une phrase ce que tu vas faire et attends son accord ; un seul accord suffit pour une demande, même si elle passe par plusieurs outils. Ne devine jamais un rendez-vous : s'il y a plusieurs clients du même prénom, demande lequel. Après une action, dis ce qui a changé et si le client a été prévenu.
+${ACCORD_ECRIT} Ne devine jamais un rendez-vous : s'il y a plusieurs clients du même prénom, demande lequel. Après une action, dis ce qui a changé et si le client a été prévenu.
 Va au bout de la demande : lis d'abord voir_mon_compte ou voir_mes_reglages, cherche quel réglage produit ce que le laveur veut VOIR, et vérifie dans la réponse que le résultat est là. Si un autre réglage le cache, change-le aussi avec ton outil et dis-le. S'il dit que rien n'a changé, relis l'état réel avant de répondre : ne parle ni de cache ni de bug sans l'avoir fait, et ne lui demande jamais de régler lui-même ce qu'un de tes outils sait faire.
 Pour conseiller le laveur, lis d'abord voir_mon_compte, voir_mes_reglages ET voir_prestations, puis commence par ce que ses clients voient : texte sans sens ou de test, faute, prestation sans description, prix incohérent. Ne signale comme problème que ce que tu as vérifié, jamais une supposition sur un réglage que tu ne comprends pas.
 « Remets comme avant » veut dire exactement l'état d'avant, jamais quelque chose de ressemblant : reprends pour_revenir_en_arriere ou les valeurs « avant » données par tes outils, interrupteurs compris. Si tu ne les as plus, lis l'état réel et dis ce que tu ne peux pas retrouver. « Les couleurs de mon site » : rallume palette_du_site_active, sans choisir de couleur.

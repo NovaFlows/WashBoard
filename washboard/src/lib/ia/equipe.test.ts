@@ -3,10 +3,10 @@ import { de } from '@/lib/i18n/dictionnaires/de'
 import { en } from '@/lib/i18n/dictionnaires/en'
 import { es } from '@/lib/i18n/dictionnaires/es'
 import { AGENTS_IA } from './agents'
-import { EQUIPE_DE_DEPART, FICHES, consigneEquipe, equipeOuverte, prenomPris, prenomPropre, roleDe, trouverMembre } from './equipe'
+import { EQUIPE_DE_DEPART, FICHES, PASSE_MOI, POINT_COMPLET, consigneEquipe, equipeOuverte, prenomPris, prenomPropre, roleDe, trouverMembre } from './equipe'
 import { lireEquipe, noterAppel, renommer } from './equipeServeur'
 import { fauxAdmin } from './fauxAdmin.test-aide'
-import { appelerOutil, decrireOutils, type ContexteIA } from './outils'
+import { OUTILS, appelerOutil, decrireOutils, type ContexteIA } from './outils'
 
 const etat = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, pannes: [] as string[], connecte: true }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => fauxAdmin(etat.tables, etat.pannes) }))
@@ -35,7 +35,7 @@ describe('Mon équipe', () => {
     for (const m of EQUIPE_DE_DEPART) expect(prenomPropre(m.prenom)).toBe(m.prenom)
   })
   it.each([['en', en], ['es', es], ['de', de]] as const)('tout est traduit : %s', (_, dico) => {
-    for (const f of Object.values(FICHES)) for (const c of [f.metier, f.accueil, ...f.exemples]) {
+    for (const c of [PASSE_MOI, POINT_COMPLET, ...Object.values(FICHES).flatMap(f => [f.metier, f.accueil, ...f.idees]), ...Object.values(OUTILS).filter(o => !o.lecture).map(o => o.titre)]) {
       const traduit = (dico as Record<string, unknown>)[c]
       expect(traduit, c).toBeTruthy()
       if (c.includes('{prenom}')) expect(traduit).toContain('{prenom}')

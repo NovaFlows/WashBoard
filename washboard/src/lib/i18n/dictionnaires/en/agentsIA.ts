@@ -63,4 +63,11 @@ export const agentsIA: Dictionnaire = {
   "Copie impossible : maintenez le doigt sur le texte pour le copier.": "Couldn’t copy: press and hold the text to copy it.",
   "Retour à {ecran}": "Back to {ecran}",
   "Un secrétaire, un conseiller prix… prêts à l’emploi": "A secretary, a pricing advisor… ready to use",
+  "Faire revenir mes clients": "Bring my clients back",
+  "Repère les clients qui ne reviennent plus et prépare de quoi les rappeler.": "Spots clients who no longer come back and prepares what you need to win them back.",
+  "Tu m’aides à faire revenir mes clients de laveur auto avec WashBoard.": "You help me bring my car wash clients back with WashBoard.",
+  "1. Regarde qui n’est pas revenu depuis longtemps et donne-moi les 5 premiers à recontacter : le prénom, la dernière prestation et depuis combien de temps.": "1. Check who hasn’t come back in a long time and give me the top 5 to contact again: first name, last service and how long ago.",
+  "2. Écris un message court et personnel que je peux leur envoyer, avec le lien de ma page de réservation.": "2. Write a short, personal message I can send them, with the link to my booking page.",
+  "3. Regarde ma carte de fidélité et mes codes promo, puis propose-moi une seule idée simple pour les faire revenir.": "3. Look at my loyalty card and promo codes, then suggest one simple idea to bring them back.",
+  "4. Mets-la en place dans WashBoard si je suis d’accord. Les messages, c’est moi qui les envoie.": "4. Set it up in WashBoard if I agree. I send the messages myself.",
 }
