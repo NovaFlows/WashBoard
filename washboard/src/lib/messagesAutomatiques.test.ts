@@ -61,6 +61,8 @@ describe('ce qui peut réellement partir', () => {
     expect(blocageAvis({ ...REGLAGES, review_channel: 'sms' }, ESSENTIEL)).toBe('sms')
     expect(blocageAvis({ ...REGLAGES, review_channel: 'sms' }, PRO)).toBeNull()
     expect(blocageAvis({ ...REGLAGES, review_channel: 'email' }, ESSENTIEL)).toBeNull()
+    expect(blocageAvis({ ...REGLAGES, review_channel: 'both' }, ESSENTIEL)).toBe('sms')
+    expect(blocageAvis({ ...REGLAGES, review_channel: 'both' }, PRO)).toBeNull()
   })
   it('avisActif : activé ET sans blocage', () => {
     expect(avisActif(REGLAGES, PRO)).toBe(true)

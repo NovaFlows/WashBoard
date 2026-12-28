@@ -174,6 +174,27 @@ describe('relances : pas de régression hors SMS', () => {
   })
 })
 
+describe('relances : canal « les deux »', () => {
+  it('email ET SMS pour un client qui a les deux', async () => {
+    plan.washer = laveur({ review_channel: 'both', plan: 'business' })
+    plan.candidats = [rdv(1, { client_email: 'a@b.fr' })]
+    const res = await (await lancer()).json()
+    expect(emails).toHaveLength(1)
+    expect(sms).toHaveLength(1)
+    expect(res.emailSent).toBe(1)
+    expect(res.smsSent).toBe(1)
+    expect(ecritures.some(e => 'followup_sms_sent_at' in e)).toBe(true)
+  })
+
+  it('client sans email : seul le SMS part', async () => {
+    plan.washer = laveur({ review_channel: 'both', plan: 'business' })
+    plan.candidats = [rdv(1)]
+    await (await lancer()).json()
+    expect(emails).toHaveLength(0)
+    expect(sms).toHaveLength(1)
+  })
+})
+
 describe('relances : verrou SMS par pays', () => {
   const PF = '+68987123456'
   const warns = () => vi.spyOn(console, 'warn').mockImplementation(() => {})

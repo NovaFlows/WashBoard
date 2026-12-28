@@ -152,6 +152,30 @@ describe('GET /api/cron/send-reviews', () => {
     expect(marquages()).toHaveLength(0)
   })
 
+  it('canal « les deux » : l email ET le SMS partent pour le même client', async () => {
+    plan.washer.review_channel = 'both'
+    const body = await (await GET(requete())).json()
+    expect(body.emailSent).toBe(1)
+    expect(body.smsSent).toBe(1)
+    expect(marquages()).toHaveLength(1)
+  })
+
+  it('canal « les deux » sans email : seul le SMS part', async () => {
+    plan.washer.review_channel = 'both'
+    plan.due = [{ ...RESERVATION, client_email: null }]
+    const body = await (await GET(requete())).json()
+    expect(body.emailSent).toBe(0)
+    expect(body.smsSent).toBe(1)
+  })
+
+  it('canal « les deux » : le SMS en échec ne fait pas renvoyer l email déjà parti', async () => {
+    plan.washer.review_channel = 'both'
+    plan.smsEchoue = true
+    const body = await (await GET(requete())).json()
+    expect(body.emailSent).toBe(1)
+    expect(marquages()).toHaveLength(1)
+  })
+
   it('ne marque pas non plus un email en échec', async () => {
     plan.washer.review_channel = 'email'
     plan.emailEchoue = true

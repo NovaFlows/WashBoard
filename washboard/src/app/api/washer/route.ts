@@ -179,7 +179,7 @@ export async function PATCH(request: NextRequest) {
     return refuserOffre('followup')
   }
   // Demande d'avis par SMS : même règle.
-  if (review_channel === 'sms' && !hasFeature(profil, 'avis_sms')) {
+  if ((review_channel === 'sms' || review_channel === 'both') && !hasFeature(profil, 'avis_sms')) {
     return refuserOffre('avis_sms')
   }
   // Demande d'avis Google, quel que soit le canal.
@@ -332,7 +332,7 @@ export async function PATCH(request: NextRequest) {
     && (!profil.google_review_url || ficheDuLien(profil.google_review_url) !== null)) {
     updates.google_review_url = lienAvisDeFiche(placeIdNettoye)
   }
-  if (review_channel !== undefined && ['email', 'sms'].includes(review_channel)) updates.review_channel = review_channel
+  if (review_channel !== undefined && ['email', 'sms', 'both'].includes(review_channel)) updates.review_channel = review_channel
   // Expéditeur SMS : refusé plutôt que tronqué.
   //
   // La règle vient des opérateurs français, pas de nous : 11 caractères,

@@ -59,7 +59,7 @@ export type Washer = {
   review_enabled: boolean
   review_delay_hours: number
   google_review_url: string | null
-  review_channel: 'email' | 'sms'
+  review_channel: 'email' | 'sms' | 'both'
   sms_sender: string | null
   sms_sender_statut?: string | null
   followup_enabled: boolean

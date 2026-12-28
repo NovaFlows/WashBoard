@@ -28,7 +28,13 @@ import { formatHeureCompacte, FUSEAU } from './dateUtils'
 import { aujourdhuiParis } from './chiffresPeriode'
 import { cleClient } from './clientProfile'
 
-export type Canal = 'email' | 'sms'
+/** Canal d'envoi des demandes d'avis et des relances : l'email, le SMS, ou les deux à la fois
+ *  (le client reçoit alors les deux quand on a son email ET son numéro). */
+export type Canal = 'email' | 'sms' | 'both'
+
+/** Le canal envoie-t-il des SMS / des emails ? « both » fait les deux. */
+export const canalSms = (c: string | null | undefined): boolean => c === 'sms' || c === 'both'
+export const canalEmail = (c: string | null | undefined): boolean => c !== 'sms'
 
 export type ReglagesMessages = {
   review_enabled: boolean
@@ -93,7 +99,7 @@ const t = (iso: string | null | undefined): number => (iso ? new Date(iso).getTi
 
 // ── Résumés des deux lignes ─────────────────────────────────────────────────
 
-export const libelleCanal = (c: Canal): string => (c === 'sms' ? 'SMS' : 'Email')
+export const libelleCanal = (c: Canal): string => (c === 'both' ? 'Email + SMS' : c === 'sms' ? 'SMS' : 'Email')
 
 /** « 3 h après chaque prestation », « 1 jour après… », « juste après… ». */
 export function libelleDelaiAvis(heures: number): string {
@@ -117,7 +123,7 @@ const nonVide = (s: string | null | undefined): boolean => !!s && s.trim().lengt
  *  et le SMS sans `avis_sms`). `null` : rien ne l'empêche. */
 export function blocageAvis(r: ReglagesMessages, ctx: ContexteMessages): 'lien' | 'sms' | null {
   if (!nonVide(r.google_review_url)) return 'lien'
-  if (r.review_channel === 'sms' && !ctx.smsAutorise) return 'sms'
+  if (canalSms(r.review_channel) && !ctx.smsAutorise) return 'sms'
   return null
 }
 
@@ -128,7 +134,7 @@ export function avisJoignable(
   b: { client_email?: string | null; client_phone?: string | null },
   canal: string | null | undefined,
 ): boolean {
-  return nonVide(b.client_email) || ((canal ?? 'email') === 'sms' && nonVide(b.client_phone))
+  return nonVide(b.client_email) || (canalSms(canal) && nonVide(b.client_phone))
 }
 
 /** La demande d'avis est-elle réellement en marche ? */
@@ -231,13 +237,13 @@ export type RelancePrevue = {
  *   · n'est pas déjà traité (`followup_sent_at`) ;
  *   · a plus de `delaiJours` d'ancienneté.
  *  Trié : les plus proches d'abord. */
-export function relancesPrevues(rdvs: RdvMessage[], delaiJours: number, canal: 'email' | 'sms' = 'email'): RelancePrevue[] {
+export function relancesPrevues(rdvs: RdvMessage[], delaiJours: number, canal: Canal = 'email'): RelancePrevue[] {
   // Même règle que le cron (`send-followups`) : un client par email, à défaut par téléphone, et
   // seulement s'il est joignable par le canal choisi.
   const parClient = new Map<string, RdvMessage>()
   for (const b of rdvs) {
     if (b.status === 'cancelled') continue
-    if (!nonVide(b.client_email) && !(canal === 'sms' && nonVide(b.client_phone))) continue
+    if (!nonVide(b.client_email) && !(canalSms(canal) && nonVide(b.client_phone))) continue
     const k = cleClient(b.client_email, b.client_phone)
     const courant = parClient.get(k)
     if (!courant || t(b.scheduled_at) > t(courant.scheduled_at)) parClient.set(k, b)
@@ -258,7 +264,7 @@ export function relancesPrevues(rdvs: RdvMessage[], delaiJours: number, canal: '
 /** Aperçu affiché dans le réglage de la relance, recalculé à chaque changement
  *  de délai : combien de clients seraient relancés au prochain passage, et qui
  *  vient ensuite. */
-export function apercuRelance(rdvs: RdvMessage[], delaiJours: number, maintenant: number, canal: 'email' | 'sms' = 'email'): {
+export function apercuRelance(rdvs: RdvMessage[], delaiJours: number, maintenant: number, canal: Canal = 'email'): {
   concernes: number
   suivant: { nom: string; moment: string } | null
 } {
@@ -329,7 +335,7 @@ export function messagesProgrammes(
       // Mêmes écarts que le cron : annulé ; en email sans adresse, en SMS sans
       // numéro, rien ne part.
       if (b.status === 'cancelled') continue
-      if (r.review_channel === 'sms' ? !nonVide(b.client_phone) : !nonVide(b.client_email)) continue
+      if (!((canalEmail(r.review_channel) && nonVide(b.client_email)) || (canalSms(r.review_channel) && nonVide(b.client_phone)))) continue
       lignes.push({
         cle: `avis-${b.id}`,
         rdvId: b.id,
@@ -406,7 +412,7 @@ export function messagesPartis(
   const lignes: LigneMessage[] = []
   // L'email est déduit : on ne le fait que si la demande est en marche
   // aujourd'hui, sans quoi les marques de la semaine peuvent être des écarts.
-  const emailDeductible = avisActif(r, ctx) && r.review_channel === 'email'
+  const emailDeductible = avisActif(r, ctx) && canalEmail(r.review_channel)
 
   for (const b of rdvs) {
     const sms = t(b.review_sms_sent_at)
