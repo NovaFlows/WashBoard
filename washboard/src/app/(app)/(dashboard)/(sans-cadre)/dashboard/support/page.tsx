@@ -4,6 +4,8 @@ import { chargerProspects } from '@/lib/prospectsDonnees'
 import { prospectsARappeler, resumerProspects } from '@/lib/prospects'
 import { resumerEquipe } from '@/lib/espaceEquipe'
 import { chargerTaches, chargerIdees } from '@/lib/tachesDonnees'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { chargerSuiviUsage } from '@/lib/ia/suiviUsage'
 import CoqueEquipe from '@/components/dashboard/equipe/CoqueEquipe'
 import AccueilEquipeV2 from '@/components/dashboard/equipe/AccueilEquipeV2'
 
@@ -23,11 +25,11 @@ export const dynamic = 'force-dynamic'
 export default async function SupportPage() {
   const { user, washer } = await exigerEquipe()
   const now = new Date()
-  const [resume, tous, { appels }, responsables, prospects, taches, idees] = await Promise.all([chargerResumeEquipe(now), chargerTousLesLaveurs(), chargerAppels(), chargerResponsables(), chargerProspects(), chargerTaches(), chargerIdees()])
+  const [resume, tous, { appels }, responsables, prospects, taches, idees, usageIA] = await Promise.all([chargerResumeEquipe(now), chargerTousLesLaveurs(), chargerAppels(), chargerResponsables(), chargerProspects(), chargerTaches(), chargerIdees(), chargerSuiviUsage(createAdminClient(), now.getTime())])
   const laveurs = resumerLaveurs(tous, appels, { now, exclure: washer?.id, responsables: responsables.parLaveur })
   return (
     <CoqueEquipe washer={washer}>
-      <AccueilEquipeV2 idees={idees.idees} ideesActives={idees.actif} taches={taches.taches} tachesActives={taches.actif} enCoursActif={taches.enCoursActif} resume={resume} email={user.email ?? null} laveurs={laveurs} equipe={resumerEquipe(laveurs, prospects.prospects, now)} maintenant={now.getTime()} prospects={prospects.actif ? resumerProspects(prospects.prospects, now) : null} rappelsProspects={prospects.actif ? prospectsARappeler(prospects.prospects) : []} />
+      <AccueilEquipeV2 usageIA={usageIA} idees={idees.idees} ideesActives={idees.actif} taches={taches.taches} tachesActives={taches.actif} enCoursActif={taches.enCoursActif} resume={resume} email={user.email ?? null} laveurs={laveurs} equipe={resumerEquipe(laveurs, prospects.prospects, now)} maintenant={now.getTime()} prospects={prospects.actif ? resumerProspects(prospects.prospects, now) : null} rappelsProspects={prospects.actif ? prospectsARappeler(prospects.prospects) : []} />
     </CoqueEquipe>
   )
 }

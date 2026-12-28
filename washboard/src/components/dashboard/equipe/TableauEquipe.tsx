@@ -18,6 +18,8 @@ import type { ResumeMembre } from '@/lib/espaceEquipe'
 import CartesEquipe from './CartesEquipe'
 import TachesEquipe from './TachesEquipe'
 import type { Idee, Tache } from '@/lib/tachesEquipe'
+import type { SuiviUsage } from '@/lib/ia/suiviUsage'
+import UtilisationEquipeIA from './UtilisationEquipeIA'
 
 // Accueil de l'espace équipe sur ordinateur (Alexandre, 2026-11-05) : un tableau de
 // bord plutôt que trois portes. Le téléphone garde la liste courte (AccueilEquipeV2).
@@ -146,7 +148,8 @@ export function Vide({ children }: { children: React.ReactNode }) {
 
 type FiltreRappel = 'tous' | 'clients' | 'prospects'
 
-export default function TableauEquipe({ laveurs, resume, email, maintenant, prospects = null, rappelsProspects = [], equipe = [], taches = [], tachesActives = false, enCoursActif = false, idees = [], ideesActives = false }: {
+export default function TableauEquipe({ laveurs, resume, email, maintenant, prospects = null, rappelsProspects = [], equipe = [], taches = [], tachesActives = false, enCoursActif = false, idees = [], ideesActives = false, usageIA = null }: {
+  usageIA?: SuiviUsage | null
   idees?: Idee[]
   ideesActives?: boolean
   taches?: Tache[]
@@ -317,6 +320,8 @@ export default function TableauEquipe({ laveurs, resume, email, maintenant, pros
         </div>
 
         <div className="space-y-6">
+          <UtilisationEquipeIA usage={usageIA} />
+
           <Section titre="À traiter">
             <CarteListe>
               <Ligne label="Questions des laveurs" href="/dashboard/support/questions" signal={<NonLus count={unreadTeamCount} />} />

@@ -79,7 +79,7 @@ export const FICHE_ASSISTANTS = `
 - Modifier quelque chose : le collègue montre ce qu'il va changer, avec « Valider » et « Non ». Rien ne change sans « Valider ».
 - Limite : une barre montre le pourcentage utilisé aujourd'hui. Une petite question en prend peu, un point complet davantage. À 100 %, l'équipe s'arrête et revient le lendemain à minuit. La limite est trois fois plus haute en Pro, et encore plus haute en Business. Parler à WashBoard depuis son propre Claude ou ChatGPT ne compte pas dans cette limite.
 - Un collègue travaille quand on lui écrit, jamais tout seul en arrière-plan. Il n'envoie aucun message aux clients : il écrit le texte, le laveur l'envoie. Ce sont des IA, elles peuvent se tromper.
-- La discussion se retrouve sur tous les appareils : commencée sur le téléphone, elle continue sur l'ordinateur. Chaque message s'efface tout seul au bout de 30 jours. La corbeille en haut de la discussion l'efface tout de suite, partout.
+- La discussion se retrouve sur tous les appareils : commencée sur le téléphone, elle continue sur l'ordinateur. Chaque message s'efface tout seul au bout de 30 jours. La corbeille en haut de la discussion l'efface tout de suite, partout. L'équipe WashBoard voit combien de messages un compte envoie et à quels collègues, jamais ce qui est écrit.
 - Depuis Claude ou ChatGPT, une fois relié : dire « Dans WashBoard, passe-moi Léa ».
 - Différence avec toi, Wash-E : toi, tu expliques comment marche WashBoard. L'équipe travaille sur les données du laveur (agenda, prix, chiffres, textes). Si on te demande une action ou une analyse de son compte, envoie vers le bon collègue de [Mon équipe](/dashboard/parametres/assistants/agents).
 

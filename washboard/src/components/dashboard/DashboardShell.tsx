@@ -11,6 +11,8 @@ import GesteRefuseV2 from './GesteRefuseV2'
 import RetourGesteV2 from './RetourGesteV2'
 import VisiteGuidee from './VisiteGuidee'
 import NouveauDevisV2 from './NouveauDevisV2'
+import NouvelleEquipeV2 from '@/components/ia/NouvelleEquipeV2'
+import { CLE_ANNONCE_EQUIPE } from '@/lib/ia/annonce'
 import WashE from '@/components/washE/WashE'
 import { FeuilleRetourCompte } from './EspaceTest'
 import { estEspaceTest } from '@/lib/espaceTest'
@@ -702,6 +704,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
     subscription_ends_at: subscriptionEndsAt,
   }
   const offreEffective = planEffectif(fiche)
+  const equipeIA = iaOuverte(slug) && hasFeature(fiche, 'assistants_ia')
 
   const complet = accesComplet(fiche)
   const offreCourante = useMemo(
@@ -897,7 +900,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
             nonLus={unreadSupportCount}
             devis={devisEnLigneOuvert(slug) && hasFeature(fiche, 'facturation')}
             devisATraiter={devisATraiter}
-            equipe={iaOuverte(slug) && hasFeature(fiche, 'assistants_ia')}
+            equipe={equipeIA}
           />
           {/* `min-w-0`/`min-h-0` : sans eux, un enfant flex refuse de rétrécir sous la taille
               de son contenu (ex. une ligne de tableau large, ou le panneau de fiche) et
@@ -941,7 +944,8 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
       {(isPwa || showRailBureau) && (
         <VisiteGuidee aFaire={visite?.aFaire} avancement={visite?.avancement} bureau={showRailBureau} />
       )}
-      {(isPwa || showRailBureau) && slug && devisEnLigneOuvert(slug) && hasFeature(fiche, 'facturation') && <NouveauDevisV2 slug={slug} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
+      {(isPwa || showRailBureau) && slug && devisEnLigneOuvert(slug) && hasFeature(fiche, 'facturation') && <NouveauDevisV2 slug={slug} avant={equipeIA ? CLE_ANNONCE_EQUIPE : undefined} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
+      {(isPwa || showRailBureau) && slug && equipeIA && <NouvelleEquipeV2 slug={slug} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
       {(isPwa || showRailBureau) && <WashE slug={slug ?? null} bureau={showRailBureau} offre={complet ? t('Accès complet') : PLAN_LABELS[offreEffective]} masquer={visite ? !!visite.aFaire?.[showRailBureau ? 'ordinateur' : 'mobile'] : pathname === '/dashboard'} />}
 
     </div>

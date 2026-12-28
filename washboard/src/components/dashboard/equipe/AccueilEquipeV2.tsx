@@ -12,6 +12,8 @@ import type { ProspectARappeler } from '@/lib/prospects'
 import type { ResumeMembre } from '@/lib/espaceEquipe'
 import CartesEquipe from './CartesEquipe'
 import TachesEquipe from './TachesEquipe'
+import type { SuiviUsage } from '@/lib/ia/suiviUsage'
+import UtilisationEquipeIA from './UtilisationEquipeIA'
 import ActiviteLaveursJour from './ActiviteLaveursJour'
 import type { Idee, Tache } from '@/lib/tachesEquipe'
 
@@ -26,7 +28,7 @@ export type ResumeProspects = { total: number; aTrier: number; aRappeler: number
 
 const nombre = (n: number | null, un: string, plusieurs: string) => n == null ? undefined : n === 0 ? undefined : `${n} ${n > 1 ? plusieurs : un}`
 
-export default function AccueilEquipeV2({ resume, email, laveurs, maintenant, prospects = null, rappelsProspects = [], equipe = [], taches = [], tachesActives = false, enCoursActif = false, idees = [], ideesActives = false }: { idees?: Idee[]; ideesActives?: boolean; taches?: Tache[]; tachesActives?: boolean; enCoursActif?: boolean; resume: Resume; email: string | null; laveurs: LaveurResume[]; maintenant: number; prospects?: ResumeProspects; rappelsProspects?: ProspectARappeler[]; equipe?: ResumeMembre[] }) {
+export default function AccueilEquipeV2({ resume, email, laveurs, maintenant, prospects = null, rappelsProspects = [], equipe = [], taches = [], tachesActives = false, enCoursActif = false, idees = [], ideesActives = false, usageIA = null }: { usageIA?: SuiviUsage | null; idees?: Idee[]; ideesActives?: boolean; taches?: Tache[]; tachesActives?: boolean; enCoursActif?: boolean; resume: Resume; email: string | null; laveurs: LaveurResume[]; maintenant: number; prospects?: ResumeProspects; rappelsProspects?: ProspectARappeler[]; equipe?: ResumeMembre[] }) {
   const { unreadTeamCount } = useSupportBadges()
   const grandEcran = useGrandEcran()
   const suivants = laveurs.filter(l => l.echeance).sort((a, b) => a.echeance!.localeCompare(b.echeance!))
@@ -34,7 +36,7 @@ export default function AccueilEquipeV2({ resume, email, laveurs, maintenant, pr
   const prochainPaiement = suivants.length ? `${suivants[0].name} · ${echeanceEnClair(suivants[0].echeance!, now)}` : undefined
   const potentiels = laveurs.filter(l => l.potentiel === 'fort' || l.potentiel === 'moyen').length
   if (grandEcran) {
-    return <TableauEquipe laveurs={laveurs} resume={{ expediteursEnAttente: resume.expediteursEnAttente, suiviActif: resume.aRelancer !== null }} email={email} maintenant={maintenant} prospects={prospects} rappelsProspects={rappelsProspects} equipe={equipe} taches={taches} tachesActives={tachesActives} enCoursActif={enCoursActif} idees={idees} ideesActives={ideesActives} />
+    return <TableauEquipe usageIA={usageIA} laveurs={laveurs} resume={{ expediteursEnAttente: resume.expediteursEnAttente, suiviActif: resume.aRelancer !== null }} email={email} maintenant={maintenant} prospects={prospects} rappelsProspects={rappelsProspects} equipe={equipe} taches={taches} tachesActives={tachesActives} enCoursActif={enCoursActif} idees={idees} ideesActives={ideesActives} />
   }
   return (
     <EcranEquipe titre="Équipe" sousTitre="Outil interne, invisible des laveurs" retour={{ href: '/dashboard/parametres', label: 'Plus' }}>
@@ -45,6 +47,8 @@ export default function AccueilEquipeV2({ resume, email, laveurs, maintenant, pr
       )}
 
       <TachesEquipe taches={taches} actif={tachesActives} enCoursActif={enCoursActif} idees={idees} ideesActives={ideesActives} />
+
+      <UtilisationEquipeIA usage={usageIA} />
 
       <ActiviteLaveursJour laveurs={laveurs} maintenant={maintenant} />
 

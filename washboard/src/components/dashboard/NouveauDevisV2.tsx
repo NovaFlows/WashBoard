@@ -8,10 +8,10 @@ import { useT } from '@/components/i18n/I18nProvider'
 
 /** Fiche montrée UNE fois à l'arrivée au laveur qui n'a pas ouvert la notification des devis en ligne (Alexandre, 2026-12-25) : elle mène
  *  droit au réglage. Passer par la notification ou l'écran Prestations suffit à ne plus la voir. */
-export default function NouveauDevisV2({ slug, masquer = false }: { slug: string; masquer?: boolean }) {
+export default function NouveauDevisV2({ slug, masquer = false, avant }: { slug: string; masquer?: boolean; /** Une annonce plus importante, à voir d'abord. */ avant?: string }) {
   const t = useT()
   const router = useRouter()
-  const [ouverte, fermer] = useFicheNouveaute(CLE_ANNONCE_DEVIS, !masquer, slug)
+  const [ouverte, fermer] = useFicheNouveaute(CLE_ANNONCE_DEVIS, !masquer, slug, avant)
   if (!ouverte) return null
 
   return (

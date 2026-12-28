@@ -173,7 +173,8 @@ export default function Confidentialite() {
           La discussion est enregistrée par WashBoard, pour que le laveur la retrouve sur tous ses appareils. Chaque message
           est supprimé automatiquement au bout de 30 jours, et le laveur peut effacer une discussion à tout moment. Elle
           n&apos;est affichée qu&apos;au laveur, pas aux personnes qui dépannent son compte. WashBoard conserve aussi la date du dernier échange avec chaque
-          collègue et, pour chaque jour, la part utilisée de la limite du compte.
+          collègue et, pour chaque jour, la part utilisée de la limite du compte. Pour suivre l&apos;usage du service, l&apos;équipe
+          de WashBoard voit combien de messages un compte envoie et à quels collègues, jamais ce qui y est écrit.
         </p>
         <p>
           Le laveur peut aussi parler au lieu d&apos;écrire. Le micro ne s&apos;active que lorsqu&apos;il touche le bouton,

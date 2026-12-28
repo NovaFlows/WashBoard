@@ -140,6 +140,8 @@ self.addEventListener('push', event => {
     self.registration.showNotification(donnees.title, {
       body: donnees.body,
       icon: '/icon-192.png',
+      // Grande image sous le texte : Android et ordinateur. L'iPhone l'ignore.
+      image: donnees.image || undefined,
       badge: '/icon-192.png',
       // Un `tag` identique remplace la notification précédente au lieu d'en
       // empiler dix si plusieurs réservations tombent d'affilée.
