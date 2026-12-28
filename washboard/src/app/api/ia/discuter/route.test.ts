@@ -64,9 +64,16 @@ describe('POST /api/ia/discuter', () => {
     await envoyer(demande())
     const a = etat.recus[0] as { model: string; system: { text: string; cache_control: unknown }[]; tools: { name: string; input_schema: { required?: string[] } }[]; messages: { content: string }[] }
     expect(a.model).toBe('claude-haiku-5-5')
-    expect(a.system[0].cache_control).toEqual({ type: 'ephemeral' })
-    expect(a.system[0].text).toContain('Tu es Léa')
+    expect(a.system.map(s => s.cache_control)).toEqual([{ type: 'ephemeral' }, { type: 'ephemeral' }])
+    expect(a.system[1].text).toContain('Tu es Léa')
     expect(a.system[0].text).toContain('« Valider »')
+    // Tout ce qui précède le rôle est identique d'un collègue à l'autre : sinon, en changer coûte le plein tarif.
+    etat.reponses = [dit('ok')]
+    await envoyer({ ...demande(), agent: 'chiffres' })
+    const b = etat.recus[1] as typeof a
+    expect(b.system[1].text).toContain('Tu es Marc')
+    expect(JSON.stringify([b.tools, b.system[0]])).toBe(JSON.stringify([a.tools, a.system[0]]))
+    expect(a.system[0].text).not.toMatch(/Léa|Marc/)
     // La consigne « attends son accord » (écrit) vaut pour Claude et ChatGPT : ici elle ferait demander deux fois.
     expect(a.system[0].text).not.toContain('attends son accord ;')
     expect(a.tools.find(o => o.name === 'bloquer_un_moment')!.input_schema.required).toContain('resume')
@@ -168,7 +175,7 @@ describe('POST /api/ia/discuter', () => {
       expect(j).toEqual({ texte: '1 200 €.', actions: [], usage: PEU, qui: 'chiffres' })
       const [tri, reponse] = etat.recus as { system: string | { text: string }[]; messages: { role: string; content: string }[] }[]
       expect(tri.messages[0].content).toContain('Léa : Thomas à 9 h.')
-      expect((reponse.system as { text: string }[])[0].text).toContain('Tu es Marc')
+      expect((reponse.system as { text: string }[])[1].text).toContain('Tu es Marc')
       // Ce que Léa a dit est raconté à Marc, jamais mis dans sa bouche.
       expect(reponse.messages.every(m => m.role === 'user')).toBe(true)
       expect(reponse.messages[0].content).toContain('Léa a répondu au laveur : Thomas à 9 h.')

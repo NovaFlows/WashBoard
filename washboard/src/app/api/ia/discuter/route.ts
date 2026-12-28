@@ -4,7 +4,7 @@ import { errorResponse } from '@/lib/apiError'
 import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import {
-  MAX_ACTIONS, MAX_DEMANDE, MODELE_EQUIPE, consignesDiscussion, lireActions, lireTours, messagesEquipe, outilsDiscussion, preparerAction,
+  CONSIGNES_COMMUNES, MAX_ACTIONS, MAX_DEMANDE, MODELE_EQUIPE, consignesDiscussion, lireActions, lireTours, messagesEquipe, outilsDiscussion, preparerAction,
   type ActionProposee, type RelaisEquipe, type ReponseEquipe, type TourEquipe,
 } from '@/lib/ia/discussion'
 import { prendreProposition } from '@/lib/ia/discussionsServeur'
@@ -22,7 +22,7 @@ import { requireWasher } from '@/lib/requireWasher'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 // Un message à un collègue de « Mon équipe », et sa réponse (règles : lib/ia/discussion.ts).
-// Coût : consignes et outils sont mis en cache chez Anthropic ; chaque laveur a une limite par jour (lib/ia/usage.ts), en plus du plafond posé dans la console.
+// Coût : outils et règles communes sont mis en cache chez Anthropic, une fois pour tous les collègues, puis le rôle de chacun ; chaque laveur a une limite par jour (lib/ia/usage.ts), en plus du plafond posé dans la console.
 export const maxDuration = 60
 
 /** Allers-retours avec les outils pour une seule réponse. */
@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
     for (let etape = 1; etape <= MAX_ETAPES; etape++) {
       const reponse = await client.messages.create({
         model: MODELE_EQUIPE, max_tokens: 4000, tools: outils,
-        system: [{ type: 'text', text: consignesDiscussion(membre, equipe), cache_control: { type: 'ephemeral' } }],
+        system: [CONSIGNES_COMMUNES, consignesDiscussion(membre, equipe)].map(text => ({ type: 'text' as const, text, cache_control: { type: 'ephemeral' as const } })),
         messages, output_config: { effort: 'medium' },
       })
       cout += coutReponse(reponse.usage)

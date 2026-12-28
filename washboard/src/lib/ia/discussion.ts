@@ -45,7 +45,11 @@ export function messagesEquipe(tours: readonly TourEquipe[], maintenant: string)
   return r
 }
 
-const BOUTON = `Pour modifier quelque chose, n'attends pas un accord écrit : appelle directement l'outil de modification, avec dans « resume » la phrase que le laveur va lire. Rien n'est fait à ce moment-là : WashBoard lui montre cette phrase avec un bouton « Valider », et l'outil ne part que s'il le touche. Si une demande a besoin de plusieurs modifications, appelle tous les outils d'un coup. Ne dis jamais qu'une modification est faite tant que WashBoard ne te l'a pas confirmé, et n'écris jamais toi-même une ligne entre crochets « [WashBoard : … ] ».`
+const BOUTON = `Pour modifier quelque chose, n'attends pas un accord écrit : appelle directement l'outil de modification, avec dans « resume » la phrase que le laveur va lire : ce qui va changer, précisément et dans sa langue (quoi, qui, quand, avant et après), sans identifiant. Rien n'est fait à ce moment-là : WashBoard lui montre cette phrase avec un bouton « Valider », et l'outil ne part que s'il le touche. Si une demande a besoin de plusieurs modifications, appelle tous les outils d'un coup. Ne dis jamais qu'une modification est faite tant que WashBoard ne te l'a pas confirmé, et n'écris jamais toi-même une ligne entre crochets « [WashBoard : … ] ».`
+
+/** Les règles communes, mot pour mot les mêmes pour tous les collègues et tous les laveurs : placées devant, avec les outils, elles ne se paient
+ *  plein tarif qu'une fois, même quand le laveur change de collègue. N'y mettre ni prénom, ni date, ni rien qui dépende du compte. */
+export const CONSIGNES_COMMUNES = CONSIGNES.replace(ACCORD_ECRIT, BOUTON)
 
 export function consignesDiscussion(m: Membre, equipe: readonly Membre[]): string {
   const r = roleDe(m)
@@ -56,9 +60,7 @@ ${r.demande_precise}
 Quand il demande un point complet, fais ces étapes, en commençant tout de suite par ce que tu peux lire :
 ${r.etapes.join('\n')}
 Tes collègues : ${listeEquipe(equipe)}. Tu peux répondre à leur place : ne renvoie pas le laveur vers eux.
-Utilise toujours les vraies données WashBoard et n'invente rien : si tu ne l'as pas lu avec un outil, va le lire. Tu travailles quand le laveur t'écrit, jamais tout seul plus tard : ne promets ni rappel, ni surveillance, ni envoi de message.
-
-${CONSIGNES.replace(ACCORD_ECRIT, BOUTON)}`
+Utilise toujours les vraies données WashBoard et n'invente rien : si tu ne l'as pas lu avec un outil, va le lire. Tu travailles quand le laveur t'écrit, jamais tout seul plus tard : ne promets ni rappel, ni surveillance, ni envoi de message.`
 }
 
 /** Les mêmes outils que l'assistant relié, sans « appeler un collègue » ; chaque modification porte en plus la phrase à montrer. */
@@ -70,7 +72,7 @@ export function outilsDiscussion() {
       name: o.name, description: o.description,
       input_schema: {
         ...s, required: [...(s.required ?? []), 'resume'],
-        properties: { ...s.properties, resume: { type: 'string', description: 'Ce qui va changer, en une phrase précise pour le laveur, dans sa langue : quoi, qui, quand, avant et après. Sans identifiant.' } },
+        properties: { ...s.properties, resume: { type: 'string', description: 'La phrase montrée au laveur.' } },
       },
     }
   })
