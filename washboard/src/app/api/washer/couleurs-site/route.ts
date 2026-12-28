@@ -6,6 +6,9 @@ import { couleursDuSite, normaliserAdresseSite, SiteIllisible } from '@/lib/lire
 
 // « Lire les couleurs de mon site » : propose les couleurs du site du laveur (page par défaut aux couleurs du site, offre Pro). Rien n'est
 // enregistré ici : le laveur voit l'aperçu, corrige, puis enregistre par PATCH /api/washer.
+// Le site est ouvert dans un vrai navigateur (lib/lireSiteNavigateur.ts) : démarrage et chargement prennent souvent 10 à 20 secondes.
+export const maxDuration = 60
+
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
   const { data: { user } } = await supabase.auth.getUser()

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Interrupteur } from '@/components/dashboard/PrestationsUiV2'
 import { BOUTON, PRESSION, corps, titre } from '@/components/dashboard/FeuilleV2'
-import { CLES_COULEURS_SITE, COULEURS_SITE_PAR_DEFAUT, type CouleursSite } from '@/lib/couleursSite'
+import { CLES_COULEURS_SITE, COULEURS_SITE_PAR_DEFAUT, avecDegrade, texteSur, type CleCouleurSite, type CouleursSite } from '@/lib/couleursSite'
 import { useT } from '@/components/i18n/I18nProvider'
 
 export type EtatCouleursSite = { couleurs: CouleursSite | null; actives: boolean }
@@ -21,17 +21,21 @@ export default function CouleursSiteV2({ initial, siteInitial, autorise, onChang
   const t = useT()
   const router = useRouter()
   const [etat, setEtat] = useState<EtatCouleursSite>(initial)
-  const [brouillon, setBrouillon] = useState<CouleursSite>(initial.couleurs ?? COULEURS_SITE_PAR_DEFAUT)
+  const [brouillon, setBrouillon] = useState<CouleursSite>(initial.couleurs ?? { ...COULEURS_SITE_PAR_DEFAUT, degrade: false })
   const [adresse, setAdresse] = useState(siteInitial ?? '')
   const [lecture, setLecture] = useState(false)
   const [enregistrement, setEnregistrement] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
 
-  const libelles: Record<keyof CouleursSite, string> = {
+  const libelles: Record<CleCouleurSite, string> = {
     fond: t('Fond de la page'), carte: t('Cartes'), principale: t('Couleur principale'), secondaire: t('Couleur secondaire'), texte: t('Texte'),
   }
-  const modifie = !etat.couleurs || CLES_COULEURS_SITE.some(c => brouillon[c] !== etat.couleurs![c])
+  const modifie = !etat.couleurs || CLES_COULEURS_SITE.some(c => brouillon[c] !== etat.couleurs![c]) || avecDegrade(brouillon) !== avecDegrade(etat.couleurs)
+  // La couleur secondaire ne sert qu'au dégradé : sans lui, la case disparaît.
+  const degrade = avecDegrade(brouillon)
+  const cles = CLES_COULEURS_SITE.filter(c => degrade || c !== 'secondaire')
+  const apercu = degrade ? `linear-gradient(135deg, ${brouillon.principale}, ${brouillon.secondaire})` : brouillon.principale
 
   async function enregistrer(corpsPatch: { couleurs_site?: CouleursSite | null; couleurs_site_actives?: boolean }): Promise<boolean> {
     setEnregistrement(true); setErreur(null); setInfo(null)
@@ -84,7 +88,7 @@ export default function CouleursSiteV2({ initial, siteInitial, autorise, onChang
     </section>
   }
 
-  return <section aria-labelledby="couleurs-site-titre" className={`${carte} mt-3`}>
+  return <section aria-labelledby="couleurs-site-titre" className={`${carte} @container mt-3`}>
     <h2 id="couleurs-site-titre" className={`text-[15px] ${titre} text-[color:var(--v2-color-encre)]`}>{t('Aux couleurs de mon site')}</h2>
     <div className="mt-1 flex items-center justify-between gap-3">
       <span className={`text-[14.5px] ${corps} text-[color:var(--v2-color-encre)]`}>{t('Reprendre les couleurs de mon site')}</span>
@@ -94,7 +98,7 @@ export default function CouleursSiteV2({ initial, siteInitial, autorise, onChang
       {t('Collez l’adresse de votre site : on lit ses couleurs pour que votre page de réservation soit dans le même style.')}
     </p>
 
-    <div className="mt-3 flex gap-2">
+    <div className="mt-3 flex flex-col gap-2 @xs:flex-row">
       <input
         type="url" inputMode="url" value={adresse} onChange={e => setAdresse(e.target.value)} placeholder="https://monsite.fr" aria-label={t('Adresse de votre site')}
         className="min-w-0 flex-1 rounded-xl border border-[color:var(--v2-filet-fort)] bg-transparent px-3 py-2.5 text-[16px] text-[color:var(--v2-color-encre)]"
@@ -104,12 +108,14 @@ export default function CouleursSiteV2({ initial, siteInitial, autorise, onChang
       </button>
     </div>
 
-    <ul className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-      {CLES_COULEURS_SITE.map(cle => (
+    {lecture && <p role="status" className={`mt-2 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('On ouvre votre site comme un visiteur : comptez une quinzaine de secondes.')}</p>}
+
+    <ul className="mt-3 grid grid-cols-1 gap-2 @sm:grid-cols-2">
+      {cles.map(cle => (
         <li key={cle}>
           <label className="flex items-center gap-2.5 rounded-xl border border-[color:var(--v2-filet)] px-3 py-2">
             <input type="color" value={brouillon[cle]} onChange={e => setBrouillon(b => ({ ...b, [cle]: e.target.value }))} className="h-8 w-8 shrink-0 cursor-pointer rounded-md border-0 bg-transparent p-0" aria-label={libelles[cle]} />
-            <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-encre)]`}>{libelles[cle]}</span>
+            <span className={`min-w-0 text-[13.5px] leading-tight ${corps} text-[color:var(--v2-color-encre)]`}>{libelles[cle]}</span>
           </label>
         </li>
       ))}
@@ -117,7 +123,15 @@ export default function CouleursSiteV2({ initial, siteInitial, autorise, onChang
 
     <p className={`mt-1.5 text-[11.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Une couleur n’est pas la bonne ? Touchez-la pour la corriger.')}</p>
 
-    <div className="mt-3 h-10 rounded-xl" style={{ background: `linear-gradient(135deg, ${brouillon.principale}, ${brouillon.secondaire})` }} aria-hidden />
+    <div className="mt-3 flex items-center justify-between gap-3">
+      <span className={`text-[14px] ${corps} text-[color:var(--v2-color-encre)]`}>{t('Bouton en dégradé')}</span>
+      <Interrupteur actif={degrade} enCours={false} libelle={t('Bouton en dégradé')} onClick={() => setBrouillon(b => ({ ...b, degrade: !avecDegrade(b) }))} />
+    </div>
+
+    {/* Le bouton tel que les clients le verront : la couleur exacte du site, le texte en blanc ou en noir selon ce qui se lit. */}
+    <div className="mt-3 flex h-11 items-center justify-center rounded-xl text-[14px] font-semibold" style={{ background: apercu, color: texteSur(degrade ? [brouillon.principale, brouillon.secondaire] : [brouillon.principale]) }} aria-hidden>
+      {t('Réserver')}
+    </div>
 
     <button
       type="button" disabled={enregistrement || !modifie} onClick={() => enregistrer({ couleurs_site: brouillon })}

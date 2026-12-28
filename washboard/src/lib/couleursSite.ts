@@ -14,7 +14,9 @@ export const HEX = /^#[0-9a-f]{6}$/i
 // contentent de ce fichier.
 export type { CouleursSite } from './couleursSiteSchema'
 
-export const CLES_COULEURS_SITE: (keyof CouleursSite)[] = ['fond', 'carte', 'principale', 'secondaire', 'texte']
+/** Les cinq couleurs (le reste de `CouleursSite`, le dégradé, est un choix). */
+export type CleCouleurSite = Exclude<keyof CouleursSite, 'degrade'>
+export const CLES_COULEURS_SITE: CleCouleurSite[] = ['fond', 'carte', 'principale', 'secondaire', 'texte']
 
 /** Ce qu'on propose quand le site ne dit rien : le thème sombre de WashBoard. */
 export const COULEURS_SITE_PAR_DEFAUT: CouleursSite = {
@@ -54,11 +56,19 @@ export function contraste(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
 }
 
-/** Assombrit `hex` jusqu'à ce que du texte blanc y soit lisible (contraste ≥ 3, seuil WCAG des gros textes et boutons). */
-function pourTexteBlanc(hex: string): string {
+/** Rapproche `hex` du noir (ou du blanc sur fond sombre) jusqu'à ce qu'il se voie sur `fond` (contraste ≥ 3) : bordures, cases cochées, contour du focus. */
+function lisibleSur(hex: string, fond: string): string {
+  const vers = estSombre(fond) ? '#ffffff' : '#000000'
   let c = hex
-  for (let i = 0; i < 12 && contraste(c, '#ffffff') < 3; i++) c = melanger(c, '#000000', 0.12)
+  for (let i = 0; i < 12 && contraste(c, fond) < 3; i++) c = melanger(c, vers, 0.12)
   return c
+}
+
+/** Texte posé sur une ou plusieurs couleurs (le dégradé) : blanc s'il reste lisible partout, sinon un noir doux. */
+export function texteSur(couleurs: string[]): string {
+  const blanc = Math.min(...couleurs.map(c => contraste(c, '#ffffff')))
+  const noir = Math.min(...couleurs.map(c => contraste(c, '#111111')))
+  return blanc >= 3 || blanc >= noir ? '#ffffff' : '#111111'
 }
 
 export function estSombre(hex: string): boolean {
@@ -93,28 +103,36 @@ export type ThemeSite = {
   sombre: boolean
   /** Variables CSS à poser sur le conteneur de la page. */
   style: CSSProperties
-  /** Dégradé du bouton et de l'en-tête. */
+  /** Fond du bouton et de l'en-tête : le dégradé du site, ou sa couleur principale unie (écrite en dégradé d'une seule couleur pour servir de `background-image`). */
   degrade: string
-  /** Couleur unie utilisée là où un dégradé n'est pas possible (bordures, cases à cocher…). */
+  /** La couleur principale, rendue lisible sur le fond : bordures, cases à cocher, contour du focus. */
   principale: string
+  /** Texte sombre sur l'en-tête et les boutons (couleur principale claire, un jaune par exemple). */
+  texteSombre: boolean
 }
+
+/** Le site a-t-il un dégradé ? Les couleurs enregistrées avant le 2026-12-28 n'en disent rien : elles gardent le dégradé qu'elles avaient. */
+export const avecDegrade = (c: Pick<CouleursSite, 'degrade'>) => c.degrade !== false
 
 /**
  * Les couleurs du laveur → variables CSS. La page de réservation utilise les gris Tailwind (zinc, slate) : on les redéfinit dans la page
  * plutôt que de réécrire chaque composant, donc rien ne bouge pour les laveurs qui n'activent pas cette option.
- * Garde-fous de lisibilité : le texte garde un contraste ≥ 4,5 avec le fond, et les couleurs de bouton restent assez foncées pour du texte blanc.
+ * Le bouton et l'en-tête gardent la couleur exacte du site (avant le 2026-12-28 on l'assombrissait pour du texte blanc : un jaune devenait
+ * kaki) ; c'est la couleur du texte posé dessus qui s'adapte. Le texte de la page garde un contraste ≥ 4,5 avec le fond.
  */
 export function themeSite(c: CouleursSite): ThemeSite {
   const sombre = estSombre(c.fond)
-  const principale = pourTexteBlanc(c.principale)
-  const secondaire = pourTexteBlanc(c.secondaire)
+  const fondBouton = avecDegrade(c) ? [c.principale, c.secondaire] : [c.principale]
+  const surPrincipale = texteSur(fondBouton)
+  const principale = lisibleSur(c.principale, c.fond)
   const texte = contraste(c.texte, c.fond) >= 4.5 ? c.texte : sombre ? '#f4f4f5' : '#18181b'
-  const degrade = `linear-gradient(135deg, ${principale}, ${secondaire})`
+  const degrade = fondBouton.length > 1 ? `linear-gradient(135deg, ${c.principale}, ${c.secondaire})` : `linear-gradient(${c.principale}, ${c.principale})`
 
   const vars: Record<string, string> = {
     '--booking-accent': principale,
     '--site-principale': principale,
     '--site-degrade': degrade,
+    '--site-sur-principale': surPrincipale,
     '--site-fond': c.fond,
     '--site-carte': c.carte,
     '--site-texte': texte,
@@ -136,5 +154,5 @@ export function themeSite(c: CouleursSite): ThemeSite {
     }
     vars['--site-bord'] = bord
   }
-  return { sombre, style: vars as CSSProperties, degrade, principale }
+  return { sombre, style: vars as CSSProperties, degrade, principale, texteSombre: surPrincipale !== '#ffffff' }
 }

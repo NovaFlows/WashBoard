@@ -58,7 +58,7 @@ export default async function PageDevis({ params, searchParams }: {
   return <div className={`min-h-screen bg-[#f6f5f3] dark:bg-zinc-950${theme ? ` wb-site${theme.sombre ? ' dark' : ''}` : ''}`} style={theme?.style}>
     <BookingHero name={laveur.name} message={t('Votre devis')} accent={accent} personalized={personnalisee} whatsappHref={whatsapp}
       logoUrl={personnalisee && laveur.logo_url ? urlVersionnee(laveur.logo_url, laveur.profile_updated_at) : null}
-      background={theme ? { backgroundImage: theme.degrade } : undefined} />
+      background={theme ? { backgroundImage: theme.degrade } : undefined} texteSombre={theme?.texteSombre} />
     <main id="main-content" className="relative max-w-lg mx-auto -mt-6 rounded-t-[28px] bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 pb-[calc(180px+env(safe-area-inset-bottom,0px))]">
       <ReponseDevis
         id={id} jeton={jeton} etat={document ? etat : 'indisponible'} accent={accent}

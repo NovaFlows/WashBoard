@@ -1,5 +1,9 @@
 import { extraireCouleursSite, versCouleur } from './couleursPage'
 import { describe, it, expect, vi, afterEach } from 'vitest'
+
+// Le vrai navigateur n'est pas lancé ici (lib/lireSiteNavigateur.ts) : chaque test dit ce qu'il aurait mesuré.
+const { mesurerSite } = vi.hoisted(() => ({ mesurerSite: vi.fn() }))
+vi.mock('./lireSiteNavigateur', () => ({ mesurerSite }))
 import {
   themeSite, versHexSur6, contraste, COULEURS_SITE_PAR_DEFAUT, type CouleursSite,
 } from './couleursSite'
@@ -93,10 +97,22 @@ describe('themeSite', () => {
     expect(t.style).toMatchObject({ '--color-zinc-950': '#08060c', '--color-zinc-900': '#100c18', '--color-slate-900': '#100c18' })
     expect(t.degrade).toContain('linear-gradient')
   })
-  it('assombrit une couleur de bouton trop claire pour du texte blanc', () => {
-    const t = themeSite({ ...vista, principale: '#ffee00', secondaire: '#ffffff' })
+  it('garde la couleur exacte du site : sur un jaune, c’est le texte qui passe en noir', () => {
+    const t = themeSite({ ...vista, fond: '#ffffff', texte: '#111111', principale: '#ffee00', secondaire: '#ffcc00' })
+    expect(t.degrade).toBe('linear-gradient(135deg, #ffee00, #ffcc00)')
+    expect(t.texteSombre).toBe(true)
+    expect(t.style).toMatchObject({ '--site-sur-principale': '#111111' })
+    // Bordures et cases cochées, elles, doivent se voir sur le fond blanc.
     expect(contraste(t.principale, '#ffffff')).toBeGreaterThanOrEqual(3)
-    expect(t.degrade).not.toContain('#ffffff')
+  })
+  it('sans dégradé : la couleur principale unie partout, texte blanc sur une couleur foncée', () => {
+    const t = themeSite({ ...vista, degrade: false })
+    expect(t.degrade).toBe('linear-gradient(#a855f7, #a855f7)')
+    expect(t.texteSombre).toBe(false)
+    expect(t.style).toMatchObject({ '--site-sur-principale': '#ffffff' })
+  })
+  it('des couleurs enregistrées avant le choix du dégradé le gardent', () => {
+    expect(themeSite(vista).degrade).toContain('#ec4899')
   })
   it('fond clair : seules les couleurs de bouton changent, les gris restent', () => {
     const t = themeSite({ ...vista, fond: '#ffffff', texte: '#111111' })
@@ -117,10 +133,14 @@ describe('couleursSiteAppliquees', () => {
     expect(couleursSiteAppliquees({ ...fiche, couleurs_site: { fond: 'rouge' } }, true)).toBeNull()
     expect(lireCouleursSite(null)).toBeNull()
   })
+  it('lit le choix du dégradé, et refuse une valeur qui n’en est pas un', () => {
+    expect(lireCouleursSite({ ...couleurs, degrade: false })).toEqual({ ...couleurs, degrade: false })
+    expect(lireCouleursSite({ ...couleurs, degrade: 'oui' })).toBeNull()
+  })
 })
 
 describe('lecture d’un site', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => { vi.unstubAllGlobals(); mesurerSite.mockReset() })
 
   it('normalise l’adresse saisie', () => {
     expect(normaliserAdresseSite('vista-clean.fr/reservation')).toBe('https://vista-clean.fr/reservation')
@@ -134,6 +154,26 @@ describe('lecture d’un site', () => {
       'https://vista-clean.fr/_nuxt/entry.css': CSS_VISTA,
     }
     vi.stubGlobal('fetch', vi.fn(async (u: string) => new Response(reponses[u] ?? '', { status: reponses[u] ? 200 : 404 })))
+    mesurerSite.mockResolvedValue(null) // page de contrôle anti-robot, par exemple : on lit le CSS
+    const c = await couleursDuSite('https://vista-clean.fr/', async () => [{ address: '203.0.113.5' }])
+    expect(c.principale).toBe('#a855f7')
+  })
+
+  it('prend d’abord ce que le navigateur a vu', async () => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    mesurerSite.mockResolvedValue({
+      docFond: '#ffffff', meta: null, cartes: [], textes: [{ c: '#222222', titre: false, n: 5000 }],
+      fonds: [{ c: '#ffffff', n: 3000 }], boutons: [{ c: '#e4572e', aire: 9000, haut: true }],
+    })
+    const c = await couleursDuSite('https://exemple.fr/', async () => [{ address: '203.0.113.5' }])
+    expect(c).toMatchObject({ fond: '#ffffff', principale: '#e4572e', degrade: false, texte: '#222222' })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('si le navigateur ne démarre pas, la lecture du CSS prend le relais', async () => {
+    mesurerSite.mockRejectedValue(new Error('Chromium absent'))
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(`<style>${CSS_VISTA}</style>`, { status: 200 })))
     const c = await couleursDuSite('https://vista-clean.fr/', async () => [{ address: '203.0.113.5' }])
     expect(c.principale).toBe('#a855f7')
   })

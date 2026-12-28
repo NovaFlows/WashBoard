@@ -1,6 +1,6 @@
 # Contexte partagé — WashBoard
 
-Dernière mise à jour : 2026-12-24.
+Dernière mise à jour : 2026-12-28.
 
 ## Sécurité et anti-robots (2026-12-04) — voir `SECURITE.md`
 - Résumé de tout ce qui a été fait en sécurité, des règles de test et des interrupteurs : `SECURITE.md` à la racine.
@@ -8,6 +8,12 @@ Dernière mise à jour : 2026-12-24.
   - Turnstile + durée minimale de 3 s (#45, en production) ;
   - compteurs par client et par connexion (#46), actifs seulement avec `ANTIROBOT_COMPTEURS=actif` en Production.
 - Plus de réservation publique envoyée par un test automatisé en production. Les tests se font sur aperçu, CI ou poste de dev ; en production, Ryan teste sur son téléphone.
+
+## « Aux couleurs de mon site » refait (2026-12-28)
+- Plainte d'Alexandre : ne marchait que pour vista-clean.fr, mauvaises couleurs, toujours un dégradé. Le site est maintenant ouvert dans un vrai Chromium (`lib/lireSiteNavigateur.ts` : Playwright + `@sparticuz/chromium` sur Vercel, Chromium de Playwright en local) et les couleurs viennent de ce qui est peint (`lib/couleursRendues.ts`). Repli sur la lecture du CSS (`lib/couleursPage.ts`) si le navigateur échoue ou tombe sur une page anti-robot.
+- `couleurs_site.degrade` (booléen, JSON, sans SQL) : dégradé seulement si les boutons du site en ont un ; absent = ancien comportement (dégradé). Interrupteur « Bouton en dégradé » dans Apparence.
+- La couleur exacte du site est gardée sur boutons et en-tête (avant : assombrie pour du texte blanc, un jaune devenait kaki) ; le texte passe en noir sur une couleur claire (`texteSur`, `BookingHero texteSombre`).
+- Essayé sur ~100 sites (laveurs + grandes marques) : planches dans le scratchpad de la session, pas dans le dépôt. Si la lecture rate en production : regarder les journaux `washer.couleurs_site.navigateur` (Chromium qui ne démarre pas).
 
 ## Demander un devis (2026-12-24), AutoNett seul
 - Page publique : onglets « Réserver » / « Demander un devis » (photos + besoin + adresse + coordonnées). Le laveur chiffre depuis Devis et factures, le client accepte sur `/devis/<id>?j=<jeton>` en choisissant son créneau. Sans IA : aucun prix que le laveur n'a pas fixé.

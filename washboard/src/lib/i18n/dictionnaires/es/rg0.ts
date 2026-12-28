@@ -39,6 +39,8 @@ export const rg0: Dictionnaire = {
   "Reprendre les couleurs de mon site": "Usar los colores de mi web",
   "Collez l’adresse de votre site : on lit ses couleurs pour que votre page de réservation soit dans le même style.": "Pega la dirección de tu web: leemos sus colores para que tu página de reserva tenga el mismo estilo.",
   "Lire les couleurs": "Leer los colores",
+  "Bouton en dégradé": "Botón con degradado",
+  "On ouvre votre site comme un visiteur : comptez une quinzaine de secondes.": "Abrimos tu web como lo haría un visitante: cuenta unos quince segundos.",
   "Enregistrer ces couleurs": "Guardar estos colores",
   "Impossible d’enregistrer. Réessayez.": "No se pudo guardar. Inténtalo de nuevo.",
   "Impossible de lire ce site.": "No se pudo leer esta web.",

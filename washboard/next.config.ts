@@ -61,9 +61,14 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_BUILD_SHA: (process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7),
   },
-  serverExternalPackages: ['@react-pdf/renderer'],
+  // Chromium sans écran pour lire les couleurs du site d'un laveur (lib/lireSiteNavigateur.ts) : jamais empaqueté par Next.
+  serverExternalPackages: ['@react-pdf/renderer', '@sparticuz/chromium', 'playwright-core'],
   // Polices lues sur le disque par BookingPDF : sans cette ligne, elles ne partent pas avec la fonction.
-  outputFileTracingIncludes: { '/api/bookings/*/pdf': ['./src/components/pdf/polices/*.ttf'] },
+  // Chromium compressé (bin/*.br), lu au premier appel par @sparticuz/chromium : idem.
+  outputFileTracingIncludes: {
+    '/api/bookings/*/pdf': ['./src/components/pdf/polices/*.ttf'],
+    '/api/washer/couleurs-site': ['./node_modules/@sparticuz/chromium/bin/**'],
+  },
   // L'export Excel ne tourne que dans le navigateur (CrmDashboard) : sa version serveur, jamais exécutée, réclame via
   // unzipper 0.12 un module Amazon absent et faisait échouer le build.
   turbopack: { resolveAlias: { exceljs: 'exceljs/dist/exceljs.min.js' } },

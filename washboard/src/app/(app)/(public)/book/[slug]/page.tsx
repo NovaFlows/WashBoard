@@ -413,7 +413,7 @@ export default async function BookingPage({ params, searchParams }: Props & { se
     <div className={`min-h-screen bg-[#f6f5f3] dark:bg-zinc-950${theme ? ` wb-site${theme.sombre ? ' dark' : ''}` : ''}`} style={theme?.style}>
       {integree ? <div className="wb-consentement-pose">{cookies}</div> : <BookingHero name={washer.name} message={null} accent={accent}
         logoUrl={logoUrl ? urlVersionnee(logoUrl, washer.profile_updated_at) : null}
-        personalized={personnalisee} whatsappHref={waHref} background={theme ? { backgroundImage: theme.degrade } : undefined}
+        personalized={personnalisee} whatsappHref={waHref} background={theme ? { backgroundImage: theme.degrade } : undefined} texteSombre={theme?.texteSombre}
         reviews={(washer.website_url || washer.google_place_id)
           ? <Suspense fallback={null}><ReviewSummary websiteUrl={washer.website_url} googlePlaceId={washer.google_place_id ?? null} /></Suspense>
           : null} />}

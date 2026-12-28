@@ -25,7 +25,7 @@ export default function PageClientLaveur({ laveur, message, children }: { laveur
     <BookingHero name={laveur.name} message={message} accent={accent} personalized={personnalisee}
       whatsappHref={laveur.phone ? `https://wa.me/${whatsappDigits(laveur.phone)}` : null}
       logoUrl={personnalisee && laveur.logo_url ? urlVersionnee(laveur.logo_url, laveur.profile_updated_at) : null}
-      background={theme ? { backgroundImage: theme.degrade } : undefined} />
+      background={theme ? { backgroundImage: theme.degrade } : undefined} texteSombre={theme?.texteSombre} />
     <main id="main-content" className="relative max-w-lg mx-auto -mt-6 rounded-t-[28px] bg-[#f6f5f3] dark:bg-zinc-950 px-3.5 pt-3.5 pb-[calc(180px+env(safe-area-inset-bottom,0px))]">{children}</main>
   </div>
 }

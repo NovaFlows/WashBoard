@@ -13,6 +13,8 @@ export const CouleursSiteSchema = z.object({
   principale: Hex,
   secondaire: Hex,
   texte: Hex,
+  /** Bouton et en-tête en dégradé de `principale` vers `secondaire`. Absent (couleurs enregistrées avant le 2026-12-28) = dégradé. */
+  degrade: z.boolean().optional(),
 })
 export type CouleursSite = z.infer<typeof CouleursSiteSchema>
 

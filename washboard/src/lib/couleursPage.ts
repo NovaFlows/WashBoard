@@ -1,6 +1,7 @@
 import { COULEURS_SITE_PAR_DEFAUT, contraste, estSombre, luminance, melanger, saturation, versHexSur6, type CouleursSite } from '@/lib/couleursSite'
 
 // Couleurs d'un site web, à partir de son HTML et de ses feuilles de style (serveur seulement : lib/lireSiteLaveur.ts).
+// Depuis le 2026-12-28, ce n'est plus que le repli : la lecture principale ouvre le site dans un navigateur (lib/couleursRendues.ts).
 //
 // Refait le 2026-12-26 après essai sur 45 vrais sites de laveurs : compter toutes les couleurs écrites dans le CSS se trompait une fois sur
 // deux, car WordPress, Hostinger ou Bootstrap livrent des dizaines de couleurs que le site n'utilise pas. On fait donc, en petit, ce que fait
@@ -380,5 +381,7 @@ export function extraireCouleursSite(html: string, feuilles: string[]): Couleurs
     ?? (sombre ? melanger(fond, '#ffffff', 0.07) : luminance(fond) < 0.98 ? '#ffffff' : melanger(fond, '#000000', 0.04))
   const texte = [texteDe(corps), deWix(15), nommees.texte].find(c => c && contraste(c, fond) >= 4.5 && contraste(c, carte) >= 4.5) ?? (sombre ? '#f4f4f5' : '#18181b')
 
-  return { fond, carte, principale, secondaire, texte }
+  // Dégradé seulement si la couleur secondaire vient d'un vrai dégradé posé avec la principale.
+  const degrade = !!b.paires.get(principale) && secondaire === b.paires.get(principale)
+  return { fond, carte, principale, secondaire, texte, degrade }
 }

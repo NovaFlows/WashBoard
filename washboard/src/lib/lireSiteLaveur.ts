@@ -1,8 +1,12 @@
 import { texteBorne, urlPubliqueResolue } from '@/lib/googleReviews'
 import { extraireCouleursSite } from '@/lib/couleursPage'
+import { choisirCouleurs } from '@/lib/couleursRendues'
 import type { CouleursSite } from '@/lib/couleursSite'
+import { mesurerSite } from '@/lib/lireSiteNavigateur'
+import { logger } from '@/lib/logger'
 
-// Lit le site web d'un laveur pour en tirer ses couleurs (lib/couleursSite.ts). L'adresse vient d'un formulaire : elle est vérifiée
+// Lit le site web d'un laveur pour en tirer ses couleurs (lib/couleursSite.ts) : d'abord tel qu'un navigateur l'affiche
+// (lib/lireSiteNavigateur.ts), sinon par son HTML et ses feuilles de style. L'adresse vient d'un formulaire : elle est vérifiée
 // publique AVANT chaque requête, y compris après une redirection (un site qui redirige vers une adresse interne ne doit pas être suivi),
 // avec un délai et une taille maximaux.
 
@@ -47,6 +51,19 @@ export function normaliserAdresseSite(brut: string): string | null {
 }
 
 export async function couleursDuSite(adresse: string, resoudre?: Parameters<typeof urlPubliqueResolue>[1]): Promise<CouleursSite> {
+  if (!(await urlPubliqueResolue(adresse, resoudre))) throw new SiteIllisible('Adresse refusée')
+  try {
+    const mesure = await mesurerSite(adresse, resoudre)
+    if (mesure) return choisirCouleurs(mesure)
+  } catch (e) {
+    // Navigateur absent ou site trop lent : la lecture du CSS prend le relais, sans gêner le laveur.
+    logger.warn('washer.couleurs_site.navigateur', { adresse }, e)
+  }
+  return couleursDuCss(adresse, resoudre)
+}
+
+/** Repli : les couleurs lues dans le HTML et les feuilles de style, sans afficher la page. */
+async function couleursDuCss(adresse: string, resoudre?: Parameters<typeof urlPubliqueResolue>[1]): Promise<CouleursSite> {
   const html = await lire(adresse, TAILLE_PAGE, resoudre)
   const liens = [...html.matchAll(/<link\b[^>]*>/gi)].map(m => m[0])
     .filter(l => /rel=["']?stylesheet/i.test(l))
