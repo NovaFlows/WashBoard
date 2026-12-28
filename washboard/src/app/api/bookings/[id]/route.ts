@@ -6,6 +6,8 @@ import { evenementApresConfirmation, evenementApresAnnulation, evenementApresDep
 import { sendBookingConfirmation, sendFacture } from '@/lib/email'
 import { logger } from '@/lib/logger'
 import { apresReponse } from '@/lib/apresReponse'
+import { nomsPrestations } from '@/lib/detailRendezVous'
+import { prevenirOutil } from '@/lib/liaisonServeur'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { emettreFacture } from '@/lib/emettreFacture'
 import { doitEnvoyerFactureAuClient } from '@/lib/facture'
@@ -297,6 +299,12 @@ export async function PATCH(
     }
 
     if (status === 'cancelled') await evenementApresAnnulation(admin, washer.id, id)
+    if (status === 'cancelled') {
+      await apresReponse('bookings.id.outil.failed', () => prevenirOutil(admin, washer.id, 'reservation.annulee', {
+        id, debut: booking.scheduled_at, prix: booking.booked_price ?? null, adresse: booking.address, prestation: nomsPrestations(booking).join(' + '),
+        nom: booking.client_name, telephone: booking.client_phone, email: booking.client_email,
+      }))
+    }
 
     if (status === 'cancelled' && booking.google_calendar_event_id && washer.google_refresh_token) {
       await deleteCalendarEvent(washer.google_refresh_token, booking.google_calendar_event_id)

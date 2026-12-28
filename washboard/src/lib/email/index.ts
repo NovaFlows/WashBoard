@@ -475,9 +475,9 @@ ${titre({ texte: 'Un client demande un devis', sousTitre: 'Il attend votre prix'
 ${paragraphe(`Bonjour <strong>${escapeHtml(washerName)}</strong>,`, { marge: '0 0 12px' })}
 ${details([
   { libelle: 'Client', valeur: escapeHtml(clientName) },
-  { libelle: 'Téléphone', valeur: escapeHtml(clientPhone) },
+  ...(clientPhone ? [{ libelle: 'Téléphone', valeur: escapeHtml(clientPhone) }] : []),
   { libelle: 'À laver', valeur: escapeHtml(objet) },
-  { libelle: 'Adresse', valeur: escapeHtml(adresse) },
+  ...(adresse ? [{ libelle: 'Adresse', valeur: escapeHtml(adresse) }] : []),
   ...(photos > 0 ? [{ libelle: 'Photos', valeur: String(photos) }] : []),
 ])}
 ${besoin ? encadre(escapeHtml(besoin).replace(/\n/g, '<br/>'), 'neutre', '0 0 20px') : ''}

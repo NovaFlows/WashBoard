@@ -10,6 +10,7 @@ import { PastilleNombre } from '@/components/dashboard/PastilleNombre'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { useOffre } from '@/components/dashboard/OffreContext'
 import { contratsOuverts } from '@/lib/contrats'
+import { liaisonOuverte } from '@/lib/liaison'
 import { LigneEspaceTest } from '@/components/dashboard/EspaceTest'
 import { aUnEspaceTest } from '@/lib/espaceTest'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
@@ -54,7 +55,7 @@ import { lienReservationPublic } from '@/lib/slug'
 // donc `selection="reglages"` ET son propre fil d'Ariane « ‹ Réglages », exactement comme la
 // maquette (écrans 63/64 : la ligne surlignée à gauche reste « Réglages », un petit lien
 // « ‹ Réglages » apparaît en haut du panneau).
-export type ClePlus = 'profil' | 'liens' | 'prestations' | 'remises' | 'acompte' | 'horaires' | 'apparence' | 'reglages' | 'abonnement' | 'parrainage' | 'argent' | 'compte' | null
+export type ClePlus = 'profil' | 'liens' | 'prestations' | 'remises' | 'acompte' | 'horaires' | 'apparence' | 'reglages' | 'abonnement' | 'parrainage' | 'argent' | 'compte' | 'outils' | null
 
 export type ReglagesListeProps = {
   nom: string
@@ -152,6 +153,7 @@ export default function ListeReglagesV2({
   const { estEquipeSupport, unreadSupportCount, unreadTeamCount, devisATraiter } = useSupportBadges()
   const { peut } = useOffre()
   const contrats = contratsOuverts(slug) && peut('contrats')
+  const outils = liaisonOuverte(slug) && peut('facturation')
   const { etat: etatNotifications } = useNotificationsPush()
   const mobile = useDesignMobile()
   // Conservée telle quelle (voir ParametresFormV2 avant cette passe, 2026-09-27) : la carte
@@ -214,6 +216,7 @@ export default function ListeReglagesV2({
           <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
           <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
           <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
+          {outils && <LigneIcone ouvert={ouvert === '/dashboard/parametres/outils'} onOuvrir={naviguer} href="/dashboard/parametres/outils" icone={ICONES.lien} label={t('Relier mes outils')} valeur={t('Pubs, relances')} />}
           <LigneIcone
             ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
             href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
@@ -306,7 +309,7 @@ export default function ListeReglagesV2({
     },
     {
       cle: 'compte', label: t('Mon compte'), icone: ICONES.profil, href: '/dashboard/parametres/compte',
-      cles: ['compte', 'profil', 'abonnement', 'parrainage', 'reglages'],
+      cles: ['compte', 'profil', 'abonnement', 'parrainage', 'reglages', 'outils'],
       badge: facturationIncomplete || notifications.ton === 'ambre'
         ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} title={t('À compléter')} aria-label={t('À compléter')} />
         : undefined,
@@ -315,6 +318,7 @@ export default function ListeReglagesV2({
         { ancre: 'abonnement', label: t('Abonnement'), mots: 'offre plan formule paiement' },
         { ancre: 'parrainage', label: t('Inviter un collègue'), mots: 'parrainage collegue mois offert inviter' },
         { ancre: 'reglages', label: t('Notifications et langue'), mots: 'notifications langue theme reglages' },
+        ...(outils ? [{ ancre: 'outils', label: t('Relier mes outils'), mots: 'outil api webhook formulaire publicite meta google make zapier relance' }] : []),
         { ancre: 'aide', label: t('Aide'), mots: 'aide guide support assistance visite' },
       ],
     },

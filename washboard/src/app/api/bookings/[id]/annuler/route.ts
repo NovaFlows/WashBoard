@@ -12,6 +12,8 @@ import { estVerrouillee, seuilsVerrouillage } from '@/lib/reservationsVerrouille
 import { rateLimit, clientIp } from '@/lib/rateLimit'
 import { logger } from '@/lib/logger'
 import { errorResponse } from '@/lib/apiError'
+import { apresReponse } from '@/lib/apresReponse'
+import { prevenirOutil } from '@/lib/liaisonServeur'
 
 // Annulation d'une réservation par le client, depuis le lien de son email (lib/annulationClient.ts pour les règles).
 // Publique : le jeton signé dans l'adresse (lib/bookingToken.ts) tient lieu de connexion. Rien n'est supprimé : la
@@ -100,6 +102,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }).catch(e => logger.error('bookings.annuler.email_client_failed', { bookingId: id }, e)))
   }
   await Promise.all(envois)
+  if (!masquee) await apresReponse('bookings.annuler.outil_failed', () => prevenirOutil(admin, laveur.id, 'reservation.annulee', {
+    id, debut: booking.scheduled_at, prix: booking.booked_price ?? null, adresse: booking.address, prestation,
+    nom: booking.client_name, telephone: booking.client_phone, email: booking.client_email,
+  }))
 
   return NextResponse.json({ ok: true })
 }

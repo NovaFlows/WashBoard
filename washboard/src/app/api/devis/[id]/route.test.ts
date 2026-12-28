@@ -33,6 +33,9 @@ vi.mock('@/lib/creneauServeur', () => ({ verifierCreneau: verifier }))
 vi.mock('@/lib/push', () => ({ notifierLaveur: notifier }))
 vi.mock('@/lib/email', () => ({ sendBookingRequest: vi.fn().mockResolvedValue({}), sendWasherNotification: vi.fn().mockResolvedValue({}) }))
 vi.mock('@/lib/apresReponse', () => ({ apresReponse: async (_: string, f: () => Promise<void>) => f() }))
+const { zone, outil } = vi.hoisted(() => ({ zone: vi.fn(), outil: vi.fn() }))
+vi.mock('@/lib/zone', () => ({ verdictZone: zone }))
+vi.mock('@/lib/liaisonServeur', () => ({ prevenirOutil: outil }))
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: () => ({ ok: true }), clientIp: () => '1.2.3.4' }))
 
 import { POST } from './route'
@@ -76,6 +79,20 @@ describe('POST /api/devis/[id]', () => {
     etat.document = { ...etat.document, contenu: { ...(etat.document!.contenu as object), client: { entreprise: 'Garage du Parc', professionnel: true } } }
     expect((await envoyer({ action: 'accepter', scheduled_at: CRENEAU })).status).toBe(201)
     expect(rpc.mock.calls[0][1].p_booking).toMatchObject({ is_professional: true, company_name: 'Garage du Parc', siret: '73282932000074' })
+  })
+
+  it('demande venue d’une pub, sans adresse ni e-mail : le client donne l’adresse, vérifiée, et aucun e-mail ne lui part', async () => {
+    Object.assign(etat.demande, { adresse: '', email: '' })
+    expect((await envoyer({ action: 'accepter', scheduled_at: CRENEAU })).status).toBe(400)
+    zone.mockResolvedValueOnce({ allowed: false })
+    expect((await envoyer({ action: 'accepter', scheduled_at: CRENEAU, adresse: '9 rue Loin, Nice' })).status).toBe(409)
+    expect(rpc).not.toHaveBeenCalled()
+    zone.mockResolvedValueOnce({ allowed: true })
+    expect((await envoyer({ action: 'accepter', scheduled_at: CRENEAU, adresse: '4 rue Haute, Cergy' })).status).toBe(201)
+    expect(rpc.mock.calls[0][1].p_booking).toMatchObject({ address: '4 rue Haute, Cergy' })
+    expect(etat.demande).toMatchObject({ adresse: '4 rue Haute, Cergy' })
+    expect(sendBookingRequest).not.toHaveBeenCalled()
+    expect(outil).toHaveBeenCalledWith(expect.anything(), 'l1', 'reservation.creee', expect.objectContaining({ adresse: '4 rue Haute, Cergy', prix: 90 }))
   })
 
   it('un second envoi ne crée pas un second rendez-vous', async () => {
