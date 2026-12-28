@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ChevronLeft, FileText, MapPin, Phone, Plus, Search } from 'lucide-react'
-import OngletsDocuments from '@/components/dashboard/OngletsDocuments'
+import OngletsDocuments, { adresseOnglet } from '@/components/dashboard/OngletsDocuments'
 import { useOffre } from '@/components/dashboard/OffreContext'
 import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
@@ -480,9 +480,10 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
   // retire donc le paramètre, pour que le tap suivant soit bien une navigation.
   const router = useRouter()
   const chemin = usePathname()
-  // Onglet « Devis » du menu ordinateur : le même écran, sans les factures.
-  const seulementDevis = !!chemin?.startsWith('/dashboard/chiffres/devis')
   const paramsUrl = useSearchParams()
+  // Ordinateur : un onglet Devis et un onglet Factures (OngletsDocuments). Le téléphone garde sa liste unique et ses pastilles.
+  const grandEcran = useGrandEcran()
+  const onglet: GenreDocument = paramsUrl.get('onglet') === 'factures' ? 'facture' : 'devis'
   const ouvertParUrl = paramsUrl.get('nouveau') !== null
   const [nouveau, setNouveau] = useState<GenreDocument | null>(null)
   const feuilleNouveau = nouveau ?? (ouvertParUrl ? 'devis' : null)
@@ -503,8 +504,24 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
       }
     : undefined
 
+  // Le genre se choisit encore dans la feuille : une facture écrite depuis l'onglet Devis doit se voir une fois créée.
+  const genreCree = useRef<GenreDocument | null>(null)
+
+  function changerOnglet(genre: GenreDocument) {
+    // États et clients diffèrent d'un onglet à l'autre : un filtre resté posé viderait la liste sans raison visible.
+    setFiltreEtat('')
+    setFiltreClient('')
+    setOuvertId(null)
+    // La démo publique montre ce même écran sous `/demo` : on n'y sort pas vers le vrai tableau de bord.
+    const adresse = adresseOnglet(genre)
+    window.history.replaceState(null, '', chemin?.startsWith('/demo') ? `${chemin}${genre === 'facture' ? '?onglet=factures' : ''}` : adresse)
+  }
+
   function fermerNouveau() {
     setNouveau(null)
+    const cree = genreCree.current
+    genreCree.current = null
+    if (grandEcran && (ouvertParUrl || (cree && cree !== onglet))) { changerOnglet(cree ?? onglet); return }
     if (ouvertParUrl) router.replace(chemin ?? '/dashboard/chiffres/documents', { scroll: false })
   }
   // L'ouverture retient un IDENTIFIANT, pas une copie du document : après « Accepté », la
@@ -659,7 +676,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
   }
 
   // Toujours relu dans la liste : la feuille ne peut pas montrer un état périmé.
-  const ouvert = (documents ?? []).find(d => d.id === ouvertId) ?? null
+  const ouvert = (documents ?? []).find(d => d.id === ouvertId && (!grandEcran || d.genre === onglet)) ?? null
   const aEnvoyer = (documents ?? []).find(d => d.id === envoiId) ?? null
 
   // ── Passe bureau (2026-10-07) : liste + recherche + filtres approfondis + fiche à côté ──────
@@ -668,9 +685,8 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
   // a reçu le 2026-10-10 (audit mobile/ordinateur) la même recherche, plus quatre pastilles au
   // pouce (`filtreMobile`) — il gardait jusque-là deux listes fixes, introuvables dès qu'elles
   // s'allongent.
-  const grandEcran = useGrandEcran()
   const [rechercheDoc, setRechercheDoc] = useState('')
-  const [filtreType, setFiltreType] = useState<'' | GenreDocument>(seulementDevis ? 'devis' : '')
+  const filtreType: '' | GenreDocument = grandEcran ? onglet : ''
   const [filtreEtat, setFiltreEtat] = useState('')
   const [filtrePeriode, setFiltrePeriode] = useState<'' | 'mois' | 'mois-1' | 'annee'>('')
   const [filtreClient, setFiltreClient] = useState('')
@@ -691,14 +707,14 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
   // `lib/documents.ts` ne connaît ni l'un ni l'autre (« Pas de brouillon », en-tête du fichier ;
   // aucune date d'échéance distincte de l'émission).
   const clientsOptions = useMemo(
-    () => [...new Set(tousDocuments.map(nomAffiche))].sort((a, b) => a.localeCompare(b, 'fr')),
-    [tousDocuments],
+    () => [...new Set(tousDocuments.filter(d => !filtreType || d.genre === filtreType).map(nomAffiche))].sort((a, b) => a.localeCompare(b, 'fr')),
+    [tousDocuments, filtreType],
   )
   // Demandes refusées avant tout devis : ni numéro ni montant, elles ont leur propre bloc sous la liste.
   const refusees = useMemo(() => demandes.filter(demandeRefusee), [demandes])
   const etatsOptions = useMemo(
-    () => [...new Set([...tousDocuments.map(d => statutAffiche(d, aujourdhui).label), ...(refusees.length > 0 ? ['Refusé'] : [])])],
-    [tousDocuments, refusees, aujourdhui],
+    () => [...new Set([...tousDocuments.filter(d => !filtreType || d.genre === filtreType).map(d => statutAffiche(d, aujourdhui).label), ...(refusees.length > 0 && filtreType !== 'facture' ? ['Refusé'] : [])])],
+    [tousDocuments, refusees, aujourdhui, filtreType],
   )
   const dansPeriode = useCallback((iso: string) => {
     if (!filtrePeriode) return true
@@ -734,7 +750,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
     (!rechercheDoc.trim() || d.nom.toLowerCase().includes(rechercheDoc.trim().toLowerCase()))
     && filtreType !== 'facture' && (!filtreEtat || filtreEtat === 'Refusé') && (!filtreClient || d.nom === filtreClient)
     && !filtreMontantMin.trim() && !filtreMontantMax.trim() && dansPeriode(d.created_at))
-  const aucunDocument = seulementDevis ? !tousDocuments.some(d => d.genre === 'devis') : tousDocuments.length === 0
+  const aucunDocument = !tousDocuments.some(d => !filtreType || d.genre === filtreType)
   const totalFiltre = documentsFiltres.reduce((s, d) => s + d.contenu.totaux.ttc, 0)
   // Les devis n'entrent jamais dans « impayés » : ils ne réclament rien (même principe que
   // `estPayee()`, qui n'existe que pour une facture).
@@ -789,6 +805,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
           onEnregistrer={async saisie => {
             const r = await creerDocument(saisie)
             if (!r.ok) return r.message
+            genreCree.current = saisie.genre
             setMessage(tr('{libelleGenre} {v1} créé{v2}.', { libelleGenre: libelleGenre(saisie.genre), v1: r.data.numero ?? '', v2: saisie.genre === 'facture' ? 'e' : '' }))
             await charger()
             // Une facture écrite directement pose la même question qu'une facture née d'un
@@ -834,27 +851,32 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
       <div className="space-y-5 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]">
         <div className="flex items-center gap-1 pb-2">
           <div className="min-w-0 flex-1">
-            <h1 className={`text-[21px] ${titre}`}>{seulementDevis ? tr('Devis') : tr('Documents')}</h1>
-            <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{seulementDevis ? tr('Demandes reçues et devis') : tr('Devis et factures')}</p>
+            <h1 className={`text-[21px] ${titre}`}>{tr('Documents')}</h1>
           </div>
           <button
             type="button"
-            onClick={() => setNouveau('devis')}
+            onClick={() => setNouveau(onglet)}
             className={`flex h-10 shrink-0 items-center gap-1.5 rounded-[var(--v2-radius-pilule)] px-4 text-[13.5px] text-white ${corpsFort} transition-transform active:scale-[.97] motion-reduce:transition-none`}
             style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
           >
             <Plus size={16} strokeWidth={2.4} aria-hidden />
-            {tr('Nouveau')}
+            {onglet === 'facture' ? tr('Nouvelle facture') : tr('Nouveau devis')}
           </button>
         </div>
-        {contrats && !seulementDevis && <OngletsDocuments actif="documents" />}
+        <OngletsDocuments actif={onglet} contrats={contrats} onChoisir={genre => { setMessage(null); changerOnglet(genre) }} />
 
         {erreur && <Constat ton="rouge" role="alert">{erreur}</Constat>}
         {message && (
           <p role="status" className={`text-[13.5px] leading-snug ${corps}`} style={{ color: 'var(--v2-color-vert)' }}>{message}</p>
         )}
 
-        {blocDemandes}
+        {onglet === 'devis' && blocDemandes}
+        {onglet === 'facture' && (
+          <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
+            {tr('Les factures de vos rendez-vous sont rangées à part.')}{' '}
+            <Link href="/dashboard/factures" className={`${corpsFort} text-[color:var(--v2-color-accent)] hover:underline`}>{tr('Voir les factures de rendez-vous')}</Link>
+          </p>
+        )}
         {documents === null ? (
           <p className={`py-10 text-center text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{tr('Chargement…')}</p>
         ) : (
@@ -874,16 +896,6 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
                     className={`${FILTRE_CHAMP} w-full pl-9 pr-3 placeholder:text-[color:var(--v2-color-gris)] [&::-webkit-search-cancel-button]:hidden`}
                   />
                 </div>
-                {!seulementDevis && <select
-                  value={filtreType}
-                  onChange={e => setFiltreType(e.target.value as '' | GenreDocument)}
-                  aria-label={tr('Filtrer par type')}
-                  className={`${FILTRE_CHAMP} w-auto px-3`}
-                >
-                  <option value="">{tr('Type · tous')}</option>
-                  <option value="devis">{tr('Devis')}</option>
-                  <option value="facture">{tr('Facture')}</option>
-                </select>}
                 <select
                   value={filtreEtat}
                   onChange={e => setFiltreEtat(e.target.value)}
@@ -956,24 +968,18 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
                 <div className="max-w-[420px]">
                   <p className={`text-[22px] leading-snug ${titre}`}>{tr('Rien pour l’instant')}</p>
                   <p className={`mt-2.5 text-[13.5px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
-                    {tr('Un client demande un prix pour des tapis, un canapé, une remise en état ? Faites-lui un devis. Un chantier est arrivé par le bouche-à-oreille, sans passer par votre page ? Faites la facture ici.')}
+                    {onglet === 'facture'
+                      ? tr('Un chantier est arrivé par le bouche-à-oreille, sans passer par votre page ? Faites la facture ici.')
+                      : tr('Un client demande un prix pour des tapis, un canapé, une remise en état ? Faites-lui un devis.')}
                   </p>
-                  <div className="mt-4 flex justify-center gap-2.5">
+                  <div className="mt-4 flex justify-center">
                     <button
                       type="button"
-                      onClick={() => setNouveau('devis')}
+                      onClick={() => setNouveau(onglet)}
                       className={`${BOUTON} text-white`}
                       style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
                     >
-                      {tr('Nouveau devis')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setNouveau('facture')}
-                      className={`${BOUTON} border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-encre)]`}
-                      style={PRESSION}
-                    >
-                      {tr('Nouvelle facture')}
+                      {onglet === 'facture' ? tr('Nouvelle facture') : tr('Nouveau devis')}
                     </button>
                   </div>
                 </div>
@@ -1065,7 +1071,7 @@ function DocumentsOuvertsV2({ prestations, nomLaveur, demandesDevis = false, con
         </button>
       </div>
 
-      {contrats && <OngletsDocuments actif="documents" />}
+      {contrats && <OngletsDocuments actif={onglet} />}
 
       {erreur && <div className="mt-2"><Constat ton="rouge" role="alert">{erreur}</Constat></div>}
       {message && (
