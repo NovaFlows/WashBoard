@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Check, ChevronLeft, Copy } from 'lucide-react'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
@@ -15,6 +15,7 @@ import { SITE_URL_FALLBACK } from '@/lib/plan'
 // « Relier mes outils » : recevoir les demandes des formulaires de publicité, et prévenir un outil extérieur à chaque réservation.
 // Le laveur fait tout seul : chaque carte pose une question, dit s'il a quelque chose à faire, puis donne les étapes de SON outil.
 // Les noms entre guillemets sont ceux affichés par Google Ads, Make, Zapier et Tally (relevés dans leurs aides le 2026-12-28).
+// Le chemin Facebook › Make a été suivi en vrai par Alexandre le 2026-12-29 ; Google Ads et Zapier pas encore.
 
 const GRIS = 'text-[color:var(--v2-color-gris)]'
 const CARTE = 'rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4 lg:p-5'
@@ -37,6 +38,9 @@ const EXEMPLE_ALERTE = `{
   "client": { "nom": "Camille Durand", "telephone": "+33600000000", "email": "camille@exemple.fr" },
   "reference_demande": "numero-unique-de-la-demande"
 }`
+
+/** « Name » à écrire dans Make, et l'étiquette bleue à toucher pour « Value ». Les mêmes dans toutes les langues : Make est en anglais. */
+const LIGNES_MAKE = [['nom', 'Full name'], ['telephone', 'Phone number'], ['email', 'Email'], ['reference', 'Lead ID']] as const
 
 type Pub = 'page' | 'facebook' | 'google' | 'site' | 'aucune'
 type Outil = 'aucun' | 'make' | 'zapier' | 'autre'
@@ -148,11 +152,18 @@ export default function OutilsV2({ etat: initial, liste }: { etat: EtatLiaison; 
   const etapesPub: Partial<Record<Pub, ReactNode[]>> = {
     facebook: [
       t('Créez un compte sur make.com. C’est lui qui fait passer les demandes de Facebook à WashBoard. Son offre gratuite est limitée en nombre d’envois.'),
-      t('Dans Make, créez un scénario. Ajoutez « Facebook Lead Ads », puis « New Lead ». Connectez votre page et choisissez votre formulaire.'),
-      t('Ajoutez à la suite « Facebook Lead Ads », puis « Get Lead Details » : Make lit les réponses du client.'),
-      <>{souder(t('Ajoutez « HTTP », puis « Make a request ». Collez votre adresse dans « URL » et choisissez « POST » dans « Method ».'))}{adresseEtape}</>,
-      t('Dans « Body content type », choisissez « application/x-www-form-urlencoded ». Ajoutez une ligne par réponse, avec ces noms : nom, telephone, email, message.'),
-      t('Allumez le scénario, puis remplissez vous-même votre formulaire. Votre demande doit apparaître dans vos demandes de devis.'),
+      t('Dans Make, touchez « Create scenario », puis le « + ». Cherchez « Facebook Lead Ads » et choisissez « New Lead ».'),
+      t('Touchez « Create a webhook » et connectez-vous à Facebook en laissant toutes les autorisations cochées. Pour « Page », touchez « ID finder » et tapez le nom de votre Page. Choisissez votre formulaire dans « Form », puis « Save ».'),
+      <>{souder(t('Touchez « Run once », puis envoyez un faux client avec l’outil de test de Facebook. Make apprend ainsi les questions de votre formulaire.'))}<a href="https://developers.facebook.com/tools/lead-ads-testing" target="_blank" rel="noopener noreferrer" className={`${SECOND} mt-2.5 w-full`} style={PRESSION}>{t('Ouvrir l’outil de test de Facebook')}</a></>,
+      <>{souder(t('Touchez le « + » à droite, cherchez « HTTP » et choisissez « Make a request ». Mettez « No authentication », collez votre adresse dans « URL » et choisissez « POST » dans « Method ».'))}{adresseEtape}</>,
+      <>
+        {souder(t('Dans « Body content type », choisissez « application/x-www-form-urlencoded ». Ajoutez ces lignes avec « Add a field » : écrivez le nom dans « Name », puis touchez l’étiquette bleue pour remplir « Value ».'))}
+        <span className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-[var(--v2-radius-bouton)] bg-[color:var(--v2-filet)] px-3 py-2.5 text-[13px]">
+          {LIGNES_MAKE.map(([nom, etiquette]) => <Fragment key={nom}><span className={corpsFort}>{nom}</span><span>{etiquette}</span></Fragment>)}
+        </span>
+        <span className="mt-2 block">{t('Une autre question dans votre formulaire ? Ajoutez une ligne avec le nom de votre choix.')}</span>
+      </>,
+      t('Touchez « Save », puis « Run once ». Dans l’outil de Facebook, supprimez le faux client et créez-en un autre : sa demande doit arriver ici. Activez ensuite le scénario, en haut de l’écran de Make.'),
     ],
     google: [
       t('Dans Google Ads, ouvrez « Campagnes », puis « Composants ». Choisissez « Formulaire de lead » et touchez le crayon de votre formulaire.'),
