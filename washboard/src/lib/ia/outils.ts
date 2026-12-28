@@ -14,6 +14,7 @@ import { listeEquipe, roleDe, trouverMembre, type Membre } from './equipe'
 import { noterAppel } from './equipeServeur'
 import { OUTILS_REGLAGES, REGLAGES_PAGE, apparenceVisible } from './outilsReglages'
 import { Refus, envoyer, forcer, heure, heureCourte, identifiant, jour, lireCategories, lirePrestations, sansAccents, verifierReponse, type ContexteIA, type Outil, type Rdv } from './socle'
+import { lienReservationPublic } from '@/lib/slug'
 
 export type { ContexteIA, LaveurIA } from './socle'
 
@@ -137,7 +138,7 @@ export const OUTILS: Record<string, Outil> = {
       const jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
       return {
         entreprise: ctx.washer.name, aujourdhui: aujourdhuiParis(ctx.maintenant, ctx.fuseau), fuseau: ctx.fuseau,
-        page_de_reservation: `${SITE_URL_FALLBACK}/book/${ctx.washer.slug}`, configuration: etat,
+        page_de_reservation: lienReservationPublic(ctx.washer.slug, SITE_URL_FALLBACK), configuration: etat,
         apparence_de_la_page: apparenceVisible(ctx.washer),
         reglages_de_la_page: Object.fromEntries(Object.entries(REGLAGES_PAGE).map(([nom, colonne]) => [nom, ctx.washer[colonne] ?? null])),
         horaires: (h.data ?? []).filter(x => !x.centre_id).map(x => ({ jour: jours[x.day_of_week], de: heureCourte(x.start_time), a: heureCourte(x.end_time) })),

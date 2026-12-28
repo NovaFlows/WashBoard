@@ -12,6 +12,7 @@ import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { BG_THEME_PRESETS } from '@/lib/themes'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
 import { Refus, envoyer, heure, heureCourte, identifiant, jour, lireCategories, lirePrestations, sansAccents, verifierReponse, type ContexteIA, type Outil, type Rdv } from './socle'
+import { lienReservationPublic } from '@/lib/slug'
 
 // Tous les réglages du laveur, ouverts à son assistant (Alexandre, 2026-12-26 : « il peut vraiment modifier l'entièreté de ce qu'il veut »).
 //
@@ -220,7 +221,7 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
       const retour = retourArriere(ctx.washer, champs)
       return {
         fait: true, pour_revenir_en_arriere: retour.demande, ...(retour.impossible.length ? { attention: retour.impossible } : {}), avant: { ...avant, apparence: apparenceVisible(ctx.washer) }, page_maintenant: apparenceVisible({ ...ctx.washer, ...champs }),
-        ...(aussi.length ? { change_aussi: aussi } : {}), page: `${SITE_URL_FALLBACK}/book/${ctx.washer.slug}`,
+        ...(aussi.length ? { change_aussi: aussi } : {}), page: lienReservationPublic(ctx.washer.slug, SITE_URL_FALLBACK),
       }
     },
   },

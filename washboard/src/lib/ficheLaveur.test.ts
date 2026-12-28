@@ -42,7 +42,7 @@ describe('analyserLaveur', () => {
     const t = analyserLaveur(laveur({}, { prestations: [{ name: 'Intérieur', price: 50, en_veille: false }], joursOuverts: [1, 2] }), NOW)
     expect(t.pagePrete).toBe(true)
     expect(t.pourquoi).toMatch(/Presque personne/)
-    expect(t.aDire.some(x => x.includes('washboard.fr/book/test-1'))).toBe(true)
+    expect(t.aDire.some(x => x.includes('washboard.fr/test-1'))).toBe(true)
   })
 
   it('repère l’étape où les visiteurs abandonnent', () => {

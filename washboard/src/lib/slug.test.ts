@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { generateSlug, slugValide, slugLibre, PHRASE_SLUG_INVALIDE } from './slug'
+import { readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { generateSlug, slugValide, slugLibre, slugReserve, lienReservationPublic, SEGMENTS_RESERVES, PHRASE_SLUG_INVALIDE } from './slug'
 
 describe('generateSlug', () => {
   it('met en minuscules et remplace les espaces par des tirets', () => {
@@ -86,5 +88,38 @@ describe('slugLibre', () => {
     const panne = { message: 'base indisponible' }
     const { db } = base({ data: null, error: panne })
     expect(await slugLibre(db, 'kooki-clean', 'u-1')).toEqual({ ok: false, erreur: panne })
+  })
+})
+
+describe('lien de réservation sans /book', () => {
+  it('est à la racine du site', () => {
+    expect(lienReservationPublic('kooki-clean', 'https://www.washboard.fr')).toBe('https://www.washboard.fr/kooki-clean')
+    expect(lienReservationPublic('kooki-clean', 'washboard.fr/')).toBe('washboard.fr/kooki-clean')
+  })
+  it('un nom qui est déjà une page du site garde /book/', () => {
+    expect(lienReservationPublic('blog', 'https://www.washboard.fr')).toBe('https://www.washboard.fr/book/blog')
+    expect(slugReserve('Login')).toBe(true)
+    expect(slugReserve('kooki-clean')).toBe(false)
+  })
+  it('un nom de page n’est jamais libre pour un nouveau lien', async () => {
+    const db = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) } as unknown as SupabaseClient
+    expect(await slugLibre(db, 'dashboard', 'u-1')).toEqual({ ok: true, libre: false })
+  })
+  // Un nouveau dossier de premier niveau est une nouvelle page : washboard.fr/<nom> ne peut plus être le lien d'un laveur.
+  it('connaît tous les dossiers de pages du site', () => {
+    const racine = join(__dirname, '..', 'app')
+    const noms = new Set<string>()
+    const parcourir = (dossier: string, dansGroupe: boolean) => {
+      for (const nom of readdirSync(dossier)) {
+        if (!statSync(join(dossier, nom)).isDirectory()) continue
+        if (nom.startsWith('(')) { parcourir(join(dossier, nom), true); continue }
+        if (nom.startsWith('[') || nom.startsWith('_')) continue
+        noms.add(nom)
+      }
+      void dansGroupe
+    }
+    parcourir(racine, false)
+    const manquants = [...noms].filter(n => slugValide(n) && !SEGMENTS_RESERVES.includes(n))
+    expect(manquants).toEqual([])
   })
 })

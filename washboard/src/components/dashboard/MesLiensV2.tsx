@@ -15,6 +15,7 @@ import { TRAFFIC_SOURCES, buildTrackedBookingLink } from '@/lib/trafficSources'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { useT } from '@/components/i18n/I18nProvider'
+import { lienReservationPublic } from '@/lib/slug'
 
 // « Mes liens » — refonte 2026, destination NEUVE de « Plus » (demande d'Alexandre,
 // 2026-09-25 : « change l'intérieur de mes exports et liens pour que ce soit dans le
@@ -48,7 +49,7 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
   const [nouveau, setNouveau] = useState<string | null>(null)
   const [changementEnCours, setChangementEnCours] = useState(false)
   const [changementErreur, setChangementErreur] = useState<string | null>(null)
-  const base = `${SITE_URL_FALLBACK}/book/${slug}`
+  const base = lienReservationPublic(slug, SITE_URL_FALLBACK)
   // Lien court (lib/lienCourt.ts), en test : le même lien partout, la source est reconnue toute seule.
   const court = lienCourtOuvert(slug) ? `${SITE_URL_FALLBACK}/${slug}` : null
   const lienPrincipal = court ?? base
@@ -204,7 +205,7 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
       {feuille && (
         <FeuilleLienV2
           slug={slug}
-          prefixe={`${affiche(SITE_URL_FALLBACK)}/book/`}
+          prefixe={`${affiche(SITE_URL_FALLBACK)}/`}
           onContinuer={s => { setChangementErreur(null); setNouveau(s) }}
           // Sous la confirmation, Échap et la poignée ne ferment que la confirmation.
           onClose={nouveau ? () => {} : () => setFeuille(false)}

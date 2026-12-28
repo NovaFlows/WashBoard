@@ -8,6 +8,7 @@ import { SITE_URL_FALLBACK, hasFeature } from '@/lib/plan'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
 import { chargerCampagnes } from '@/lib/campagnesServeur'
 import { getT } from '@/lib/i18n/serveur'
+import { lienReservationPublic } from '@/lib/slug'
 
 // Refonte 2026 — « Publicités » dans l'application installée.
 //
@@ -56,7 +57,7 @@ export default async function PublicitesPage() {
   return coque(
     <PublicitesV2
       campagnes={campagnes}
-      baseUrl={`${SITE_URL_FALLBACK}/book/${washer.slug}`}
+      baseUrl={lienReservationPublic(washer.slug, SITE_URL_FALLBACK)}
       indisponible={indisponible}
     />,
   )

@@ -8,6 +8,7 @@ import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { demandesAbandonneesActives, facettesProspects, jourLocal, jourValide, pageProspects, plageDuJour, vueProspects, zoneProspects, ZONE_INCONNUE, type FacettesProspects } from '@/lib/demandesAbandonnees'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
 import { logger } from '@/lib/logger'
+import { lienReservationPublic } from '@/lib/slug'
 
 // « Clients › Demandes non terminées » (offre Pro) : les visiteurs de la page de réservation qui ont donné leurs
 // coordonnées sans réserver (lib/demandesAbandonnees.ts). L'adresse est sous `/dashboard/clients/` pour que « Clients »
@@ -114,7 +115,7 @@ export default async function DemandesPage({ searchParams }: { searchParams: Pro
           demandes={demandes}
           fuseau={fuseauDuLaveur(washer)}
           modeleMessage={(washer.prospect_message as string | null | undefined) ?? null}
-          lienReservation={`${SITE_URL_FALLBACK}/book/${washer.slug}`}
+          lienReservation={lienReservationPublic(washer.slug, SITE_URL_FALLBACK)}
         />
       ) : (
         <OffreVerrouilleeV2

@@ -22,6 +22,7 @@ import { ApercuCrm, ApercuCampagnes } from '@/components/dashboard/ApercusVerrou
 import { getLangue } from '@/lib/i18n/serveur'
 import { LOCALES_INTL } from '@/lib/i18n/langues'
 import { getT } from '@/lib/i18n/serveur'
+import { lienReservationPublic } from '@/lib/slug'
 
 // Fenêtre d'événements chargée. Elle borne ce qu'on peut analyser : au-delà,
 // les statistiques de visite n'existent tout simplement pas. Un an couvre les
@@ -120,7 +121,7 @@ export default async function CrmPage({ searchParams }: {
         {onglets}
         <CampagnesView
           campagnes={campagnes}
-          baseUrl={`${SITE_URL_FALLBACK}/book/${washer.slug}`}
+          baseUrl={lienReservationPublic(washer.slug, SITE_URL_FALLBACK)}
           accent={washer.brand_color ?? undefined}
           indisponible={indisponible}
         />
@@ -207,7 +208,7 @@ export default async function CrmPage({ searchParams }: {
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
             {t('Partagez le lien correspondant sur chaque réseau pour que la source apparaisse fiablement dans les statistiques ci-dessus, même quand Instagram ou TikTok ne transmettent pas l’origine du clic.')}
           </p>
-          <TrafficSourceLinks baseUrl={`${SITE_URL_FALLBACK}/book/${washer.slug}`} accent={washer.brand_color ?? undefined} />
+          <TrafficSourceLinks baseUrl={lienReservationPublic(washer.slug, SITE_URL_FALLBACK)} accent={washer.brand_color ?? undefined} />
         </div>
       </div>
     </div>,

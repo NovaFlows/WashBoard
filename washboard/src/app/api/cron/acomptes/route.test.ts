@@ -277,7 +277,7 @@ describe('GET /api/cron/acomptes — email d’annulation', () => {
   it('donne le lien vers la page de réservation du laveur', async () => {
     bookings = [expiree()]
     expect((await appel()).annulees).toBe(1)
-    expect(annulations[0].lienReservation).toBe('https://www.washboard.fr/book/malo-lavage')
+    expect(annulations[0].lienReservation).toBe('https://www.washboard.fr/malo-lavage')
   })
 
   it('sans slug, pas de lien', async () => {

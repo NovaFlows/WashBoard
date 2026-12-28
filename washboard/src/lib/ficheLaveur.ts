@@ -1,6 +1,7 @@
 import { planEffectif, PLAN_LABELS, type Plan } from '@/lib/plan'
 import { estExpediteurApprouve } from '@/lib/expediteurs'
 import { SOURCES_ACQUISITION, CLE_PRECISION_SOURCE } from '@/lib/onboarding'
+import { lienReservationPublic } from '@/lib/slug'
 
 // Fiche laveur de l'espace équipe : le « topo » qu'Alexandre demandait à
 // chaque nouvel inscrit (2026-11-05), calculé ici une fois pour toutes.
@@ -265,7 +266,7 @@ export function analyserLaveur(d: DonneesLaveur, now: Date = new Date()): Topo {
     const manque = [!actives.length && 'prestations', !jours.length && 'horaires', !zone && 'zone'].filter(Boolean).join(', ')
     aDire.push(`Proposer de remplir sa page ensemble pendant l’appel (${manque}) : 15 minutes.`)
   }
-  if (pagePrete && vP < 5) aDire.push(`Mettre washboard.fr/book/${w.slug} dans sa bio Instagram/TikTok, et l’envoyer aux clients qui écrivent en message privé.`)
+  if (pagePrete && vP < 5) aDire.push(`Mettre ${lienReservationPublic(w.slug, 'washboard.fr')} dans sa bio Instagram/TikTok, et l’envoyer aux clients qui écrivent en message privé.`)
   // Décidé sur l'étape perdue, jamais sur le texte : « vont jusqu'aux créneaux » contient
   // aussi le mot, et donnait ce conseil à qui perdait ses visiteurs avant (Automaclean).
   if (perte === 'creneau') aDire.push('Revoir avec lui ses horaires et la durée de ses prestations.')

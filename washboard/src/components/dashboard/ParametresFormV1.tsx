@@ -1,5 +1,7 @@
 'use client'
 
+import { lienReservationPublic } from '@/lib/slug'
+
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -921,7 +923,7 @@ function ClientTab({ washer }: { washer: WasherNavigateur }) {
   async function appliquerSlug() {
     const s = confirmSlug
     if (!s) return
-    const ancien = `${origin}/book/${washer.slug}`
+    const ancien = lienReservationPublic(washer.slug, origin)
     setConfirmSlug(null)
     setSlugLoading(true)
     const res = await fetch('/api/washer', {
@@ -945,7 +947,7 @@ function ClientTab({ washer }: { washer: WasherNavigateur }) {
         </p>
         <div data-visite-cible="lien" className="flex items-stretch gap-2">
           <div className="flex items-center flex-1 border border-slate-300 dark:border-slate-600 rounded-xl overflow-hidden bg-white dark:bg-slate-800 focus-within:ring-2 focus-within:ring-blue-500">
-            <span className="px-3 text-sm text-slate-400 dark:text-slate-500 select-none whitespace-nowrap border-r border-slate-200 dark:border-slate-700">/book/</span>
+            <span className="px-3 text-sm text-slate-400 dark:text-slate-500 select-none whitespace-nowrap border-r border-slate-200 dark:border-slate-700">/</span>
             <input
               value={slug}
               onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
@@ -986,9 +988,9 @@ function ClientTab({ washer }: { washer: WasherNavigateur }) {
         )}
 
         <div className="flex items-center gap-2 p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 mt-3">
-          <span className="text-sm text-blue-600 dark:text-blue-400 font-mono flex-1 truncate">{origin}/book/{washer.slug}</span>
+          <span className="text-sm text-blue-600 dark:text-blue-400 font-mono flex-1 truncate">{lienReservationPublic(washer.slug, origin)}</span>
           <button
-            onClick={() => navigator.clipboard.writeText(`${origin}/book/${washer.slug}`)}
+            onClick={() => navigator.clipboard.writeText(lienReservationPublic(washer.slug, origin))}
             className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 py-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
           >
             Copier
@@ -998,7 +1000,7 @@ function ClientTab({ washer }: { washer: WasherNavigateur }) {
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-4 mb-2">
           Un lien par réseau, pour savoir d&apos;où viennent vos clients dans le CRM
         </p>
-        <TrafficSourceLinks baseUrl={`${origin}/book/${washer.slug}`} />
+        <TrafficSourceLinks baseUrl={lienReservationPublic(washer.slug, origin)} />
 
         {confirmSlug && (
           <div
@@ -1027,13 +1029,13 @@ function ClientTab({ washer }: { washer: WasherNavigateur }) {
                 <div className="px-3 py-2.5 bg-slate-50 dark:bg-slate-800/60">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-0.5">Actuel</p>
                   <p className="text-xs font-mono text-slate-400 dark:text-slate-500 line-through break-all">
-                    {domaine}/book/{washer.slug}
+                    {lienReservationPublic(washer.slug, domaine)}
                   </p>
                 </div>
                 <div className="px-3 py-2.5 bg-blue-50/70 dark:bg-blue-500/10">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400 mb-0.5">Nouveau</p>
                   <p className="text-xs font-mono font-medium text-blue-700 dark:text-blue-300 break-all">
-                    {domaine}/book/{confirmSlug}
+                    {lienReservationPublic(confirmSlug, domaine)}
                   </p>
                 </div>
               </div>

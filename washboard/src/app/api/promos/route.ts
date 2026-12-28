@@ -10,6 +10,7 @@ import { controlerTexte, lienDesinscription, MOIS_INACTIFS_CHOIX, PROMO_PAR_ENVO
 import { preparerPromo } from '@/lib/promosServeur'
 import { libelleCode, type CodePromo } from '@/lib/codesPromo'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
+import { lienReservationPublic } from '@/lib/slug'
 
 // Promos par e-mail aux clients du laveur (offre Pro, lib/promos.ts). Trois actions :
 //  - « apercu »  : combien de clients recevraient la promo, sans rien envoyer ;
@@ -87,7 +88,7 @@ ${ligne}`
   }
 
   const base = process.env.NEXT_PUBLIC_APP_URL ?? SITE_URL_FALLBACK
-  const lienReservation = `${SITE_URL_FALLBACK}/book/${washer.slug}`
+  const lienReservation = lienReservationPublic(washer.slug, SITE_URL_FALLBACK)
 
   if (action === 'test') {
     if (!user.email) return NextResponse.json({ error: 'Aucune adresse e-mail sur votre compte.' }, { status: 400 })

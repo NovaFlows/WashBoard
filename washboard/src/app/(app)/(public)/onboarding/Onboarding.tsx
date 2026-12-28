@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Spinner } from '@/components/ui/Spinner'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
-import { PHRASE_SLUG_INVALIDE, generateSlug, slugValide } from '@/lib/slug'
+import { PHRASE_SLUG_INVALIDE, generateSlug, lienReservationPublic, slugValide } from '@/lib/slug'
 import { enregistrerSlug } from '@/lib/lienReservation'
 import { enregistrerProfil } from '@/lib/profilApi'
 import { appeler } from '@/lib/prestationsApi'
@@ -305,7 +305,7 @@ export default function Onboarding({ slug, nom, etapeInitiale = 1 }: { slug: str
     router.refresh()
   }
 
-  const lienComplet = `${DOMAINE}/book/${slugEnregistre}`
+  const lienComplet = lienReservationPublic(slugEnregistre, DOMAINE).replace(/^https?:\/\//, '')
   async function copierLien() {
     try {
       await navigator.clipboard.writeText(`https://${lienComplet}`)
@@ -353,7 +353,7 @@ export default function Onboarding({ slug, nom, etapeInitiale = 1 }: { slug: str
           <Vignette logoUrl={logoUrl} nom={nom} />
           <div className="min-w-0">
             <p className="text-[15px] font-semibold">{nom || t('Ton entreprise')}</p>
-            <p className="break-all text-xs text-[color:var(--v2-color-accent)]">{t('{DOMAINE}/book/{v1}', { DOMAINE, v1: candidat || '…' })}</p>
+            <p className="break-all text-xs text-[color:var(--v2-color-accent)]">{lienReservationPublic(candidat || '…', DOMAINE)}</p>
           </div>
         </div>
         <p className="flex justify-between gap-3 border-t border-[color:var(--v2-filet)] pt-2.5 text-[13px]">
@@ -402,7 +402,7 @@ export default function Onboarding({ slug, nom, etapeInitiale = 1 }: { slug: str
             <GroupeChamps>
               <Champ id="slug" label={t('Personnalise ton lien')}>
                 <div className="flex items-baseline text-base">
-                  <span className="whitespace-nowrap text-[color:var(--v2-color-gris)]">{t('{DOMAINE}/book/', { DOMAINE })}</span>
+                  <span className="whitespace-nowrap text-[color:var(--v2-color-gris)]">{`${DOMAINE}/`}</span>
                   <input
                     id="slug"
                     type="text"

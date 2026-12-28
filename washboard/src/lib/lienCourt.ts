@@ -1,4 +1,4 @@
-import { slugValide } from '@/lib/slug'
+import { slugReserve, slugValide } from '@/lib/slug'
 import { TRAFFIC_SOURCES, type TrafficSourceKey } from '@/lib/trafficSources'
 
 // Lien court de réservation : `washboard.fr/<slug>` envoie vers `/book/<slug>` en ajoutant lui-même `?utm_source=<réseau>`, pour que le
@@ -13,7 +13,7 @@ export const LIEN_COURT_OUVERT_A_TOUS_A = Date.parse('2026-12-15T14:00:00Z')
 const LIEN_COURT_COMPTES_TEST = ['autonettoyage']
 
 export function lienCourtOuvert(slug: string, maintenant: number = Date.now()): boolean {
-  return slugValide(slug) && (maintenant >= LIEN_COURT_OUVERT_A_TOUS_A || LIEN_COURT_COMPTES_TEST.includes(slug))
+  return slugValide(slug) && !slugReserve(slug) && (maintenant >= LIEN_COURT_OUVERT_A_TOUS_A || LIEN_COURT_COMPTES_TEST.includes(slug))
 }
 
 const NAVIGATEURS_INTEGRES: [RegExp, TrafficSourceKey][] = [

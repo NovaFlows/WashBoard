@@ -21,6 +21,7 @@ import { SITE_URL_FALLBACK } from '@/lib/plan'
 import { useDesignMobile } from '@/hooks/useDesignMobile'
 import { useT } from '@/components/i18n/I18nProvider'
 import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
+import { lienReservationPublic } from '@/lib/slug'
 
 // Liste « Plus » — extraite de ParametresFormV2.tsx (passe bureau, 2026-10-06) pour être
 // réutilisable À CÔTÉ du contenu de chacune des 5 destinations qu'elle ouvre (Mon profil, Mes
@@ -175,7 +176,7 @@ export default function ListeReglagesV2({
   function naviguer(href: string) { setOuvert(href); annoncerNavigation() }
   async function copierLien() {
     let ok = true
-    try { await navigator.clipboard.writeText(`${SITE_URL_FALLBACK}/book/${slug}`) } catch { ok = false }
+    try { await navigator.clipboard.writeText(lienReservationPublic(slug ?? '', SITE_URL_FALLBACK)) } catch { ok = false }
     setCopie(ok ? 'ok' : 'echec')
     if (minuterie.current) clearTimeout(minuterie.current)
     minuterie.current = setTimeout(() => setCopie(null), 2500)
@@ -233,7 +234,7 @@ export default function ListeReglagesV2({
             <span className={`w-12 h-12 shrink-0 rounded-[14px] bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)] flex items-center justify-center text-[17px] ${corpsFort} tracking-tight`} aria-hidden>{initiales(nom)}</span>
             <span className="flex-1 min-w-0 flex flex-col gap-px">
               <span className={`text-[18px] ${nom2} truncate`}>{nom}</span>
-              {slug && <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] truncate`}>{SITE_URL_FALLBACK.replace(/^https?:\/\//, '')}/book/{slug}</span>}
+              {slug && <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)] truncate`}>{lienReservationPublic(slug, SITE_URL_FALLBACK).replace(/^https?:\/\//, '')}</span>}
             </span>
           </div>
           {slug && (

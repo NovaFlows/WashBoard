@@ -96,7 +96,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     envois.push(sendAnnulationParClient({
       to: booking.client_email, clientName: booking.client_name, washerName: laveur.name, washerPhone: laveur.phone ?? null,
       serviceName: prestation, scheduledAt: booking.scheduled_at, fuseau, acompte,
-      lienReservation: laveur.slug ? `${SITE_URL_FALLBACK}/book/${encodeURIComponent(laveur.slug)}` : null,
+      lienReservation: laveur.slug ? `${SITE_URL_FALLBACK}/${encodeURIComponent(laveur.slug)}` : null,
     }).catch(e => logger.error('bookings.annuler.email_client_failed', { bookingId: id }, e)))
   }
   await Promise.all(envois)

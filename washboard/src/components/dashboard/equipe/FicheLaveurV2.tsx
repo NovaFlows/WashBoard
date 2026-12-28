@@ -17,6 +17,7 @@ import ChoixDate, { dateJour } from './ChoixDate'
 import BlocAbonnementFiche from './BlocAbonnementFiche'
 import type { ParrainageFiche, DemandesNonTerminees } from '@/lib/ficheLaveurDonnees'
 import { whatsappDigits } from '@/lib/phone'
+import { lienReservationPublic } from '@/lib/slug'
 
 // Fiche d'un laveur, espace équipe (2026-11-05). On y arrive surtout en touchant la
 // notification « nouvel inscrit » : d'abord de quoi appeler et quoi dire, ensuite le
@@ -407,7 +408,7 @@ export default function FicheLaveurV2({ donnees, topo, appels, suiviActif, respo
   const w = donnees.washer
   const a = topo.activite
   const onboarding = useMemo(() => resumerOnboarding(w), [w])
-  const lienPage = `washboard.fr/book/${w.slug}`
+  const lienPage = lienReservationPublic(w.slug, 'washboard.fr')
   const relance = relancePrevue(appels)
   const notifie = (donnees.appareilsNotifies ?? 0) > 0
   const aujourdhui = aujourdhuiParis(now)

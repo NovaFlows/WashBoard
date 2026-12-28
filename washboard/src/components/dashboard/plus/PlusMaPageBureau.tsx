@@ -10,6 +10,7 @@ import { formatDureeFr } from '@/lib/pricing'
 import { formatEuros, SITE_URL_FALLBACK } from '@/lib/plan'
 import { useT } from '@/components/i18n/I18nProvider'
 import { corps, corpsFort } from '@/components/dashboard/typographieV2'
+import { lienReservationPublic } from '@/lib/slug'
 
 // Onglet « Ma page » de Plus sur ordinateur (étape 2 de la piste H, 2026-12-27) : une page de
 // cartes — Mon lien, Prestations et prix, Horaires, Zone, Liens par réseau. Les cartes montrent
@@ -43,7 +44,7 @@ function useCopie() {
 export default function PlusMaPageBureau({ washer, prestations, plages }: Props) {
   const t = useT()
   const { etat, copier } = useCopie()
-  const lien = `${SITE_URL_FALLBACK}/book/${washer.slug}`
+  const lien = lienReservationPublic(washer.slug, SITE_URL_FALLBACK)
   const lienCourt = lien.replace(/^https?:\/\//, '')
   const libelleCopie = (cle: string, repos: string) => etat === cle ? t('Copié') : etat === `echec:${cle}` ? t('Copie impossible') : repos
 

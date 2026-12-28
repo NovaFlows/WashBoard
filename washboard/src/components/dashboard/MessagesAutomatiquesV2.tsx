@@ -22,6 +22,7 @@ import { requiredPlanLabel } from '@/lib/plan'
 import { normaliserHeures, rappelsActifs } from '@/lib/rappelsRdv'
 import { useT } from '@/components/i18n/I18nProvider'
 import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
+import { lienReservationPublic } from '@/lib/slug'
 
 // « Messages automatiques » — refonte 2026, planche `project/ARelancer.dc.html`.
 // L'ancien formulaire `ParametresFormV1` règle aussi ces deux automatismes
@@ -393,7 +394,7 @@ export default function MessagesAutomatiquesV2({
     return t(j > 1 ? '{n} jours sans nouveau rendez-vous' : '{n} jour sans nouveau rendez-vous', { n: j })
   }
 
-  const lienReservation = typeof window !== 'undefined' ? `${window.location.origin}/book/${slug}` : `/book/${slug}`
+  const lienReservation = typeof window !== 'undefined' ? lienReservationPublic(slug, window.location.origin) : `/book/${slug}`
   const sousTitre = actifs === 0 ? t('Aucun actif · rien à valider') : t(actifs > 1 ? '{n} actifs · rien à valider' : '{n} actif · rien à valider', { n: actifs })
 
   const avertissementAvis = blocage === 'lien'
