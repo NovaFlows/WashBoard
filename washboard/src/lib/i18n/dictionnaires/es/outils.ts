@@ -48,7 +48,6 @@ export const outils: Dictionnaire = {
   "Collez cette adresse ici, enregistrez, puis envoyez un essai.": "Pegue esa dirección aquí, guarde y envíe una prueba.",
   "Dans votre outil, ajoutez la suite : arrêter les relances de ce client. Le message reçu contient son téléphone et son e-mail.": "En su herramienta, añada lo siguiente: detener los recordatorios a ese cliente. El mensaje recibido contiene su teléfono y su correo.",
   "Dans Make, créez un scénario. Ajoutez « Webhooks », puis « Custom webhook ».": "En Make, cree un escenario. Añada «Webhooks» y luego «Custom webhook».",
-  "Touchez « Add », donnez un nom, enregistrez, puis copiez l’adresse que Make affiche.": "Toque «Add», póngale un nombre, guarde y copie la dirección que muestra Make.",
   "Dans Zapier, créez un Zap. Choisissez « Webhooks by Zapier », puis « Catch Hook ». Zapier le réserve à ses offres payantes.": "En Zapier, cree un Zap. Elija «Webhooks by Zapier» y luego «Catch Hook». Zapier lo reserva a sus planes de pago.",
   "Copiez l’adresse que Zapier affiche.": "Copie la dirección que muestra Zapier.",
   "Dans votre outil, cherchez « Webhook » ou « Webhook entrant » et créez-en un.": "En su herramienta, busque «Webhook» o «Webhook entrante» y cree uno.",
@@ -92,4 +91,6 @@ export const outils: Dictionnaire = {
   "Dans « Body content type », choisissez « application/x-www-form-urlencoded ». Ajoutez ces lignes avec « Add a field » : écrivez le nom dans « Name », puis touchez l’étiquette bleue pour remplir « Value ».": "En «Body content type», elija «application/x-www-form-urlencoded». Añada estas líneas con «Add a field»: escriba el nombre en «Name» y toque la etiqueta azul para rellenar «Value».",
   "Une autre question dans votre formulaire ? Ajoutez une ligne avec le nom de votre choix.": "¿Otra pregunta en su formulario? Añada una línea con el nombre que quiera.",
   "Touchez « Save », puis « Run once ». Dans l’outil de Facebook, supprimez le faux client et créez-en un autre : sa demande doit arriver ici. Activez ensuite le scénario, en haut de l’écran de Make.": "Toque «Save» y luego «Run once». En la herramienta de Facebook, elimine el cliente ficticio y cree otro: su solicitud debe llegar aquí. Después active el escenario, en la parte superior de la pantalla de Make.",
+  "Touchez « Create a webhook », puis « Save », et copiez l’adresse sous « Webhook URL ». N’ajoutez pas de clé « API key » : WashBoard ne pourrait plus écrire à Make.": "Toque «Create a webhook», luego «Save», y copie la dirección que aparece en «Webhook URL». No añada una «API key»: WashBoard ya no podría escribir a Make.",
+  "Enregistrez le scénario, puis activez-le avec l’interrupteur en haut de l’écran de Make.": "Guarde el escenario y actívelo con el interruptor de la parte superior de la pantalla de Make.",
 }

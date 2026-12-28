@@ -15,7 +15,7 @@ import { SITE_URL_FALLBACK } from '@/lib/plan'
 // « Relier mes outils » : recevoir les demandes des formulaires de publicité, et prévenir un outil extérieur à chaque réservation.
 // Le laveur fait tout seul : chaque carte pose une question, dit s'il a quelque chose à faire, puis donne les étapes de SON outil.
 // Les noms entre guillemets sont ceux affichés par Google Ads, Make, Zapier et Tally (relevés dans leurs aides le 2026-12-28).
-// Le chemin Facebook › Make a été suivi en vrai par Alexandre le 2026-12-29 ; Google Ads et Zapier pas encore.
+// Les chemins Facebook › Make et relances › Make ont été suivis en vrai par Alexandre le 2026-12-29 ; Google Ads et Zapier pas encore.
 
 const GRIS = 'text-[color:var(--v2-color-gris)]'
 const CARTE = 'rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4 lg:p-5'
@@ -192,7 +192,7 @@ export default function OutilsV2({ etat: initial, liste }: { etat: EtatLiaison; 
     t('Dans votre outil, ajoutez la suite : arrêter les relances de ce client. Le message reçu contient son téléphone et son e-mail.'),
   ]
   const etapesOutil: Partial<Record<Outil, ReactNode[]>> = {
-    make: [t('Dans Make, créez un scénario. Ajoutez « Webhooks », puis « Custom webhook ».'), t('Touchez « Add », donnez un nom, enregistrez, puis copiez l’adresse que Make affiche.'), ...finOutil],
+    make: [t('Dans Make, créez un scénario. Ajoutez « Webhooks », puis « Custom webhook ».'), t('Touchez « Create a webhook », puis « Save », et copiez l’adresse sous « Webhook URL ». N’ajoutez pas de clé « API key » : WashBoard ne pourrait plus écrire à Make.'), ...finOutil, t('Enregistrez le scénario, puis activez-le avec l’interrupteur en haut de l’écran de Make.')],
     zapier: [t('Dans Zapier, créez un Zap. Choisissez « Webhooks by Zapier », puis « Catch Hook ». Zapier le réserve à ses offres payantes.'), t('Copiez l’adresse que Zapier affiche.'), ...finOutil],
     autre: [t('Dans votre outil, cherchez « Webhook » ou « Webhook entrant » et créez-en un.'), t('Copiez l’adresse qu’il vous donne.'), ...finOutil],
   }

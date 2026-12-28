@@ -48,7 +48,6 @@ export const outils: Dictionnaire = {
   "Collez cette adresse ici, enregistrez, puis envoyez un essai.": "Paste that address here, save, then send a test.",
   "Dans votre outil, ajoutez la suite : arrêter les relances de ce client. Le message reçu contient son téléphone et son e-mail.": "In your tool, add what comes next: stop the follow-ups for this customer. The message received contains their phone number and email.",
   "Dans Make, créez un scénario. Ajoutez « Webhooks », puis « Custom webhook ».": "In Make, create a scenario. Add \"Webhooks\", then \"Custom webhook\".",
-  "Touchez « Add », donnez un nom, enregistrez, puis copiez l’adresse que Make affiche.": "Tap \"Add\", give it a name, save, then copy the address Make shows.",
   "Dans Zapier, créez un Zap. Choisissez « Webhooks by Zapier », puis « Catch Hook ». Zapier le réserve à ses offres payantes.": "In Zapier, create a Zap. Choose \"Webhooks by Zapier\", then \"Catch Hook\". Zapier only includes it in its paid plans.",
   "Copiez l’adresse que Zapier affiche.": "Copy the address Zapier shows.",
   "Dans votre outil, cherchez « Webhook » ou « Webhook entrant » et créez-en un.": "In your tool, look for \"Webhook\" or \"Incoming webhook\" and create one.",
@@ -92,4 +91,6 @@ export const outils: Dictionnaire = {
   "Dans « Body content type », choisissez « application/x-www-form-urlencoded ». Ajoutez ces lignes avec « Add a field » : écrivez le nom dans « Name », puis touchez l’étiquette bleue pour remplir « Value ».": "In \"Body content type\", choose \"application/x-www-form-urlencoded\". Add these lines with \"Add a field\": type the name in \"Name\", then tap the blue label to fill in \"Value\".",
   "Une autre question dans votre formulaire ? Ajoutez une ligne avec le nom de votre choix.": "Another question in your form? Add a line with any name you like.",
   "Touchez « Save », puis « Run once ». Dans l’outil de Facebook, supprimez le faux client et créez-en un autre : sa demande doit arriver ici. Activez ensuite le scénario, en haut de l’écran de Make.": "Tap \"Save\", then \"Run once\". In Facebook's tool, delete the fake customer and create another: the request should arrive here. Then activate the scenario, at the top of the Make screen.",
+  "Touchez « Create a webhook », puis « Save », et copiez l’adresse sous « Webhook URL ». N’ajoutez pas de clé « API key » : WashBoard ne pourrait plus écrire à Make.": "Tap \"Create a webhook\", then \"Save\", and copy the address under \"Webhook URL\". Do not add an \"API key\": WashBoard could no longer write to Make.",
+  "Enregistrez le scénario, puis activez-le avec l’interrupteur en haut de l’écran de Make.": "Save the scenario, then activate it with the switch at the top of the Make screen.",
 }
