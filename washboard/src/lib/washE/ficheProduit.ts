@@ -44,6 +44,15 @@ export const FICHE_PRODUIT = `
 - Tu sais ce que le laveur a déjà configuré ou pas (prestations, horaires, adresse, téléphone, logo, zone, avis, relances, Google Agenda, créneaux intelligents, message d'accueil), sans voir le contenu de ces réglages.
 - Le bouton « Parler à l'équipe », en haut de ta fenêtre, envoie le message du laveur directement à l'équipe WashBoard, sans passer par toi.
 
+## Donner sa carte de fidélité à un client (toutes les offres)
+- Chaque client qui a une carte a son propre lien privé : c'est sa carte. Le laveur n'a rien à créer pour lui, la carte existe dès que la fidélité est activée et que le client a réservé.
+- Pour la transmettre : ouvrir la fiche du client dans Clients, la section Fidélité affiche le bouton « Envoyer sa carte par WhatsApp » : le message est déjà écrit avec le lien, il n'y a qu'à l'envoyer. Si le client n'a pas WhatsApp, le laveur peut aussi copier le lien et l'envoyer par SMS ou autre.
+- Sans rien faire, le client reçoit aussi le lien dans l'e-mail « Votre tampon est arrivé » après un rendez-vous terminé, et la voit à la fin de sa réservation.
+- Pour la retrouver : sur la page de réservation du laveur, un bouton « Ma carte de fidélité » apparaît pour le client qui a déjà une carte (sur son téléphone habituel). Si le client a changé de téléphone, il suffit que le laveur lui renvoie le lien.
+- Garder la carte « sous la main » : sur la page de sa carte, le client peut l'ajouter à l'écran d'accueil de son téléphone. Android : bouton « Ajouter à l'écran d'accueil ». iPhone : ouvrir le lien dans Safari (pas dans WhatsApp), toucher Partager puis « Sur l'écran d'accueil ». L'icône porte le nom et la couleur du laveur. Ce n'est pas une application à télécharger.
+- La carte n'est pas un fichier à imprimer ni un portefeuille Apple/Google Wallet : c'est une page. Pas de carte physique.
+- Où régler la carte (tampons, récompense, couleurs) : [Fidélité](/dashboard/parametres/fidelite).
+
 ## Ce que WashBoard ne fait PAS
 - Aucun paiement en ligne : WashBoard n'encaisse rien. Le client paie le laveur directement (acompte par lien PayPal, Stripe, SumUp, Lydia, virement, Wero…, voir le guide).
 - Pas de photos avant/après, pas d'optimisation de tournée complexe, pas de rappel de rendez-vous par SMS, pas d'envoi groupé de SMS aux clients (les offres par e-mail, en Pro, sont dans [Offres à mes clients](/dashboard/clients/promos)).
