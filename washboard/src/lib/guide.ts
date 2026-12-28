@@ -60,7 +60,7 @@ export const GUIDE_EQUIPE: GuideSection = {
     {
       id: 'equipe-groupe',
       question: "À quoi sert la discussion « Toute l'équipe » ?",
-      answer: "À écrire sans vous demander à qui. En haut de [Mon équipe](/dashboard/parametres/assistants/agents), touchez « Toute l'équipe » et posez votre question : la bonne personne vous répond, Léa pour l'agenda, Marc pour les chiffres, Nina pour une idée de post. Pour quelqu'un en particulier, commencez par son prénom. Cette discussion est séparée de celles avec chaque collègue.",
+      answer: "À écrire sans vous demander à qui. En haut de [Mon équipe](/dashboard/parametres/assistants/agents), touchez « Toute l'équipe » et posez votre question : la bonne personne vous répond, Léa pour l'agenda, Marc pour les chiffres, Nina pour une idée de post. Deux questions dans le même message ? Deux collègues répondent, chacun à la sienne. Pour quelqu'un en particulier, commencez par son prénom. Cette discussion est séparée de celles avec chaque collègue.",
       keywords: ['groupe', 'toute', 'equipe', 'ensemble', 'ia'],
     },
     {

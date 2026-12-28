@@ -21,6 +21,8 @@ export type TourEquipe = { de: 'moi' | 'collegue' | 'note'; texte: string; /** D
 /** Une modification préparée. `resume` : la phrase montrée au laveur au-dessus du bouton. */
 export type ActionProposee = { outil: string; titre: string; resume: string; args: Record<string, unknown> }
 export type ReponseEquipe = { texte: string; actions: ActionProposee[]; usage: UsageEquipe; note?: string; faites?: { titre: string; ok: boolean }[]; /** Discussion de toute l'équipe : qui a répondu. */ qui?: string }
+/** Plusieurs demandes dans un même message au groupe : l'écran appelle chaque collègue, et chaque réponse arrive dès qu'elle est prête. */
+export type RelaisEquipe = { relais: { qui: string; partie: string }[]; usage: UsageEquipe }
 
 export function lireTours(v: unknown): TourEquipe[] {
   if (!Array.isArray(v)) return []

@@ -55,15 +55,18 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
   const visage = (qui: string | undefined, taille: string) => (groupe && !qui ? <TetesGroupe className={taille} /> : <Personnage id={qui ?? id} cadrage="tete" className={`${taille} rounded-full`} />)
   const fil = discussions.fils[id] ?? []
   const visibles = fil.filter(m => m.de !== 'note')
+  const ecrivent = discussions.ecrivent[id] ?? [], attentes = fil.filter(m => m.etat === 'attente')
   const ecrit = !!discussions.ecrit[id], erreur = discussions.erreurs[id]
   const [saisie, setSaisie] = useState('')
   const [nouveau, setNouveau] = useState<string | null>(null)
   const [erreurPrenom, setErreurPrenom] = useState<string | null>(null)
+  /** « Oui » écrit alors que deux collègues attendent une réponse : on ne devine pas lequel. */
+  const [preciser, setPreciser] = useState(false)
   const [copie, setCopie] = useState<number | null>(null)
   const liste = useRef<HTMLDivElement>(null)
   const champ = useRef<HTMLTextAreaElement>(null)
 
-  useEffect(() => { liste.current?.scrollTo({ top: liste.current.scrollHeight }) }, [visibles.length, ecrit, id, erreur])
+  useEffect(() => { liste.current?.scrollTo({ top: liste.current.scrollHeight }) }, [visibles.length, ecrit, ecrivent.length, id, erreur])
   // Sur téléphone, ouvrir le clavier d'office cacherait la conversation.
   useEffect(() => { if (bureau) champ.current?.focus() }, [bureau, id])
   useEffect(() => {
@@ -76,17 +79,19 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
   function envoyer(texte: string) {
     const propre = texte.trim()
     if (!propre || ecrit) return
-    const valide = fil.at(-1)?.etat === 'attente' && estOui(propre)
+    const oui = attentes.length > 0 && estOui(propre), valide = oui && attentes.length === 1 && fil.at(-1) === attentes[0]
+    setPreciser(oui && !valide)
+    if (oui && !valide) return
     // Limite du jour atteinte : le texte reste dans le champ. Seule une proposition déjà faite peut encore être validée.
     if (discussions.usage.pourcent >= 100 && !valide) return
     setSaisie('')
     // « Oui » tapé au clavier vaut le bouton : c'est la réponse la plus naturelle à une proposition.
-    if (valide) discussions.valider(id)
+    if (valide) discussions.valider(id, attentes[0].id)
     else discussions.envoyer(id, propre)
   }
   // Un message parlé part tout de suite, sauf « oui » à une proposition : un mot mal entendu ne doit rien modifier, le laveur le relit et l'envoie.
   const dictee = useDictee((texte, usage) => {
-    const oui = fil.at(-1)?.etat === 'attente' && estOui(texte)
+    const oui = attentes.length > 0 && estOui(texte)
     if (oui || ecrit || texte.length > MAX_DEMANDE || (usage && usage.pourcent >= 100)) setSaisie(texte.slice(0, MAX_DEMANDE))
     else envoyer(texte)
   }, discussions.majUsage)
@@ -119,8 +124,8 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
       </ul>
       {(m.etat === 'attente' || m.etat === 'envoi') && (
         <div className="flex gap-2 px-3.5 pb-3.5">
-          <button type="button" disabled={m.etat === 'envoi'} onClick={() => discussions.valider(id)} className={`${BOUTON} flex-1 text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{m.etat === 'envoi' ? t('Enregistrement…') : t('Valider')}</button>
-          <button type="button" disabled={m.etat === 'envoi'} onClick={() => discussions.refuser(id)} className={`${BOUTON} border border-[color:var(--v2-filet-fort)]`} style={PRESSION}>{t('Non')}</button>
+          <button type="button" disabled={ecrit} onClick={() => { setPreciser(false); discussions.valider(id, m.id) }} className={`${BOUTON} flex-1 text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{m.etat === 'envoi' ? t('Enregistrement…') : t('Valider')}</button>
+          <button type="button" disabled={ecrit} onClick={() => { setPreciser(false); discussions.refuser(id, m.id) }} className={`${BOUTON} border border-[color:var(--v2-filet-fort)]`} style={PRESSION}>{t('Non')}</button>
         </div>
       )}
       {(m.etat === 'refusee' || m.etat === 'remplacee') && <p className={`px-3.5 pb-3 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Rien n’a été changé.')}</p>}
@@ -147,7 +152,7 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
           {visage(undefined, 'h-10 w-10 shrink-0')}
           <div className="min-w-0 flex-1 pl-1.5">
             <h1 className={`truncate text-[17px] leading-tight ${titre}`}>{prenom}</h1>
-            <p role="status" className={`truncate text-[13px] leading-tight ${corps} text-[color:var(--v2-color-gris)]`}>{ecrit ? t('écrit…') : groupe ? membres.map(m => m.prenom).join(', ') : t(FICHES[id].metier)}</p>
+            <p role="status" className={`truncate text-[13px] leading-tight ${corps} text-[color:var(--v2-color-gris)]`}>{ecrit && ecrivent.length < 2 ? t('écrit…') : groupe ? membres.map(m => m.prenom).join(', ') : t(FICHES[id].metier)}</p>
           </div>
           {!groupe && <button type="button" onClick={() => { setNouveau(nouveau === null ? prenom : null); setErreurPrenom(null) }} aria-label={t('Changer son prénom')} title={t('Changer son prénom')} className={ROND}><Pencil size={17} aria-hidden /></button>}
           {fil.length > 0 && !ecrit && <button type="button" onClick={() => discussions.effacer(id)} aria-label={t('Effacer la discussion')} title={t('Effacer la discussion')} className={ROND}><Trash2 size={17} aria-hidden /></button>}
@@ -177,11 +182,11 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
             )}
           </>
         ), m.qui)))}
-        {ecrit && deLui('ecrit', <Points />)}
+        {ecrit && (ecrivent.length ? ecrivent.map(q => deLui(`ecrit-${q}`, <Points />, undefined, q)) : deLui('ecrit', <Points />))}
         {erreur && (
           <div role="alert" className={`flex flex-wrap items-center gap-x-3 pl-[46px] text-[14px] ${corps}`} style={{ color: 'var(--v2-color-rouge)' }}>
             {t(erreur)}
-            {fil.at(-1)?.de === 'moi' && <button type="button" onClick={() => discussions.reessayer(id)} className={`min-h-11 underline ${corpsFort}`}>{t('Réessayer')}</button>}
+            {(fil.at(-1)?.de === 'moi' || discussions.reprises[id]) && <button type="button" onClick={() => discussions.reessayer(id)} className={`min-h-11 underline ${corpsFort}`}>{t('Réessayer')}</button>}
           </div>
         )}
         {visibles.length === 0 && !ecrit && (
@@ -221,6 +226,7 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
             <button type="button" onClick={dictee.terminer} disabled={dictee.etat !== 'ecoute'} aria-label={t('Envoyer')} className={ROND_PLEIN} style={{ background: 'var(--v2-color-accent)' }}><ArrowUp size={20} aria-hidden /></button>
           </div>
         )}
+        {preciser && <p role="alert" className={`mt-2 text-[13.5px] leading-snug ${corps}`}>{t('Touchez « Valider » sous la proposition que vous acceptez.')}</p>}
         {dictee.erreur && (
           <p role="alert" className={`mt-2 flex flex-wrap items-center gap-x-3 text-[13.5px] leading-snug ${corps}`} style={{ color: 'var(--v2-color-rouge)' }}>
             {t(dictee.erreur)}

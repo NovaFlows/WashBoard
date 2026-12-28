@@ -159,7 +159,8 @@ describe('POST /api/ia/discuter', () => {
     expect(dernier).toBe(429)
   })
   describe('toute l’équipe', () => {
-    const choix = (qui: string) => rep('end_turn', { type: 'text', text: JSON.stringify({ qui }) })
+    const choix = (qui: string) => rep('end_turn', { type: 'text', text: JSON.stringify({ reponses: [{ qui, partie: 'x' }] }) })
+    const partage = (...reponses: unknown[]) => rep('end_turn', { type: 'text', text: JSON.stringify({ reponses }) })
     const groupe = (texte: string, avant: object[] = []) => ({ agent: 'equipe', tours: [...avant, { de: 'moi', texte }] })
     it('la bonne personne répond, avec son rôle, et l’écran sait qui', async () => {
       etat.reponses = [choix('chiffres'), dit('1 200 €.')]
@@ -174,8 +175,26 @@ describe('POST /api/ia/discuter', () => {
       expect(etat.tables.equipe_ia[0]).toMatchObject({ agent: 'chiffres' })
       expect(etat.tables.usage_equipe_ia[0].montant).toBe(2)
     })
+    it('deux demandes : deux collègues, chacun sa partie, et rien n’est répondu avant de les appeler', async () => {
+      etat.reponses = [partage({ qui: 'planning', partie: 'optimise mon planning' }, { qui: 'pirate', partie: 'y' }, { qui: 'chiffres', partie: 'combien encaissé' }, { qui: 'planning', partie: 'et lundi' })]
+      const { j } = await envoyer(groupe('Optimise mon planning, et combien encaissé ? et lundi'))
+      expect(j).toEqual({ relais: [{ qui: 'planning', partie: 'optimise mon planning et lundi' }, { qui: 'chiffres', partie: 'combien encaissé' }], usage: PEU })
+      expect(etat.recus).toHaveLength(1)
+      etat.reponses = [dit('385 €.')]
+      const marc = await envoyer({ ...groupe('Optimise mon planning, et combien encaissé ?'), ...j.relais[1] })
+      expect(marc.j).toMatchObject({ texte: '385 €.', qui: 'chiffres' })
+      expect(etat.recus).toHaveLength(2)
+      expect(JSON.stringify(etat.recus[1].system)).toContain('Tu es Marc')
+      expect(JSON.stringify(etat.recus[1].messages)).toContain('« combien encaissé »')
+    })
+    it('une partie pour un inconnu est refusée ; hors du groupe, elle ne change rien', async () => {
+      expect((await envoyer({ ...groupe('x'), qui: 'pirate', partie: 'y' })).statut).toBe(400)
+      etat.reponses = [dit('ok')]
+      expect((await envoyer({ ...demande(), qui: 'chiffres', partie: 'y' })).statut).toBe(200)
+      expect(JSON.stringify(etat.recus[0].system)).toContain('Tu es Léa')
+    })
     it('choix impossible : le dernier qui a parlé, sinon Léa', async () => {
-      etat.reponses = [new Error('panne'), dit('ok'), rep('end_turn', { type: 'text', text: '{"qui":' }), dit('ok')]
+      etat.reponses = [new Error('panne'), dit('ok'), rep('end_turn', { type: 'text', text: '{"reponses":' }), dit('ok')]
       expect((await envoyer(groupe('et après ?', [{ de: 'collegue', texte: 'x', qui: 'prix' }]))).j.qui).toBe('prix')
       expect((await envoyer(groupe('Bonjour'))).j.qui).toBe('secretaire')
     })

@@ -5,12 +5,12 @@ import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import {
   MAX_ACTIONS, MAX_DEMANDE, MODELE_EQUIPE, consignesDiscussion, lireActions, lireTours, messagesEquipe, outilsDiscussion, preparerAction,
-  type ActionProposee, type ReponseEquipe, type TourEquipe,
+  type ActionProposee, type RelaisEquipe, type ReponseEquipe, type TourEquipe,
 } from '@/lib/ia/discussion'
 import { prendreProposition } from '@/lib/ia/discussionsServeur'
 import { GROUPE } from '@/lib/ia/equipe'
 import { lireEquipe, noterAppel } from '@/lib/ia/equipeServeur'
-import { choisirCollegue, toursPour } from '@/lib/ia/groupe'
+import { MAX_PARTIE, choisirCollegues, toursPour } from '@/lib/ia/groupe'
 import { OUTILS, appelerOutil, type LaveurIA } from '@/lib/ia/outils'
 import { iaPermise } from '@/lib/ia/services'
 import { ajouterUsage, coutReponse, jourUsage, lireUsage, usagePourEcran } from '@/lib/ia/usage'
@@ -54,12 +54,14 @@ export async function POST(req: NextRequest) {
   // Toute l'équipe : qui répond se décide plus bas. Une proposition validée revient à celui qui l'a faite.
   const groupe = corps.agent === GROUPE
   let membre = groupe ? equipe.find(m => m.id === corps.qui) ?? equipe[0] : equipe.find(m => m.id === corps.agent)
-  if (!membre) return requeteInvalide()
+  // Un collègue appelé pour sa partie d'un message à plusieurs demandes : le choix est déjà fait.
+  const partie = groupe && !actions && typeof corps.partie === 'string' ? corps.partie.trim().slice(0, MAX_PARTIE) : ''
+  if (!membre || (partie && membre.id !== corps.qui)) return requeteInvalide()
 
   const cle = process.env.ANTHROPIC_API_KEY
   if (!cle) return NextResponse.json({ error: 'Votre équipe ne peut pas répondre pour le moment. Réessayez plus tard.' }, { status: 503 })
   cleanupRateLimit()
-  const court = rateLimit(`equipe:${washerId}`, 30, 10 * 60_000)
+  const court = partie ? rateLimit(`equipe-relais:${washerId}`, 90, 10 * 60_000) : rateLimit(`equipe:${washerId}`, 30, 10 * 60_000)
   if (!court.ok) {
     return NextResponse.json({ error: 'Vous avez envoyé beaucoup de messages. Réessayez dans quelques minutes.' }, { status: 429, headers: { 'Retry-After': String(court.retryAfter) } })
   }
@@ -112,16 +114,17 @@ export async function POST(req: NextRequest) {
 
   try {
     const client = new Anthropic({ apiKey: cle, timeout: 30_000, maxRetries: 1 })
-    if (groupe && !actions) {
-      const choix = await choisirCollegue(client, tours, equipe)
-      membre = choix.membre
-      if (choix.jetons) cout += coutReponse(choix.jetons)
-      if (choix.panne) logger.warn('ia.groupe_choix_failed', { washerId }, choix.panne)
+    if (groupe && !actions && !partie) {
+      const { relais, jetons, panne } = await choisirCollegues(client, tours, equipe)
+      if (jetons) cout += coutReponse(jetons)
+      if (panne) logger.warn('ia.groupe_choix_failed', { washerId }, panne)
+      if (relais.length > 1 && relais.every(r => r.partie)) return NextResponse.json({ relais, usage: await compter() } satisfies RelaisEquipe)
+      membre = equipe.find(m => m.id === relais[0].qui)!
     }
     await noterAppel(admin, washerId, membre.id, debut)
     const quand = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: fuseau }).format(debut)
     const suite: TourEquipe[] = note ? [...tours, { de: 'note', texte: note }] : tours
-    const messages: Anthropic.MessageParam[] = messagesEquipe(groupe ? toursPour(membre, suite, equipe) : suite, quand)
+    const messages: Anthropic.MessageParam[] = messagesEquipe(groupe ? toursPour(membre, suite, equipe, partie) : suite, quand)
     const outils = outilsDiscussion() as Anthropic.Tool[]
     const usage = { entree: 0, cacheLu: 0, sortie: 0 }
 

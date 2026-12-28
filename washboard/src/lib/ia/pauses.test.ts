@@ -13,14 +13,14 @@ const VOIX = 0.1, CALME = 0.002
 describe('où couper un message parlé', () => {
   it('à la fin d’une phrase, une seule fois, et jamais pendant le silence qui suit', () => {
     const { coupes, parole } = jouer([2000, VOIX], [5000, CALME])
-    expect(coupes).toEqual([2450])
+    expect(coupes).toEqual([2700])
     expect(parole).toBe(false) // le silence restant ne sera pas envoyé
   })
   it('pas sur une hésitation, mais une respiration suffit quand la phrase est longue', () => {
-    expect(jouer([700, VOIX], [300, CALME], [700, VOIX], [300, CALME], [300, VOIX]).coupes).toEqual([])
-    expect(jouer([4000, VOIX], [250, CALME], [500, VOIX]).coupes).toEqual([4250])
+    expect(jouer([1500, VOIX], [600, CALME], [2000, VOIX], [600, CALME], [300, VOIX]).coupes).toEqual([])
+    expect(jouer([8000, VOIX], [450, CALME], [500, VOIX]).coupes).toEqual([8400])
   })
-  it('sans pause, coupe quand même au bout de 12 secondes', () => { expect(jouer([13_000, VOIX]).coupes).toEqual([12_000]) })
+  it('sans pause, coupe quand même au bout de 20 secondes', () => { expect(jouer([21_000, VOIX]).coupes).toEqual([20_000]) })
   it('silence seul : rien à envoyer', () => { expect(jouer([20_000, CALME])).toEqual({ coupes: [], parole: false }) })
   it('un moteur qui tourne n’est pas une voix, et n’empêche pas de l’entendre', () => {
     const p = suivrePauses(0)

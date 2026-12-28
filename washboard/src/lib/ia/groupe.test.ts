@@ -11,5 +11,7 @@ describe('la discussion de toute l’équipe', () => {
     ], EQUIPE_DE_DEPART)
     expect(r.slice(0, 6).map(t => `${t.de}|${t.texte}`)).toEqual(['moi|a', 'collegue|b', 'note|Sofia a répondu au laveur : c', 'note|Sofia a proposé au laveur : X.', 'note|Tu as proposé au laveur : Y.', 'note|Un collègue a répondu au laveur : d'])
     expect(r.at(-1)!.texte).toContain('à toi, Marc')
+    expect(r.at(-1)!.texte).not.toContain('une partie')
+    expect(toursPour(marc, [{ de: 'moi', texte: 'a' }], EQUIPE_DE_DEPART, 'combien ce mois-ci').at(-1)!.texte).toContain('une partie seulement du dernier message du laveur : « combien ce mois-ci »')
   })
 })
