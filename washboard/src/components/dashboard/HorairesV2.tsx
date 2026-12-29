@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import type { Availability, Unavailability } from '@/types'
@@ -89,6 +89,15 @@ export default function HorairesV2({ availabilities, centres = [], unavailabilit
     unavails, addModal, setAddModal, delModal, setDelModal, uSaving, uErreur,
     openAddModal, isFullyUnavailable, saveUnavail, deleteUnavail,
   } = useConges({ initialUnavailabilities: unavailabilities, teamSize })
+
+  // `#conges` (« + Ajouter des congés » de Plus) : la feuille de congé s'ouvre tout de suite.
+  // L'ancre est retirée aussitôt, pour qu'un rechargement ne la rouvre pas.
+  useEffect(() => {
+    if (window.location.hash !== '#conges') return
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    if (!lectureIncomplete) openAddModal(new Date())
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ancre lue une fois, au montage
+  }, [])
 
   const [feuille, setFeuille] = useState<FeuilleOuverte>(null)
   const [retrait, setRetrait] = useState<Availability | null>(null)

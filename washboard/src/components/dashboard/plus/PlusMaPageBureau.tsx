@@ -131,7 +131,7 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
                 )
               })}
             </div>
-            <Link href="/dashboard/parametres/horaires" className={`mt-3 inline-block text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('+ Ajouter des congés')}</Link>
+            <Link href="/dashboard/parametres/horaires#conges" className={`ml-auto mt-3 block w-fit text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('+ Ajouter des congés')}</Link>
           </>
         )}
       </CartePlus>
