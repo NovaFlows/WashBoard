@@ -115,7 +115,7 @@ html:has(.wb-vitrine) { scroll-behavior: smooth; scroll-padding-top: 84px; }
    2026-10-19). */
 .wb-vitrine .h2 .doux { color: var(--accent); }
 .wb-vitrine .chapo { font-size: clamp(17px, 1.6vw, 19px); color: var(--gris); max-width: 58ch; margin-top: 18px; line-height: 1.55; }
-.wb-vitrine .section { padding-block: clamp(36px, 4.5vw, 60px); border-top: 1px solid var(--filet); }
+.wb-vitrine .section { padding-block: clamp(72px, 9vw, 120px); border-top: 1px solid var(--filet); }
 .wb-vitrine .rassure { margin-top: 16px; font-size: 14px; color: var(--gris); }
 .wb-vitrine .heros-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 
@@ -146,7 +146,7 @@ html:has(.wb-vitrine) { scroll-behavior: smooth; scroll-padding-top: 84px; }
 .wb-vitrine .faq details p { color: var(--gris); padding: 0 40px 22px 0; max-width: 68ch; }
 
 /* ── Fin et pied de page ── */
-.wb-vitrine .final { padding-block: clamp(40px, 5vw, 65px); border-top: 1px solid var(--filet); text-align: center; }
+.wb-vitrine .final { padding-block: clamp(80px, 10vw, 130px); border-top: 1px solid var(--filet); text-align: center; }
 .wb-vitrine .final .h2 { font-size: clamp(38px, 5.6vw, 72px); }
 .wb-vitrine .final .heros-cta { justify-content: center; }
 .wb-vitrine .parrainage-bande { display: grid; gap: 10px 24px; margin-top: 18px; padding: 16px 18px; border: 1px solid var(--filet); border-radius: 16px; background: var(--surface); font-size: 14px; color: var(--gris); }
