@@ -3,11 +3,15 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import type { WasherNavigateur } from '@/lib/washerNavigateur'
-import type { Service } from '@/types'
+import type { Service, ServiceCategory } from '@/types'
 import { BOUTON_CARTE, CartePlus, GrilleCartes } from '@/components/dashboard/plus/CartePlus'
 import { JOURS_AFFICHES, NOMS_COURTS, libellePlage, plagesDuJour, type Plage } from '@/lib/horaires'
 import { formatDureeFr } from '@/lib/pricing'
-import { formatEuros, SITE_URL_FALLBACK } from '@/lib/plan'
+import { SITE_URL_FALLBACK } from '@/lib/plan'
+import { prixListe, resumeTypes } from '@/lib/prestationForm'
+import { prestationsSelonLeType, estReservable } from '@/lib/prestation'
+import { prestationSurDevis } from '@/lib/surDevis'
+import { devisEnLigneOuvert } from '@/lib/demandesDevis'
 import { useT } from '@/components/i18n/I18nProvider'
 import { corps, corpsFort } from '@/components/dashboard/typographieV2'
 import { lienReservationPublic } from '@/lib/slug'
@@ -17,11 +21,14 @@ import { lienReservationPublic } from '@/lib/slug'
 // l'essentiel avec les vraies données ; « Modifier » ouvre l'écran détaillé qui existait déjà.
 // Une donnée qui n'a pas pu être lue (`undefined`) laisse la carte sans chiffre, jamais un faux zéro.
 
-export type PrestationResume = Pick<Service, 'id' | 'name' | 'price' | 'duration_minutes' | 'en_veille'>
+export type PrestationResume = Pick<Service, 'id' | 'name' | 'price' | 'duration_minutes' | 'en_veille' | 'vehicle_types' | 'vehicle_price_overrides' | 'category_id'>
+export type CategorieResume = Pick<ServiceCategory, 'id' | 'name' | 'types'>
 
 type Props = {
   washer: WasherNavigateur
   prestations?: PrestationResume[]
+  /** Catégories (Voiture, Canapé…) ; `undefined` si la lecture a échoué. */
+  categories?: CategorieResume[]
   plages?: Plage[]
 }
 
@@ -42,7 +49,7 @@ function useCopie() {
   return { etat, copier }
 }
 
-export default function PlusMaPageBureau({ washer, prestations, plages }: Props) {
+export default function PlusMaPageBureau({ washer, prestations, categories, plages }: Props) {
   const t = useT()
   const { etat, copier } = useCopie()
   const lien = lienReservationPublic(washer.slug, SITE_URL_FALLBACK)
@@ -54,6 +61,10 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
   const zone = washer.zone_config
   // Même règle que l'écran Prestations : allumé tant que le laveur ne l'a pas éteint.
   const typeDemande = washer.demander_type_vehicule !== false
+  // Même règle que la liste de l'écran Prestations : une prestation sans aucun prix se dit « Sur devis »
+  // chez un laveur à qui les demandes de devis sont ouvertes, jamais « 0 € » (Alexandre, 2026-12-29).
+  const avecDevis = devisEnLigneOuvert(washer.slug)
+  const sansCategorie = categories ? (prestations ?? []).filter(p => !categories.some(c => c.id === p.category_id)).length : 0
 
   return (
     <GrilleCartes>
@@ -83,30 +94,96 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
         )}
       </CartePlus>
 
-      <CartePlus id="prestations" titre={t('Mes prestations et prix')} sousTitre={t('Ce que vos clients peuvent réserver.')}>
+      {/* Alexandre (2026-12-29) : un cadre moins grand (demi-largeur, lignes serrées) et, à côté, les
+          catégories, qu'on ne pouvait plus créer ni modifier depuis la refonte de Plus. */}
+      <CartePlus demi empile id="prestations" titre={t('Mes prestations et prix')} sousTitre={t('Ce que vos clients peuvent réserver.')}>
         {prestations === undefined ? (
           <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Impossible de lire vos prestations pour le moment.')}</p>
         ) : actives.length === 0 ? (
           <p className={`text-[13.5px] ${corps}`}>{t('Aucune prestation pour l’instant : vos clients ne peuvent pas encore réserver.')}</p>
         ) : (
           <ul>
-            {actives.slice(0, MAX_PRESTATIONS).map(p => (
-              <li key={p.id} className="flex min-h-[56px] items-center gap-4 border-t border-[color:var(--v2-filet)] first:border-t-0">
-                <span className={`min-w-0 flex-1 truncate text-[14px] ${corps}`}>{p.name}</span>
-                <span className={`w-16 shrink-0 text-right text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{formatDureeFr(p.duration_minutes)}</span>
-                <span className={`w-16 shrink-0 text-right text-[14px] ${corpsFort}`}>{formatEuros(p.price)} €</span>
-                <Link href={`${LISTE_PRESTATIONS}&modifier=${p.id}`} aria-label={t('Modifier {name}', { name: p.name })} className={`shrink-0 ${BOUTON_CARTE}`}>{t('Modifier')}</Link>
-              </li>
-            ))}
+            {actives.slice(0, MAX_PRESTATIONS).map(p => {
+              const sansType = !typeDemande && estReservable(p)
+              const prix = prixListe(sansType ? prestationsSelonLeType([p], { demander_type_vehicule: false })[0] : p)
+              const surDevis = avecDevis && prestationSurDevis(p)
+              return (
+                <li key={p.id} className="border-t border-[color:var(--v2-filet)] first:border-t-0">
+                  <Link
+                    href={`${LISTE_PRESTATIONS}&modifier=${p.id}`}
+                    aria-label={t('Modifier {name}', { name: p.name })}
+                    className="-mx-2 flex min-h-[44px] items-center gap-3 rounded-[10px] px-2 hover:bg-[color:var(--v2-filet)]"
+                  >
+                    <span className={`min-w-0 flex-1 truncate text-[14px] ${corps}`}>{p.name}</span>
+                    <span className={`shrink-0 text-right text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{formatDureeFr(p.duration_minutes)}</span>
+                    <span className={`w-[84px] shrink-0 text-right text-[14px] ${corpsFort} tabular-nums`}>
+                      {prix.des && !surDevis && <span className={`mr-1 text-[11.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('dès')}</span>}
+                      {surDevis ? t('Sur devis') : prix.montant}
+                    </span>
+                    <span className={`shrink-0 text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`} aria-hidden>{t('Modifier')}</span>
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         )}
         {prestations !== undefined && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             {actives.length > MAX_PRESTATIONS && (
               <Link href={LISTE_PRESTATIONS} className={BOUTON_CARTE}>{t('Voir les {n} prestations', { n: actives.length })}</Link>
             )}
             {enVeille > 0 && <span className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{enVeille > 1 ? t('{n} en veille', { n: enVeille }) : t('1 en veille')}</span>}
-            <Link href={`${LISTE_PRESTATIONS}&ajouter=1`} className={`ml-auto ${BOUTON_CARTE}`}>{t('+ Ajouter une prestation')}</Link>
+            {/* Sans catégorie, l'écran Prestations n'ouvre pas la fiche : on ne propose pas un bouton qui ne fait rien. */}
+            {categories?.length !== 0 && (
+              <Link href={`${LISTE_PRESTATIONS}&ajouter=1`} className={`ml-auto ${BOUTON_CARTE}`}>{t('+ Ajouter une prestation')}</Link>
+            )}
+          </div>
+        )}
+      </CartePlus>
+
+      <CartePlus demi empile id="categories" titre={t('Mes catégories')} sousTitre={t('Rangez vos prestations : Voiture, Canapé… et leurs types.')}>
+        {categories === undefined ? (
+          <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Impossible de lire vos catégories pour le moment.')}</p>
+        ) : categories.length === 0 ? (
+          <p className={`text-[13.5px] ${corps}`}>{t('Créez d’abord une catégorie : elle liste ce que vos clients peuvent choisir (Voiture avec Citadine, Berline, SUV…).')}</p>
+        ) : (
+          <ul>
+            {categories.map(c => {
+              const nb = (prestations ?? []).filter(p => p.category_id === c.id).length
+              const types = c.types.length === 0 ? t('Aucun type') : resumeTypes({ vehicle_types: c.types.map(ty => ty.id) }, c, 3)
+              const compte = prestations === undefined ? null : nb === 0 ? t('Aucune prestation') : nb === 1 ? t('1 prestation') : t('{n} prestations', { n: nb })
+              return (
+                <li key={c.id} className="border-t border-[color:var(--v2-filet)] first:border-t-0">
+                  <Link
+                    href={`${LISTE_PRESTATIONS}&categorie=${c.id}`}
+                    aria-label={t('Modifier la catégorie {name}', { name: c.name })}
+                    className="-mx-2 flex min-h-[52px] items-center gap-3 rounded-[10px] px-2 py-1.5 hover:bg-[color:var(--v2-filet)]"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className={`block truncate text-[14px] ${corpsFort}`}>{c.name}</span>
+                      <span className={`block truncate text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{compte ? `${types} · ${compte}` : types}</span>
+                    </span>
+                    <span className={`shrink-0 text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`} aria-hidden>{t('Modifier')}</span>
+                  </Link>
+                </li>
+              )
+            })}
+            {sansCategorie > 0 && (
+              <li className="border-t border-[color:var(--v2-filet)]">
+                <Link href={LISTE_PRESTATIONS} className="-mx-2 flex min-h-[52px] items-center gap-3 rounded-[10px] px-2 py-1.5 hover:bg-[color:var(--v2-filet)]">
+                  <span className="min-w-0 flex-1">
+                    <span className={`block truncate text-[14px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t('Sans catégorie')}</span>
+                    <span className={`block truncate text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{sansCategorie === 1 ? t('1 prestation') : t('{n} prestations', { n: sansCategorie })}</span>
+                  </span>
+                  <span className={`shrink-0 text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`} aria-hidden>{t('Voir')}</span>
+                </Link>
+              </li>
+            )}
+          </ul>
+        )}
+        {categories !== undefined && (
+          <div className="mt-3 flex">
+            <Link href={`${LISTE_PRESTATIONS}&categorie=nouvelle`} className={`ml-auto ${BOUTON_CARTE}`}>{t('+ Ajouter une catégorie')}</Link>
           </div>
         )}
       </CartePlus>

@@ -305,7 +305,8 @@ export default function PrestationsV2({
   // Ouvert par une carte de « Plus » : on y revient une fois la fenêtre fermée (ordinateur).
   const [arriveeZone, zoneDepuisCarte] = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#zone')
   const [arriveePrestation, prestationDepuisCarte] = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#prestations')
-  const fondMasque = zoneDepuisCarte || prestationDepuisCarte
+  const [arriveeCategorie, categorieDepuisCarte] = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#categories')
+  const fondMasque = zoneDepuisCarte || prestationDepuisCarte || categorieDepuisCarte
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- ancre lue au montage
     if (window.location.hash === '#zone') { arriveeZone(); setFeuille({ quoi: 'zone' }) }
@@ -551,20 +552,25 @@ export default function PrestationsV2({
   const refDevis = useRef<HTMLElement>(null)
   const [devisNouveau, setDevisNouveau] = useState(false)
 
-  // `?modifier=<id>` ou `?ajouter=1` (carte « Mes prestations et prix » de Plus) : la feuille de
-  // cette prestation s'ouvre tout de suite. Le paramètre est retiré de l'adresse aussitôt, pour
-  // qu'un rechargement ne la rouvre pas. Prestation introuvable ou offre pleine : la liste seule.
+  // `?modifier=<id>` ou `?ajouter=1` (carte « Mes prestations et prix » de Plus), `?categorie=<id>`
+  // ou `?categorie=nouvelle` (carte « Mes catégories ») : la feuille s'ouvre tout de suite. Le
+  // paramètre est retiré de l'adresse aussitôt, pour qu'un rechargement ne la rouvre pas.
+  // Prestation ou catégorie introuvable, offre pleine : la liste seule.
   const aModifier = parametres.get('modifier')
   const aAjouter = parametres.get('ajouter') === '1'
+  const aCategorie = parametres.get('categorie')
   useEffect(() => {
-    if (!aModifier && !aAjouter) return
+    if (!aModifier && !aAjouter && !aCategorie) return
     const service = aModifier ? services.find(s => s.id === aModifier) : undefined
+    const categorie = aCategorie && aCategorie !== 'nouvelle' ? categories.find(c => c.id === aCategorie) : undefined
     // eslint-disable-next-line react-hooks/set-state-in-effect -- ouverture demandée par l'adresse
     if (service) { arriveePrestation(); ouvrirPrestation(service) }
     else if (aAjouter && !lectureIncomplete && peutAjouterPrestation && !catalogueComplet) { arriveePrestation(); ouvrirNouvellePrestation() }
+    else if (categorie) { arriveeCategorie(); setFeuille({ quoi: 'categorie', categorie }) }
+    else if (aCategorie === 'nouvelle' && !lectureIncomplete) { arriveeCategorie(); setFeuille({ quoi: 'categorie', categorie: null }) }
     window.history.replaceState(null, '', `${window.location.pathname}?vue=prestations`)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule ouverture par arrivée
-  }, [aModifier, aAjouter])
+  }, [aModifier, aAjouter, aCategorie])
   useEffect(() => {
     if (!vueListe || !refDevis.current) return
     let vu = false

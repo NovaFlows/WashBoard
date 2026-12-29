@@ -19,6 +19,7 @@ Dernière mise à jour : 2026-12-28.
   - Fenêtre ouverte depuis une carte : l'ancien écran derrière est caché (`useRetourApresFeuille` rend `[arriver, fondMasque]`, classe `FOND_MASQUE` ; `Feuille` porte `visible` pour rester affichée). Prestations, zone, congés, créneaux intelligents.
   - Apparence : l'aperçu collant est dans sa propre grille, il ne glisse plus sur « Avis et liens ».
   - Couleur de ma marque (ordinateur seulement) : deux curseurs Teinte et Clarté (`CurseurCouleur.tsx`, `lib/couleurCurseur.ts`) à la place des pastilles ; écriture au lâcher (clavier : 500 ms après la dernière flèche). Le téléphone garde ses pastilles.
+  - Ma page (2e retour, PAS ENCORE POUSSÉ, branche locale `feat/plus-categories`) : « Mes prestations et prix » en demi-largeur, lignes serrées entièrement cliquables, « Sur devis » au lieu de « 0 € » (même règle que la liste : `prestationSurDevis` + `devisEnLigneOuvert`), « dès » si prix par type ; à côté, nouvelle carte « Mes catégories » (types, nombre de prestations, « Sans catégorie », « + Ajouter une catégorie »). Liens `?categorie=<id>` / `?categorie=nouvelle` : PrestationsV2 ouvre `FeuilleCategorieV2` et ramène à `/dashboard/parametres#categories`.
 
 ## Sécurité et anti-robots (2026-12-04) — voir `SECURITE.md`
 - Résumé de tout ce qui a été fait en sécurité, des règles de test et des interrupteurs : `SECURITE.md` à la racine.
