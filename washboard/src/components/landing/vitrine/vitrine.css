@@ -5,7 +5,7 @@
 .wb-vitrine .aura::before { content: ""; position: absolute; inset: -7% -12%; z-index: -1; background: radial-gradient(46% 44% at 50% 52%, var(--aura), transparent 72%); pointer-events: none; }
 
 /* ── Héros ── */
-.wb-vitrine .heros { padding-block: 56px 40px; overflow: hidden; }
+.wb-vitrine .heros { padding-block: 28px 20px; overflow: hidden; }
 .wb-vitrine .heros .w { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 40px; align-items: center; }
 .wb-vitrine .h1 { font-size: clamp(44px, 6.4vw, 86px); font-weight: 650; font-stretch: 118%; letter-spacing: -.05em; line-height: .98; }
 .wb-vitrine .h1-pile { display: grid; }
@@ -40,7 +40,7 @@
 
 /* ── Laveurs (bandeau de logos) ── */
 /* Logos détourés, sans tuile : ils se posent directement sur le fond de la page. */
-.wb-vitrine .laveurs { padding-block: 8px 56px; }
+.wb-vitrine .laveurs { padding-block: 4px 28px; }
 .wb-vitrine .laveurs-titre { font-size: 14px; font-weight: 550; color: var(--gris); margin-bottom: 18px; }
 .wb-vitrine .defile { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
 .wb-vitrine .defile-piste { display: flex; width: max-content; animation: wb-defile 46s linear infinite; }
@@ -59,7 +59,7 @@
 .wb-vitrine .laveurs-plus .trois-points i:nth-child(2) { opacity: .6; }
 .wb-vitrine .laveurs-plus .trois-points i:nth-child(3) { opacity: .3; }
 @media (max-width: 640px) {
-  .wb-vitrine .laveurs { padding-block: 0 36px; }
+  .wb-vitrine .laveurs { padding-block: 0 18px; }
   .wb-vitrine .defile-piste ul { gap: 28px; padding-right: 28px; }
   .wb-vitrine .defile-piste img { height: 58px; }
   .wb-vitrine .laveurs-plus b { font-size: 20px; }
@@ -100,7 +100,7 @@
 .wb-vitrine .h-raz svg { width: 15px; height: 15px; }
 .wb-vitrine .h-sc { position: absolute; inset: 0; padding: 56px 16px 20px; opacity: 0; transform: translateY(10px) scale(.985); transition: opacity .45s ease, transform .45s ease; pointer-events: none; display: flex; flex-direction: column; }
 .wb-vitrine .h-sc.on { opacity: 1; transform: none; }
-.wb-vitrine .verrou { background: linear-gradient(165deg, #3A5E86 0%, #1A2A3C 52%, #0B0F15 100%); color: #fff; text-align: center; padding-top: 80px; }
+.wb-vitrine .verrou { background: linear-gradient(165deg, #3A5E86 0%, #1A2A3C 52%, #0B0F15 100%); color: #fff; text-align: center; padding-top: 40px; }
 .wb-vitrine .v-heure { font-size: 76px; font-weight: 600; font-stretch: 112%; letter-spacing: -.045em; line-height: 1; }
 .wb-vitrine .v-date { font-size: 15px; opacity: .82; margin-top: 6px; }
 .wb-vitrine .notif { margin-top: 44px; display: flex; gap: 10px; text-align: left; padding: 12px; border-radius: 20px; background: rgba(255, 255, 255, .17); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); font-size: 13px; line-height: 1.35; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
