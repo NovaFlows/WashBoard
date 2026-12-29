@@ -17,6 +17,7 @@ import {
 } from '@/lib/prestationForm'
 import { DESCRIPTION_OPTION_MAX } from '@/lib/optionsRubriques'
 import { prestationSurDevis } from '@/lib/surDevis'
+import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // Édition d'une prestation, en feuille du bas — refonte 2026, réservée à la PWA
@@ -33,8 +34,17 @@ import { useT } from '@/components/i18n/I18nProvider'
 // (nom, prix, durée, types), puis trois sections REPLIÉES avec leur résumé (prix
 // par type, options, description) ; suppression en lien texte au bas du corps,
 // jamais dans le pied où un doigt mouillé la toucherait à la place d'Enregistrer.
+//
+// Sur ordinateur (demande de Yanis, 2026-12-29) : une grande fenêtre à deux colonnes, dans le
+// même ordre que sur téléphone — à gauche l'essentiel (nom, prix, types, prix par type), à droite
+// le reste. Les sections sont déjà ouvertes, sauf « Heures de début » (rarement réglé, son résumé
+// suffit), les champs sont plus fins, et « Supprimer » passe dans le pied, à l'opposé
+// d'Enregistrer (à la souris, le risque d'erreur du doigt n'existe pas).
+const CHAMPS_FINS = '[&_input]:!h-10 [&_input]:!text-[14.5px] [&_select]:!h-10 [&_select]:!text-[14.5px] [&_textarea]:!text-[14.5px] [&_button[aria-pressed]]:!h-9'
 
 const NOUVELLE = '__nouvelle__'
+
+type Section = 'prix' | 'options' | 'description' | 'heures'
 
 type Props = {
   /** `null` : création. */
@@ -87,6 +97,7 @@ export default function FeuillePrestationV2({
   service, formulaireInitial, categories, services, availabilities, onEnregistrer, onSupprimer, veille, typeDemande = true, devis, lieuxMixtes = false, centresProposes = [], onClose,
 }: Props) {
   const tr = useT()
+  const grandEcran = useGrandEcran()
   const [form, setForm] = useState(formulaireInitial)
   const [surDevis, setSurDevis] = useState(() => !!devis && !!service && prestationSurDevis(service))
   // Ce que « sur devis » remplace, rendu si le laveur change d'avis avant d'enregistrer.
@@ -102,7 +113,9 @@ export default function FeuillePrestationV2({
   }
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
-  const [ouvert, setOuvert] = useState({ prix: false, options: false, description: false, heures: false })
+  const [ouvert, setOuvert] = useState<Partial<Record<Section, boolean>>>({})
+  // Tant que le laveur n'a pas plié ou déplié lui-même : tout replié sur téléphone, ouvert sur ordinateur.
+  const estOuvert = (cle: Section) => ouvert[cle] ?? (grandEcran && cle !== 'heures')
   const verrou = useRef(false)
 
   const sansCategorie = useMemo(() => (service ? sansCategorieDe(service, categories) : null), [service, categories])
@@ -171,7 +184,7 @@ export default function FeuillePrestationV2({
     }
   }
 
-  const basculer = (cle: 'prix' | 'options' | 'description' | 'heures') => setOuvert(o => ({ ...o, [cle]: !o[cle] }))
+  const basculer = (cle: Section) => setOuvert(o => ({ ...o, [cle]: !estOuvert(cle) }))
   const majBrouillon = (champ: keyof BrouillonOption, valeur: string) => setBrouillon(b => ({ ...b, [champ]: valeur }))
 
   const pied = (
@@ -197,10 +210,20 @@ export default function FeuillePrestationV2({
         </div>
       )}
       <div className="flex gap-2.5">
+        {grandEcran && service && onSupprimer && (
+          <button
+            type="button"
+            onClick={onSupprimer}
+            className={`${BOUTON} -ml-3 mr-auto !px-3 !text-[14px] hover:bg-[color:var(--v2-filet)]`}
+            style={{ color: TEXTE_ROUGE, ...PRESSION }}
+          >
+            {tr('Supprimer cette prestation')}
+          </button>
+        )}
         <button
           type="button"
           onClick={onClose}
-          className={`${BOUTON} flex-1 border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-encre)]`}
+          className={`${BOUTON} ${grandEcran ? 'w-36' : 'flex-1'} ${grandEcran && !(service && onSupprimer) ? 'ml-auto' : ''} border border-[color:var(--v2-filet-fort)] text-[color:var(--v2-color-encre)]`}
           style={PRESSION}
         >
           {tr('Annuler')}
@@ -209,7 +232,7 @@ export default function FeuillePrestationV2({
           type="button"
           onClick={enregistrer}
           disabled={!peutEnregistrer}
-          className={`${BOUTON} flex-[1.4] text-white`}
+          className={`${BOUTON} ${grandEcran ? 'w-52' : 'flex-[1.4]'} text-white`}
           style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
         >
           {enCours ? tr('Enregistrement…') : tr('Enregistrer')}
@@ -223,8 +246,10 @@ export default function FeuillePrestationV2({
       titre={service ? tr('Modifier la prestation') : tr('Nouvelle prestation')}
       onClose={onClose}
       pied={pied}
+      large={grandEcran}
     >
-      <div>
+      <div className={grandEcran ? `grid grid-cols-2 ${CHAMPS_FINS}` : undefined}>
+        <div className={grandEcran ? 'min-w-0 pr-7' : undefined}>
         <div className="space-y-3 pb-5">
           <Champ id="presta-nom" label={tr('Nom de la prestation')}>
             <input
@@ -359,7 +384,7 @@ export default function FeuillePrestationV2({
           )}
         </section>
 
-        {!surDevis && <Repliable id="presta-prix-type" titre={tr('Prix et durée par type')} resume={resumePrixParType(form)} ouvert={ouvert.prix} onBascule={() => basculer('prix')}>
+        {!surDevis && <Repliable id="presta-prix-type" titre={tr('Prix et durée par type')} resume={resumePrixParType(form)} ouvert={estOuvert('prix')} onBascule={() => basculer('prix')}>
           {!typeDemande && (
             <p className={`mb-2 text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
               {tr('Pas utilisés tant que vous ne demandez pas le type de véhicule. Ils reviennent si vous le redemandez.')}
@@ -408,8 +433,11 @@ export default function FeuillePrestationV2({
             </div>
           )}
         </Repliable>}
+        </div>
 
-        <Repliable id="presta-options" titre={tr('Options et suppléments')} resume={resumeOptions(form)} ouvert={ouvert.options} onBascule={() => basculer('options')}>
+        <div className={grandEcran ? 'min-w-0 border-l border-[color:var(--v2-filet)] pl-7 [&>section:first-child]:border-t-0' : undefined}>
+
+        <Repliable id="presta-options" titre={tr('Options et suppléments')} resume={resumeOptions(form)} ouvert={estOuvert('options')} onBascule={() => basculer('options')}>
           <p className={`text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
             {tr('Proposées à votre client pendant la réservation, en plus du prix de base.')}
           </p>
@@ -584,7 +612,7 @@ export default function FeuillePrestationV2({
           </div>
         </Repliable>
 
-        <Repliable id="presta-description" titre={tr('Description')} resume={resumeDescription(form.description)} ouvert={ouvert.description} onBascule={() => basculer('description')}>
+        <Repliable id="presta-description" titre={tr('Description')} resume={resumeDescription(form.description)} ouvert={estOuvert('description')} onBascule={() => basculer('description')}>
           <label htmlFor="presta-desc" className={ETIQUETTE}>{tr('Visible par votre client, 750 caractères au plus.')}</label>
           <textarea
             id="presta-desc"
@@ -597,7 +625,7 @@ export default function FeuillePrestationV2({
           <p className={`mt-1 text-right text-[12px] ${corps} text-[color:var(--v2-color-gris)] tabular-nums`}>{form.description.length}/{DESCRIPTION_PRESTATION_MAX}</p>
         </Repliable>
 
-        <Repliable id="presta-heures" titre={tr('Heures de début')} resume={resumeHeures(form.heures_debut)} ouvert={ouvert.heures} onBascule={() => basculer('heures')}>
+        <Repliable id="presta-heures" titre={tr('Heures de début')} resume={resumeHeures(form.heures_debut)} ouvert={estOuvert('heures')} onBascule={() => basculer('heures')}>
           <p className={`mb-3 text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
             {tr('Pour regrouper vos journées, proposez cette prestation seulement à certaines heures. Vos horaires, congés et rendez-vous déjà pris restent respectés. Sans heure choisie, toutes les heures de vos horaires sont proposées.')}
           </p>
@@ -767,7 +795,7 @@ export default function FeuillePrestationV2({
           </div>
         )}
 
-        {service && onSupprimer && (
+        {!grandEcran && service && onSupprimer && (
           <div className="border-t border-[color:var(--v2-filet)] pt-2">
             <button
               type="button"
@@ -779,6 +807,7 @@ export default function FeuillePrestationV2({
             </button>
           </div>
         )}
+        </div>
       </div>
     </Feuille>
   )

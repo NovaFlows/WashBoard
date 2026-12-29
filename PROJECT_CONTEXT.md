@@ -2,6 +2,10 @@
 
 Dernière mise à jour : 2026-12-28.
 
+## Fiche prestation sur ordinateur (2026-12-29, Yanis)
+- Plus > Ma page, carte « Mes prestations et prix » : « Modifier » ouvre directement la fiche choisie (`?vue=prestations&modifier=<id>`), « + Ajouter une prestation » est à droite (`&ajouter=1`).
+- `FeuillePrestationV2` : grande fenêtre à deux colonnes dès 880 px (`Feuille large`), sections ouvertes sauf « Heures de début », « Supprimer » dans le pied. Téléphone inchangé. Vérifié sur le banc local, pas sur un compte connecté.
+
 ## Sécurité et anti-robots (2026-12-04) — voir `SECURITE.md`
 - Résumé de tout ce qui a été fait en sécurité, des règles de test et des interrupteurs : `SECURITE.md` à la racine.
 - Anti-robots de la réservation publique :

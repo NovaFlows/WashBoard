@@ -65,6 +65,7 @@ export function Feuille({
   pied,
   verrou,
   panneau = false,
+  large = false,
 }: {
   titre: ReactNode
   sousTitre?: string
@@ -91,6 +92,9 @@ export function Feuille({
    *  la forme du réglage » — donc un seul comportement pour les deux formes, pas désactivé en
    *  panneau comme sur la fiche client. */
   panneau?: boolean
+  /** Grande fenêtre pour un formulaire à deux colonnes sur ordinateur (fiche prestation,
+   *  2026-12-29). À ne passer que sur grand écran (`useGrandEcran`). */
+  large?: boolean
 }) {
   const t = useT()
   const { peut } = useOffre()
@@ -153,7 +157,7 @@ export function Feuille({
         ref={feuilleRef}
         className={panneau
           ? `relative flex w-full flex-col overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] text-[color:var(--v2-color-encre)] ${police}`
-          : `relative flex w-full max-h-[92dvh] flex-col overflow-hidden bg-[color:var(--v2-color-surface)] text-[color:var(--v2-color-encre)] ${police} rounded-t-[var(--v2-radius-feuille)] transition-transform motion-reduce:transition-none sm:max-w-md sm:rounded-[var(--v2-radius-surface)] sm:transition-[transform,opacity] ${
+          : `relative flex w-full max-h-[92dvh] flex-col overflow-hidden bg-[color:var(--v2-color-surface)] text-[color:var(--v2-color-encre)] ${police} rounded-t-[var(--v2-radius-feuille)] transition-transform motion-reduce:transition-none ${large ? 'sm:mx-6 sm:max-w-[1040px]' : 'sm:max-w-md'} sm:rounded-[var(--v2-radius-surface)] sm:transition-[transform,opacity] ${
               visible ? 'translate-y-0 sm:scale-100 sm:opacity-100' : 'translate-y-full sm:translate-y-0 sm:scale-95 sm:opacity-0'
             }`}
         // `pan-y` : dans une feuille, le doigt ne fait que défiler vers le haut ou le bas.
