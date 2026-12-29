@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { Service } from '@/types'
 import type { FormState } from './BookingForm'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
-import { formatPrice, dureeTotale } from '@/lib/pricing'
+import { formatPrice, dureeReservation } from '@/lib/pricing'
 import EncartAbonnement from '@/components/contrats/EncartAbonnement'
 import EncartAcompte, { type AcompteDu } from './EncartAcompte'
 import CarteApresReservation, { type FideliteDue } from './CarteApresReservation'
@@ -64,11 +64,12 @@ export default function StepConfirmation({ washerName, bookingId, jeton, form, s
 
   function telechargerIcs() {
     if (!date) return
-    const duree = dureeTotale(
-      service?.duration_minutes ?? 60,
+    const duree = dureeReservation(
+      service ?? { duration_minutes: 60 },
       form.vehicles_detail,
       form.selected_addons,
       form.vehicle_count,
+      form.vehicle_type,
     )
     const ics = buildIcs({
       uid: `${bookingId}@washboard.fr`,

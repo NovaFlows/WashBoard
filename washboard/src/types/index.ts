@@ -128,6 +128,8 @@ export type Service = {
   duration_minutes: number
   vehicle_types: string[]
   vehicle_price_overrides: Record<string, number>
+  /** Durée (min) propre à un type de véhicule ; absent = durée de base. Colonne posée le 2026-12-24. */
+  vehicle_duration_overrides?: Record<string, number> | null
   addons: ServiceAddon[]
   /** En veille : conservee en base, invisible pour les clients. */
   en_veille?: boolean

@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
     // libres — une double réservation. Voir `toutesLesLignes`.
     toutesLesLignes((debut, fin) => admin
       .from('bookings')
-      .select('scheduled_at, vehicle_count, selected_addons, services(duration_minutes), created_at, saisie_par_laveur, facture_numero')
+      .select('scheduled_at, ends_at, vehicle_count, selected_addons, services(duration_minutes), created_at, saisie_par_laveur, facture_numero')
       .eq('washer_id', washerId)
       .neq('status', 'cancelled')
       // Douze heures de recul : un lavage commencé ce matin occupe encore le laveur, et le
@@ -100,7 +100,8 @@ export async function GET(request: NextRequest) {
   // seules les 4 données déjà documentées en tête de fichier sortent d'ici.
   const bookings = (reservations.data ?? []).map(r => {
     if (!estVerrouillee(r, seuils)) {
-      return { scheduled_at: r.scheduled_at, vehicle_count: r.vehicle_count, selected_addons: r.selected_addons, services: r.services }
+      // `ends_at` : fin figée à la réservation (durée par type de véhicule) — un horaire, rien de personnel.
+      return { scheduled_at: r.scheduled_at, ends_at: r.ends_at, vehicle_count: r.vehicle_count, selected_addons: r.selected_addons, services: r.services }
     }
     const jour = dateStrParis(new Date(r.scheduled_at as string), fuseau)
     const debutJour = minuitParisUTC(jour, fuseau)

@@ -35,6 +35,8 @@ export type FormulairePrestation = {
   duration_minutes: string
   vehicle_types: string[]
   vehicle_price_overrides: Record<string, number>
+  /** Durée (min) par type ; indéfini tant que la colonne est absente et que le laveur n'y touche pas : alors non envoyé. */
+  vehicle_duration_overrides?: Record<string, number>
   addons: ServiceAddon[]
   /** Indéfini tant que le laveur n'y touche pas (colonne absente avant le SQL) : alors non envoyé. */
   lieu_adapte?: boolean
@@ -79,6 +81,7 @@ export function formulaireDepuisService(svc: Service): FormulairePrestation {
     duration_minutes: String(svc.duration_minutes),
     vehicle_types: [...svc.vehicle_types],
     vehicle_price_overrides: { ...(svc.vehicle_price_overrides ?? {}) },
+    ...(svc.vehicle_duration_overrides == null ? {} : { vehicle_duration_overrides: { ...svc.vehicle_duration_overrides } }),
     addons: [...(svc.addons ?? [])],
     lieu_adapte: svc.lieu_adapte,
     lieu_restreint: svc.lieu_restreint,
@@ -110,6 +113,7 @@ export function changerCategorie(
       category_id: '',
       vehicle_types: [...origine.vehicle_types],
       vehicle_price_overrides: { ...origine.vehicle_price_overrides },
+      ...sansDurees(form),
     }
   }
   const categorie = categories.find(c => c.id === catId)
@@ -118,6 +122,22 @@ export function changerCategorie(
     category_id: catId,
     vehicle_types: (categorie?.types ?? []).map(t => t.id),
     vehicle_price_overrides: {},
+    ...sansDurees(form),
+  }
+}
+
+/** Durées par type remises à zéro (changement de catégorie), sans créer la clé si elle n'existait pas. */
+function sansDurees(form: FormulairePrestation): Partial<FormulairePrestation> {
+  return form.vehicle_duration_overrides === undefined ? {} : { vehicle_duration_overrides: {} }
+}
+
+/** Retire des durées par type les types donnés, sans créer la clé si elle n'existait pas. */
+function dureesSans(form: FormulairePrestation, retires: Set<string>): Partial<FormulairePrestation> {
+  if (form.vehicle_duration_overrides === undefined) return {}
+  return {
+    vehicle_duration_overrides: Object.fromEntries(
+      Object.entries(form.vehicle_duration_overrides).filter(([id]) => !retires.has(id)),
+    ),
   }
 }
 
@@ -131,6 +151,7 @@ export function basculerType(form: FormulairePrestation, typeId: string): Formul
     ...form,
     vehicle_types: retire ? form.vehicle_types.filter(x => x !== typeId) : [...form.vehicle_types, typeId],
     vehicle_price_overrides: prix,
+    ...(retire ? dureesSans(form, new Set([typeId])) : {}),
   }
 }
 
@@ -141,6 +162,15 @@ export function changerPrixType(form: FormulairePrestation, typeId: string, sais
   if (saisie === '' || !Number.isFinite(nombre)) delete prix[typeId]
   else prix[typeId] = nombre
   return { ...form, vehicle_price_overrides: prix }
+}
+
+/** Saisie d'une durée (min) pour un type : vide ou 0 = retour à la durée de base. */
+export function changerDureeType(form: FormulairePrestation, typeId: string, saisie: string): FormulairePrestation {
+  const durees = { ...(form.vehicle_duration_overrides ?? {}) }
+  const nombre = Number(saisie)
+  if (saisie.trim() === '' || !Number.isFinite(nombre) || nombre <= 0) delete durees[typeId]
+  else durees[typeId] = Math.round(nombre)
+  return { ...form, vehicle_duration_overrides: durees }
 }
 
 /** Types cochés qui n'existent plus dans la catégorie de la prestation
@@ -161,6 +191,7 @@ export function retirerOrphelins(form: FormulairePrestation, categorie: ServiceC
     vehicle_price_overrides: Object.fromEntries(
       Object.entries(form.vehicle_price_overrides).filter(([id]) => !orphelins.has(id)),
     ),
+    ...dureesSans(form, orphelins),
   }
 }
 
@@ -175,6 +206,7 @@ export function corpsPrestation(form: FormulairePrestation) {
     duration_minutes: Number(form.duration_minutes),
     vehicle_types: form.vehicle_types,
     vehicle_price_overrides: form.vehicle_price_overrides,
+    ...(form.vehicle_duration_overrides === undefined ? {} : { vehicle_duration_overrides: form.vehicle_duration_overrides }),
     addons: form.addons,
     ...(form.lieu_adapte === undefined ? {} : { lieu_adapte: form.lieu_adapte }),
     ...(form.lieu_restreint === undefined ? {} : { lieu_restreint: form.lieu_restreint }),
@@ -264,9 +296,11 @@ export function listeJours(jours: string[]): string {
  *  rentrer. Vide tant que le laveur n'a configuré aucune disponibilité. */
 export function phrasesDuree(
   disponibilites: Pick<Availability, 'day_of_week' | 'start_time' | 'end_time'>[],
-  form: Pick<FormulairePrestation, 'duration_minutes' | 'addons'>,
+  form: Pick<FormulairePrestation, 'duration_minutes' | 'addons'> & Partial<Pick<FormulairePrestation, 'vehicle_types' | 'vehicle_duration_overrides'>>,
 ): string[] {
-  const base = Number(form.duration_minutes || 0)
+  // Le type le plus long fait foi : s'il ne rentre pas, ses clients ne trouveront aucun créneau.
+  const surcharges = (form.vehicle_types ?? []).map(t => form.vehicle_duration_overrides?.[t] ?? 0)
+  const base = Math.max(Number(form.duration_minutes || 0), ...surcharges)
   const avecOptions = base + form.addons.reduce((somme, a) => somme + (a.duration_minutes ?? 0), 0)
   if (!(avecOptions > 0)) return []
   const problemes = joursDureeIncompatible(disponibilites, base, avecOptions)
@@ -320,8 +354,12 @@ export function detailPrestation(svc: Service, categorie: ServiceCategory | unde
 /** Résumé d'une section repliée. */
 export function resumePrixParType(form: FormulairePrestation): string {
   const n = Object.keys(form.vehicle_price_overrides).length
-  if (n === 0) return 'Prix de base pour tous'
-  return `${n} prix différent${n > 1 ? 's' : ''}`
+  const d = Object.keys(form.vehicle_duration_overrides ?? {}).length
+  if (n === 0 && d === 0) return 'Prix et durée de base pour tous'
+  const morceaux: string[] = []
+  if (n > 0) morceaux.push(`${n} prix différent${n > 1 ? 's' : ''}`)
+  if (d > 0) morceaux.push(`${d} durée${d > 1 ? 's' : ''} différente${d > 1 ? 's' : ''}`)
+  return morceaux.join(' · ')
 }
 
 export function resumeOptions(form: Pick<FormulairePrestation, 'addons'>): string {

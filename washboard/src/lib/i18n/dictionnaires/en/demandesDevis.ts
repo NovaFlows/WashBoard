@@ -167,6 +167,10 @@ export const demandesDevis: Dictionnaire = {
   '{n} demande de devis à traiter': '{n} quote request to answer',
   'Ces clients attendent votre prix.': 'These customers are waiting for your price.',
   'Ce client attend votre prix.': 'This customer is waiting for your price.',
-  'Demandes reçues et devis': 'Requests received and quotes',
+  'Les factures de vos rendez-vous sont rangées à part.': 'Invoices from your appointments are kept separately.',
+  'Voir les factures de rendez-vous': 'See appointment invoices',
+  'Contrats': 'Contracts',
+  'Un chantier est arrivé par le bouche-à-oreille, sans passer par votre page ? Faites la facture ici.': 'A job came in by word of mouth, without going through your page? Create the invoice here.',
+  'Un client demande un prix pour des tapis, un canapé, une remise en état ? Faites-lui un devis.': 'A customer wants a price for rugs, a sofa or a full restoration? Send them a quote.',
   'Répondre': 'Reply',
 }

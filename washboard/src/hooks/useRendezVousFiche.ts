@@ -7,7 +7,7 @@ import { useFuseau } from '@/components/FuseauContext'
 import { useT } from '@/components/i18n/I18nProvider'
 import { creerFileParId, creerSuiviGestes, signalerGesteRefuse } from '@/lib/gestesImmediats'
 import { capaciteCreneau, effectiveTeamSize } from '@/lib/slots'
-import { effectiveDuration, addonsDuration } from '@/lib/pricing'
+import { dureeRdv } from '@/lib/pricing'
 import type { Booking, Unavailability } from '@/components/dashboard/calendrierTypes'
 
 // Hors du composant : les demandes en cours et leur ordre survivent à un aller-retour vers un autre écran.
@@ -148,7 +148,7 @@ export function useRendezVousFiche({
     // Jour et heure dans le fuseau du laveur, comme l'affichage de l'agenda.
     const { date: dayStr, heure } = saisieDe(newStart, fuseau)
 
-    const durationMin = effectiveDuration((b.services?.duration_minutes ?? 60) + addonsDuration(b.selected_addons), b.vehicle_count)
+    const durationMin = dureeRdv(b)
     const newEnd      = new Date(newStart.getTime() + durationMin * 60_000)
 
     // Capacité de l'équipe sur ce créneau (congés partiels, plages horaires bloquées)
@@ -160,7 +160,7 @@ export function useRendezVousFiche({
     const overlapping = bookings.filter(o => {
       if (o.id === b.id || o.status === 'cancelled') return false
       const bStart = new Date(o.scheduled_at).getTime()
-      const bEnd   = bStart + effectiveDuration((o.services?.duration_minutes ?? 60) + addonsDuration(o.selected_addons), o.vehicle_count) * 60_000
+      const bEnd   = bStart + dureeRdv(o) * 60_000
       return bStart < newEnd.getTime() && bEnd > newStart.getTime()
     })
     if (overlapping.length >= effectiveTeam) {

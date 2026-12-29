@@ -364,7 +364,7 @@ describe('affichage de la liste', () => {
   })
 
   it('résumés de sections repliées', () => {
-    expect(resumePrixParType(rempli())).toBe('Prix de base pour tous')
+    expect(resumePrixParType(rempli())).toBe('Prix et durée de base pour tous')
     expect(resumePrixParType(rempli({ vehicle_price_overrides: { SUV: 1 } }))).toBe('1 prix différent')
     expect(resumePrixParType(rempli({ vehicle_price_overrides: { SUV: 1, berline: 2 } }))).toBe('2 prix différents')
     expect(resumeOptions({ addons: [] })).toBe('Aucune')

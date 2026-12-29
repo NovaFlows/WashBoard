@@ -11,7 +11,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getMapsApiKey } from './googleMaps'
 import { logger } from './logger'
-import { addonsDuration, type SmartDiscount } from './pricing'
+import { dureeRdv, type SmartDiscount } from './pricing'
 import { toutesLesLignes } from './supabase/toutesLesLignes'
 import { derniereLocalisation, isSlotFeasible, isSlotInWindows, type FeasibilityConstraint, type TimeWindow } from './slots'
 import { dateStrParis, minuitParisUTC } from './dateUtils'
@@ -72,7 +72,7 @@ export async function analyserJournee(
   lendemain.setUTCDate(lendemain.getUTCDate() + 1)
   const { data: bookings, error: errBookings } = await toutesLesLignes((debut, fin) => admin
     .from('bookings')
-    .select('scheduled_at, address, vehicle_count, selected_addons, services(duration_minutes), created_at, saisie_par_laveur, facture_numero')
+    .select('scheduled_at, ends_at, address, vehicle_count, selected_addons, services(duration_minutes), created_at, saisie_par_laveur, facture_numero')
     .eq('washer_id', washerId)
     .neq('status', 'cancelled')
     .gte('scheduled_at', minuitParisUTC(date, fuseau).toISOString())
@@ -88,10 +88,11 @@ export async function analyserJournee(
   const seuils = await seuilsVerrouillage(admin, washer, quotaReservations(washer))
   const duJour = (bookings ?? []).filter(b => !estVerrouillee(b, seuils))
 
-  const dureeBooking = (b: { services: unknown; selected_addons: unknown; vehicle_count: number | null }) => {
+  // Durée figée sur le rendez-vous (`ends_at`, type de véhicule compris), sinon l'ancien calcul.
+  const dureeBooking = (b: { scheduled_at: string; ends_at?: string | null; services: unknown; selected_addons: unknown; vehicle_count: number | null }) => {
     const svc = b.services as unknown as { duration_minutes: number } | null
     const addons = (b.selected_addons as { duration_minutes?: number }[] | null) ?? []
-    return ((svc?.duration_minutes ?? 60) + addonsDuration(addons)) * Math.max(1, (b.vehicle_count ?? 1))
+    return dureeRdv({ scheduled_at: b.scheduled_at, ends_at: b.ends_at, selected_addons: addons, vehicle_count: b.vehicle_count }, svc?.duration_minutes ?? 60)
   }
 
   // Réservation le jour même : le premier créneau ne vaut que si le laveur peut l'atteindre

@@ -167,6 +167,10 @@ export const demandesDevis: Dictionnaire = {
   '{n} demande de devis à traiter': '{n} offene Angebotsanfrage',
   'Ces clients attendent votre prix.': 'Diese Kunden warten auf Ihren Preis.',
   'Ce client attend votre prix.': 'Dieser Kunde wartet auf Ihren Preis.',
-  'Demandes reçues et devis': 'Eingegangene Anfragen und Angebote',
+  'Les factures de vos rendez-vous sont rangées à part.': 'Die Rechnungen Ihrer Termine sind separat abgelegt.',
+  'Voir les factures de rendez-vous': 'Terminrechnungen ansehen',
+  'Contrats': 'Verträge',
+  'Un chantier est arrivé par le bouche-à-oreille, sans passer par votre page ? Faites la facture ici.': 'Ein Auftrag kam über Mundpropaganda, ohne Ihre Seite? Erstellen Sie die Rechnung hier.',
+  'Un client demande un prix pour des tapis, un canapé, une remise en état ? Faites-lui un devis.': 'Ein Kunde möchte einen Preis für Teppiche, ein Sofa oder eine Aufbereitung? Erstellen Sie ihm ein Angebot.',
   'Répondre': 'Antworten',
 }
