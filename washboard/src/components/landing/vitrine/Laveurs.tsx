@@ -1,4 +1,5 @@
 import { getT } from '@/lib/i18n/serveur'
+import FlechesLaveurs from './FlechesLaveurs'
 
 type Image = { largeur: number; hauteur: number }
 type Logo = { fichier: string; nom: string | null; image: Image; clair?: Image; sombre?: Image }
@@ -68,7 +69,10 @@ export default async function Laveurs() {
   return (
     <section className="laveurs" aria-labelledby="laveurs-titre">
       <div className="w">
-        <p className="laveurs-titre" id="laveurs-titre">{t('Ils lavent déjà avec WashBoard')}</p>
+        <div className="laveurs-tete">
+          <p className="laveurs-titre" id="laveurs-titre">{t('Ils lavent déjà avec WashBoard')}</p>
+          <FlechesLaveurs />
+        </div>
         <div className="defile">
           {/* Deux fois la même liste : la piste glisse d'une liste entière puis repart, sans saut. */}
           <div className="defile-piste">

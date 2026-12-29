@@ -21,5 +21,7 @@ export const landing3: Dictionnaire = {
   'Prestation ajoutée à un rendez-vous déjà pris': 'Servicio añadido a una cita ya reservada',
   'Ils lavent déjà avec WashBoard': 'Ya lavan con WashBoard',
   'Logo d’un laveur WashBoard': 'Logo de un lavador de WashBoard',
+  'Logo précédent': 'Logo anterior',
+  'Logo suivant': 'Logo siguiente',
   'autres laveurs': 'lavadores más',
 }
