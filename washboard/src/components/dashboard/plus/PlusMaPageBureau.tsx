@@ -6,6 +6,7 @@ import { Pencil } from 'lucide-react'
 import type { WasherNavigateur } from '@/lib/washerNavigateur'
 import type { Service, ServiceCategory } from '@/types'
 import { BOUTON_CARTE, CartePlus, GrilleCartes } from '@/components/dashboard/plus/CartePlus'
+import { ContenuServicesSite } from '@/components/dashboard/ServicesSite'
 import { JOURS_AFFICHES, NOMS_COURTS, libellePlage, plagesDuJour, type Plage } from '@/lib/horaires'
 import { formatDureeFr } from '@/lib/pricing'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
@@ -158,6 +159,11 @@ export default function PlusMaPageBureau({ washer, prestations, categories, plag
       </CartePlus>
       </div>
       </div>
+
+      {/* Avant la longue liste des prestations, pour rester visible sans défiler. */}
+      <CartePlus id="site" titre={t('Votre site internet')} sousTitre={t('Y mettre la réservation, ou créer le vôtre')}>
+        <ContenuServicesSite bureau />
+      </CartePlus>
 
       <CartePlus id="prestations" titre={t('Mes prestations et prix')} sousTitre={t('Ce que vos clients peuvent réserver.')}>
         {prestations === undefined ? (

@@ -144,4 +144,5 @@ export const outils: Dictionnaire = {
   "Ces services sont facturés. N’hésitez pas à nous contacter par le support ou par e-mail : {email}": "These are paid services. Feel free to contact us through support or by email: {email}",
   "La réservation dans votre site ?": "Booking on your own website?",
   "On s’en occupe": "We take care of it",
+  "Y mettre la réservation, ou créer le vôtre": "Add booking to it, or get your own",
 }

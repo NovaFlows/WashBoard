@@ -11,6 +11,7 @@ import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { useOffre } from '@/components/dashboard/OffreContext'
 import { contratsOuverts } from '@/lib/contrats'
 import { liaisonOuverte } from '@/lib/liaison'
+import { LigneServicesSite } from '@/components/dashboard/ServicesSite'
 import { LigneEspaceTest } from '@/components/dashboard/EspaceTest'
 import { aUnEspaceTest } from '@/lib/espaceTest'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
@@ -202,6 +203,7 @@ export default function ListeReglagesV2({
             <Tuile ouvert={ouvert === '/dashboard/parametres/apparence'} onOuvrir={naviguer} href="/dashboard/parametres/apparence" icone={ICONES.palette} titre={t('Ma page')} detail={t('Logo, couleur')} pastille={brandColor ?? undefined} />
             <Tuile ouvert={ouvert === '/dashboard/parametres/liens'} onOuvrir={naviguer} href="/dashboard/parametres/liens" icone={ICONES.lien} titre={t('Mes liens')} detail={t('Réservation, réseaux')} cibleVisite="lien" />
           </div>
+          <LigneServicesSite />
         </div>
 
         <div>
@@ -280,8 +282,9 @@ export default function ListeReglagesV2({
       cle: 'page', label: t('Ma page'), icone: ICONES.globe, href: '/dashboard/parametres',
       cles: ['page', 'prestations', 'horaires', 'liens'],
       rubriques: [
-        { ancre: 'lien', label: t('Mon lien'), mots: 'lien voir apercu partager copier site internet web integration creation', cibleVisite: 'lien' },
+        { ancre: 'lien', label: t('Mon lien'), mots: 'lien voir apercu partager copier', cibleVisite: 'lien' },
         { ancre: 'zone', label: t('Zone'), mots: 'zone intervention deplacement rayon km ville' },
+        { ancre: 'site', label: t('Votre site internet'), mots: 'site internet web integration creation creer' },
         { ancre: 'prestations', label: t('Prestations et prix'), mots: 'tarif prix duree service' },
         { ancre: 'horaires', label: t('Horaires'), mots: 'jours ouverture creneaux conges' },
       ],

@@ -99,7 +99,7 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
     })}
 
     <p className={`mt-7 text-[14px] ${corps} ${GRIS}`}>{t('Il manque un outil ?')} <Link href="/dashboard/assistance" className={`inline-flex min-h-11 items-center ${corpsFort} text-[color:var(--v2-color-encre)] underline decoration-[color:var(--v2-filet-fort)] underline-offset-4`}>{t('Dites-nous lequel')}</Link></p>
-    <p className={`text-[14px] ${corps} ${GRIS}`}>{t('La réservation dans votre site ?')} <Link href="/dashboard/parametres/liens#site" className={`inline-flex min-h-11 items-center ${corpsFort} text-[color:var(--v2-color-encre)] underline decoration-[color:var(--v2-filet-fort)] underline-offset-4`}>{t('On s’en occupe')}</Link></p>
+    <p className={`text-[14px] ${corps} ${GRIS}`}>{t('La réservation dans votre site ?')} <Link href="/dashboard/parametres#site" className={`inline-flex min-h-11 items-center ${corpsFort} text-[color:var(--v2-color-encre)] underline decoration-[color:var(--v2-filet-fort)] underline-offset-4`}>{t('On s’en occupe')}</Link></p>
 
     {ouvert === 'google-agenda' && <FeuilleGoogleAgendaV2 connecte={etat.googleAgenda} issue={null} onClose={fermer} />}
     {ouvert === 'pixel' && <FeuillePixelV2

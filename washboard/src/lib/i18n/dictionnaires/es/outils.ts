@@ -144,4 +144,5 @@ export const outils: Dictionnaire = {
   "Ces services sont facturés. N’hésitez pas à nous contacter par le support ou par e-mail : {email}": "Estos servicios se facturan. No dude en contactarnos por el soporte o por correo: {email}",
   "La réservation dans votre site ?": "¿La reserva en su propio sitio web?",
   "On s’en occupe": "Nos ocupamos",
+  "Y mettre la réservation, ou créer le vôtre": "Añadir la reserva o crear el suyo",
 }

@@ -6,7 +6,6 @@ import { Check } from 'lucide-react'
 import { BOUTON, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { CarteListe } from '@/components/dashboard/ListeV2'
 import { ConfirmationSuppression, nom } from '@/components/dashboard/PrestationsUiV2'
-import ServicesSite from '@/components/dashboard/ServicesSite'
 import FeuilleLienV2 from '@/components/dashboard/FeuilleLienV2'
 import { enregistrerSlug } from '@/lib/lienReservation'
 import { lienCourtOuvert } from '@/lib/lienCourt'
@@ -203,8 +202,6 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
           </ul>
         </CarteListe>
       </section>}
-
-      <ServicesSite />
 
       {feuille && (
         <FeuilleLienV2
