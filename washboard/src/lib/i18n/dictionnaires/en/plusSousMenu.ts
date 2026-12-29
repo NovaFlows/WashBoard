@@ -114,4 +114,5 @@ export const plusSousMenu: Dictionnaire = {
   "Aucun type": "No type",
   "Aucune prestation": "No services",
   "1 prestation": "1 service",
+  "Réservation": "Booking",
 }

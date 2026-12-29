@@ -40,7 +40,7 @@ export default async function ParametresPage() {
         resumeHoraires={plages ? resumeHorairesCourt(plages, await getT()) : undefined}
         prestations={services.error ? undefined : (services.data ?? []).map(s => ({
           id: s.id, name: s.name, price: s.price, duration_minutes: s.duration_minutes, en_veille: s.en_veille,
-          vehicle_types: s.vehicle_types ?? [], vehicle_price_overrides: s.vehicle_price_overrides ?? null, category_id: s.category_id ?? null,
+          vehicle_types: s.vehicle_types ?? [], vehicle_price_overrides: s.vehicle_price_overrides ?? {}, category_id: s.category_id ?? null,
         }))}
         categories={categories.error ? undefined : (categories.data ?? []).map(c => ({ id: c.id, name: c.name, types: Array.isArray(c.types) ? c.types : [] }))}
         plages={plages?.map(p => ({ day_of_week: p.day_of_week, start_time: p.start_time, end_time: p.end_time }))}
