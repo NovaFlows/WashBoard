@@ -15,7 +15,7 @@ export const FAMILLES: readonly { cle: Famille; titre: string; detail: string }[
 /** `bientot` : affiché, mais rien à brancher aujourd'hui. */
 export const OUTILS = [
   { id: 'facebook-ads', nom: 'Facebook et Instagram Ads', famille: 'pubs', detail: 'Recevoir les formulaires de vos pubs' },
-  { id: 'google-ads', nom: 'Google Ads', famille: 'pubs', detail: 'Recevoir les formulaires de vos pubs' },
+  { id: 'google-ads', nom: 'Google Ads', famille: 'pubs', detail: 'Réserver depuis votre pub' },
   { id: 'formulaire', nom: 'Formulaire de mon site', famille: 'pubs', detail: 'Tally, Typeform, Wix, WordPress…' },
   { id: 'pixel', nom: 'Pixel Meta', famille: 'pubs', detail: 'Savoir quelle pub amène des réservations' },
   { id: 'instagram', nom: 'Instagram', famille: 'reseaux', detail: 'Réserver depuis votre profil' },

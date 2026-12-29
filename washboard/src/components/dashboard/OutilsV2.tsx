@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import RetourV2 from '@/components/dashboard/RetourV2'
-import { Check, Copy } from 'lucide-react'
+import { Check, ChevronDown, Copy } from 'lucide-react'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { BOUTON, CHAMP, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { Constat, ConfirmationSuppression } from '@/components/dashboard/PrestationsUiV2'
@@ -13,11 +13,13 @@ import type { EtatLiaison } from '@/lib/liaison'
 import { nomOutil, outilPrevenu, recoitDesDemandes, type OutilGuide } from '@/lib/mesOutils'
 import { lienReservationPublic } from '@/lib/slug'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
+import { buildTrackedBookingLink } from '@/lib/trafficSources'
 
 // La page d'un outil de « Mes outils » : recevoir les demandes d'un formulaire de publicité, ou prévenir un outil extérieur à chaque réservation.
 // Le laveur fait tout seul : la page dit ce que l'outil apporte, puis donne ses étapes.
 // Les noms entre guillemets sont ceux affichés par Google Ads, Make, Zapier et Tally (relevés dans leurs aides le 2026-12-28).
 // Les chemins Facebook › Make et relances › Make ont été suivis en vrai par Alexandre le 2026-12-29 ; Google Ads et Zapier pas encore.
+// Google Ads : le lien d'abord, les formulaires repliés. Google réserve ses formulaires aux comptes qui ont déjà dépensé en pub (Alexandre, 2026-12-29).
 
 const GRIS = 'text-[color:var(--v2-color-gris)]'
 const CARTE = 'rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4 lg:p-5'
@@ -78,6 +80,7 @@ export default function OutilsV2({ outil, etat: initial, liste }: { outil: Outil
   const [occupe, setOccupe] = useState<string | null>(null)
   const [erreur, setErreur] = useState<{ ou: 'reception' | 'alerte' | 'cles'; texte: string } | null>(null)
   const [renouveler, setRenouveler] = useState(false)
+  const [formulaires, setFormulaires] = useState(false)
   const [copie, setCopie] = useState<{ cle: string; ok: boolean } | null>(null)
   const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (minuterie.current) clearTimeout(minuterie.current) }, [])
@@ -139,6 +142,9 @@ export default function OutilsV2({ outil, etat: initial, liste }: { outil: Outil
   ].join('\n\n')
 
   const lienPage = lienReservationPublic(liste.slug ?? '', SITE_URL_FALLBACK)
+  // La source est écrite dans le lien : une pub affichée hors de Google n'annonce pas d'où vient le clic.
+  const lienPub = buildTrackedBookingLink(lienPage, 'google')
+  const parLien = outil === 'google-ads'
   const prevenu = outilPrevenu(etat.adresseAlerte)
 
   // L'adresse se crée et se copie à l'étape où il en a besoin.
@@ -207,13 +213,34 @@ export default function OutilsV2({ outil, etat: initial, liste }: { outil: Outil
       <h1 className={`min-w-0 flex-1 text-[22px] leading-tight ${titre}`}>{t(nomOutil(outil))}</h1>
     </div>
 
-    {recoitDesDemandes(outil) ? <section aria-label={t(nomOutil(outil))} className={CARTE}>
+    {parLien && <section aria-label={t('Votre pub ouvre votre page de réservation')} className={CARTE}>
+      <Verdict titre={t('Votre pub ouvre votre page de réservation')}>{t('Le client touche votre pub, choisit son créneau et réserve. WashBoard compte les réservations qui viennent de Google.')}</Verdict>
+      <Etapes etapes={[
+        <>{t('Copiez votre lien.')}
+          <p className={`mt-2.5 break-all rounded-[var(--v2-radius-bouton)] bg-[color:var(--v2-filet)] px-3 py-2.5 text-[13px] ${corps}`}>{lienPub.replace(/^https?:\/\/(www\.)?/, '')}</p>
+          <button type="button" onClick={() => void copier('pub', lienPub)} className={`${BOUTON} mt-2 w-full gap-2 text-white`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>{libelleCopie('pub', t('Copier mon lien'))}</button>
+        </>,
+        t('Dans Google Ads, ouvrez « Campagnes », puis « Annonces ». Touchez le crayon de votre pub, puis « Modifier ».'),
+        t('Remplacez l’adresse sous « URL finale » par votre lien, puis enregistrez.'),
+      ]} />
+      <p className={`mt-4 border-t border-[color:var(--v2-filet)] pt-3.5 text-[13.5px] leading-snug ${corps}`}><span className={corpsFort}>{t('Pas encore de pub ?')}</span> {t('Collez ce même lien quand Google vous demande l’adresse de votre site.')}</p>
+    </section>}
+
+    {parLien && <button type="button" aria-expanded={formulaires} onClick={() => setFormulaires(v => !v)} className={`mt-3 flex w-full items-center gap-3 text-left ${CARTE}`}>
+      <span className="min-w-0 flex-1">
+        <span className={`block text-[15px] ${corpsFort}`}>{t('Vous avez déjà des formulaires Google ?')}</span>
+        <span className={`mt-1 block text-[13.5px] leading-snug ${corps} ${GRIS}`}>{t('Google les réserve aux comptes qui font de la pub depuis un moment. Vous n’en avez pas ? Le lien suffit.')}</span>
+      </span>
+      <ChevronDown size={18} aria-hidden className={`shrink-0 transition-transform motion-reduce:transition-none ${formulaires ? 'rotate-180' : ''}`} />
+    </button>}
+
+    {recoitDesDemandes(outil) ? (!parLien || formulaires) && <section aria-label={t(nomOutil(outil))} className={parLien ? `mt-3 ${CARTE}` : CARTE}>
       <Verdict titre={t('À faire une seule fois')}>{t('Ensuite, chaque formulaire rempli arrive tout seul dans vos demandes de devis, et vous êtes prévenu.')}</Verdict>
       <Etapes etapes={etapesPub[outil as Pub]} />
-      <div className="mt-4 border-t border-[color:var(--v2-filet)] pt-3.5">
+      {!parLien && <div className="mt-4 border-t border-[color:var(--v2-filet)] pt-3.5">
         <p className={`text-[13.5px] leading-snug ${corps}`}><span className={corpsFort}>{t('Trop long ?')}</span> {t('Remplacez le formulaire de votre pub par le lien de votre page WashBoard. Le client réserve directement, et vous n’avez rien à relier.')}</p>
         <button type="button" onClick={() => void copier('page', lienPage)} className={`${SECOND} mt-3 w-full gap-2`} style={PRESSION}>{libelleCopie('page', t('Copier le lien de ma page'))}</button>
-      </div>
+      </div>}
       {erreur?.ou === 'reception' && <div className="mt-3"><Constat ton="rouge" role="alert">{erreur.texte}</Constat></div>}
       {etat.adresseDepot && <div className="mt-4 border-t border-[color:var(--v2-filet)] pt-3">
         <p role="status" className={`flex items-start gap-2 text-[13.5px] leading-snug ${corps}`}>
