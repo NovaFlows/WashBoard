@@ -6,6 +6,13 @@ Dernière mise à jour : 2026-12-28.
 - Plus > Ma page, carte « Mes prestations et prix » : « Modifier » ouvre directement la fiche choisie (`?vue=prestations&modifier=<id>`), « + Ajouter une prestation » est à droite (`&ajouter=1`). Même chose pour « + Ajouter des congés » (`horaires#conges`).
 - `FeuillePrestationV2` : grande fenêtre à deux colonnes dès 880 px (`Feuille large`), sections ouvertes sauf « Heures de début », « Supprimer » dans le pied. Téléphone inchangé. Vérifié sur le banc local, pas sur un compte connecté.
 
+## Écrans secondaires de Plus sur ordinateur (2026-12-29, Yanis)
+- Tous les écrans derrière Plus (et Prospects, Offres à mes clients, Dépenses, Publicités, Mes laveurs) sont adaptés dès 880 px : deux colonnes quand le contenu s'y prête, boutons d'environ 40 px. Téléphone inchangé.
+- Retour : `RetourV2` (flèche sur téléphone, bouton « ‹ Mon argent » sur ordinateur) ramène à la carte d'origine (`hrefBureau` avec ancre). Une fenêtre ouverte par lien direct ramène aussi à sa carte (`useRetourApresFeuille`).
+- Petits liens : ajouter `LIEN_BOUTON_BUREAU` (`typographieV2.ts`) pour qu'ils deviennent des boutons sur ordinateur.
+- Apparence : « Fond de la page » et « Message d'accueil » n'existent que si « Fond et message personnalisés » est activé.
+- Vérifié sur la démo et le banc local, pas sur un compte connecté.
+
 ## Sécurité et anti-robots (2026-12-04) — voir `SECURITE.md`
 - Résumé de tout ce qui a été fait en sécurité, des règles de test et des interrupteurs : `SECURITE.md` à la racine.
 - Anti-robots de la réservation publique :

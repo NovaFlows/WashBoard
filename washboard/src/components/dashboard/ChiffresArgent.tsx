@@ -14,7 +14,7 @@ import {
 } from '@/lib/chiffresArgent'
 import { ecartRelatif } from '@/lib/crmStats'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
-import { police, corps, corpsFort } from '@/components/dashboard/typographieV2'
+import { LIEN_BOUTON_BUREAU, police, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Onglet « Argent » de Chiffres (refonte 2026, passe 5, repris au 2026-09-24
 // pour que le graphique suive la période) — fusion visuelle de la Comptabilité
@@ -398,11 +398,11 @@ export default function ChiffresArgent({
 
   const blocDepenses = !hasCompta ? <ComptaVerrouillee /> : (
     <div>
-      <div className="flex items-baseline justify-between px-0.5 pb-2">
+      <div className="flex items-baseline justify-between px-0.5 pb-2 min-[880px]:items-center">
         <span className={`text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t('Dépenses')}</span>
         {/* Écran v2 (2026-09-26) : « + Ajouter un frais » tombait sur l'ancienne page de
             comptabilité, en plein milieu de la PWA refaite. */}
-        <Link href="/dashboard/chiffres/depenses" className={`text-[12.5px] ${corpsFort}`} style={{ color: 'var(--v2-color-accent)' }}>
+        <Link href="/dashboard/chiffres/depenses" className={`text-[12.5px] ${corpsFort} ${LIEN_BOUTON_BUREAU}`} style={{ color: 'var(--v2-color-accent)' }}>
           {t('+ Ajouter un frais')}
         </Link>
       </div>

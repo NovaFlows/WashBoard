@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import type { ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
-import { CartePlus, GrilleCartes, LigneCarte, BoutonLien, Etiquette, EcranOngletPlus } from '@/components/dashboard/plus/CartePlus'
+import { BOUTON_CARTE, CartePlus, GrilleCartes, LigneCarte, BoutonLien, Etiquette, EcranOngletPlus } from '@/components/dashboard/plus/CartePlus'
 import { libelleRemise, promotionActive, type Promotion } from '@/lib/promotion'
 import { libelleRecompense } from '@/lib/fidelite'
 import type { ReglagesFidelite } from '@/lib/fideliteSchema'
@@ -94,7 +94,7 @@ export default function PlusArgentBureau({ liste, acompte, fidelite, promotions,
               ))}
             </div>
           )}
-          <Link href="/dashboard/parametres/promotions" className={`mt-3 inline-block text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('+ Créer une promotion')}</Link>
+          <Link href="/dashboard/parametres/promotions" className={`mt-3 ${BOUTON_CARTE}`}>{t('+ Créer une promotion')}</Link>
         </CartePlus>
 
         <CartePlus demi
@@ -118,7 +118,7 @@ export default function PlusArgentBureau({ liste, acompte, fidelite, promotions,
           id="creneaux"
           titre={t('Créneaux intelligents')}
           sousTitre={t('Une remise quand un client réserve près d’un rendez-vous déjà prévu.')}
-          action={{ href: '/dashboard/parametres/remises', label: t('Modifier') }}
+          action={{ href: '/dashboard/parametres/remises#creneaux', label: t('Modifier') }}
           etiquette={creneaux ? <Etiquette ton="vert">{t('Activés')}</Etiquette> : <Etiquette ton="gris">{t('Désactivés')}</Etiquette>}
         >
           {creneaux ? (

@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Feuille, BOUTON, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { nom } from '@/components/dashboard/typographieV2'
-import { Chevron } from '@/components/dashboard/ListeV2'
+import { ActionLigne, Chevron } from '@/components/dashboard/ListeV2'
+import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // Petites pièces partagées par les écrans « Prestations et prix », « Horaires »,
@@ -136,7 +137,7 @@ export function Interrupteur({
  *  `ton` met un point plein devant l'état — réservé à une configuration cassée,
  *  jamais à un réglage simplement vide (ce serait transformer une option en reproche). */
 export function LigneDeuxNiveaux({
-  label, valeur, ton, pastille, tronquer, onClick, cibleVisite,
+  label, valeur, ton, pastille, tronquer, onClick, cibleVisite, actionBureau,
 }: {
   label: string
   valeur?: string
@@ -148,10 +149,14 @@ export function LigneDeuxNiveaux({
    *  un écran que le tuto présente plus loin — ex. « Prestations » sur
    *  l'accueil de Prestations et prix, avant d'y entrer pour de vrai. */
   cibleVisite?: string
+  /** Mot du bouton affiché en bout de ligne sur ordinateur (« Modifier » par défaut). */
+  actionBureau?: string
 }) {
+  const t = useT()
+  const grandEcran = useGrandEcran()
   return (
     <li data-visite-cible={cibleVisite}>
-      <button type="button" onClick={onClick} className="flex min-h-[56px] w-full items-center gap-3 py-2.5 text-left">
+      <button type="button" onClick={onClick} className="group flex min-h-[56px] w-full items-center gap-3 py-2.5 text-left">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className={`text-[15.5px] ${nom}`}>{label}</span>
           {valeur && (
@@ -180,7 +185,7 @@ export function LigneDeuxNiveaux({
             style={{ background: pastille, boxShadow: 'inset 0 0 0 1px var(--v2-filet-fort)' }}
           />
         )}
-        <Chevron />
+        {grandEcran ? <ActionLigne>{actionBureau ?? t('Modifier')}</ActionLigne> : <Chevron />}
       </button>
     </li>
   )

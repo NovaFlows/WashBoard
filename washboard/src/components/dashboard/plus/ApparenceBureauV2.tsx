@@ -147,7 +147,7 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
 
         <CartePlus empile id="couleur" titre={t('Couleur de ma marque')} sousTitre={t('Elle colore les boutons, la barre des étapes et les choix cochés.')}>
           <Verrou fonction="page_personnalisee">
-            <div role="group" aria-label={t('Couleurs proposées')} className="grid grid-cols-[repeat(auto-fill,32px)] gap-2.5">
+            <div role="group" aria-label={t('Couleurs proposées')} className="grid grid-cols-[repeat(auto-fill,38px)] gap-2.5">
               {tuilesCouleur.map(hex => {
                 const choisie = hex.toLowerCase() === couleurAffichee.toLowerCase()
                 return (
@@ -157,7 +157,7 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
                     aria-pressed={choisie}
                     aria-label={t('Couleur {hex}', { hex })}
                     onClick={() => h.choisirCouleur(hex)}
-                    className="h-8 w-8 rounded-full transition-shadow motion-reduce:transition-none"
+                    className="h-[38px] w-[38px] rounded-full transition-shadow motion-reduce:transition-none"
                     style={{ background: hex, boxShadow: choisie ? ANNEAU_CHOIX : 'inset 0 0 0 1px var(--v2-filet-fort)' }}
                   />
                 )
@@ -175,9 +175,11 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
           </div>
         </CartePlus>
 
-        <CartePlus empile id="fond" titre={t('Fond de la page')} sousTitre={personnalisee ? t('Choisissez un fond ou importez votre photo.') : t('Réservé à la page personnalisée (choix tout en haut).')}>
-          {personnalisee ? (
-            <>
+        {/* Fond et message n'existent que sur la page personnalisée : rien à montrer sinon
+            (demande de Yanis, 2026-12-29). */}
+        {personnalisee && <>
+        <CartePlus empile id="fond" titre={t('Fond de la page')} sousTitre={t('Choisissez un fond ou importez votre photo.')}>
+          <>
               <Verrou fonction="page_personnalisee">
                 <div className="grid grid-cols-4 gap-x-3 gap-y-4">
                   <TuileFond nom={t('Original')} sous={t('Clair ou sombre')} choisi={original} onClick={() => h.choisirFond(null)}>
@@ -210,12 +212,10 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
                 <EtatEnvoi etat={h.fondPhoto} texteFait="Photo mise en ligne." />
                 {h.fondErreur && <Constat ton="rouge" role="alert">{h.fondErreur}</Constat>}
               </div>
-            </>
-          ) : null}
+          </>
         </CartePlus>
 
-        <CartePlus empile id="message" titre={t('Message d’accueil')} sousTitre={personnalisee ? t('La phrase sous votre nom.') : t('Réservé à la page personnalisée (choix tout en haut).')}>
-          {personnalisee && (
+        <CartePlus empile id="message" titre={t('Message d’accueil')} sousTitre={t('La phrase sous votre nom.')}>
             <form onSubmit={enregistrerMessage} noValidate>
               <label className="sr-only" htmlFor="apparence-message-bureau">{t('Votre message')}</label>
               <textarea
@@ -233,13 +233,13 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
                 <span className="flex-1" aria-live="polite">
                   {messageRetour && <span className={`text-[13px] ${corps} ${messageRetour.ok ? 'text-[color:var(--v2-color-gris)]' : 'text-[color:var(--v2-color-rouge)]'}`}>{messageRetour.texte}</span>}
                 </span>
-                <button type="submit" disabled={!messageModifie || messageEnCours} className={`h-9 rounded-[10px] px-3.5 text-[13.5px] ${corpsFort} text-white disabled:opacity-50`} style={{ background: 'var(--v2-color-accent)' }}>
+                <button type="submit" disabled={!messageModifie || messageEnCours} className={`h-10 rounded-[11px] px-4 text-[13.5px] ${corpsFort} text-white disabled:opacity-50`} style={{ background: 'var(--v2-color-accent)' }}>
                   {messageEnCours ? t('Enregistrement…') : t('Enregistrer')}
                 </button>
               </div>
             </form>
-          )}
         </CartePlus>
+        </>}
 
         <CartePlus empile id="avis" titre={t('Avis et liens')} sousTitre={t('Pour rassurer vos clients.')}>
           <div>
@@ -249,7 +249,7 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
           </div>
         </CartePlus>
 
-        <p className={`px-1 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Logo, couleur et fond s’enregistrent tout seuls.')}</p>
+        <p className={`px-1 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{personnalisee ? t('Logo, couleur et fond s’enregistrent tout seuls.') : t('Logo et couleur s’enregistrent tout seuls.')}</p>
       </div>
 
       <div className="sticky top-4 min-w-0">
@@ -266,7 +266,7 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
 
 function BoutonLigne({ onClick, label }: { onClick: () => void; label: string }) {
   return (
-    <button type="button" onClick={onClick} className={`h-9 shrink-0 rounded-[9px] border border-[color:var(--v2-filet-fort)] px-3 text-[13px] ${corpsFort} hover:bg-[color:var(--v2-filet)]`}>
+    <button type="button" onClick={onClick} className={`h-10 shrink-0 rounded-[11px] border border-[color:var(--v2-filet-fort)] px-4 text-[13.5px] ${corpsFort} hover:bg-[color:var(--v2-filet)]`}>
       {label}
     </button>
   )

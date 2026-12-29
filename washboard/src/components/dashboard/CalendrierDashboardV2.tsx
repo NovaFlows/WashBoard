@@ -51,7 +51,7 @@ import { adresseAvecLieu } from '@/lib/centreAuto'
 import { openGmail, openWhatsapp } from '@/lib/contact'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
 import { trans } from '@/lib/i18n/trans'
-import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
+import { LIEN_BOUTON_BUREAU, police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 // Agenda, présentation v2. Passe 7 de la refonte 2026, sous-lot 3 sur 3 — voir
 // le compte rendu de la passe pour le découpage complet.
@@ -788,7 +788,7 @@ function CalendrierInterne({ laveurs = null, supplement = false, bookings: initi
                                   type="button"
                                   onClick={() => setCreneauPropose({ debut: finRendezVous(b), fin: new Date(suivant.scheduled_at), ville: villeTrou, origine: origineDuTrou(b, suivant) })}
                                   aria-label={tr('Proposer ce créneau libre de {dureeLisible} à un client', { dureeLisible: dureeLisible(gapMin) })}
-                                  className={`text-[12px] ${corpsFort}`}
+                                  className={`text-[12px] ${corpsFort} ${LIEN_BOUTON_BUREAU}`}
                                   style={{ color: 'var(--v2-color-accent)' }}
                                 >
                                   {tr('Proposer')}

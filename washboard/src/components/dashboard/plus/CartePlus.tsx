@@ -11,6 +11,9 @@ import { corps, corpsFort, police } from '@/components/dashboard/typographieV2'
 // piste H) : une carte par rubrique, sur deux colonnes pleine largeur, comme la maquette
 // « Refonte de la page Plus (ordinateur) ». Chaque carte porte l'`id` visé par sa pastille.
 
+/** Bouton discret d'une carte (« Modifier », « + Ajouter… ») : 40 px de haut, facile à viser. */
+export const BOUTON_CARTE = `inline-flex h-10 items-center rounded-[11px] border border-[color:var(--v2-filet-fort)] px-4 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)] transition-colors hover:bg-[color:var(--v2-filet)]`
+
 /** Les cartes, empilées (maquette validée : titre à gauche, contenu à droite). Deux cartes
  *  `demi` qui se suivent se partagent une rangée (Horaires et Zone). */
 export function GrilleCartes({ children }: { children: React.ReactNode }) {
@@ -39,7 +42,7 @@ export function CartePlus({ id, titre, sousTitre, action, etiquette, demi, empil
       </h2>
       {sousTitre && <p className={`mt-1 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{sousTitre}</p>}
       {action && (
-        <Link href={action.href} className={`mt-2 inline-block text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)] hover:underline`}>
+        <Link href={action.href} className={`mt-3 ${BOUTON_CARTE}`}>
           {action.label}
         </Link>
       )}
@@ -93,7 +96,7 @@ export function Etiquette({ ton, children }: { ton: 'ambre' | 'vert' | 'gris'; c
 
 /** Bouton secondaire (contour) en lien. */
 export function BoutonLien({ href, children, principal, externe }: { href: string; children: React.ReactNode; principal?: boolean; externe?: boolean }) {
-  const classe = `inline-flex h-10 items-center gap-1.5 rounded-[11px] px-3.5 text-[13.5px] ${corpsFort} ${principal ? 'text-white' : 'border border-[color:var(--v2-filet-fort)] hover:bg-[color:var(--v2-filet)]'}`
+  const classe = `inline-flex h-11 items-center gap-1.5 rounded-[11px] px-4 text-[14px] ${corpsFort} ${principal ? 'text-white' : 'border border-[color:var(--v2-filet-fort)] hover:bg-[color:var(--v2-filet)]'}`
   const style = principal ? { background: 'var(--v2-color-accent)' } : undefined
   if (externe) return <a href={href} className={classe} style={style}>{children}</a>
   return <Link href={href} className={classe} style={style}>{children}</Link>

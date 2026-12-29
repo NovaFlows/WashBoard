@@ -66,6 +66,8 @@ export type ReglagesListeProps = {
   servicesCount?: number
   resumeHoraires?: string
   facturationIncomplete?: boolean
+  /** `false` : page de réservation standard — « Fond » et « Message » n'existent pas, donc pas de pastille. */
+  pagePersonnalisee?: boolean
 }
 
 const nom2 = `${police} [font-weight:var(--v2-type-nom-poids)] [font-stretch:var(--v2-type-nom-largeur)]`
@@ -147,7 +149,7 @@ function initiales(texte: string): string {
 type Props = ReglagesListeProps & { selection: ClePlus }
 
 export default function ListeReglagesV2({
-  nom, slug, brandColor, plan, grandfathered, servicesCount, resumeHoraires, facturationIncomplete, selection,
+  nom, slug, brandColor, plan, grandfathered, servicesCount, resumeHoraires, facturationIncomplete, pagePersonnalisee, selection,
 }: Props) {
   const t = useT()
   const { estEquipeSupport, unreadSupportCount, unreadTeamCount, devisATraiter } = useSupportBadges()
@@ -290,8 +292,10 @@ export default function ListeReglagesV2({
       rubriques: [
         { ancre: 'logo', label: t('Logo'), mots: 'logo image' },
         { ancre: 'couleur', label: t('Couleur'), mots: 'couleur marque theme' },
-        { ancre: 'fond', label: t('Fond'), mots: 'fond photo degrade theme' },
-        { ancre: 'message', label: t('Message'), mots: 'message accueil phrase' },
+        ...(pagePersonnalisee === false ? [] : [
+          { ancre: 'fond', label: t('Fond'), mots: 'fond photo degrade theme' },
+          { ancre: 'message', label: t('Message'), mots: 'message accueil phrase' },
+        ]),
         { ancre: 'avis', label: t('Avis et liens'), mots: 'avis google note site web pixel meta publicite' },
       ],
     },
@@ -371,7 +375,7 @@ export default function ListeReglagesV2({
               {resultats.length === 0 ? (
                 <p className={`px-3 py-3 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Aucun réglage ne correspond.')}</p>
               ) : resultats.map(r => (
-                <Link key={r.href} href={r.href} onClick={() => { setFiltre(''); setRubrique(r.ancre); naviguer(r.href) }} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-[color:var(--v2-filet)]">
+                <Link key={r.href} href={r.href} onClick={() => { setFiltre(''); setRubrique(r.ancre); naviguer(r.href) }} className="flex min-h-11 items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-[color:var(--v2-filet)]">
                   <Icone d={r.icone} taille={16} className="text-[color:var(--v2-color-gris)]" />
                   <span className={`min-w-0 flex-1 truncate text-[14px] ${corps}`}>{r.label}</span>
                   <span className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{r.onglet}</span>
@@ -408,7 +412,7 @@ export default function ListeReglagesV2({
             </Link>
           )}
           {slug && (
-            <a href={`/book/${slug}`} data-visite-cible="voir-page" className={`inline-flex items-center gap-1.5 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>
+            <a href={`/book/${slug}`} data-visite-cible="voir-page" className={`inline-flex h-10 items-center gap-1.5 rounded-[11px] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] px-4 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)] transition-colors hover:bg-[color:var(--v2-filet)]`}>
               {t('Voir ma page')}
               <Icone d={ICONES.externe} taille={15} />
             </a>
@@ -428,7 +432,7 @@ export default function ListeReglagesV2({
               aria-current={actif ? 'location' : undefined}
               aria-busy={!surPageOnglet && ouvert === href ? true : undefined}
               onClick={e => allerA(e, href, r.ancre, surPageOnglet)}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] transition-colors duration-100 ${actif ? `${corpsFort} border-transparent text-[color:var(--v2-color-accent)]` : `${corps} border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] hover:bg-[color:var(--v2-filet)]`}`}
+              className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-[14px] transition-colors duration-100 ${actif ? `${corpsFort} border-transparent text-[color:var(--v2-color-accent)]` : `${corps} border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] hover:bg-[color:var(--v2-filet)]`}`}
               style={actif ? { background: 'color-mix(in srgb, var(--v2-color-accent) 12%, transparent)' } : undefined}
             >
               {r.label}

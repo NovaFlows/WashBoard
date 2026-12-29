@@ -73,6 +73,7 @@ export const plusSousMenu: Dictionnaire = {
   "Impossible de lire vos prestations pour le moment.": "No se pueden cargar tus servicios ahora mismo.",
   "Aucune prestation pour l’instant : vos clients ne peuvent pas encore réserver.": "Aún no hay servicios: tus clientes todavía no pueden reservar.",
   "Voir les {n} prestations": "Ver los {n} servicios",
+  "Logo et couleur s’enregistrent tout seuls.": "El logo y el color se guardan solos.",
   "Modifier {name}": "Editar {name}",
   "+ Ajouter une prestation": "+ Añadir un servicio",
   "{n} en veille": "{n} en pausa",

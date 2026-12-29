@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useT } from '@/components/i18n/I18nProvider'
 import { MENTION_STOP, MODELE_RELANCE_DEFAUT, MODELE_RELANCE_MAX, messageRelance } from '@/lib/demandesAbandonnees'
-import { corps, corpsFort } from '@/components/dashboard/typographieV2'
+import { LIEN_BOUTON_BUREAU, corps, corpsFort } from '@/components/dashboard/typographieV2'
 
 // Réglage du message de relance des prospects (« Clients › Prospects »). Texte libre avec quelques mots remplacés ;
 // la mention STOP est montrée en dessous, verrouillée : elle est ajoutée à chaque envoi et ne peut pas être retirée.
@@ -45,7 +45,7 @@ export default function ModeleRelanceV2({ modele, nomLaveur, lien, onEnregistre 
   return (
     <div className="mb-3">
       <button type="button" onClick={() => setOuvert(o => !o)} aria-expanded={ouvert}
-        className={`text-[13px] underline underline-offset-2 ${corpsFort}`}>
+        className={`text-[13px] underline underline-offset-2 ${corpsFort} ${LIEN_BOUTON_BUREAU}`}>
         {ouvert ? t('Fermer') : t('Modifier mon message')}
       </button>
       {ouvert && (

@@ -3,15 +3,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, ChevronLeft, Search } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 import { CHAMP, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { GUIDE, searchGuide, type GuideEntry } from '@/lib/guide'
 import { lienV2 } from '@/lib/lienV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
-import { FilAriane } from '@/components/dashboard/ListeV2'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { redemarrerVisite } from '@/lib/visiteGuidee'
 import { estEcranRail } from '@/lib/grandEcran'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // « Guide d'utilisation » — refonte 2026 (Alexandre, 2026-09-27 : « c'est la même qu'avant la
@@ -141,55 +141,12 @@ export default function GuideV2({ liste }: Props) {
   const basculer = (id: string) =>
     setOuvertes(l => (l.includes(id) ? l.filter(x => x !== id) : [...l, id]))
 
-  const contenu = (
-    <div className={grandEcran ? '[font-family:var(--font-archivo)]' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
-      {grandEcran ? (
-        <div className="pb-3">
-          <FilAriane label={tr('Réglages')} href="/dashboard/parametres/reglages" />
-          <h1 className={`text-[20px] leading-none ${titre}`}>{tr('Guide d’utilisation')}</h1>
-          <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
-            {tr('Comment marche WashBoard, question par question')}
-          </p>
-        </div>
-      ) : (
-        <div className="flex items-center gap-1 pb-2">
-          <Link
-            href="/dashboard/parametres"
-            aria-label={tr('Retour à Plus')}
-            className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-          >
-            <ChevronLeft size={22} strokeWidth={2} />
-          </Link>
-          <div className="min-w-0 flex-1">
-            <h1 className={`text-[24px] leading-none ${titre}`}>{tr('Guide d’utilisation')}</h1>
-            <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
-              {tr('Comment marche WashBoard, question par question')}
-            </p>
-          </div>
-        </div>
-      )}
-
-      <div className="relative mt-1">
-        <Search
-          size={16}
-          aria-hidden
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[color:var(--v2-color-gris)]"
-        />
-        <input
-          type="search"
-          inputMode="search"
-          value={recherche}
-          onChange={e => setRecherche(e.target.value)}
-          placeholder={tr('Congés, tarifs, avis Google…')}
-          aria-label={tr('Rechercher dans le guide')}
-          className={`${CHAMP} pl-10`}
-        />
-      </div>
-
+  const video = (
+    <>
       {/* La vidéo du tutoriel, comme sur le site. Masquée dès qu'on cherche : on veut la
           réponse, pas un lecteur à faire défiler. */}
       {!cherche && (
-        <div className="mt-4 overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)]">
+        <div className={`${grandEcran ? '' : 'mt-4 '}overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)]`}>
           <video
             src="/tuto.mp4"
             controls
@@ -215,6 +172,55 @@ export default function GuideV2({ liste }: Props) {
           {tr('Revoir le tuto de l’application')}
         </button>
       )}
+    </>
+  )
+
+  const poser = (
+    <>
+      {!cherche && (
+        <Link
+          href="/dashboard/assistance"
+          className={`${grandEcran ? 'mt-3' : 'mt-[26px]'} flex h-11 items-center justify-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] px-4 text-[15px] ${corpsFort}`}
+          style={PRESSION}
+        >
+          {tr('Poser une question à l’équipe')}
+        </Link>
+      )}
+    </>
+  )
+
+  const contenu = (
+    <div className={grandEcran ? '[font-family:var(--font-archivo)]' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
+        <div className="flex items-center gap-1 pb-2">
+          <RetourV2 href="/dashboard/parametres" hrefBureau="/dashboard/parametres/compte#aide" label={tr('Mon compte')} ariaLabel={tr('Retour à Plus')} />
+          <div className="min-w-0 flex-1">
+            <h1 className={`text-[24px] leading-none ${titre}`}>{tr('Guide d’utilisation')}</h1>
+            <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
+              {tr('Comment marche WashBoard, question par question')}
+            </p>
+          </div>
+        </div>
+
+      <div className={grandEcran ? 'mt-1 grid grid-cols-[minmax(0,1fr)_minmax(340px,440px)] items-start gap-6' : undefined}>
+      <div className="min-w-0">
+      <div className={grandEcran ? 'relative' : 'relative mt-1'}>
+        <Search
+          size={16}
+          aria-hidden
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[color:var(--v2-color-gris)]"
+        />
+        <input
+          type="search"
+          inputMode="search"
+          value={recherche}
+          onChange={e => setRecherche(e.target.value)}
+          placeholder={tr('Congés, tarifs, avis Google…')}
+          aria-label={tr('Rechercher dans le guide')}
+          className={`${CHAMP} pl-10`}
+        />
+      </div>
+
+      {!grandEcran && video}
 
       {cherche && (
         <p className={`mt-2 px-0.5 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`} aria-live="polite">
@@ -275,15 +281,10 @@ export default function GuideV2({ liste }: Props) {
         </div>
       )}
 
-      {!cherche && (
-        <Link
-          href="/dashboard/assistance"
-          className={`mt-[26px] flex h-11 items-center justify-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] px-4 text-[15px] ${corpsFort}`}
-          style={PRESSION}
-        >
-          {tr('Poser une question à l’équipe')}
-        </Link>
-      )}
+      {!grandEcran && poser}
+      </div>
+      {grandEcran && <aside className="sticky top-4 min-w-0">{video}{poser}</aside>}
+      </div>
     </div>
   )
 
@@ -294,7 +295,7 @@ export default function GuideV2({ liste }: Props) {
       <div className="w-full">
         <ListeReglagesV2 {...liste} selection="reglages" />
       </div>
-      <div className="min-w-0 max-w-[680px] flex-1">{contenu}</div>
+      <div className="min-w-0 flex-1">{contenu}</div>
     </div>
   )
 }

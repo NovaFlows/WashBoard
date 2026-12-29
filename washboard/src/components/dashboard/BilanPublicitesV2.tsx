@@ -1,14 +1,13 @@
 'use client'
 
 import { useMemo } from 'react'
-import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { formatEuros } from '@/lib/plan'
 import {
   labelPlateforme, synthese, toutesLesCreations, parPlateforme, estFiable,
   type CampagneAffichee,
 } from '@/lib/campagne'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { trans } from '@/lib/i18n/trans'
 import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
@@ -246,13 +245,7 @@ export default function BilanPublicitesV2({ campagnes }: BilanPublicitesProps) {
       className={`${grandEcran ? '' : 'mx-auto -mx-3 -mt-6 max-w-3xl px-3 pt-3 sm:-mx-4 sm:px-4'} bg-[color:var(--v2-color-fond)] pb-24 text-[color:var(--v2-color-encre)] ${police}`}
     >
       <div className="flex items-center gap-1 pb-3">
-        <Link
-          href="/dashboard/clients/publicites"
-          aria-label={t('Retour aux publicités')}
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-        >
-          <ChevronLeft size={22} strokeWidth={2} />
-        </Link>
+        <RetourV2 href="/dashboard/clients/publicites" label={t('Publicités')} ariaLabel={t('Retour aux publicités')} />
         <div className="min-w-0">
           <h1 className={`text-[21px] leading-none ${titre}`}>{t('Bilan')}</h1>
           <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('{length} campagne{v1} depuis le début', { length: campagnes.length, v1: campagnes.length > 1 ? 's' : '' })}</p>

@@ -1,8 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
 import { CarteListe, Ligne, NonLus, TitreSection } from '@/components/dashboard/ListeV2'
 import { corps, titre } from '@/components/dashboard/FeuilleV2'
 import FeuilleNotificationsV2, { resumeNotifications } from '@/components/dashboard/FeuilleNotificationsV2'
@@ -16,6 +14,7 @@ import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard
 import { SetupProgressBar } from '@/components/dashboard/SetupProgressBar'
 import type { SetupProgress } from '@/lib/setupProgress'
 import { useDesignMobile } from '@/hooks/useDesignMobile'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT, useLangue } from '@/components/i18n/I18nProvider'
 import FeuilleLangueV2 from '@/components/dashboard/FeuilleLangueV2'
 import { NOMS_LANGUES } from '@/lib/i18n/langues'
@@ -67,32 +66,17 @@ export default function ReglagesV2({ liste, progress }: Props) {
 
   const contenu = (
     <div className={grandEcran ? 'space-y-6 [font-family:var(--font-archivo)]' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 space-y-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
-      {!grandEcran && (
-        <div className="flex items-center gap-1">
-          <Link
-            href="/dashboard/parametres"
-            aria-label={t('Retour à Plus')}
-            className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-          >
-            <ChevronLeft size={22} strokeWidth={2} />
-          </Link>
+      <div className="flex items-center gap-1">
+          <RetourV2 href="/dashboard/parametres" hrefBureau="/dashboard/parametres/compte#reglages" label={t('Mon compte')} ariaLabel={t('Retour à Plus')} />
           <div className="min-w-0 flex-1">
             <h1 className={`text-[24px] leading-none ${titre}`}>{t('Réglages')}</h1>
             <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
               {t('L’application, pas votre entreprise')}
             </p>
           </div>
-        </div>
-      )}
-      {grandEcran && (
-        <div>
-          <h1 className={`text-[20px] leading-none ${titre}`}>{t('Réglages')}</h1>
-          <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
-            {t('L’application, pas votre entreprise')}
-          </p>
-        </div>
-      )}
+      </div>
 
+      <div className={grandEcran ? 'grid grid-cols-2 items-start gap-5' : 'space-y-6'}>
       <div>
         <TitreSection>{t('L’application')}</TitreSection>
         <CarteListe>
@@ -125,6 +109,7 @@ export default function ReglagesV2({ liste, progress }: Props) {
         </CarteListe>
       </div>
 
+      <div className="space-y-6">
       {/* Se masque elle-même (lit la même préférence que le bouton ci-dessus,
           `CLE_CARTE_CACHEE`) : pas de condition à dupliquer ici. */}
       <SetupProgressBar progress={progress} />
@@ -140,6 +125,9 @@ export default function ReglagesV2({ liste, progress }: Props) {
             signal={<NonLus count={unreadSupportCount} />}
           />
         </CarteListe>
+      </div>
+
+      </div>
       </div>
 
       {/* Sur téléphone, la déconnexion vit ici (elle était au bas de « Plus ») ; sur grand écran,
@@ -166,7 +154,7 @@ export default function ReglagesV2({ liste, progress }: Props) {
       <div className="w-full">
         <ListeReglagesV2 {...liste} selection="reglages" />
       </div>
-      <div className="min-w-0 max-w-[640px] flex-1">{contenu}</div>
+      <div className="min-w-0 flex-1">{contenu}</div>
     </div>
   )
 }

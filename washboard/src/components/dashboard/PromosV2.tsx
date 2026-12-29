@@ -1,9 +1,11 @@
 'use client'
 
+import { LIEN_BOUTON_BUREAU } from '@/components/dashboard/typographieV2'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft } from 'lucide-react'
+import RetourV2 from '@/components/dashboard/RetourV2'
+import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useT, useLocale } from '@/components/i18n/I18nProvider'
 import { MOIS_INACTIFS_CHOIX, PROMO_MESSAGE_MAX, PROMO_SUJET_MAX, type AudiencePromo } from '@/lib/promosLimites'
 import { libelleCode, normaliserCode } from '@/lib/codesPromo'
@@ -32,6 +34,7 @@ async function appeler(corpsJson: Record<string, unknown>): Promise<{ ok: boolea
 
 export default function PromosV2({ historique, codes: codesInitiaux, promotionEnCours, fuseau }: { historique: PromoHistorique[]; codes: CodeLigne[]; promotionEnCours: string | null; fuseau: string }) {
   const t = useT()
+  const grandEcran = useGrandEcran()
   const loc = useLocale()
   const router = useRouter()
   const [sujet, setSujet] = useState('')
@@ -145,11 +148,9 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
   const pilule = (actif: boolean) => `h-9 rounded-full px-3.5 text-[13px] ${corpsFort} ${actif ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]' : 'border border-[color:var(--v2-filet)] text-[color:var(--v2-color-gris)]'}`
 
   return (
-    <div className={`max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-8 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}>
+    <div className={`${grandEcran ? '' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3'} pb-8 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}>
       <div className="flex items-center gap-1 pb-3">
-        <Link href="/dashboard/clients" aria-label={t('Retour à Clients')} className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]">
-          <ChevronLeft size={22} strokeWidth={2} />
-        </Link>
+        <RetourV2 href="/dashboard/clients" label={t('Clients')} ariaLabel={t('Retour à Clients')} />
         <div className="min-w-0">
           <h1 className={`text-[21px] leading-none ${titre}`}>{t('Offres à mes clients')}</h1>
           <p className={`mt-1.5 text-[13px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>{t('Envoyez une offre par e-mail à vos clients : une remise, une période creuse, une nouvelle prestation. Votre nom, la mention « Publicité » et un lien de désinscription sont ajoutés automatiquement.')}</p>
@@ -159,9 +160,10 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
       {/* Deux écrans voisins qu'un laveur confond : celui-ci s'adresse à SES CLIENTS ; « Promotions » à tout le monde. */}
       <p className={`mb-4 rounded-[var(--v2-radius-carte)] bg-[color:var(--v2-color-surface)] px-3.5 py-2.5 text-[13px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
         {t('Cet écran sert à écrire à vos clients. Pour baisser vos prix pour tout le monde sur votre page de réservation, c’est ici :')}{' '}
-        <Link href="/dashboard/parametres/promotions" className={`underline ${corpsFort} text-[color:var(--v2-color-encre)]`}>{t('Promotions')}</Link>
+        <Link href="/dashboard/parametres/promotions" className={`underline ${corpsFort} text-[color:var(--v2-color-encre)] min-[880px]:ml-2 ${LIEN_BOUTON_BUREAU}`}>{t('Promotions')}</Link>
       </p>
 
+      <div className={grandEcran ? 'grid grid-cols-2 items-start gap-5' : undefined}>
       <section className="space-y-3 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
         <label className="block">
           <span className={`mb-1.5 block text-[13px] ${corpsFort}`}>{t('Objet')}</span>
@@ -209,7 +211,7 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <span className={`text-[13px] ${corpsFort}`}>{t('Vos clients')}</span>
-              <button type="button" className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)] underline`}
+              <button type="button" className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)] underline ${LIEN_BOUTON_BUREAU}`}
                 onClick={() => setDecoches(decoches.size === 0 ? new Set(apercu.liste.map(c => c.email)) : new Set())}>
                 {decoches.size === 0 ? t('Tout décocher') : t('Tout cocher')}
               </button>
@@ -228,7 +230,7 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
                       <span className={`shrink-0 text-[12px] ${corpsFort} text-[color:var(--v2-color-vert)]`}>{t('Envoyé')}</span>
                     ) : (
                       <button type="button" disabled={!pret || occupe !== null || enCours !== null || (apercu.possibles < 1)} onClick={() => envoyerA(c)}
-                        className={`h-8 shrink-0 rounded-full border border-[color:var(--v2-filet)] px-3 text-[12px] ${corpsFort} disabled:opacity-40`}>
+                        className={`h-8 min-[880px]:h-10 min-[880px]:px-4 min-[880px]:text-[13px] shrink-0 rounded-full border border-[color:var(--v2-filet)] px-3 text-[12px] ${corpsFort} disabled:opacity-40`}>
                         {enCours === c.email ? t('Envoi…') : t('Envoyer')}
                       </button>
                     )}
@@ -263,6 +265,7 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
         )}
       </section>
 
+      <div className={grandEcran ? 'min-w-0 [&>section:first-child]:mt-0' : undefined}>
       <section className="mt-5">
         <h2 className={`mb-1 text-[15px] ${corpsFort}`}>{t('Mes codes promo')}</h2>
         <p className={`mb-2 text-[12px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>{t('Un code comme ETE10 donne une remise sur la page de réservation, une seule fois par numéro de téléphone. Si une promotion est en cours, c’est la plus avantageuse qui s’applique.')}</p>
@@ -277,7 +280,7 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
                     <p className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{expire ? t('Expiré le {date}', { date: quand(c.fin) }) : c.actif ? t('Jusqu’au {date}', { date: quand(c.fin) }) : t('Arrêté')}</p>
                   </div>
                   {!expire && (
-                    <button type="button" onClick={() => basculerCode(c)} className={`h-8 shrink-0 rounded-full border border-[color:var(--v2-filet)] px-3 text-[12px] ${corpsFort}`}>{c.actif ? t('Arrêter') : t('Remettre en route')}</button>
+                    <button type="button" onClick={() => basculerCode(c)} className={`h-8 min-[880px]:h-10 min-[880px]:px-4 min-[880px]:text-[13px] shrink-0 rounded-full border border-[color:var(--v2-filet)] px-3 text-[12px] ${corpsFort}`}>{c.actif ? t('Arrêter') : t('Remettre en route')}</button>
                   )}
                 </li>
               )
@@ -315,6 +318,9 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
           </ul>
         </section>
       )}
+
+      </div>
+      </div>
 
       <p className={`mt-4 text-[12px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
         {t('Un client qui se désinscrit ne reçoit plus aucune promo, de vous comme des autres laveurs WashBoard. Les clients que vous avez marqués « Ne plus contacter » sont exclus, ainsi que ceux sans réservation depuis plus de 3 ans. Les confirmations et rappels de rendez-vous ne sont pas concernés.')}

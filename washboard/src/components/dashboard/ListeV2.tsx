@@ -17,6 +17,16 @@ export function Chevron() {
   )
 }
 
+/** Bout de ligne sur ordinateur : l'aspect d'un bouton, dans une ligne déjà cliquable en entier
+ *  (d'où un `span`, jamais un bouton dans un bouton). La ligne porte la classe `group`. */
+export function ActionLigne({ children }: { children: React.ReactNode }) {
+  return (
+    <span className={`inline-flex h-9 shrink-0 items-center rounded-[10px] border border-[color:var(--v2-filet-fort)] px-3.5 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)] transition-colors group-hover:bg-[color:var(--v2-filet)]`}>
+      {children}
+    </span>
+  )
+}
+
 // Messages non lus du canal d'assistance : point plein + le mot, jamais une
 // pastille colorée (tableau des tics d'IA, refonte.md). Même seuil de
 // troncature que UnreadCountBadge (« 9+ ») — un « 47 » n'apprend rien de plus
@@ -81,7 +91,7 @@ export function Ligne({ label, valeur, sousLabel, signal, href, onClick, chevron
       {chevron && <Chevron />}
     </>
   )
-  const classe = `flex items-center gap-2.5 min-h-[46px] py-1.5 w-full text-left ${selected ? LIGNE_SELECTIONNEE : ''}`
+  const classe = `flex items-center gap-2.5 min-h-[46px] sm:min-h-[54px] py-1.5 w-full text-left ${selected ? LIGNE_SELECTIONNEE : ''}`
   if (href) {
     return <Link href={href} data-visite-cible={cibleVisite} className={classe}>{contenu}</Link>
   }

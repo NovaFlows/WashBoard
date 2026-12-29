@@ -1,8 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
 import type { Availability, Unavailability } from '@/types'
 import { useHorairesV2 } from '@/hooks/useHorairesV2'
 import { useConges } from '@/hooks/useConges'
@@ -18,10 +16,12 @@ import { libelleFuseau } from '@/lib/fuseaux'
 import { useFuseau } from '@/components/FuseauContext'
 import { enregistrerProfil } from '@/lib/profilApi'
 import {
-  FERME, JOURS_AFFICHES, NOMS_JOURS, congesAVenir, libelleJour, libellePlage, phraseEchecAjout, resumeHoraires,
+  FERME, JOURS_AFFICHES, NOMS_JOURS, congesAVenir, libelleJour, libellePlage, plagesDuJour, phraseEchecAjout, resumeHoraires,
 } from '@/lib/horaires'
+import { useRetourApresFeuille } from '@/hooks/useRetourApresFeuille'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { plagesGenerales, plagesPropres } from '@/lib/horairesCentre'
 
@@ -90,12 +90,13 @@ export default function HorairesV2({ availabilities, centres = [], unavailabilit
     openAddModal, isFullyUnavailable, saveUnavail, deleteUnavail,
   } = useConges({ initialUnavailabilities: unavailabilities, teamSize })
 
+  const arriveeDirecte = useRetourApresFeuille(!!addModal, '/dashboard/parametres#horaires')
   // `#conges` (« + Ajouter des congés » de Plus) : la feuille de congé s'ouvre tout de suite.
   // L'ancre est retirée aussitôt, pour qu'un rechargement ne la rouvre pas.
   useEffect(() => {
     if (window.location.hash !== '#conges') return
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    if (!lectureIncomplete) openAddModal(new Date())
+    if (!lectureIncomplete) { arriveeDirecte(); openAddModal(new Date()) }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ancre lue une fois, au montage
   }, [])
 
@@ -200,13 +201,7 @@ export default function HorairesV2({ availabilities, centres = [], unavailabilit
         : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}
     >
       <div className="flex items-center gap-1 pb-3">
-        <Link
-          href="/dashboard/parametres"
-          aria-label={t('Retour à Plus')}
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-        >
-          <ChevronLeft size={22} strokeWidth={2} />
-        </Link>
+        <RetourV2 href="/dashboard/parametres" hrefBureau="/dashboard/parametres#horaires" label={t('Ma page')} ariaLabel={t('Retour à Plus')} />
         <div className="min-w-0 flex-1">
           <h1 className={`text-[21px] leading-none ${titre}`}>{t('Horaires')}</h1>
           {!lectureIncomplete && !vide && (
@@ -305,6 +300,32 @@ export default function HorairesV2({ availabilities, centres = [], unavailabilit
               <div className="mt-1"><Constat ton="ambre" role="status">{t('Aucun créneau n’est réservable pour l’instant.')}</Constat></div>
               <HorairesEtatVideV2 onModele={creerDepuisModele} onAutre={() => ouvrirAjout([])} />
             </>
+          ) : grandEcran ? (
+            // Ordinateur : la semaine d'un coup d'œil, une case cliquable par jour.
+            <ul className="grid grid-cols-7 gap-2.5">
+              {JOURS_AFFICHES.map(jour => {
+                const duJour = plagesDuJour(plages, jour)
+                const ouvert = duJour.length > 0
+                return (
+                  <li key={jour}>
+                    <button
+                      type="button"
+                      onClick={() => setFeuille({ quoi: 'jour', jour })}
+                      disabled={suitGeneral}
+                      className={`flex h-full min-h-[132px] w-full flex-col items-center rounded-[14px] border px-2 py-4 text-center transition-colors enabled:hover:border-[color:var(--v2-color-accent)] disabled:cursor-default ${ouvert ? 'border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)]' : 'border-transparent bg-[color:var(--v2-filet)]'}`}
+                    >
+                      <span className={`text-[15px] ${nom}`}>{t(NOMS_JOURS[jour])}</span>
+                      <span className="flex flex-1 flex-col justify-center gap-1 py-2">
+                        {ouvert
+                          ? duJour.map(pl => <span key={pl.id} className={`text-[14.5px] tabular-nums ${corps}`}>{libellePlage(pl)}</span>)
+                          : <span className={`text-[14px] ${corps} text-[color:var(--v2-color-gris)]`}>{t(FERME)}</span>}
+                      </span>
+                      {!suitGeneral && <span className={`text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Modifier')}</span>}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
           ) : (
             <CarteListe>
               <ul className="divide-y divide-[color:var(--v2-filet)]">
@@ -334,6 +355,7 @@ export default function HorairesV2({ availabilities, centres = [], unavailabilit
           )}
           </div>
 
+          <div className={grandEcran ? 'mt-5 grid grid-cols-2 items-start gap-5 [&>section]:!mt-0' : undefined}>
           <section aria-label={t('Réservation le jour même')} className="mt-[26px]">
             <CarteListe>
               <div className="flex items-center gap-1">
@@ -402,6 +424,7 @@ export default function HorairesV2({ availabilities, centres = [], unavailabilit
               <Ligne label={t('+ Bloquer une période')} onClick={() => openAddModal(new Date())} chevron={false} />
             </CarteListe>
           </section>
+          </div>
         </>
       )}
 

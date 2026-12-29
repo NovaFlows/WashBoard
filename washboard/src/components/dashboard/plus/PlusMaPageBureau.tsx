@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import type { WasherNavigateur } from '@/lib/washerNavigateur'
 import type { Service } from '@/types'
-import { CartePlus, GrilleCartes } from '@/components/dashboard/plus/CartePlus'
+import { BOUTON_CARTE, CartePlus, GrilleCartes } from '@/components/dashboard/plus/CartePlus'
 import { JOURS_AFFICHES, NOMS_COURTS, libellePlage, plagesDuJour, type Plage } from '@/lib/horaires'
 import { formatDureeFr } from '@/lib/pricing'
 import { formatEuros, SITE_URL_FALLBACK } from '@/lib/plan'
@@ -61,11 +61,11 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
           <button type="button" onClick={() => copier('lien', lien)} className={`h-10 rounded-[11px] px-4 text-[13.5px] ${corpsFort} text-white`} style={{ background: 'var(--v2-color-accent)' }}>
             {libelleCopie('lien', t('Copier le lien'))}
           </button>
+          <Link href="/dashboard/parametres/liens" className={BOUTON_CARTE}>{t('Changer mon lien')}</Link>
           <a href={`/book/${washer.slug}`} className={`inline-flex h-10 items-center rounded-[11px] border border-[color:var(--v2-filet-fort)] px-4 text-[13.5px] ${corpsFort} hover:bg-[color:var(--v2-filet)]`}>
             {t('Voir ma page')}
           </a>
         </div>
-        <Link href="/dashboard/parametres/liens" className={`mt-3 inline-block text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Changer mon lien')}</Link>
       </CartePlus>
 
       <CartePlus demi id="zone" titre={t('Ma zone')} sousTitre={t('Jusqu’où vous vous déplacez.')} action={{ href: '/dashboard/parametres/prestations#zone', label: t('Modifier') }}>
@@ -89,11 +89,11 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
         ) : (
           <ul>
             {actives.slice(0, MAX_PRESTATIONS).map(p => (
-              <li key={p.id} className="flex min-h-[44px] items-center gap-4 border-t border-[color:var(--v2-filet)] first:border-t-0">
+              <li key={p.id} className="flex min-h-[56px] items-center gap-4 border-t border-[color:var(--v2-filet)] first:border-t-0">
                 <span className={`min-w-0 flex-1 truncate text-[14px] ${corps}`}>{p.name}</span>
                 <span className={`w-16 shrink-0 text-right text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{formatDureeFr(p.duration_minutes)}</span>
                 <span className={`w-16 shrink-0 text-right text-[14px] ${corpsFort}`}>{formatEuros(p.price)} €</span>
-                <Link href={`${LISTE_PRESTATIONS}&modifier=${p.id}`} aria-label={t('Modifier {name}', { name: p.name })} className={`shrink-0 text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Modifier')}</Link>
+                <Link href={`${LISTE_PRESTATIONS}&modifier=${p.id}`} aria-label={t('Modifier {name}', { name: p.name })} className={`shrink-0 ${BOUTON_CARTE}`}>{t('Modifier')}</Link>
               </li>
             ))}
           </ul>
@@ -101,10 +101,10 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
         {prestations !== undefined && (
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
             {actives.length > MAX_PRESTATIONS && (
-              <Link href={LISTE_PRESTATIONS} className={`text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Voir les {n} prestations', { n: actives.length })}</Link>
+              <Link href={LISTE_PRESTATIONS} className={BOUTON_CARTE}>{t('Voir les {n} prestations', { n: actives.length })}</Link>
             )}
             {enVeille > 0 && <span className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{enVeille > 1 ? t('{n} en veille', { n: enVeille }) : t('1 en veille')}</span>}
-            <Link href={`${LISTE_PRESTATIONS}&ajouter=1`} className={`ml-auto text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('+ Ajouter une prestation')}</Link>
+            <Link href={`${LISTE_PRESTATIONS}&ajouter=1`} className={`ml-auto ${BOUTON_CARTE}`}>{t('+ Ajouter une prestation')}</Link>
           </div>
         )}
       </CartePlus>
@@ -131,7 +131,7 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
                 )
               })}
             </div>
-            <Link href="/dashboard/parametres/horaires#conges" className={`ml-auto mt-3 block w-fit text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('+ Ajouter des congés')}</Link>
+            <Link href="/dashboard/parametres/horaires#conges" className={`ml-auto mt-3 !flex w-fit ${BOUTON_CARTE}`}>{t('+ Ajouter des congés')}</Link>
           </>
         )}
       </CartePlus>

@@ -1,8 +1,8 @@
 'use client'
 
+import { LIEN_BOUTON_BUREAU } from '@/components/dashboard/typographieV2'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { ChevronLeft, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useLigneGlissante, LARGEUR_ACTION_PX } from '@/hooks/useLigneGlissante'
 import { PRESSION, corps, corpsFort, police, titre } from '@/components/dashboard/FeuilleV2'
@@ -19,6 +19,7 @@ import {
   supprimerDepense, supprimerRecurrent,
 } from '@/lib/depensesApi'
 import { BoutonSupprimerSurvol } from '@/components/dashboard/BoutonSupprimerSurvol'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // « Dépenses » — refonte 2026, destination NEUVE, ouverte depuis Chiffres › Argent
@@ -242,7 +243,7 @@ export default function DepensesV2() {
                     type="button"
                     onClick={() => void basculer(r)}
                     disabled={bascule === r.id}
-                    className={`min-h-9 text-[13px] ${corpsFort} disabled:opacity-50`}
+                    className={`min-h-9 text-[13px] ${corpsFort} disabled:opacity-50 ${LIEN_BOUTON_BUREAU}`}
                     style={{ color: 'var(--v2-color-accent)' }}
                   >
                     {r.active ? t('Mettre en pause') : t('Reprendre')}
@@ -250,7 +251,7 @@ export default function DepensesV2() {
                   <button
                     type="button"
                     onClick={() => { setSuppressionErreur(null); setSuppression({ quoi: 'recurrent', recurrent: r }) }}
-                    className={`min-h-9 text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`}
+                    className={`min-h-9 text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)] ${LIEN_BOUTON_BUREAU}`}
                   >
                     {t('Supprimer')}
                   </button>
@@ -266,18 +267,7 @@ export default function DepensesV2() {
   return (
     <div className={`${grandEcran ? '' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3'} pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]`}>
       <div className="flex items-center gap-1 pb-2">
-        {/* « Retour à Chiffres » n'a de sens que dans la pile mobile : sur grand écran, le rail
-            de gauche (RailBureauV2) donne déjà ce chemin, et la flèche aurait fait double
-            emploi avec lui pour une destination qui n'existe que depuis Chiffres. */}
-        {!grandEcran && (
-          <Link
-            href="/dashboard/chiffres"
-            aria-label={t('Retour à Chiffres')}
-            className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-          >
-            <ChevronLeft size={22} strokeWidth={2} />
-          </Link>
-        )}
+        <RetourV2 href="/dashboard/chiffres" label={t('Chiffres')} ariaLabel={t('Retour à Chiffres')} />
         <div className="min-w-0 flex-1">
           <h1 className={`text-[24px] leading-none ${titre}`}>{t('Dépenses')}</h1>
           <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>

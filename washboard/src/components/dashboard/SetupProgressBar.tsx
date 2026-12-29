@@ -1,5 +1,6 @@
 'use client'
 
+import { LIEN_BOUTON_BUREAU } from '@/components/dashboard/typographieV2'
 import Link from 'next/link'
 import { usePreferenceLocale } from '@/hooks/usePreferenceLocale'
 import {
@@ -153,7 +154,7 @@ export function SetupProgressBar({ progress }: { progress: SetupProgress }) {
         <button
           type="button"
           onClick={() => setCachee('1')}
-          className={c.discret}
+          className={`${c.discret} ${LIEN_BOUTON_BUREAU}`}
         >
           {t('Masquer')}
         </button>

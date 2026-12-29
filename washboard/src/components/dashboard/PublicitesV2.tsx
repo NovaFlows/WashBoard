@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, Copy, Check, Plus, AlertTriangle, Clock, Megaphone } from 'lucide-react'
+import { ChevronRight, Copy, Check, Plus, AlertTriangle, Clock, Megaphone } from 'lucide-react'
 import { Repliable } from '@/components/dashboard/PrestationsUiV2'
 import { Feuille, BOUTON } from '@/components/dashboard/FeuilleV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
@@ -13,6 +13,7 @@ import {
   inventaireFormats, synthese, joursDepuisBudget, budgetAVerifier, SEUIL_FIABILITE,
   type BilanCreation, type CampagneAffichee, type Format, type Plateforme,
 } from '@/lib/campagne'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT , useLocale } from '@/components/i18n/I18nProvider'
 import { trans } from '@/lib/i18n/trans'
 import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
@@ -562,13 +563,7 @@ export default function PublicitesV2({ campagnes, baseUrl, indisponible }: Publi
       style={!indisponible && !grandEcran ? { paddingBottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))' } : undefined}
     >
       <div className="flex items-center gap-1 pb-3">
-        <Link
-          href="/dashboard/clients"
-          aria-label={t('Retour à Clients')}
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-        >
-          <ChevronLeft size={22} strokeWidth={2} />
-        </Link>
+        <RetourV2 href="/dashboard/clients" label={t('Clients')} ariaLabel={t('Retour à Clients')} />
         <div className="min-w-0 flex-1">
           <h1 className={`text-[21px] leading-none ${titre}`}>{t('Publicités')}</h1>
           <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{sousTitre}</p>

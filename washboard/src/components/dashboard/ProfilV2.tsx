@@ -1,9 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft } from 'lucide-react'
 import { CarteListe } from '@/components/dashboard/ListeV2'
 import { LigneDeuxNiveaux as Ligne } from '@/components/dashboard/PrestationsUiV2'
 import { Section } from '@/components/dashboard/PrestationsV2'
@@ -28,6 +26,7 @@ import { infosFacturationManquantes } from '@/lib/facture'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2 from '@/components/dashboard/ListeReglagesV2'
 import type { WasherNavigateur } from '@/lib/washerNavigateur'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // « Mon profil » — refonte 2026, destination NEUVE de « Plus » (Alexandre, 2026-09-26 : la
@@ -129,13 +128,7 @@ export default function ProfilV2({ washer, email, peutEquipe, peutComptes = fals
       : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}
     >
       <div className="flex items-center gap-1 pb-2">
-        <Link
-          href="/dashboard/parametres"
-          aria-label={t('Retour à Plus')}
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-        >
-          <ChevronLeft size={22} strokeWidth={2} />
-        </Link>
+        <RetourV2 href="/dashboard/parametres" hrefBureau="/dashboard/parametres/compte#entreprise" label={t('Mon compte')} ariaLabel={t('Retour à Plus')} />
         <div className="min-w-0 flex-1">
           <h1 className={`text-[24px] leading-none ${titre}`}>{t('Mon profil')}</h1>
           <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
@@ -153,6 +146,8 @@ export default function ProfilV2({ washer, email, peutEquipe, peutComptes = fals
         />
       )}
 
+      <div className={grandEcran ? 'mt-2 grid grid-cols-2 items-start gap-5' : undefined}>
+      <div className={grandEcran ? 'min-w-0 [&>section:first-child]:!mt-0' : undefined}>
       <Section titre={t('Mon entreprise')}>
         <CarteListe>
           <ul className="divide-y divide-[color:var(--v2-filet)]">
@@ -166,12 +161,15 @@ export default function ProfilV2({ washer, email, peutEquipe, peutComptes = fals
               onClick={() => (peutEquipe ? setFeuille('equipe') : router.push('/dashboard/abonnement'))}
             />
             {peutComptes && (
-              <Ligne label={t('Mes laveurs')} valeur={t('Comptes et mots de passe')} onClick={() => router.push('/dashboard/parametres/equipe')} />
+              <Ligne label={t('Mes laveurs')} valeur={t('Comptes et mots de passe')} actionBureau={t('Ouvrir')} onClick={() => router.push('/dashboard/parametres/equipe')} />
             )}
           </ul>
         </CarteListe>
       </Section>
 
+      </div>
+
+      <div className={grandEcran ? 'min-w-0 [&>section:first-child]:!mt-0' : undefined}>
       <Section titre={t('Facturation')}>
         <CarteListe>
           <ul>
@@ -205,17 +203,22 @@ export default function ProfilV2({ washer, email, peutEquipe, peutComptes = fals
               <Ligne
                 label={t('Mettre mon compte en pause')}
                 valeur={t('Masque votre page de réservation. Réversible.')}
+                actionBureau={t('Mettre en pause')}
                 onClick={() => setFeuille('pause')}
               />
               <Ligne
                 label={t('Supprimer mon compte')}
                 valeur={t('Efface vos données après 30 jours.')}
+                actionBureau={t('Supprimer')}
                 onClick={() => setFeuille('suppression')}
               />
             </ul>
           </CarteListe>
         </Section>
       )}
+
+      </div>
+      </div>
 
       {feuille === 'nom' && (
         <FeuilleTexteV2

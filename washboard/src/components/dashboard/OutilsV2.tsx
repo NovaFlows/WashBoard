@@ -1,8 +1,8 @@
 'use client'
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import Link from 'next/link'
-import { Check, ChevronLeft, Copy } from 'lucide-react'
+import RetourV2 from '@/components/dashboard/RetourV2'
+import { Check, Copy } from 'lucide-react'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { BOUTON, CHAMP, PRESSION, corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
 import { Constat, ConfirmationSuppression } from '@/components/dashboard/PrestationsUiV2'
@@ -205,7 +205,7 @@ export default function OutilsV2({ etat: initial, liste }: { etat: EtatLiaison; 
 
   const contenu = <div className={grandEcran ? 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
     <div className="flex items-center gap-1 pb-3">
-      <Link href="/dashboard/parametres" aria-label={t('Retour à Plus')} className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center"><ChevronLeft size={22} strokeWidth={2} /></Link>
+      <RetourV2 href="/dashboard/parametres" hrefBureau="/dashboard/parametres/compte#outils" label={t('Mon compte')} ariaLabel={t('Retour à Plus')} />
       <div className="min-w-0 flex-1">
         <h1 className={`text-[24px] leading-none ${titre}`}>{t('Relier mes outils')}</h1>
         <p className={`mt-1.5 text-[13px] ${corps} ${GRIS}`}>{t('Répondez aux deux questions : WashBoard vous dit si vous avez quelque chose à faire.')}</p>

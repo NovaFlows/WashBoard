@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { ReglageAvisV2, ReglageRappelV2, ReglageRelanceV2, VoletExpediteur } from '@/components/dashboard/ReglageAutomatismeV2'
 import { Interrupteur } from '@/components/dashboard/PrestationsUiV2'
 import { ChampExpediteurSms } from '@/components/dashboard/FeuillesReglagesV2'
@@ -20,6 +20,7 @@ import { cleClient } from '@/lib/clientProfile'
 import FeuilleMessageProgrammeV2, { type ResultatMessage } from '@/components/dashboard/FeuilleMessageProgrammeV2'
 import { requiredPlanLabel } from '@/lib/plan'
 import { normaliserHeures, rappelsActifs } from '@/lib/rappelsRdv'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 import { lienReservationPublic } from '@/lib/slug'
@@ -416,13 +417,7 @@ export default function MessagesAutomatiquesV2({
       className={`${grandEcran ? '' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3'} pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}
     >
       <div className="flex items-center gap-1 pb-3">
-        <Link
-          href="/dashboard/clients"
-          aria-label={t('Retour à Clients')}
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-        >
-          <ChevronLeft size={22} strokeWidth={2} />
-        </Link>
+        <RetourV2 href="/dashboard/clients" label={t('Clients')} ariaLabel={t('Retour à Clients')} />
         <div className="min-w-0">
           <h1 className={`text-[21px] leading-none ${titre}`}>{t('Messages automatiques')}</h1>
           <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{sousTitre}</p>

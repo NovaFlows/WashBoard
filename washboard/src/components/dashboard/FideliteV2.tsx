@@ -1,8 +1,8 @@
 'use client'
 
+import { LIEN_BOUTON_BUREAU } from '@/components/dashboard/typographieV2'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
 import { BOUTON, CHAMP, ETIQUETTE, PRESSION, corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
 import { Interrupteur } from '@/components/dashboard/PrestationsUiV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
@@ -10,6 +10,7 @@ import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard
 import { TAMPONS_PROPOSES, phraseCarte, recompenseCourte, type ReglagesFidelite, type TypeRecompense } from '@/lib/fidelite'
 import { COULEUR_CARTE_DEFAUT, FINITIONS_CARTE, LIBELLES_FINITION, NUANCES_CARTE, couleurCarte, type EmblemeCarte, type FinitionCarte } from '@/lib/carteFidelite'
 import CarteFidelite3D, { type CommandesCarte, type ScenarioCarte } from '@/components/fidelite/CarteFidelite3D'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { trans } from '@/lib/i18n/trans'
 
@@ -133,9 +134,7 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
       ? 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'
       : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
       <div className="flex items-center gap-1 pb-3">
-        <Link href="/dashboard/parametres/remises" aria-label={t('Retour à Remises et fidélité')} className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]">
-          <ChevronLeft size={22} strokeWidth={2} />
-        </Link>
+        <RetourV2 href="/dashboard/parametres/remises" hrefBureau="/dashboard/parametres/argent#fidelite" label={t('Mon argent')} ariaLabel={t('Retour à Remises et fidélité')} />
         <div className="min-w-0 flex-1">
           <h1 className={`text-[24px] leading-none ${titre}`}>{t('Carte de fidélité')}</h1>
           <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Faites revenir vos clients')}</p>
@@ -157,7 +156,8 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
           </section>
 
           {b.actif && (
-            <>
+            <div className={grandEcran ? 'grid grid-cols-2 items-start gap-5' : 'flex flex-col gap-[22px]'}>
+            <div className="flex min-w-0 flex-col gap-[22px]">
               <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
                 <p className={ETIQUETTE}>{t('Nombre de tampons pour une récompense')}</p>
                 <div className="flex flex-wrap gap-2">
@@ -199,12 +199,14 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
                 )}
                 <p className={`mt-2.5 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('Appliquée automatiquement à la réservation suivante{v0}. Vous pouvez ajouter ou retirer un tampon depuis la fiche d’un client.', { v0: b.recompense === 'offerte' ? '' : t(', sur la prestation et ses options (pas sur le déplacement)') })}</p>
               </section>
+            </div>
 
+            <div className="flex min-w-0 flex-col gap-[22px]">
               <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
-                <div className="flex items-baseline justify-between gap-3">
+                <div className="flex items-baseline justify-between gap-3 min-[880px]:items-center">
                   <p className={`${ETIQUETTE} !mb-0`}>{t('Ce que voit le client')}</p>
                   <button type="button" onClick={() => setLecture(l => ({ cle: l.cle + 1, scenario: 'tampon' }))}
-                    className={`shrink-0 text-[13px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4`}>
+                    className={`shrink-0 text-[13px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4 ${LIEN_BOUTON_BUREAU}`}>
                     {t('Rejouer l’animation')}
                   </button>
                 </div>
@@ -277,16 +279,17 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
                   </p>
                 )}
               </section>
-            </>
+            </div>
+            </div>
           )}
 
           {erreur && <Constat>{erreur}</Constat>}
 
-          <div className="flex flex-col gap-2">
-            <button type="button" onClick={enregistrer} disabled={enregistrement} className={`${BOUTON} w-full`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
+          <div className={grandEcran ? 'flex flex-row-reverse items-center gap-6' : 'flex flex-col gap-2'}>
+            <button type="button" onClick={enregistrer} disabled={enregistrement} className={`${BOUTON} ${grandEcran ? 'w-60' : 'w-full'}`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
               {enregistrement ? t('Enregistrement…') : fait ? t('Enregistré') : t('Enregistrer')}
             </button>
-            <a href={`/book/${slug}`} target="_blank" rel="noopener" className={`mt-1 self-center text-[13.5px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4`}>
+            <a href={`/book/${slug}`} target="_blank" rel="noopener" className={`mt-1 self-center text-[13.5px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4 ${LIEN_BOUTON_BUREAU}`}>
               {t('Voir ma page de réservation')}
             </a>
           </div>
@@ -301,7 +304,7 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
       <div className="w-full">
         <ListeReglagesV2 {...liste} selection="remises" />
       </div>
-      <div className="min-w-0 max-w-[620px] flex-1">{contenu}</div>
+      <div className="min-w-0 flex-1">{contenu}</div>
     </div>
   )
 }

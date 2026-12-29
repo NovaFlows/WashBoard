@@ -1,8 +1,7 @@
 'use client'
 
+import { LIEN_BOUTON_BUREAU } from '@/components/dashboard/typographieV2'
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
 import { BOUTON, CHAMP, ETIQUETTE, PRESSION, corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
 import { Interrupteur } from '@/components/dashboard/PrestationsUiV2'
 import { lireQrCode } from '@/lib/lireQrCode'
@@ -14,6 +13,7 @@ import EncartAcompte from '@/components/booking/EncartAcompte'
 import {
   APPLIS_PAIEMENT, DELAIS_PAIEMENT, estLienWero, formaterIban, ibanValide, normaliserIban, DELAIS_REMBOURSEMENT, conditionsAcompte, montantAcompte, moyensPaiement, type LiensPaiement, type ReglagesAcompte, type TypeAcompte,
 } from '@/lib/acompte'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import ChampTelephone from '@/components/ui/ChampTelephone'
 import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
@@ -141,9 +141,7 @@ export default function AcompteV2({ slug, liste }: { slug: string; liste: Reglag
       ? 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'
       : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
       <div className="flex items-center gap-1 pb-3">
-        <Link href="/dashboard/parametres" aria-label={t('Retour à Plus')} className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]">
-          <ChevronLeft size={22} strokeWidth={2} />
-        </Link>
+        <RetourV2 href="/dashboard/parametres" hrefBureau="/dashboard/parametres/argent#acompte" label={t('Mon argent')} ariaLabel={t('Retour à Plus')} />
         <div className="min-w-0 flex-1">
           <h1 className={`text-[24px] leading-none ${titre}`}>{t('Acompte')}</h1>
           <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Payé par vos propres liens de paiement')}</p>
@@ -165,7 +163,8 @@ export default function AcompteV2({ slug, liste }: { slug: string; liste: Reglag
           </section>
 
           {b.actif && (
-            <>
+            <div className={grandEcran ? 'grid grid-cols-2 items-start gap-5' : 'flex flex-col gap-[22px]'}>
+            <div className="flex min-w-0 flex-col gap-[22px]">
               <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
                 <p className={ETIQUETTE}>{t('Montant')}</p>
                 <div className="flex gap-2.5">
@@ -203,7 +202,9 @@ export default function AcompteV2({ slug, liste }: { slug: string; liste: Reglag
                   ))}
                 </div>
               </section>
+            </div>
 
+            <div className="flex min-w-0 flex-col gap-[22px]">
               <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
@@ -309,16 +310,17 @@ export default function AcompteV2({ slug, liste }: { slug: string; liste: Reglag
                   moyens={moyensPaiement({ liens: b.liens, virementPropose: b.virementActif, weroPropose: b.weroActif })}
                 />
               </section>
-            </>
+            </div>
+            </div>
           )}
 
           {erreur && <Constat>{erreur}</Constat>}
 
-          <div className="flex flex-col gap-2">
-            <button type="button" onClick={enregistrer} disabled={enregistrement} className={`${BOUTON} w-full`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
+          <div className={grandEcran ? 'flex flex-row-reverse items-center gap-6' : 'flex flex-col gap-2'}>
+            <button type="button" onClick={enregistrer} disabled={enregistrement} className={`${BOUTON} ${grandEcran ? 'w-60' : 'w-full'}`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
               {enregistrement ? t('Enregistrement…') : fait ? t('Enregistré') : t('Enregistrer')}
             </button>
-            <a href={`/book/${slug}`} target="_blank" rel="noopener" className={`mt-1 self-center text-[13.5px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4`}>
+            <a href={`/book/${slug}`} target="_blank" rel="noopener" className={`mt-1 self-center text-[13.5px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4 ${LIEN_BOUTON_BUREAU}`}>
               {t('Voir ma page de réservation')}
             </a>
           </div>
@@ -333,7 +335,7 @@ export default function AcompteV2({ slug, liste }: { slug: string; liste: Reglag
       <div className="w-full">
         <ListeReglagesV2 {...liste} selection="acompte" />
       </div>
-      <div className="min-w-0 max-w-[620px] flex-1">{contenu}</div>
+      <div className="min-w-0 flex-1">{contenu}</div>
     </div>
   )
 }

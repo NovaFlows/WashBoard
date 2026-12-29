@@ -10,10 +10,11 @@ import {
 } from '@/lib/plan'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { formatDateFR } from '@/lib/subscription'
 import { BlocParrainageOffre } from '@/components/dashboard/ParrainageV2'
-import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
+import { LIEN_BOUTON_BUREAU, police, corps, corpsFort, nom, titre } from '@/components/dashboard/typographieV2'
 
 export type PropsAbonnement = {
   subscriptionStatus: string
@@ -147,13 +148,17 @@ export default function AbonnementV2({
         ? `space-y-5 text-[color:var(--v2-color-encre)] ${police}`
         : `max-w-3xl mx-auto space-y-5 -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-6 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}
     >
-      <div>
+      <div className={grandEcran ? 'flex items-center' : undefined}>
+        {grandEcran && <RetourV2 hrefBureau="/dashboard/parametres/compte#abonnement" label={t('Mon compte')} ariaLabel={t('Retour à Plus')} />}
+        <div>
         <h1 className={grandEcran ? `text-[20px] ${titre}` : `text-[21px] ${titre}`}>{t('Mon offre')}</h1>
         <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
           {t('Ce que vous payez, ce qu’il vous reste, ce que vous pourriez prendre')}
         </p>
+        </div>
       </div>
 
+      <div className={grandEcran ? 'grid grid-cols-2 items-start gap-5' : 'space-y-5'}>
       {/* ── Ce que je paie aujourd'hui : le héros de l'écran ───────────────── */}
       <section className={`${CARTE} px-4 py-4`}>
         <div className="flex items-start justify-between gap-3">
@@ -207,6 +212,7 @@ export default function AbonnementV2({
         </div>
       </section>
 
+      <div className="space-y-5">
       <BlocParrainageOffre />
 
       {/* ── Ce qu'il me reste ──────────────────────────────────────────────── */}
@@ -235,6 +241,9 @@ export default function AbonnementV2({
         </section>
       )}
 
+      </div>
+      </div>
+
       {/* ── Ce que je pourrais prendre ─────────────────────────────────────── */}
       <section>
         <div className="flex items-baseline justify-between gap-3">
@@ -249,7 +258,7 @@ export default function AbonnementV2({
                 role="tab"
                 aria-selected={facturation === cle}
                 onClick={() => setFacturation(cle)}
-                className={`h-9 shrink-0 rounded-[var(--v2-radius-pilule)] px-3.5 text-[12.5px] ${corpsFort} transition-colors ${
+                className={`h-10 shrink-0 rounded-[var(--v2-radius-pilule)] px-4 text-[13.5px] ${corpsFort} transition-colors ${
                   facturation === cle
                     ? 'border border-[color:var(--v2-color-encre)] bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]'
                     : 'border border-[color:var(--v2-filet-fort)] bg-transparent text-[color:var(--v2-color-gris)]'
@@ -267,13 +276,13 @@ export default function AbonnementV2({
               : `${formatEuros(PLAN_PRICES[PLAN_HISTORIQUE])} €/mois` })}</p>
         )}
 
-        <div className="mt-3 space-y-3">
+        <div className={grandEcran ? 'mt-3 grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-3' : 'mt-3 space-y-3'}>
           {PLAN_CARDS.map(carte => {
             const actuelle = !grandfathered && plan === carte.key
             return (
               <article
                 key={carte.key}
-                className={`${CARTE} px-4 py-4`}
+                className={`${CARTE} flex flex-col px-4 py-4`}
                 style={actuelle ? { borderColor: 'var(--v2-color-accent)' } : undefined}
               >
                 <div className="flex items-baseline justify-between gap-3">
@@ -317,7 +326,7 @@ export default function AbonnementV2({
                   {t(carte.tagline)}
                 </p>
 
-                <ul className="mt-3 space-y-1.5">
+                <ul className="mt-3 flex-1 space-y-1.5">
                   {carte.features.map(f => (
                     <li key={f} className={`flex items-start gap-2 text-[13px] leading-snug ${corps}`}>
                       <Check size={14} strokeWidth={2.5} className="mt-0.5 shrink-0" style={{ color: 'var(--v2-color-vert)' }} aria-hidden />
@@ -386,7 +395,7 @@ export default function AbonnementV2({
       {/* ── Questions fréquentes ───────────────────────────────────────────── */}
       <section className={`${CARTE} overflow-hidden`}>
         <h2 className={`px-4 pt-4 text-[14px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t('Questions fréquentes')}</h2>
-        <div className="mt-1 divide-y divide-[color:var(--v2-filet)]">
+        <div className={grandEcran ? 'mt-1 grid grid-cols-2 pb-2' : 'mt-1 divide-y divide-[color:var(--v2-filet)]'}>
           {[
             { q: t('Comment annuler mon abonnement ?'), r: t('Écrivez-nous à novaflows.pro@gmail.com. La résiliation prend effet à la fin de la période payée : vous gardez l’accès jusque-là.') },
             { q: t('Mes données sont-elles conservées si j’arrête ?'), r: t('Oui : clients, rendez-vous et historique sont gardés 30 jours après la résiliation.') },
@@ -403,7 +412,7 @@ export default function AbonnementV2({
 
       <p className={`text-center text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
         {t('Une question sur les offres ?')}{' '}
-        <Link href="/dashboard/assistance" className={corpsFort} style={{ color: 'var(--v2-color-accent)' }}>
+        <Link href="/dashboard/assistance" className={`${corpsFort} min-[880px]:ml-2 ${LIEN_BOUTON_BUREAU}`} style={{ color: 'var(--v2-color-accent)' }}>
           {t('Écrire à l’équipe')}
         </Link>
       </p>
@@ -417,7 +426,7 @@ export default function AbonnementV2({
       <div className="w-full">
         <ListeReglagesV2 {...liste} selection="abonnement" />
       </div>
-      <div className="min-w-0 max-w-[720px] flex-1">{contenu}</div>
+      <div className="min-w-0 flex-1">{contenu}</div>
     </div>
   )
 }

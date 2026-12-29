@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, Mail, MessageSquare, Phone, Trash2 } from 'lucide-react'
+import { Mail, MessageSquare, Phone, Trash2 } from 'lucide-react'
+import RetourV2 from '@/components/dashboard/RetourV2'
+import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useT, useLocale } from '@/components/i18n/I18nProvider'
 import { jourLocal, lienAppel, lienEmail, libelleDepartement, lienSms, messageRelance, ZONE_INCONNUE, type VueProspects } from '@/lib/demandesAbandonnees'
 import ModeleRelanceV2 from '@/components/dashboard/ModeleRelanceV2'
@@ -81,6 +83,7 @@ export default function DemandesAbandonneesV2({ vue, page, pages, comptes, jour,
   lienReservation?: string
 }) {
   const t = useT()
+  const grandEcran = useGrandEcran()
   const loc = useLocale()
   const router = useRouter()
   // Les lignes retirées d'un geste, tout de suite, le temps que le serveur renvoie la page à jour.
@@ -118,11 +121,9 @@ export default function DemandesAbandonneesV2({ vue, page, pages, comptes, jour,
   const quand = (iso: string) => new Date(iso).toLocaleString(loc, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: fuseau })
 
   return (
-    <div className={`max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}>
+    <div className={`${grandEcran ? '' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3'} pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}>
       <div className="flex items-center gap-1 pb-3">
-        <Link href="/dashboard/clients" aria-label={t('Retour à Clients')} className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]">
-          <ChevronLeft size={22} strokeWidth={2} />
-        </Link>
+        <RetourV2 href="/dashboard/clients" label={t('Clients')} ariaLabel={t('Retour à Clients')} />
         <div className="min-w-0">
           <h1 className={`text-[21px] leading-none ${titre}`}>{t('Prospects')}</h1>
           <p className={`mt-1.5 text-[13px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>{t('Ces personnes sont venues sur votre page de réservation et ont laissé leurs coordonnées, mais n’ont pas terminé la réservation. Rappelez-les pour les aider à finir. Elles disparaissent d’elles-mêmes dès qu’elles réservent.')}</p>
@@ -134,7 +135,7 @@ export default function DemandesAbandonneesV2({ vue, page, pages, comptes, jour,
       <div className="mb-3 flex gap-2" role="tablist">
         {([['a_rappeler', t('À rappeler'), comptes.aRappeler], ['contactees', t('Contactés'), comptes.contactees]] as const).map(([cle, libelle, n]) => (
           <Link key={cle} href={adresse(cle, 1)} role="tab" aria-selected={vue === cle}
-            className={`inline-flex h-9 items-center rounded-full px-3.5 text-[13px] ${corpsFort} ${vue === cle ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]' : 'border border-[color:var(--v2-filet)] text-[color:var(--v2-color-gris)]'}`}>
+            className={`inline-flex h-10 items-center rounded-full px-4 text-[13.5px] ${corpsFort} ${vue === cle ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]' : 'border border-[color:var(--v2-filet)] text-[color:var(--v2-color-gris)]'}`}>
             {libelle} · {n}
           </Link>
         ))}
@@ -168,7 +169,7 @@ export default function DemandesAbandonneesV2({ vue, page, pages, comptes, jour,
           {vue === 'a_rappeler' && (jour || zone) ? t('Aucun prospect pour ces filtres.') : vue === 'a_rappeler' ? t('Aucun prospect à rappeler pour le moment. Quand un visiteur laisse ses coordonnées sur votre page de réservation sans la terminer, il apparaît ici aussitôt.') : t('Aucune demande marquée comme contactée.')}
         </p>
       ) : (
-        <ul className="space-y-2.5">
+        <ul className={grandEcran ? 'grid grid-cols-2 items-start gap-3' : 'space-y-2.5'}>
           {visibles.map(d => {
             const message = messageRelance(nomLaveur, d.nom, d.prestation, modele, lienReservation)
             return (

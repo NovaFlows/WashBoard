@@ -1,10 +1,13 @@
 'use client'
 
+import { LIEN_BOUTON_BUREAU } from '@/components/dashboard/typographieV2'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Check, ChevronLeft } from 'lucide-react'
-import { BOUTON as BOUTON_FEUILLE, Feuille, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
+import { BOUTON as BOUTON_FEUILLE, Feuille, corps, corpsFort, police, titre } from '@/components/dashboard/FeuilleV2'
 import { Pastille } from '@/components/dashboard/LaveursAgenda'
+import RetourV2 from '@/components/dashboard/RetourV2'
+import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { MOT_DE_PASSE_MIN } from '@/lib/membresRegles'
 import { PALETTE_LAVEURS, couleursDesLaveurs } from '@/lib/couleursLaveurs'
@@ -22,6 +25,7 @@ const BOUTON = 'h-11 rounded-[var(--v2-radius-bouton)] px-4 text-[14px] font-sem
 
 export default function EquipeLaveursV2() {
   const t = useT()
+  const grandEcran = useGrandEcran()
   const loc = useLocale()
   const [membres, setMembres] = useState<Membre[]>([])
   // Laveur qu'on s'apprête à désactiver ou supprimer alors qu'il a des rendez-vous à venir : la fenêtre les liste.
@@ -136,10 +140,14 @@ export default function EquipeLaveursV2() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-24 pt-4">
+    <div className={grandEcran ? `pb-10 text-[color:var(--v2-color-encre)] ${police}` : 'mx-auto w-full max-w-xl px-4 pb-24 pt-4'}>
+      {grandEcran ? (
+        <div className="mb-3"><RetourV2 href="/dashboard/parametres/profil" label={t('Mon profil')} ariaLabel={t('Mon profil')} /></div>
+      ) : (
       <Link href="/dashboard/parametres/profil" className={`mb-3 inline-flex items-center gap-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
         <ChevronLeft size={16} aria-hidden /> {t('Mon profil')}
       </Link>
+      )}
       <h1 className={`text-[24px] ${titre}`}>{t('Mes laveurs')}</h1>
       <p className={`mt-1 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
         {t('Créez un compte pour chacun de vos laveurs. Ils se connectent avec l’identifiant généré par WashBoard et le mot de passe que vous choisissez, puis voient leur propre agenda.')}
@@ -163,7 +171,8 @@ export default function EquipeLaveursV2() {
         </div>
       )}
 
-      <form onSubmit={ajouter} className="mt-6 space-y-3">
+      <div className={grandEcran ? 'mt-6 grid grid-cols-[minmax(320px,420px)_minmax(0,1fr)] items-start gap-6' : undefined}>
+      <form onSubmit={ajouter} className={grandEcran ? 'space-y-3 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-5' : 'mt-6 space-y-3'}>
         <h2 className={`text-[16px] ${titre}`}>{t('Ajouter un laveur')}</h2>
         <input className={CHAMP} value={nom} onChange={e => setNom(e.target.value)} placeholder={t('Prénom et nom')} maxLength={60} required autoComplete="off" />
         <input className={CHAMP} value={motDePasse} onChange={e => setMotDePasse(e.target.value)} placeholder={t('Mot de passe ({min} caractères minimum)', { min: MOT_DE_PASSE_MIN })} minLength={MOT_DE_PASSE_MIN} maxLength={72} required autoComplete="new-password" />
@@ -173,7 +182,8 @@ export default function EquipeLaveursV2() {
         </button>
       </form>
 
-      <h2 className={`mt-8 text-[16px] ${titre}`}>{t('Vos laveurs')}</h2>
+      <div className="min-w-0">
+      <h2 className={`${grandEcran ? '' : 'mt-8 '}text-[16px] ${titre}`}>{t('Vos laveurs')}</h2>
       {charge && membres.length === 0 && (
         <p className={`mt-2 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Aucun laveur pour le moment.')}</p>
       )}
@@ -228,10 +238,10 @@ export default function EquipeLaveursV2() {
                 })}
               </div>
             </div>
-            <div className="mt-3 flex flex-wrap gap-4 text-[13px]">
-              <button type="button" className="underline" onClick={() => (m.active && (m.rdvAVenir ?? 0) > 0 ? void demander(m, 'desactivation') : modifier(m.id, { actif: !m.active }))}>{m.active ? t('Désactiver') : t('Réactiver')}</button>
-              <button type="button" className="underline" onClick={() => ouvrir(m.id, 'mot_de_passe')}>{t('Nouveau mot de passe')}</button>
-              <button type="button" className="text-[color:var(--v2-color-rouge)] underline" onClick={() => ((m.rdvAVenir ?? 0) > 0 ? void demander(m, 'suppression') : ouvrir(m.id, 'suppression'))}>{t('Supprimer')}</button>
+            <div className="mt-3 flex flex-wrap gap-4 text-[13px] min-[880px]:gap-2">
+              <button type="button" className={`underline ${LIEN_BOUTON_BUREAU}`} onClick={() => (m.active && (m.rdvAVenir ?? 0) > 0 ? void demander(m, 'desactivation') : modifier(m.id, { actif: !m.active }))}>{m.active ? t('Désactiver') : t('Réactiver')}</button>
+              <button type="button" className={`underline ${LIEN_BOUTON_BUREAU}`} onClick={() => ouvrir(m.id, 'mot_de_passe')}>{t('Nouveau mot de passe')}</button>
+              <button type="button" className={`text-[color:var(--v2-color-rouge)] underline ${LIEN_BOUTON_BUREAU}`} onClick={() => ((m.rdvAVenir ?? 0) > 0 ? void demander(m, 'suppression') : ouvrir(m.id, 'suppression'))}>{t('Supprimer')}</button>
             </div>
             {action?.id === m.id && action.type === 'mot_de_passe' && (
               <form onSubmit={e => void validerMotDePasse(e, m)} className="mt-3 space-y-2">
@@ -257,6 +267,8 @@ export default function EquipeLaveursV2() {
           </li>
         ))}
       </ul>
+      </div>
+      </div>
 
       {fenetre && (
         <Feuille

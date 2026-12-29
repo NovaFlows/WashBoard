@@ -146,7 +146,7 @@ function FlecheRetourDocuments() {
           router.back()
         }
       }}
-      className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
+      className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)] min-[880px]:hidden"
     >
       <ChevronLeft size={22} strokeWidth={2} />
     </Link>

@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ChevronLeft, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import type { Availability, Service, ServiceCategory, ZoneConfig } from '@/types'
 import { usePrestationsV2 } from '@/hooks/usePrestationsV2'
 import { useLigneGlissante, LARGEUR_ACTION_PX } from '@/hooks/useLigneGlissante'
 import { BOUTON, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
-import { CarteListe, Chevron, Ligne } from '@/components/dashboard/ListeV2'
+import { ActionLigne, CarteListe, Chevron, Ligne } from '@/components/dashboard/ListeV2'
 import FeuillePrestationV2 from '@/components/dashboard/FeuillePrestationV2'
 import FeuilleCategorieV2 from '@/components/dashboard/FeuilleCategorieV2'
 import FeuilleZoneV2 from '@/components/dashboard/FeuilleZoneV2'
@@ -24,10 +24,12 @@ import {
 import { formatDureeFr } from '@/lib/pricing'
 import { resumeZone } from '@/lib/zoneForm'
 import { enregistrerZoneCreneaux } from '@/lib/zoneApi'
+import { useRetourApresFeuille } from '@/hooks/useRetourApresFeuille'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { CLE_ANNONCE_DEVIS } from '@/lib/demandesDevis'
 import { contientDuSurDevis, prestationSurDevis } from '@/lib/surDevis'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // « Prestations et prix » — refonte 2026, destination NEUVE de « Plus » (la
@@ -212,6 +214,7 @@ function LignePrestation({ service, categorie, typeDemande, avecDevis, onOuvrir,
   onSupprimer: () => void
 }) {
   const t = useT()
+  const grandEcran = useGrandEcran()
   const reservable = estReservable(service)
   const sansType = !typeDemande && reservable
   const prix = prixListe(sansType ? prestationsSelonLeType([service], { demander_type_vehicule: false })[0] : service)
@@ -244,7 +247,7 @@ function LignePrestation({ service, categorie, typeDemande, avecDevis, onOuvrir,
         <button
           type="button"
           onClick={() => { if (!clicAbsorbe()) onOuvrir() }}
-          className="flex min-h-[60px] w-full items-center gap-3 py-2.5 text-left"
+          className="group flex min-h-[60px] w-full items-center gap-3 py-2.5 text-left"
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className={`truncate text-[15.5px] ${nom}`}>{service.name}</span>
@@ -277,7 +280,7 @@ function LignePrestation({ service, categorie, typeDemande, avecDevis, onOuvrir,
             {prix.des && !surDevis && <span className={`mr-1 text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('dès')}</span>}
             {surDevis ? t('Sur devis') : prix.montant}
           </span>
-          <Chevron />
+          {grandEcran ? <ActionLigne>{t('Modifier')}</ActionLigne> : <Chevron />}
         </button>
       </div>
     </li>
@@ -299,9 +302,13 @@ export default function PrestationsV2({
   // Arrivée par un lien de l'accueil de l'app (`#zone`) : on ouvre directement la feuille
   // visée. Lu au montage, l'ancre n'existant pas au rendu serveur.
   const [feuille, setFeuille] = useState<FeuilleOuverte>(null)
+  // Ouvert par une carte de « Plus » : on y revient une fois la fenêtre fermée (ordinateur).
+  const arriveeZone = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#zone')
+  const arriveePrestation = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#prestations')
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- ancre lue au montage
-    if (window.location.hash === '#zone') setFeuille({ quoi: 'zone' })
+    if (window.location.hash === '#zone') { arriveeZone(); setFeuille({ quoi: 'zone' }) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ancre lue une fois, au montage
   }, [])
   const [suppression, setSuppression] = useState<Suppression>(null)
   const [suppressionEnCours, setSuppressionEnCours] = useState(false)
@@ -535,7 +542,8 @@ export default function PrestationsV2({
   // prestations. `?vue=prestations` est une vraie adresse : le geste « retour » du
   // téléphone ramène à l'accueil, comme n'importe quelle application.
   const parametres = useSearchParams()
-  const vueListe = parametres.get('vue') === 'prestations'
+  // Sur ordinateur, pas d'étape intermédiaire : la zone a sa carte dans « Ma page ».
+  const vueListe = grandEcran || parametres.get('vue') === 'prestations'
 
   // `?voir=devis` (notification, fiche d'arrivée) : le réglage des devis arrive au milieu de l'écran.
   const voirDevis = parametres.get('voir') === 'devis'
@@ -551,8 +559,8 @@ export default function PrestationsV2({
     if (!aModifier && !aAjouter) return
     const service = aModifier ? services.find(s => s.id === aModifier) : undefined
     // eslint-disable-next-line react-hooks/set-state-in-effect -- ouverture demandée par l'adresse
-    if (service) ouvrirPrestation(service)
-    else if (aAjouter && !lectureIncomplete && peutAjouterPrestation && !catalogueComplet) ouvrirNouvellePrestation()
+    if (service) { arriveePrestation(); ouvrirPrestation(service) }
+    else if (aAjouter && !lectureIncomplete && peutAjouterPrestation && !catalogueComplet) { arriveePrestation(); ouvrirNouvellePrestation() }
     window.history.replaceState(null, '', `${window.location.pathname}?vue=prestations`)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule ouverture par arrivée
   }, [aModifier, aAjouter])
@@ -570,13 +578,7 @@ export default function PrestationsV2({
 
   const enteteListe = (
     <div className="flex items-center gap-1 pb-2">
-      <Link
-        href="/dashboard/parametres/prestations"
-        aria-label={t('Retour à Prestations et prix')}
-        className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-      >
-        <ChevronLeft size={22} strokeWidth={2} />
-      </Link>
+      <RetourV2 href="/dashboard/parametres/prestations" hrefBureau="/dashboard/parametres#prestations" label={t('Ma page')} ariaLabel={t('Retour à Prestations et prix')} />
       <div className="min-w-0 flex-1">
         <h1 className={`text-[24px] leading-none ${titre}`}>{t('Prestations')}</h1>
         {!lectureIncomplete && (
@@ -591,10 +593,13 @@ export default function PrestationsV2({
           onClick={ouvrirNouvellePrestation}
           aria-label={t('Ajouter une prestation')}
           data-visite-cible="prestations"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-[.94] motion-reduce:transition-none"
+          className={grandEcran
+            ? `${BOUTON} shrink-0 gap-1.5 text-white`
+            : 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-[.94] motion-reduce:transition-none'}
           style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
         >
-          <Plus size={22} strokeWidth={2.4} aria-hidden />
+          <Plus size={grandEcran ? 18 : 22} strokeWidth={2.4} aria-hidden />
+          {grandEcran && t('Ajouter une prestation')}
         </button>
       )}
     </div>
@@ -602,13 +607,7 @@ export default function PrestationsV2({
 
   const enteteAccueil = (
     <div className="flex items-center gap-1 pb-2">
-      <Link
-        href="/dashboard/parametres"
-        aria-label={t('Retour à Plus')}
-        className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-      >
-        <ChevronLeft size={22} strokeWidth={2} />
-      </Link>
+      <RetourV2 href="/dashboard/parametres" hrefBureau="/dashboard/parametres#prestations" label={t('Ma page')} ariaLabel={t('Retour à Plus')} />
       <h1 className={`text-[24px] leading-none ${titre}`}>{t('Prestations et prix')}</h1>
     </div>
   )
@@ -669,7 +668,8 @@ export default function PrestationsV2({
           />
         </>
       ) : (
-        <>
+        <div className={grandEcran ? 'mt-2 grid grid-cols-[minmax(0,1fr)_minmax(340px,420px)] items-start gap-6' : undefined}>
+          <div className={grandEcran ? 'min-w-0 [&>section:first-child]:mt-0' : undefined}>
           {plafond !== null && (
             <BandeauPlafondV2
               enLigne={enLigne.length}
@@ -739,6 +739,10 @@ export default function PrestationsV2({
             </CarteListe>
           </div>
 
+          </div>
+
+          {/* Réglages communs à toutes les prestations : à côté de la liste sur ordinateur. */}
+          <div className={grandEcran ? 'flex min-w-0 flex-col gap-3 pt-[38px] [&>section]:!mt-0' : undefined}>
           <section aria-label={t('Type de véhicule')} className="mt-[22px]">
             <CarteListe>
               <div className="flex items-center gap-1">
@@ -919,7 +923,8 @@ export default function PrestationsV2({
             {priseErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{priseErreur}</Constat></div>}
             {eauErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{eauErreur}</Constat></div>}
           </section>
-        </>
+          </div>
+        </div>
       )}
 
       {feuille?.quoi === 'prestation' && (

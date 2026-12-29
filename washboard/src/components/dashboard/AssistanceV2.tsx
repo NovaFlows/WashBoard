@@ -7,13 +7,14 @@ import { ChevronLeft, MessageCircle, Plus, Trash2 } from 'lucide-react'
 import { useSupportThreads } from '@/lib/useSupportThreads'
 import { useLigneGlissante, LARGEUR_ACTION_PX } from '@/hooks/useLigneGlissante'
 import { BOUTON, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
-import { CarteListe, Chevron, FilAriane } from '@/components/dashboard/ListeV2'
+import { CarteListe, Chevron } from '@/components/dashboard/ListeV2'
 import { ConfirmationSuppression, Constat, nom } from '@/components/dashboard/PrestationsUiV2'
 import { BullesConversationV2, ComposerReponseV2, FeuilleFilV2, FeuilleNouvelleQuestionV2 } from '@/components/dashboard/FeuillesAssistanceV2'
 import AccesSupportV2 from '@/components/dashboard/AccesSupportV2'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import type { SupportThread } from '@/lib/support'
 import { BoutonSupprimerSurvol } from '@/components/dashboard/BoutonSupprimerSurvol'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 
 // « Aide et assistance » — refonte 2026. Demande d'Alexandre, 2026-09-26 : « redesign la partie pour
@@ -373,14 +374,18 @@ export default function AssistanceV2() {
   if (grandEcran) {
     return (
       <div className="[font-family:var(--font-archivo)]">
-        <div className="max-w-[1240px] text-[color:var(--v2-color-encre)]">
-          <FilAriane label={tr('Réglages')} href="/dashboard/parametres/reglages" />
-          <h1 className={`text-[20px] leading-none ${titre}`}>{tr('Aide et assistance')}</h1>
-          <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
-            {tr('Une personne de l’équipe vous répond en moins de 24 h.')}
-          </p>
+        <div className="text-[color:var(--v2-color-encre)]">
+          <div className="flex items-center">
+            <RetourV2 hrefBureau="/dashboard/parametres/compte#aide" label={tr('Mon compte')} ariaLabel={tr('Retour à Plus')} />
+            <div className="min-w-0">
+              <h1 className={`text-[24px] leading-none ${titre}`}>{tr('Aide et assistance')}</h1>
+              <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                {tr('Une personne de l’équipe vous répond en moins de 24 h.')}
+              </p>
+            </div>
+          </div>
 
-          <div className="mt-5 grid items-start gap-5" style={{ gridTemplateColumns: '300px minmax(0, 1fr)' }}>
+          <div className="mt-5 grid items-start gap-5" style={{ gridTemplateColumns: 'minmax(300px, 380px) minmax(0, 1fr)' }}>
             <div className="min-w-0">{colonneQuestions(true)}</div>
             <div className="min-w-0 overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
               <PanneauConversationV2

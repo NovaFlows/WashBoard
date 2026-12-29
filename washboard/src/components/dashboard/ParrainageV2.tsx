@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Check, Copy, Gift, MessageCircle } from 'lucide-react'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { formatDateFR } from '@/lib/subscription'
 import type { StatutFilleul } from '@/lib/parrainage'
@@ -199,11 +200,14 @@ export default function ParrainageV2({ liste }: { liste: ReglagesListeProps }) {
         ? `space-y-5 text-[color:var(--v2-color-encre)] ${police}`
         : `max-w-3xl mx-auto space-y-5 -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-6 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}
     >
-      <div>
+      <div className={grandEcran ? 'flex items-center' : undefined}>
+        {grandEcran && <RetourV2 hrefBureau="/dashboard/parametres/compte#parrainage" label={t('Mon compte')} ariaLabel={t('Retour à Plus')} />}
+        <div>
         <h1 className={grandEcran ? `text-[20px] ${titre}` : `text-[21px] ${titre}`}>{t('Parrainage')}</h1>
         <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
           {t('Un collègue s’inscrit avec votre code, vous y gagnez tous les deux.')}
         </p>
+        </div>
       </div>
       {erreur ? (
         <p className={`${CARTE} px-4 py-4 text-[14px] ${corps}`}>{t('Impossible de charger votre parrainage. Réessayez dans un instant.')}</p>
@@ -228,7 +232,7 @@ export default function ParrainageV2({ liste }: { liste: ReglagesListeProps }) {
       <div className="w-full">
         <ListeReglagesV2 {...liste} selection="parrainage" />
       </div>
-      <div className="min-w-0 max-w-[880px] flex-1">{contenu}</div>
+      <div className="min-w-0 flex-1">{contenu}</div>
     </div>
   )
 }

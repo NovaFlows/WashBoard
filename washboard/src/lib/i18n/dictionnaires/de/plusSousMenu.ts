@@ -73,6 +73,7 @@ export const plusSousMenu: Dictionnaire = {
   "Impossible de lire vos prestations pour le moment.": "Ihre Leistungen können gerade nicht geladen werden.",
   "Aucune prestation pour l’instant : vos clients ne peuvent pas encore réserver.": "Noch keine Leistungen: Ihre Kunden können noch nicht buchen.",
   "Voir les {n} prestations": "Alle {n} Leistungen ansehen",
+  "Logo et couleur s’enregistrent tout seuls.": "Logo und Farbe werden automatisch gespeichert.",
   "Modifier {name}": "{name} bearbeiten",
   "+ Ajouter une prestation": "+ Leistung hinzufügen",
   "{n} en veille": "{n} pausiert",

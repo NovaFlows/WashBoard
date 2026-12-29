@@ -1,8 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { BOUTON, corps, titre } from '@/components/dashboard/FeuilleV2'
 import { useT } from '@/components/i18n/I18nProvider'
 
@@ -13,12 +12,8 @@ export const CLAIR = `${BOUTON} gap-2 border border-[color:var(--v2-filet-fort)]
 
 export function EnTete({ titre: intitule, sousTitre, retour, droite }: { titre: string; sousTitre?: string; retour: string | (() => void); droite?: ReactNode }) {
   const t = useT()
-  const fleche = <ChevronLeft size={22} strokeWidth={2} aria-hidden />
-  const classe = '-ml-2 flex h-11 w-11 shrink-0 items-center justify-center'
   return <div className="flex items-center gap-1 pb-2">
-    {typeof retour === 'string'
-      ? <Link href={retour} aria-label={t('Retour')} className={classe}>{fleche}</Link>
-      : <button type="button" onClick={retour} aria-label={t('Retour')} className={classe}>{fleche}</button>}
+    <RetourV2 {...(typeof retour === 'string' ? { href: retour } : { onClick: retour })} label={t('Documents')} ariaLabel={t('Retour')} />
     <div className="min-w-0 flex-1">
       <h1 className={`text-[24px] leading-none ${titre}`}>{intitule}</h1>
       {sousTitre && <p className={`mt-1.5 text-[13px] ${corps} ${GRIS}`}>{sousTitre}</p>}

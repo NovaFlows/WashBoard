@@ -1,9 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Check, ChevronLeft } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { BOUTON, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { CarteListe } from '@/components/dashboard/ListeV2'
 import { ConfirmationSuppression, nom } from '@/components/dashboard/PrestationsUiV2'
@@ -14,6 +13,7 @@ import { SITE_URL_FALLBACK } from '@/lib/plan'
 import { TRAFFIC_SOURCES, buildTrackedBookingLink } from '@/lib/trafficSources'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
+import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { lienReservationPublic } from '@/lib/slug'
 
@@ -105,13 +105,7 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
         : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}
     >
       <div className="flex items-center gap-1 pb-3">
-        <Link
-          href="/dashboard/parametres"
-          aria-label={t('Retour à Plus')}
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-[color:var(--v2-color-encre)]"
-        >
-          <ChevronLeft size={22} strokeWidth={2} />
-        </Link>
+        <RetourV2 href="/dashboard/parametres" hrefBureau="/dashboard/parametres#lien" label={t('Ma page')} ariaLabel={t('Retour à Plus')} />
         <div className="min-w-0 flex-1">
           <h1 className={`text-[24px] leading-none ${titre}`}>{t('Mes liens')}</h1>
           <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
@@ -131,7 +125,7 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
           <button
             type="button"
             onClick={() => copier('principal', lienPrincipal)}
-            className={`${BOUTON} flex-1 gap-2 text-white`}
+            className={`${BOUTON} ${grandEcran ? 'w-56' : 'flex-1'} gap-2 text-white`}
             style={{ background: 'var(--v2-color-accent)', ...PRESSION }}
           >
             {copie?.cle === 'principal' && copie.ok && <Check size={18} strokeWidth={2.5} aria-hidden />}
@@ -151,7 +145,9 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
         <button
           type="button"
           onClick={() => setFeuille(true)}
-          className={`-mb-2 mt-2 flex min-h-11 items-center text-[14px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4`}
+          className={grandEcran
+            ? `${BOUTON} mt-3 border border-[color:var(--v2-filet-fort)] !text-[14px]`
+            : `-mb-2 mt-2 flex min-h-11 items-center text-[14px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4`}
         >
           {t('Changer mon lien')}
         </button>

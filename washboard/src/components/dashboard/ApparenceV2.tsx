@@ -405,7 +405,7 @@ export default function ApparenceV2({ nom, slug, initial, liste, couleursSite, c
   // en cartes avec l'aperçu en direct à côté, de même largeur.
   return (
     <div className="space-y-1 text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]">
-      <ListeReglagesV2 {...liste} selection="apparence" />
+      <ListeReglagesV2 {...liste} selection="apparence" pagePersonnalisee={pageMode === 'custom'} />
       <ApparenceBureauV2
         nom={nom}
         h={h}
