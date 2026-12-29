@@ -165,12 +165,13 @@ export default function PlusMaPageBureau({ washer, prestations, categories, plag
         ) : prestations.length === 0 ? (
           <p className={`text-[13.5px] ${corps}`}>{t('Aucune prestation pour l’instant : vos clients ne peuvent pas encore réserver.')}</p>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-6">
             {groupes.map(g => (
               <section key={g.id} aria-label={g.nom}>
-                <h3 className={`flex items-baseline gap-2 border-b border-[color:var(--v2-filet-fort)] pb-1.5 text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>
+                {/* Alexandre (2026-12-29) : titres de catégorie plus grands, en noir, pour bien séparer les groupes. */}
+                <h3 className={`flex items-baseline gap-2 border-b border-[color:var(--v2-filet-fort)] pb-2 text-[16.5px] ${corpsFort} tracking-tight`}>
                   <span className="min-w-0 truncate">{g.nom}</span>
-                  <span className={`shrink-0 ${corps}`}>· {g.prestations.length}</span>
+                  <span className={`shrink-0 text-[14px] ${corps} text-[color:var(--v2-color-gris)]`}>· {g.prestations.length}</span>
                 </h3>
                 {g.prestations.length === 0 ? (
                   <p className={`py-3 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Aucune prestation dans cette catégorie.')}</p>
