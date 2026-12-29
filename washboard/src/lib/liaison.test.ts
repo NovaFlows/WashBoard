@@ -67,5 +67,5 @@ describe('lireDemandeRecue', () => {
 })
 
 it('ouvert sur les comptes de l’équipe seulement', () => {
-  expect(['autonettoyage', 'autonett-test', 'kookii-clean', 'kookii-clean-test', null].map(liaisonOuverte)).toEqual([true, true, false, false, false])
+  expect(['autonettoyage', 'autonett-test', 'kookii-clean', 'kookii-clean-test', null].map(liaisonOuverte)).toEqual([true, true, false, true, false])
 })

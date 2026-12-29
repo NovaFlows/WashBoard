@@ -4,9 +4,9 @@ import { normalizePhone } from '@/lib/phone'
 // « Relier mes outils » (Alexandre, 2026-12-28) : les demandes des formulaires de publicité arrivent dans les demandes de devis, et
 // WashBoard prévient l'outil du laveur à chaque réservation. Règles pures, sans accès à la base (voir liaisonServeur.ts).
 
-/** En essai sur les comptes de l'équipe. La recette de Kookii Clean s'ajoute ici quand AutoNett est validé. */
+/** En essai sur les comptes de l'équipe. Recette de Kookii Clean ajoutée le 2026-12-29 ; son vrai compte attend l'ouverture à tous. */
 const LIAISON_OUVERTE_A_TOUS = false
-const LIAISON_COMPTES: readonly string[] = ['autonettoyage', 'autonett-test']
+const LIAISON_COMPTES: readonly string[] = ['autonettoyage', 'autonett-test', 'kookii-clean-test']
 
 export const liaisonOuverte = (slug: string | null | undefined): boolean => !!slug && (LIAISON_OUVERTE_A_TOUS || LIAISON_COMPTES.includes(slug))
 
