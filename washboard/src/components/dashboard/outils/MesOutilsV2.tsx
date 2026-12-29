@@ -3,11 +3,11 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Check, ChevronRight } from 'lucide-react'
+import { Check, ChevronRight, Globe } from 'lucide-react'
 import ConnexionsAssistants from '@/components/ia/ConnexionsAssistants'
 import FeuilleGoogleAgendaV2 from '@/components/dashboard/FeuilleGoogleAgendaV2'
 import FeuillePixelV2 from '@/components/dashboard/FeuillePixelV2'
-import { corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
+import { BOUTON, PRESSION, corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import RetourV2 from '@/components/dashboard/RetourV2'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
@@ -33,6 +33,7 @@ export type EtatMesOutils = {
 }
 
 const GRIS = 'text-[color:var(--v2-color-gris)]'
+const EMAIL_CONTACT = 'contact@washboard.fr'
 
 export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils; slug: string; liste: ReglagesListeProps }) {
   const t = useT()
@@ -80,6 +81,25 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
     </div>
 
     {seulementBranches && branches.length === 0 && <p className={`mt-6 text-[14.5px] ${corps} ${GRIS}`}>{t('Aucun outil branché pour l’instant.')}</p>}
+
+    {/* Un service facturé, fait par l'équipe : on le demande, il ne se branche pas tout seul. Pas de prix à l'écran (Alexandre, 2026-12-29). */}
+    {!seulementBranches && <section aria-labelledby="outils-site" className="mt-6">
+      <h2 id="outils-site" className={`mb-2.5 text-[17px] leading-tight ${titre}`}>{t('Mon site')}</h2>
+      <div className={`rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-3.5 ${grandEcran ? 'flex items-center gap-5' : ''}`}>
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[color:var(--v2-filet)]"><Globe size={22} strokeWidth={1.8} /></span>
+          <div className="min-w-0 flex-1">
+            <p className={`text-[15.5px] leading-tight ${corpsFort}`}>{t('WashBoard dans votre site')}</p>
+            <p className={`mt-1 text-[13.5px] leading-snug ${corps}`}>{t('Vos clients réservent directement sur votre site, sans le quitter. On s’occupe de l’installation.')}</p>
+            <p className={`mt-1.5 text-[12.5px] leading-snug ${corps} ${GRIS}`}>{t('Ce service est facturé. N’hésitez pas à nous contacter par le support ou par e-mail : {email}', { email: EMAIL_CONTACT })}</p>
+          </div>
+        </div>
+        <div className={`flex gap-2 ${grandEcran ? 'shrink-0' : 'mt-3.5'}`}>
+          <Link href="/dashboard/assistance" className={`${BOUTON} flex-1 whitespace-nowrap px-4 text-white`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>{t('Support')}</Link>
+          <a href={`mailto:${EMAIL_CONTACT}?subject=${encodeURIComponent(t('WashBoard dans mon site'))}`} className={`${BOUTON} flex-1 whitespace-nowrap border border-[color:var(--v2-filet-fort)] px-4`} style={PRESSION}>{t('E-mail')}</a>
+        </div>
+      </div>
+    </section>}
 
     {FAMILLES.map(f => {
       const outils = OUTILS.filter(o => o.famille === f.cle && (!seulementBranches || branches.includes(o.id)))

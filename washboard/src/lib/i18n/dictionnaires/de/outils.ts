@@ -134,4 +134,10 @@ export const outils: Dictionnaire = {
   "Collez ce même lien quand Google vous demande l’adresse de votre site.": "Fügen Sie denselben Link ein, wenn Google nach der Adresse Ihrer Website fragt.",
   "Vous avez déjà des formulaires Google ?": "Haben Sie schon Google-Formulare in Ihren Anzeigen?",
   "Google les réserve aux comptes qui font de la pub depuis un moment. Vous n’en avez pas ? Le lien suffit.": "Google bietet sie nur Konten an, die schon länger werben. Sie haben keine? Der Link genügt.",
+  "Mon site": "Meine Website",
+  "WashBoard dans votre site": "WashBoard auf Ihrer Website",
+  "WashBoard dans mon site": "WashBoard auf meiner Website",
+  "Vos clients réservent directement sur votre site, sans le quitter. On s’occupe de l’installation.": "Ihre Kunden buchen direkt auf Ihrer Website, ohne sie zu verlassen. Wir kümmern uns um die Einrichtung.",
+  "Ce service est facturé. N’hésitez pas à nous contacter par le support ou par e-mail : {email}": "Dieser Service ist kostenpflichtig. Kontaktieren Sie uns gern über den Support oder per E-Mail: {email}",
+  "Support": "Support",
 }
