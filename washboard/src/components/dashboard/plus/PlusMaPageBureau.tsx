@@ -26,6 +26,7 @@ type Props = {
 }
 
 const MAX_PRESTATIONS = 5
+const LISTE_PRESTATIONS = '/dashboard/parametres/prestations?vue=prestations'
 
 function useCopie() {
   const [etat, setEtat] = useState<string | null>(null)
@@ -92,17 +93,18 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
                 <span className={`min-w-0 flex-1 truncate text-[14px] ${corps}`}>{p.name}</span>
                 <span className={`w-16 shrink-0 text-right text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{formatDureeFr(p.duration_minutes)}</span>
                 <span className={`w-16 shrink-0 text-right text-[14px] ${corpsFort}`}>{formatEuros(p.price)} €</span>
-                <Link href="/dashboard/parametres/prestations" className={`shrink-0 text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Modifier')}</Link>
+                <Link href={`${LISTE_PRESTATIONS}&modifier=${p.id}`} aria-label={t('Modifier {name}', { name: p.name })} className={`shrink-0 text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Modifier')}</Link>
               </li>
             ))}
           </ul>
         )}
         {prestations !== undefined && (
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Link href="/dashboard/parametres/prestations" className={`text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>
-              {actives.length > MAX_PRESTATIONS ? t('Voir les {n} prestations', { n: actives.length }) : t('+ Ajouter une prestation')}
-            </Link>
+            {actives.length > MAX_PRESTATIONS && (
+              <Link href={LISTE_PRESTATIONS} className={`text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('Voir les {n} prestations', { n: actives.length })}</Link>
+            )}
             {enVeille > 0 && <span className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{enVeille > 1 ? t('{n} en veille', { n: enVeille }) : t('1 en veille')}</span>}
+            <Link href={`${LISTE_PRESTATIONS}&ajouter=1`} className={`ml-auto text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{t('+ Ajouter une prestation')}</Link>
           </div>
         )}
       </CartePlus>

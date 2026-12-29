@@ -541,6 +541,21 @@ export default function PrestationsV2({
   const voirDevis = parametres.get('voir') === 'devis'
   const refDevis = useRef<HTMLElement>(null)
   const [devisNouveau, setDevisNouveau] = useState(false)
+
+  // `?modifier=<id>` ou `?ajouter=1` (carte « Mes prestations et prix » de Plus) : la feuille de
+  // cette prestation s'ouvre tout de suite. Le paramètre est retiré de l'adresse aussitôt, pour
+  // qu'un rechargement ne la rouvre pas. Prestation introuvable ou offre pleine : la liste seule.
+  const aModifier = parametres.get('modifier')
+  const aAjouter = parametres.get('ajouter') === '1'
+  useEffect(() => {
+    if (!aModifier && !aAjouter) return
+    const service = aModifier ? services.find(s => s.id === aModifier) : undefined
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- ouverture demandée par l'adresse
+    if (service) ouvrirPrestation(service)
+    else if (aAjouter && !lectureIncomplete && peutAjouterPrestation && !catalogueComplet) ouvrirNouvellePrestation()
+    window.history.replaceState(null, '', `${window.location.pathname}?vue=prestations`)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule ouverture par arrivée
+  }, [aModifier, aAjouter])
   useEffect(() => {
     if (!vueListe || !refDevis.current) return
     let vu = false
