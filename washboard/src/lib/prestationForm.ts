@@ -19,7 +19,7 @@
 
 import { descriptionOptionNettoyee } from '@/lib/optionsRubriques'
 import type { Availability, CategoryType, Service, ServiceAddon, ServiceCategory } from '@/types'
-import { formatDureeFr, hasPriceOverrides, minVehiclePrice } from '@/lib/pricing'
+import { formatDureeFr, hasPriceOverrides, minVehiclePrice, type PricedService } from '@/lib/pricing'
 import { formatEuros } from '@/lib/plan'
 import { joursDureeIncompatible } from '@/lib/slots'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
@@ -326,7 +326,7 @@ export function sousTitrePrestations(nbPrestations: number, nbCategories: number
 }
 
 /** Prix d'une ligne : « dès 60 € » si des types ont un prix différent du prix de base. */
-export function prixListe(svc: Service): { des: boolean; montant: string } {
+export function prixListe(svc: PricedService): { des: boolean; montant: string } {
   const des = hasPriceOverrides(svc)
   return { des, montant: `${formatEuros(des ? minVehiclePrice(svc) : svc.price)} €` }
 }
@@ -339,7 +339,7 @@ export function nomDuType(typeId: string, categorie: { types: CategoryType[] } |
 }
 
 /** « Citadine, Berline +2 » — les deux premiers types, le reste compté. */
-export function resumeTypes(svc: Service, categorie: ServiceCategory | undefined, max = 2): string {
+export function resumeTypes(svc: Pick<Service, 'vehicle_types'>, categorie: { types: CategoryType[] } | undefined, max = 2): string {
   const noms = svc.vehicle_types.map(t => nomDuType(t, categorie))
   if (noms.length <= max) return noms.join(', ')
   return `${noms.slice(0, max).join(', ')} +${noms.length - max}`

@@ -43,8 +43,8 @@
 .wb-vitrine .laveurs { padding-block: 8px 56px; }
 .wb-vitrine .laveurs-titre { font-size: 14px; font-weight: 550; color: var(--gris); margin-bottom: 18px; }
 .wb-vitrine .defile { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
-.wb-vitrine .defile-piste { display: flex; width: max-content; animation: wb-defile 46s linear infinite; }
-.wb-vitrine .defile:hover .defile-piste { animation-play-state: paused; }
+.wb-vitrine .defile-piste { display: flex; width: max-content; animation: wb-defile 100s linear infinite; }
+.wb-vitrine .defile:hover .defile-piste, .wb-vitrine .laveurs-tete:hover ~ .defile .defile-piste { animation-play-state: paused; }
 .wb-vitrine .defile-piste ul { display: flex; align-items: center; gap: 40px; padding-right: 40px; list-style: none; margin: 0; }
 .wb-vitrine .defile-piste li { flex: none; }
 .wb-vitrine .defile-piste img { display: block; height: 72px; width: auto; }
@@ -52,6 +52,19 @@
 .dark .wb-vitrine .defile-piste .logo-sombre { display: block; }
 .dark .wb-vitrine .defile-piste .logo-clair { display: none; }
 @keyframes wb-defile { to { transform: translateX(-50%); } }
+/* Flèches (2026-12-29) : au bout de la ligne du titre, pour aller plus vite que le défilement. */
+.wb-vitrine .laveurs-tete { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.wb-vitrine .laveurs-tete .laveurs-titre { margin-bottom: 0; }
+.wb-vitrine .laveurs-fleches { display: flex; gap: 8px; flex: none; }
+.wb-vitrine .laveurs-fleches button { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--surface); color: var(--encre); box-shadow: 0 0 0 1px var(--filet), 0 1px 2px rgba(22, 22, 26, .05); transition: color .2s ease, box-shadow .2s ease, transform .2s cubic-bezier(.2, .8, .2, 1); -webkit-tap-highlight-color: transparent; }
+.wb-vitrine .laveurs-fleches svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+@media (hover: hover) {
+  .wb-vitrine .laveurs-fleches button:hover { color: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 6px 16px -6px color-mix(in srgb, var(--accent) 45%, transparent); transform: translateY(-1px); }
+  .wb-vitrine .laveurs-fleches button:first-child:hover svg { transform: translateX(-2px); }
+  .wb-vitrine .laveurs-fleches button:last-child:hover svg { transform: translateX(2px); }
+}
+.wb-vitrine .laveurs-fleches button:active { transform: scale(.92); }
+.wb-vitrine .laveurs-fleches button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .wb-vitrine .laveurs-plus { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--gris); white-space: nowrap; }
 .wb-vitrine .laveurs-plus b { font-size: 24px; font-weight: 650; font-stretch: 112%; letter-spacing: -.03em; color: var(--encre); margin-right: 2px; }
 .wb-vitrine .laveurs-plus .trois-points { display: flex; gap: 4px; }
@@ -62,11 +75,14 @@
   .wb-vitrine .laveurs { padding-block: 0 36px; }
   .wb-vitrine .defile-piste ul { gap: 28px; padding-right: 28px; }
   .wb-vitrine .defile-piste img { height: 58px; }
+  .wb-vitrine .laveurs-fleches { gap: 6px; }
+  .wb-vitrine .laveurs-fleches button { width: 40px; height: 40px; }
   .wb-vitrine .laveurs-plus b { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wb-vitrine .defile { -webkit-mask-image: none; mask-image: none; }
   .wb-vitrine .defile-piste { animation: none; width: auto; }
+  .wb-vitrine .laveurs-fleches { display: none; }
   .wb-vitrine .defile-piste ul { flex-wrap: wrap; row-gap: 20px; padding-right: 0; }
   .wb-vitrine .defile-piste ul[aria-hidden], .wb-vitrine .defile-piste li:nth-child(n + 7) { display: none; }
 }

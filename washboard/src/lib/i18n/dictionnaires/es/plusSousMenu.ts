@@ -108,4 +108,11 @@ export const plusSousMenu: Dictionnaire = {
   "Clarté": "Claridad",
   "Plus foncé": "Más oscuro",
   "Plus clair": "Más claro",
+  "Mes catégories": "Mis categorías",
+  "Rangez vos prestations : Voiture, Canapé… et leurs types.": "Ordene sus servicios: Coche, Sofá… y sus tipos.",
+  "Impossible de lire vos catégories pour le moment.": "No se pueden cargar sus categorías por ahora.",
+  "Aucun type": "Ningún tipo",
+  "Aucune prestation": "Ningún servicio",
+  "1 prestation": "1 servicio",
+  "Réservation": "Reserva",
 }

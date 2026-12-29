@@ -7,7 +7,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import type { Availability, Service, ServiceCategory, ZoneConfig } from '@/types'
 import { usePrestationsV2 } from '@/hooks/usePrestationsV2'
 import { useLigneGlissante, LARGEUR_ACTION_PX } from '@/hooks/useLigneGlissante'
-import { BOUTON, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
+import { BOUTON, COLONNES, Feuille, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { ActionLigne, CarteListe, Chevron, Ligne } from '@/components/dashboard/ListeV2'
 import FeuillePrestationV2 from '@/components/dashboard/FeuillePrestationV2'
 import FeuilleCategorieV2 from '@/components/dashboard/FeuilleCategorieV2'
@@ -62,6 +62,7 @@ type FeuilleOuverte =
   | { quoi: 'prestation'; service: Service | null; formulaire: FormulairePrestation }
   | { quoi: 'categorie'; categorie: ServiceCategory | null }
   | { quoi: 'zone' }
+  | { quoi: 'reglages' }
   | null
 
 type Suppression =
@@ -305,7 +306,9 @@ export default function PrestationsV2({
   // Ouvert par une carte de « Plus » : on y revient une fois la fenêtre fermée (ordinateur).
   const [arriveeZone, zoneDepuisCarte] = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#zone')
   const [arriveePrestation, prestationDepuisCarte] = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#prestations')
-  const fondMasque = zoneDepuisCarte || prestationDepuisCarte
+  const [arriveeCategorie, categorieDepuisCarte] = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#categories')
+  const [arriveeReglages, reglagesDepuisCarte] = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#reglages-reservation')
+  const fondMasque = zoneDepuisCarte || prestationDepuisCarte || categorieDepuisCarte || reglagesDepuisCarte
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- ancre lue au montage
     if (window.location.hash === '#zone') { arriveeZone(); setFeuille({ quoi: 'zone' }) }
@@ -551,20 +554,28 @@ export default function PrestationsV2({
   const refDevis = useRef<HTMLElement>(null)
   const [devisNouveau, setDevisNouveau] = useState(false)
 
-  // `?modifier=<id>` ou `?ajouter=1` (carte « Mes prestations et prix » de Plus) : la feuille de
-  // cette prestation s'ouvre tout de suite. Le paramètre est retiré de l'adresse aussitôt, pour
-  // qu'un rechargement ne la rouvre pas. Prestation introuvable ou offre pleine : la liste seule.
+  // `?modifier=<id>` ou `?ajouter=1` (carte « Mes prestations et prix » de Plus), `?categorie=<id>`
+  // ou `?categorie=nouvelle` (carte « Mes catégories ») : la feuille s'ouvre tout de suite. Le
+  // paramètre est retiré de l'adresse aussitôt, pour qu'un rechargement ne la rouvre pas.
+  // Prestation ou catégorie introuvable, offre pleine : la liste seule.
   const aModifier = parametres.get('modifier')
   const aAjouter = parametres.get('ajouter') === '1'
+  const aCategorie = parametres.get('categorie')
+  // `?reglages=1` (carte « Réglages de réservation » de Plus) : la fenêtre des réglages.
+  const aReglages = parametres.get('reglages') === '1'
   useEffect(() => {
-    if (!aModifier && !aAjouter) return
+    if (!aModifier && !aAjouter && !aCategorie && !aReglages) return
     const service = aModifier ? services.find(s => s.id === aModifier) : undefined
+    const categorie = aCategorie && aCategorie !== 'nouvelle' ? categories.find(c => c.id === aCategorie) : undefined
     // eslint-disable-next-line react-hooks/set-state-in-effect -- ouverture demandée par l'adresse
     if (service) { arriveePrestation(); ouvrirPrestation(service) }
     else if (aAjouter && !lectureIncomplete && peutAjouterPrestation && !catalogueComplet) { arriveePrestation(); ouvrirNouvellePrestation() }
+    else if (categorie) { arriveeCategorie(); setFeuille({ quoi: 'categorie', categorie }) }
+    else if (aCategorie === 'nouvelle' && !lectureIncomplete) { arriveeCategorie(); setFeuille({ quoi: 'categorie', categorie: null }) }
+    else if (aReglages) { arriveeReglages(); setFeuille({ quoi: 'reglages' }) }
     window.history.replaceState(null, '', `${window.location.pathname}?vue=prestations`)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule ouverture par arrivée
-  }, [aModifier, aAjouter])
+  }, [aModifier, aAjouter, aCategorie, aReglages])
   useEffect(() => {
     if (!vueListe || !refDevis.current) return
     let vu = false
@@ -682,6 +693,158 @@ export default function PrestationsV2({
           </section>
   )
 
+  // Réglages communs à toutes les prestations, en deux groupes : dans la colonne de droite de cet
+  // écran, et dans la fenêtre « Réglages de réservation » ouverte depuis la carte de Plus
+  // (Alexandre, 2026-12-29 : « un bon pop-up, comme pour modifier une prestation »).
+  const reglagesVehicule = (
+    <>
+          <section aria-label={t('Type de véhicule')} className="mt-[22px]">
+            <CarteListe>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Demander le type de véhicule')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {typeDemande
+                      ? t('Vos clients choisissent citadine, berline, SUV… et paient le prix de ce type.')
+                      : t('Vos clients choisissent seulement la prestation et le nombre de véhicules : le prix principal de chaque prestation s’applique.')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={typeDemande}
+                  enCours={typeEnCours}
+                  libelle={t('Demander le type de véhicule sur la page de réservation')}
+                  onClick={basculerTypeDemande}
+                />
+              </div>
+            </CarteListe>
+            {typeErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{typeErreur}</Constat></div>}
+          </section>
+
+          {/* Recherche par marque et modèle (2026-12-12) : au choix du laveur, éteinte par défaut. */}
+          {typeDemande && <section aria-label={t('Trouvez votre voiture')} className="mt-[22px]">
+            <CarteListe>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Recherche par marque et modèle')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {voiture
+                      ? t('Vos clients peuvent choisir leur voiture (Renault, Clio V…) : le type de véhicule se choisit tout seul.')
+                      : t('Vos clients choisissent directement le type de véhicule (citadine, SUV…).')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={voiture}
+                  enCours={voitureEnCours}
+                  libelle={t('Proposer le choix de la voiture par marque et modèle')}
+                  onClick={basculerVoiture}
+                />
+              </div>
+            </CarteListe>
+            {voitureErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{voitureErreur}</Constat></div>}
+          </section>}
+
+          {/* Demande d'Alexandre (2026-10-19) : pouvoir éteindre le véhicule 3D de la page de
+              réservation ; allumé par défaut pour tous. Sans type demandé, il n'y a rien à montrer. */}
+          {typeDemande && <section aria-label={t('Silhouette du véhicule')} className="mt-[22px]">
+            <CarteListe>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Afficher la silhouette du véhicule')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {silhouettes
+                      ? t('Sur votre page de réservation, le véhicule choisi par le client apparaît en 3D.')
+                      : t('Votre page de réservation n’affiche pas le véhicule choisi.')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={silhouettes}
+                  enCours={silhouettesEnCours}
+                  libelle={t('Afficher la silhouette du véhicule sur la page de réservation')}
+                  onClick={basculerSilhouettes}
+                />
+              </div>
+            </CarteListe>
+            {silhouettesErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{silhouettesErreur}</Constat></div>}
+          </section>}
+
+          {/* Couleur de la silhouette (2026-11-13) : grisée par défaut, teintée de la couleur de la page sinon. */}
+          {typeDemande && silhouettes && <section aria-label={t('Couleur de la silhouette')} className="mt-[22px]">
+            <CarteListe>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Silhouette en couleur')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {couleur
+                      ? t('Le véhicule choisi apparaît dans ses vraies couleurs (le camping-car reste grisé).')
+                      : t('Le véhicule choisi apparaît en gris.')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={couleur}
+                  enCours={couleurEnCours}
+                  libelle={t('Afficher la silhouette du véhicule en couleur')}
+                  onClick={basculerCouleur}
+                />
+              </div>
+            </CarteListe>
+            {couleurErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{couleurErreur}</Constat></div>}
+          </section>}
+    </>
+  )
+  /** `avecRef` : seul l'écran porte la cible de `?voir=devis` (la fenêtre n'en a pas besoin). */
+  const reglagesReservation = (avecRef: boolean) => (
+    <>
+          {/* Plusieurs prestations par réservation (2026-11-13), demande de Paint Étrier 77 : éteint par défaut. */}
+          <section aria-label={t('Plusieurs prestations')} className="mt-[22px]">
+            <CarteListe>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Plusieurs prestations par réservation')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {plusieurs
+                      ? t('Vos clients peuvent cocher plusieurs prestations pour un même véhicule : prix et durée s’additionnent.')
+                      : t('Vos clients choisissent une seule prestation par réservation.')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={plusieurs}
+                  enCours={plusieursEnCours}
+                  libelle={t('Permettre de choisir plusieurs prestations dans une réservation')}
+                  onClick={basculerPlusieurs}
+                />
+              </div>
+            </CarteListe>
+            {plusieursErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{plusieursErreur}</Constat></div>}
+          </section>
+
+          {/* « Demander un devis » (2026-12-24) : éteint par défaut, chaque laveur l'allume lui-même. */}
+          {demandesDevis !== null && <section ref={avecRef ? refDevis : undefined} aria-label={t('Demandes de devis')} className="mt-[22px]">
+            <CarteListe>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[15.5px] ${nom}`}>
+                    {t('Demandes de devis')}
+                    {devisNouveau && <span className={`rounded-full px-2 py-0.5 text-[11.5px] text-white ${corpsFort}`} style={{ background: 'var(--v2-color-accent)' }}>{t('Nouveauté')}</span>}
+                  </p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {devis
+                      ? t('Votre page propose « Demander un devis » : le client envoie ses photos, vous fixez le prix, il choisit son créneau.')
+                      : t('Ajoutez un onglet « Demander un devis » à votre page, pour les travaux sans prix fixe.')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={devis}
+                  enCours={devisEnCours}
+                  libelle={t('Proposer « Demander un devis » sur ma page')}
+                  onClick={basculerDevis}
+                />
+              </div>
+            </CarteListe>
+            {devisErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{devisErreur}</Constat></div>}
+          </section>}
+    </>
+  )
+
   const contenu = (
     <div
       className={grandEcran
@@ -788,147 +951,8 @@ export default function PrestationsV2({
 
           {/* Réglages communs à toutes les prestations : à côté de la liste sur ordinateur. */}
           <Reglages titre={grandEcran ? t('Réglages') : null}>
-          <section aria-label={t('Type de véhicule')} className="mt-[22px]">
-            <CarteListe>
-              <div className="flex items-center gap-1">
-                <div className="min-w-0 flex-1 py-3">
-                  <p className={`text-[15.5px] ${nom}`}>{t('Demander le type de véhicule')}</p>
-                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                    {typeDemande
-                      ? t('Vos clients choisissent citadine, berline, SUV… et paient le prix de ce type.')
-                      : t('Vos clients choisissent seulement la prestation et le nombre de véhicules : le prix principal de chaque prestation s’applique.')}
-                  </p>
-                </div>
-                <Interrupteur
-                  actif={typeDemande}
-                  enCours={typeEnCours}
-                  libelle={t('Demander le type de véhicule sur la page de réservation')}
-                  onClick={basculerTypeDemande}
-                />
-              </div>
-            </CarteListe>
-            {typeErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{typeErreur}</Constat></div>}
-          </section>
-
-          {/* Recherche par marque et modèle (2026-12-12) : au choix du laveur, éteinte par défaut. */}
-          {typeDemande && <section aria-label={t('Trouvez votre voiture')} className="mt-[22px]">
-            <CarteListe>
-              <div className="flex items-center gap-1">
-                <div className="min-w-0 flex-1 py-3">
-                  <p className={`text-[15.5px] ${nom}`}>{t('Recherche par marque et modèle')}</p>
-                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                    {voiture
-                      ? t('Vos clients peuvent choisir leur voiture (Renault, Clio V…) : le type de véhicule se choisit tout seul.')
-                      : t('Vos clients choisissent directement le type de véhicule (citadine, SUV…).')}
-                  </p>
-                </div>
-                <Interrupteur
-                  actif={voiture}
-                  enCours={voitureEnCours}
-                  libelle={t('Proposer le choix de la voiture par marque et modèle')}
-                  onClick={basculerVoiture}
-                />
-              </div>
-            </CarteListe>
-            {voitureErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{voitureErreur}</Constat></div>}
-          </section>}
-
-          {/* Demande d'Alexandre (2026-10-19) : pouvoir éteindre le véhicule 3D de la page de
-              réservation ; allumé par défaut pour tous. Sans type demandé, il n'y a rien à montrer. */}
-          {typeDemande && <section aria-label={t('Silhouette du véhicule')} className="mt-[22px]">
-            <CarteListe>
-              <div className="flex items-center gap-1">
-                <div className="min-w-0 flex-1 py-3">
-                  <p className={`text-[15.5px] ${nom}`}>{t('Afficher la silhouette du véhicule')}</p>
-                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                    {silhouettes
-                      ? t('Sur votre page de réservation, le véhicule choisi par le client apparaît en 3D.')
-                      : t('Votre page de réservation n’affiche pas le véhicule choisi.')}
-                  </p>
-                </div>
-                <Interrupteur
-                  actif={silhouettes}
-                  enCours={silhouettesEnCours}
-                  libelle={t('Afficher la silhouette du véhicule sur la page de réservation')}
-                  onClick={basculerSilhouettes}
-                />
-              </div>
-            </CarteListe>
-            {silhouettesErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{silhouettesErreur}</Constat></div>}
-          </section>}
-
-          {/* Couleur de la silhouette (2026-11-13) : grisée par défaut, teintée de la couleur de la page sinon. */}
-          {typeDemande && silhouettes && <section aria-label={t('Couleur de la silhouette')} className="mt-[22px]">
-            <CarteListe>
-              <div className="flex items-center gap-1">
-                <div className="min-w-0 flex-1 py-3">
-                  <p className={`text-[15.5px] ${nom}`}>{t('Silhouette en couleur')}</p>
-                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                    {couleur
-                      ? t('Le véhicule choisi apparaît dans ses vraies couleurs (le camping-car reste grisé).')
-                      : t('Le véhicule choisi apparaît en gris.')}
-                  </p>
-                </div>
-                <Interrupteur
-                  actif={couleur}
-                  enCours={couleurEnCours}
-                  libelle={t('Afficher la silhouette du véhicule en couleur')}
-                  onClick={basculerCouleur}
-                />
-              </div>
-            </CarteListe>
-            {couleurErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{couleurErreur}</Constat></div>}
-          </section>}
-
-          {/* Plusieurs prestations par réservation (2026-11-13), demande de Paint Étrier 77 : éteint par défaut. */}
-          <section aria-label={t('Plusieurs prestations')} className="mt-[22px]">
-            <CarteListe>
-              <div className="flex items-center gap-1">
-                <div className="min-w-0 flex-1 py-3">
-                  <p className={`text-[15.5px] ${nom}`}>{t('Plusieurs prestations par réservation')}</p>
-                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                    {plusieurs
-                      ? t('Vos clients peuvent cocher plusieurs prestations pour un même véhicule : prix et durée s’additionnent.')
-                      : t('Vos clients choisissent une seule prestation par réservation.')}
-                  </p>
-                </div>
-                <Interrupteur
-                  actif={plusieurs}
-                  enCours={plusieursEnCours}
-                  libelle={t('Permettre de choisir plusieurs prestations dans une réservation')}
-                  onClick={basculerPlusieurs}
-                />
-              </div>
-            </CarteListe>
-            {plusieursErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{plusieursErreur}</Constat></div>}
-          </section>
-
-          {/* « Demander un devis » (2026-12-24) : éteint par défaut, chaque laveur l'allume lui-même. */}
-          {demandesDevis !== null && <section ref={refDevis} aria-label={t('Demandes de devis')} className="mt-[22px]">
-            <CarteListe>
-              <div className="flex items-center gap-1">
-                <div className="min-w-0 flex-1 py-3">
-                  <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[15.5px] ${nom}`}>
-                    {t('Demandes de devis')}
-                    {devisNouveau && <span className={`rounded-full px-2 py-0.5 text-[11.5px] text-white ${corpsFort}`} style={{ background: 'var(--v2-color-accent)' }}>{t('Nouveauté')}</span>}
-                  </p>
-                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                    {devis
-                      ? t('Votre page propose « Demander un devis » : le client envoie ses photos, vous fixez le prix, il choisit son créneau.')
-                      : t('Ajoutez un onglet « Demander un devis » à votre page, pour les travaux sans prix fixe.')}
-                  </p>
-                </div>
-                <Interrupteur
-                  actif={devis}
-                  enCours={devisEnCours}
-                  libelle={t('Proposer « Demander un devis » sur ma page')}
-                  onClick={basculerDevis}
-                />
-              </div>
-            </CarteListe>
-            {devisErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{devisErreur}</Constat></div>}
-          </section>}
-
+            {reglagesVehicule}
+            {reglagesReservation(true)}
           {!surPlaceAGauche && surPlace}
           </Reglages>
         </div>
@@ -973,6 +997,33 @@ export default function PrestationsV2({
             : undefined}
           onClose={suppression ? () => {} : fermerFeuille}
         />
+      )}
+
+      {feuille?.quoi === 'reglages' && (
+        <Feuille
+          titre={t('Réglages de réservation')}
+          sousTitre={t('Ce que vos clients choisissent en réservant.')}
+          deuxColonnes={grandEcran}
+          onClose={fermerFeuille}
+          pied={(
+            <button type="button" onClick={fermerFeuille} className={`${BOUTON} w-full text-white`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>
+              {t('Terminé')}
+            </button>
+          )}
+        >
+          <div className={`pb-2 ${COLONNES}`}>
+            <div>
+              <p className={TITRE_GROUPE}>{t('Véhicule')}</p>
+              <div className={GROUPE_REGLAGES}>{reglagesVehicule}</div>
+            </div>
+            <div className="mt-6 min-[880px]:mt-0">
+              <p className={TITRE_GROUPE}>{t('Réservation')}</p>
+              <div className={GROUPE_REGLAGES}>{reglagesReservation(false)}</div>
+              <p className={`mt-6 ${TITRE_GROUPE}`}>{t('Sur place')}</p>
+              <div className="[&>section]:!mt-0">{surPlace}</div>
+            </div>
+          </div>
+        </Feuille>
       )}
 
       {feuille?.quoi === 'zone' && (
@@ -1029,13 +1080,17 @@ export default function PrestationsV2({
 }
 
 /** Les réglages communs : posés à la suite sur téléphone ; une seule carte titrée sur ordinateur. */
+/** Réglages en un seul cadre, séparés par des filets (colonne de l'écran et fenêtre des réglages). */
+const GROUPE_REGLAGES = 'divide-y divide-[color:var(--v2-filet)] overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] [&>section]:!mt-0 [&>section>div:first-child]:rounded-none [&>section>div:first-child]:border-0'
+const TITRE_GROUPE = `mb-2 text-[13px] ${corpsFort} text-[color:var(--v2-color-gris)]`
+
 function Reglages({ titre: intitule, children }: { titre: string | null; children: React.ReactNode }) {
   if (!intitule) return <>{children}</>
   return (
     // `#reglages` : la carte « Réglages de réservation » de Plus mène ici.
     <div id="reglages" className="min-w-0 scroll-mt-6 [&>section]:mt-0">
       <Section titre={intitule} action={<span className="h-11" aria-hidden />}>
-        <div className="divide-y divide-[color:var(--v2-filet)] overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] [&>section]:!mt-0 [&>section>div:first-child]:rounded-none [&>section>div:first-child]:border-0">
+        <div className={GROUPE_REGLAGES}>
           {children}
         </div>
       </Section>

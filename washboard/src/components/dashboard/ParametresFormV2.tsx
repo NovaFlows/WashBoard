@@ -4,7 +4,7 @@ import { DiagnosticPwa } from '@/components/dashboard/DiagnosticPwa'
 import type { WasherNavigateur } from '@/lib/washerNavigateur'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2 from '@/components/dashboard/ListeReglagesV2'
-import PlusMaPageBureau, { type PrestationResume } from '@/components/dashboard/plus/PlusMaPageBureau'
+import PlusMaPageBureau, { type CategorieResume, type PrestationResume } from '@/components/dashboard/plus/PlusMaPageBureau'
 import type { Plage } from '@/lib/horaires'
 import { infosFacturationManquantes } from '@/lib/facture'
 import { police } from '@/components/dashboard/typographieV2'
@@ -40,6 +40,7 @@ type Props = {
   resumeHoraires?: string
   /** Prestations et plages générales pour les cartes de l'ordinateur ; `undefined` si la lecture a échoué. */
   prestations?: PrestationResume[]
+  categories?: CategorieResume[]
   plages?: Plage[]
 }
 
@@ -52,7 +53,7 @@ type Props = {
 //
 // La vignette garde sa largeur de 380px (`ApercuPageV2` : un rendu à proportions fixes) ; le bloc
 // d'infos passe dessous quand la place manque (`flex-wrap`, plancher de 300px).
-export default function ParametresFormV2({ washer, servicesCount, resumeHoraires, prestations, plages }: Props) {
+export default function ParametresFormV2({ washer, servicesCount, resumeHoraires, prestations, categories, plages }: Props) {
   const grandEcran = useGrandEcran()
   const facturationIncomplete = infosFacturationManquantes(washer).length > 0
   const liste = (
@@ -82,7 +83,7 @@ export default function ParametresFormV2({ washer, servicesCount, resumeHoraires
   return (
     <div className={`space-y-6 ${police}`}>
       {liste}
-      <PlusMaPageBureau washer={washer} prestations={prestations} plages={plages} />
+      <PlusMaPageBureau washer={washer} prestations={prestations} categories={categories} plages={plages} />
       <DiagnosticPwa />
     </div>
   )

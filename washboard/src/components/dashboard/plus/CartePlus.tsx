@@ -20,26 +20,40 @@ export function GrilleCartes({ children }: { children: React.ReactNode }) {
   return <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(480px,100%),1fr))] items-stretch gap-4">{children}</div>
 }
 
-export function CartePlus({ id, titre, sousTitre, action, etiquette, demi, empile, children }: {
+export function CartePlus({ id, titre, sousTitre, action, ajout, etiquette, demi, empile, className = '', children }: {
   id: string
   titre: string
   sousTitre?: string
   /** Lien « Modifier », sous le titre, vers l'écran détaillé. */
   action?: { href: string; label: string }
+  /** Petit lien sur la ligne du titre, à droite (« + Ajouter une catégorie ») : ne prend pas de hauteur. */
+  ajout?: { href: string; label: string }
   /** Petite étiquette à côté du titre (« À compléter »…). */
   etiquette?: React.ReactNode
   /** Moitié de la largeur : deux cartes sur une rangée. */
   demi?: boolean
   /** Titre au-dessus du contenu (colonnes étroites, comme l'éditeur Apparence). */
   empile?: boolean
+  /** Classes en plus sur la carte (place dans une grille). */
+  className?: string
   children?: React.ReactNode
 }) {
+  const titreH2 = (
+    <h2 id={`${id}-titre`} className={`flex flex-wrap items-center gap-2 text-[17px] ${corpsFort} tracking-tight`}>
+      {titre}
+      {etiquette}
+    </h2>
+  )
   const enTete = (
     <div className="min-w-0">
-      <h2 id={`${id}-titre`} className={`flex flex-wrap items-center gap-2 text-[17px] ${corpsFort} tracking-tight`}>
-        {titre}
-        {etiquette}
-      </h2>
+      {ajout ? (
+        <div className="flex items-center justify-between gap-3">
+          {titreH2}
+          <Link href={ajout.href} className={`-my-1 -mr-2 inline-flex h-8 shrink-0 items-center rounded-[9px] px-2 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)] transition-colors hover:bg-[color:var(--v2-filet)]`}>
+            {ajout.label}
+          </Link>
+        </div>
+      ) : titreH2}
       {sousTitre && <p className={`mt-1 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{sousTitre}</p>}
       {action && (
         <Link href={action.href} className={`mt-3 ${BOUTON_CARTE}`}>
@@ -52,7 +66,7 @@ export function CartePlus({ id, titre, sousTitre, action, etiquette, demi, empil
     <section
       id={id}
       aria-labelledby={`${id}-titre`}
-      className={`scroll-mt-6 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-5 ${demi ? '' : 'col-span-full'}`}
+      className={`scroll-mt-6 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-5 ${demi ? '' : 'col-span-full'} ${className}`}
     >
       {empile ? (
         <>{enTete}{children && <div className="mt-4">{children}</div>}</>
