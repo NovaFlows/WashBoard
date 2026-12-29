@@ -218,7 +218,7 @@ export default function ListeReglagesV2({
           <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
           <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
           <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
-          {outils && <LigneIcone ouvert={ouvert === '/dashboard/parametres/outils'} onOuvrir={naviguer} href="/dashboard/parametres/outils" icone={ICONES.lien} label={t('Relier mes outils')} valeur={t('Pubs, relances')} />}
+          {outils && <LigneIcone ouvert={ouvert === '/dashboard/parametres/outils'} onOuvrir={naviguer} href="/dashboard/parametres/outils" icone={ICONES.lien} label={t('Mes outils')} valeur={t('Pubs, réseaux, agenda, IA')} />}
           <LigneIcone
             ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
             href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
@@ -322,7 +322,7 @@ export default function ListeReglagesV2({
         { ancre: 'abonnement', label: t('Abonnement'), mots: 'offre plan formule paiement' },
         { ancre: 'parrainage', label: t('Inviter un collègue'), mots: 'parrainage collegue mois offert inviter' },
         { ancre: 'reglages', label: t('Notifications et langue'), mots: 'notifications langue theme reglages' },
-        ...(outils ? [{ ancre: 'outils', label: t('Relier mes outils'), mots: 'outil api webhook formulaire publicite meta google make zapier relance' }] : []),
+        ...(outils ? [{ ancre: 'outils', label: t('Mes outils'), mots: 'outil instagram tiktok facebook agenda claude chatgpt pixel compta dougs pennylane indy api webhook formulaire publicite meta google make zapier relance' }] : []),
         { ancre: 'aide', label: t('Aide'), mots: 'aide guide support assistance visite' },
       ],
     },

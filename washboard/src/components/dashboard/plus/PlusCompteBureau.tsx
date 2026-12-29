@@ -106,10 +106,10 @@ export default function PlusCompteBureau({ liste, entreprise, manques, offre, re
 
         {liaisonOuverte(liste.slug) && peut('facturation') && <CartePlus demi
           id="outils"
-          titre={t('Relier mes outils')}
-          sousTitre={t('Vos formulaires de pub et vos messages automatiques')}
+          titre={t('Mes outils')}
+          sousTitre={t('Pubs, réseaux, agenda, IA')}
         >
-          <p className={`text-[13.5px] ${corps}`}>{t('Vos demandes de pub arrivent toutes seules, et vos relances s’arrêtent quand le client réserve.')}</p>
+          <p className={`text-[13.5px] ${corps}`}>{t('Branchez ce que vous utilisez déjà. Rien n’est obligatoire.')}</p>
           <div className="mt-4"><BoutonLien href="/dashboard/parametres/outils">{t('Ouvrir')}</BoutonLien></div>
         </CartePlus>}
 

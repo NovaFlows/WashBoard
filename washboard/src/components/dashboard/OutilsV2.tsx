@@ -4,16 +4,18 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import RetourV2 from '@/components/dashboard/RetourV2'
 import { Check, Copy } from 'lucide-react'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
-import { BOUTON, CHAMP, PRESSION, corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
+import { BOUTON, CHAMP, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import { Constat, ConfirmationSuppression } from '@/components/dashboard/PrestationsUiV2'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
+import LogoOutil from '@/components/dashboard/outils/LogoOutil'
 import type { EtatLiaison } from '@/lib/liaison'
+import { nomOutil, outilPrevenu, recoitDesDemandes, type OutilGuide } from '@/lib/mesOutils'
 import { lienReservationPublic } from '@/lib/slug'
 import { SITE_URL_FALLBACK } from '@/lib/plan'
 
-// « Relier mes outils » : recevoir les demandes des formulaires de publicité, et prévenir un outil extérieur à chaque réservation.
-// Le laveur fait tout seul : chaque carte pose une question, dit s'il a quelque chose à faire, puis donne les étapes de SON outil.
+// La page d'un outil de « Mes outils » : recevoir les demandes d'un formulaire de publicité, ou prévenir un outil extérieur à chaque réservation.
+// Le laveur fait tout seul : la page dit ce que l'outil apporte, puis donne ses étapes.
 // Les noms entre guillemets sont ceux affichés par Google Ads, Make, Zapier et Tally (relevés dans leurs aides le 2026-12-28).
 // Les chemins Facebook › Make et relances › Make ont été suivis en vrai par Alexandre le 2026-12-29 ; Google Ads et Zapier pas encore.
 
@@ -42,14 +44,14 @@ const EXEMPLE_ALERTE = `{
 /** « Name » à écrire dans Make, et l'étiquette bleue à toucher pour « Value ». Les mêmes dans toutes les langues : Make est en anglais. */
 const LIGNES_MAKE = [['nom', 'Full name'], ['telephone', 'Phone number'], ['email', 'Email'], ['reference', 'Lead ID']] as const
 
-type Pub = 'page' | 'facebook' | 'google' | 'site' | 'aucune'
-type Outil = 'aucun' | 'make' | 'zapier' | 'autre'
+type Pub = 'facebook-ads' | 'google-ads' | 'formulaire'
+type Prevenu = Exclude<OutilGuide, Pub>
 
 /** La réponse à « est-ce que j'ai quelque chose à faire ? », avant tout le reste. */
-function Verdict({ rien, titre: gras, children }: { rien: boolean; titre: string; children: ReactNode }) {
-  return <div role="status" className="mt-3 rounded-[var(--v2-radius-bouton)] bg-[color:var(--v2-filet)] px-3.5 py-3">
+function Verdict({ titre: gras, children }: { titre: string; children: ReactNode }) {
+  return <div className="rounded-[var(--v2-radius-bouton)] bg-[color:var(--v2-filet)] px-3.5 py-3">
     <p className={`flex items-center gap-2 text-[15px] ${corpsFort}`}>
-      <span className="h-[8px] w-[8px] shrink-0 rounded-full" style={{ background: rien ? 'var(--v2-color-vert)' : 'var(--v2-color-accent)' }} aria-hidden />{gras}
+      <span className="h-[8px] w-[8px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-accent)' }} aria-hidden />{gras}
     </p>
     <p className={`mt-1 text-[13.5px] leading-snug ${corps}`}>{children}</p>
   </div>
@@ -67,18 +69,16 @@ function Etapes({ etapes }: { etapes: ReactNode[] }) {
   </ol>
 }
 
-export default function OutilsV2({ etat: initial, liste }: { etat: EtatLiaison; liste: ReglagesListeProps }) {
+export default function OutilsV2({ outil, etat: initial, liste }: { outil: OutilGuide; etat: EtatLiaison; liste: ReglagesListeProps }) {
   const t = useT()
   const loc = useLocale()
   const grandEcran = useGrandEcran()
   const [etat, setEtat] = useState(initial)
-  const [adresse, setAdresse] = useState(initial.adresseAlerte ?? '')
+  const [adresse, setAdresse] = useState(outilPrevenu(initial.adresseAlerte) === outil ? initial.adresseAlerte ?? '' : '')
   const [occupe, setOccupe] = useState<string | null>(null)
   const [erreur, setErreur] = useState<{ ou: 'reception' | 'alerte' | 'cles'; texte: string } | null>(null)
   const [renouveler, setRenouveler] = useState(false)
   const [copie, setCopie] = useState<{ cle: string; ok: boolean } | null>(null)
-  const [pub, setPub] = useState<Pub | null>(null)
-  const [outil, setOutil] = useState<Outil | null>(null)
   const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (minuterie.current) clearTimeout(minuterie.current) }, [])
 
@@ -139,7 +139,7 @@ export default function OutilsV2({ etat: initial, liste }: { etat: EtatLiaison; 
   ].join('\n\n')
 
   const lienPage = lienReservationPublic(liste.slug ?? '', SITE_URL_FALLBACK)
-  const copierPage = <button type="button" onClick={() => void copier('page', lienPage)} className={`${SECOND} mt-3 w-full gap-2`} style={PRESSION}>{libelleCopie('page', t('Copier le lien de ma page'))}</button>
+  const prevenu = outilPrevenu(etat.adresseAlerte)
 
   // L'adresse se crée et se copie à l'étape où il en a besoin.
   const adresseEtape = etat.adresseDepot
@@ -149,8 +149,8 @@ export default function OutilsV2({ etat: initial, liste }: { etat: EtatLiaison; 
     </div>
     : <button type="button" disabled={!!occupe} onClick={() => void agir('reception', { action: 'reception', active: true })} className={`${BOUTON} mt-2.5 w-full text-white`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>{occupe === 'reception' ? t('Création…') : t('Créer mon adresse')}</button>
 
-  const etapesPub: Partial<Record<Pub, ReactNode[]>> = {
-    facebook: [
+  const etapesPub: Record<Pub, ReactNode[]> = {
+    'facebook-ads': [
       t('Créez un compte sur make.com. C’est lui qui fait passer les demandes de Facebook à WashBoard. Son offre gratuite est limitée en nombre d’envois.'),
       t('Dans Make, touchez « Create scenario », puis le « + ». Cherchez « Facebook Lead Ads » et choisissez « New Lead ».'),
       t('Touchez « Create a webhook » et connectez-vous à Facebook en laissant toutes les autorisations cochées. Pour « Page », touchez « ID finder » et tapez le nom de votre Page. Choisissez votre formulaire dans « Form », puis « Save ».'),
@@ -165,14 +165,14 @@ export default function OutilsV2({ etat: initial, liste }: { etat: EtatLiaison; 
       </>,
       t('Touchez « Save », puis « Run once ». Dans l’outil de Facebook, supprimez le faux client et créez-en un autre : sa demande doit arriver ici. Activez ensuite le scénario, en haut de l’écran de Make.'),
     ],
-    google: [
+    'google-ads': [
       t('Dans Google Ads, ouvrez « Campagnes », puis « Composants ». Choisissez « Formulaire de lead » et touchez le crayon de votre formulaire.'),
       t('Ouvrez « Exporter les leads provenant de Google Ads », puis « Autres options d’intégration de données ».'),
       <>{souder(t('Sous « Intégration du webhook », collez votre adresse.'))}{adresseEtape}</>,
       t('Google a aussi une case pour une clé : écrivez le mot de votre choix, WashBoard n’en a pas besoin.'),
       t('Touchez « Envoyer les données de test », puis « Enregistrer ». Revenez ici : la date du dernier envoi s’affiche en bas.'),
     ],
-    site: [
+    formulaire: [
       t('Ouvrez l’outil qui a servi à faire votre formulaire : Tally, Typeform, Wix, WordPress…'),
       t('Cherchez « Webhook » dans ses intégrations. Sur Tally : onglet « Integrations », puis « Connect » à côté de « Webhooks ».'),
       <>{souder(t('Collez votre adresse dans la case de l’adresse, ou « URL ».'))}{adresseEtape}</>,
@@ -183,87 +183,59 @@ export default function OutilsV2({ etat: initial, liste }: { etat: EtatLiaison; 
   const champAlerte = <form onSubmit={e => { e.preventDefault(); void agir('alerte', { action: 'alerte', adresse: adresse.trim() }) }} className="mt-2.5">
     <input type="url" inputMode="url" autoComplete="off" aria-label={t('Adresse donnée par votre outil')} value={adresse} onChange={e => setAdresse(e.target.value)} placeholder="https://" className={CHAMP} />
     {erreur?.ou === 'alerte' && <div className="mt-2.5"><Constat ton="rouge" role="alert">{erreur.texte}</Constat></div>}
-    {adresse.trim() !== (etat.adresseAlerte ?? '')
-      ? <button type="submit" disabled={!!occupe} className={`${BOUTON} mt-2 w-full text-white`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>{occupe === 'alerte' ? t('Enregistrement…') : t('Enregistrer')}</button>
+    {!adresse.trim() || adresse.trim() !== etat.adresseAlerte
+      ? <button type="submit" disabled={!!occupe || !adresse.trim()} className={`${BOUTON} mt-2 w-full text-white`} style={{ background: 'var(--v2-color-accent)', ...PRESSION }}>{occupe === 'alerte' ? t('Enregistrement…') : t('Enregistrer')}</button>
       : etat.adresseAlerte && <button type="button" disabled={!!occupe} onClick={() => void agir('alerte', { action: 'essayer' })} className={`${SECOND} mt-2 w-full`} style={PRESSION}>{occupe === 'essayer' ? t('Envoi en cours…') : t('Envoyer un essai')}</button>}
   </form>
   const finOutil = [
     <>{t('Collez cette adresse ici, enregistrez, puis envoyez un essai.')}{champAlerte}</>,
     t('Dans votre outil, ajoutez la suite : arrêter les relances de ce client. Le message reçu contient son téléphone et son e-mail.'),
   ]
-  const etapesOutil: Partial<Record<Outil, ReactNode[]>> = {
+  const etapesOutil: Record<Prevenu, ReactNode[]> = {
     make: [t('Dans Make, créez un scénario. Ajoutez « Webhooks », puis « Custom webhook ».'), t('Touchez « Create a webhook », puis « Save », et copiez l’adresse sous « Webhook URL ». N’ajoutez pas de clé « API key » : WashBoard ne pourrait plus écrire à Make.'), ...finOutil, t('Enregistrez le scénario, puis activez-le avec l’interrupteur en haut de l’écran de Make.')],
     zapier: [t('Dans Zapier, créez un Zap. Choisissez « Webhooks by Zapier », puis « Catch Hook ». Zapier le réserve à ses offres payantes.'), t('Copiez l’adresse que Zapier affiche.'), ...finOutil],
     autre: [t('Dans votre outil, cherchez « Webhook » ou « Webhook entrant » et créez-en un.'), t('Copiez l’adresse qu’il vous donne.'), ...finOutil],
   }
 
-  const choix = <C extends string>(libelle: string, options: [C, string][], valeur: C | null, choisir: (c: C) => void) => <div role="group" aria-label={libelle} className="mt-3 flex flex-wrap gap-2">
-    {options.map(([cle, nom]) => <button key={cle} type="button" aria-pressed={valeur === cle} onClick={() => choisir(cle)} className={puce(valeur === cle)}>{nom}</button>)}
-  </div>
   const LIEN = `min-h-11 text-[14px] ${corpsFort} ${GRIS} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4`
   const pastille = (couleur: string) => <span className="mt-[6px] h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: couleur }} aria-hidden />
 
   const contenu = <div className={grandEcran ? 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
-    <div className="flex items-center gap-1 pb-3">
-      <RetourV2 href="/dashboard/parametres" hrefBureau="/dashboard/parametres/compte#outils" label={t('Mon compte')} ariaLabel={t('Retour à Plus')} />
-      <div className="min-w-0 flex-1">
-        <h1 className={`text-[24px] leading-none ${titre}`}>{t('Relier mes outils')}</h1>
-        <p className={`mt-1.5 text-[13px] ${corps} ${GRIS}`}>{t('Répondez aux deux questions : WashBoard vous dit si vous avez quelque chose à faire.')}</p>
+    <div className="flex items-center gap-3 pb-4">
+      <RetourV2 href="/dashboard/parametres/outils" label={t('Mes outils')} ariaLabel={t('Retour à Mes outils')} />
+      <LogoOutil id={outil} taille={48} />
+      <h1 className={`min-w-0 flex-1 text-[22px] leading-tight ${titre}`}>{t(nomOutil(outil))}</h1>
+    </div>
+
+    {recoitDesDemandes(outil) ? <section aria-label={t(nomOutil(outil))} className={CARTE}>
+      <Verdict titre={t('À faire une seule fois')}>{t('Ensuite, chaque formulaire rempli arrive tout seul dans vos demandes de devis, et vous êtes prévenu.')}</Verdict>
+      <Etapes etapes={etapesPub[outil as Pub]} />
+      <div className="mt-4 border-t border-[color:var(--v2-filet)] pt-3.5">
+        <p className={`text-[13.5px] leading-snug ${corps}`}><span className={corpsFort}>{t('Trop long ?')}</span> {t('Remplacez le formulaire de votre pub par le lien de votre page WashBoard. Le client réserve directement, et vous n’avez rien à relier.')}</p>
+        <button type="button" onClick={() => void copier('page', lienPage)} className={`${SECOND} mt-3 w-full gap-2`} style={PRESSION}>{libelleCopie('page', t('Copier le lien de ma page'))}</button>
       </div>
-    </div>
-
-    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:items-stretch">
-      <section aria-label={t('Vos pubs')} className={CARTE}>
-        <h2 className={`text-[17px] leading-tight ${titre}`}>{t('Vos pubs')}</h2>
-        <p className={`mt-1.5 text-[14px] leading-snug ${corps}`}>{t('Quand un client touche votre pub, où arrive-t-il ?')}</p>
-        {choix<Pub>(t('Quand un client touche votre pub, où arrive-t-il ?'), [
-          ['page', t('Sur ma page WashBoard')], ['facebook', t('Formulaire Facebook ou Instagram')], ['google', t('Formulaire Google')], ['site', t('Formulaire de mon site')], ['aucune', t('Je ne fais pas de pub')],
-        ], pub, setPub)}
-        {pub === 'page' && <Verdict rien titre={t('Vous n’avez rien à faire')}>{t('Le client réserve directement chez vous. Il n’y a rien à relier.')}</Verdict>}
-        {pub === 'aucune' && <>
-          <Verdict rien titre={t('Vous n’avez rien à faire')}>{t('Si vous lancez une pub un jour, mettez le lien de votre page WashBoard : il n’y aura rien à relier.')}</Verdict>
-          {copierPage}
-        </>}
-        {pub && etapesPub[pub] && <>
-          <Verdict rien={false} titre={t('À faire une seule fois')}>{t('Ensuite, chaque formulaire rempli arrive tout seul dans vos demandes de devis, et vous êtes prévenu.')}</Verdict>
-          <Etapes etapes={etapesPub[pub]} />
-          <div className="mt-4 border-t border-[color:var(--v2-filet)] pt-3.5">
-            <p className={`text-[13.5px] leading-snug ${corps}`}><span className={corpsFort}>{t('Trop long ?')}</span> {t('Remplacez le formulaire de votre pub par le lien de votre page WashBoard. Le client réserve directement, et vous n’avez rien à relier.')}</p>
-            {copierPage}
-          </div>
-        </>}
-        {erreur?.ou === 'reception' && <div className="mt-3"><Constat ton="rouge" role="alert">{erreur.texte}</Constat></div>}
-        {etat.adresseDepot && <div className="mt-4 border-t border-[color:var(--v2-filet)] pt-3">
-          <p role="status" className={`flex items-start gap-2 text-[13.5px] leading-snug ${corps}`}>
-            {pastille(etat.derniereDemande ? 'var(--v2-color-vert)' : 'var(--v2-color-gris)')}
-            {etat.derniereDemande ? t('Ça marche. Dernier envoi reçu le {date}.', { date: quand(etat.derniereDemande) }) : t('Votre adresse est prête. Aucune demande reçue pour l’instant.')}
-          </p>
-          <button type="button" disabled={!!occupe} onClick={() => void agir('reception', { action: 'reception', active: false })} className={LIEN}>{occupe === 'reception' ? t('Arrêt…') : t('Ne plus recevoir')}</button>
-        </div>}
-      </section>
-
-      <section aria-label={t('Vos relances')} className={CARTE}>
-        <h2 className={`text-[17px] leading-tight ${titre}`}>{t('Vos relances')}</h2>
-        <p className={`mt-1.5 text-[14px] leading-snug ${corps}`}>{t('En dehors de WashBoard, un autre outil relance-t-il vos clients tout seul ?')}</p>
-        {choix<Outil>(t('En dehors de WashBoard, un autre outil relance-t-il vos clients tout seul ?'), [
-          ['aucun', t('Non')], ['make', t('Oui, avec Make')], ['zapier', t('Oui, avec Zapier')], ['autre', t('Oui, un autre outil')],
-        ], outil, setOutil)}
-        {outil === 'aucun' && <Verdict rien titre={t('Vous n’avez rien à faire')}>{t('Cette partie sert seulement à ceux qui utilisent un autre outil pour écrire à leurs clients.')}</Verdict>}
-        {outil && etapesOutil[outil] && <>
-          <Verdict rien={false} titre={t('À faire une seule fois')}>{t('Ensuite, WashBoard prévient votre outil à chaque réservation ou annulation. Il sait alors qui ne plus relancer.')}</Verdict>
-          <Etapes etapes={etapesOutil[outil]} />
-        </>}
-        {etat.adresseAlerte && <div className="mt-4 border-t border-[color:var(--v2-filet)] pt-3">
-          <p role="status" className={`flex items-start gap-2 text-[13.5px] leading-snug ${corps}`}>
-            {pastille(etat.derniereAlerteOk === null ? 'var(--v2-color-gris)' : etat.derniereAlerteOk ? 'var(--v2-color-vert)' : 'var(--v2-color-rouge)')}
-            {!etat.derniereAlerte ? t('Votre outil est relié. Aucun message envoyé pour l’instant.')
-              : etat.derniereAlerteOk ? t('Ça marche. Votre outil a reçu le message du {date}.', { date: quand(etat.derniereAlerte) }) : t('Votre outil n’a pas répondu au message du {date}.', { date: quand(etat.derniereAlerte) })}
-          </p>
-          <button type="button" disabled={!!occupe} onClick={() => void agir('alerte', { action: 'alerte', adresse: '' })} className={LIEN}>{t('Ne plus prévenir cet outil')}</button>
-          {!(outil && etapesOutil[outil]) && erreur?.ou === 'alerte' && <Constat ton="rouge" role="alert">{erreur.texte}</Constat>}
-        </div>}
-      </section>
-    </div>
+      {erreur?.ou === 'reception' && <div className="mt-3"><Constat ton="rouge" role="alert">{erreur.texte}</Constat></div>}
+      {etat.adresseDepot && <div className="mt-4 border-t border-[color:var(--v2-filet)] pt-3">
+        <p role="status" className={`flex items-start gap-2 text-[13.5px] leading-snug ${corps}`}>
+          {pastille(etat.derniereDemande ? 'var(--v2-color-vert)' : 'var(--v2-color-gris)')}
+          {etat.derniereDemande ? t('Ça marche. Dernier envoi reçu le {date}.', { date: quand(etat.derniereDemande) }) : t('Votre adresse est prête. Aucune demande reçue pour l’instant.')}
+        </p>
+        <p className={`mt-1.5 text-[13px] leading-snug ${corps} ${GRIS}`}>{t('Facebook, Google et votre site utilisent la même adresse : l’arrêter coupe les trois.')}</p>
+        <button type="button" disabled={!!occupe} onClick={() => void agir('reception', { action: 'reception', active: false })} className={LIEN}>{occupe === 'reception' ? t('Arrêt…') : t('Ne plus recevoir')}</button>
+      </div>}
+    </section> : <section aria-label={t(nomOutil(outil))} className={CARTE}>
+      <Verdict titre={t('À faire une seule fois')}>{t('Ensuite, WashBoard prévient votre outil à chaque réservation ou annulation. Il sait alors qui ne plus relancer.')}</Verdict>
+      {prevenu && prevenu !== outil && <div className="mt-3"><Constat ton="ambre">{t('WashBoard prévient déjà un autre outil ({nom}). Il n’en prévient qu’un à la fois : une nouvelle adresse le remplace.', { nom: t(nomOutil(prevenu)) })}</Constat></div>}
+      <Etapes etapes={etapesOutil[outil as Prevenu]} />
+      {prevenu === outil && <div className="mt-4 border-t border-[color:var(--v2-filet)] pt-3">
+        <p role="status" className={`flex items-start gap-2 text-[13.5px] leading-snug ${corps}`}>
+          {pastille(etat.derniereAlerteOk === null ? 'var(--v2-color-gris)' : etat.derniereAlerteOk ? 'var(--v2-color-vert)' : 'var(--v2-color-rouge)')}
+          {!etat.derniereAlerte ? t('Votre outil est relié. Aucun message envoyé pour l’instant.')
+            : etat.derniereAlerteOk ? t('Ça marche. Votre outil a reçu le message du {date}.', { date: quand(etat.derniereAlerte) }) : t('Votre outil n’a pas répondu au message du {date}.', { date: quand(etat.derniereAlerte) })}
+        </p>
+        <button type="button" disabled={!!occupe} onClick={() => void agir('alerte', { action: 'alerte', adresse: '' })} className={LIEN}>{t('Ne plus prévenir cet outil')}</button>
+      </div>}
+    </section>}
 
     {(etat.adresseDepot || etat.adresseAlerte) && <section aria-label={t('Quelqu’un s’en occupe pour vous ?')} className={`mt-3 ${CARTE}`}>
       <h2 className={`text-[17px] leading-tight ${titre}`}>{t('Quelqu’un s’en occupe pour vous ?')}</h2>

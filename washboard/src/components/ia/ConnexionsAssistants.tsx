@@ -88,7 +88,7 @@ function ApercuFormulaire({ service, adresse }: { service: ServiceIA; adresse: s
 }
 
 /** `ouvert` appartient à l'écran : « Mon équipe » ouvre aussi la marche à suivre depuis la fiche d'un collègue. */
-export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOuvrir }: { adresse: string; connexions: ConnexionIA[]; ouvert: ServiceIA | null; onOuvrir: (s: ServiceIA | null) => void }) {
+export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOuvrir, feuilleSeule }: { /** Sans la liste : « Mes outils » a déjà la sienne. */ feuilleSeule?: boolean; adresse: string; connexions: ConnexionIA[]; ouvert: ServiceIA | null; onOuvrir: (s: ServiceIA | null) => void }) {
   const t = useT()
   const router = useRouter()
   const [copie, setCopie] = useState<'ok' | 'echec' | null>(null)
@@ -112,7 +112,7 @@ export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOu
 
   return (
     <>
-      <CarteListe>
+      {!feuilleSeule && <><CarteListe>
         {SERVICES_IA.map(s => {
           const reliee = connexions.some(c => c.service === s)
           return (
@@ -128,7 +128,7 @@ export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOu
 
       <p className={`mt-2.5 px-0.5 text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
         {t('À l’écrit ou à la voix. Votre assistant ne voit que le prénom de vos clients. Quand il déplace ou annule un rendez-vous, le client n’est pas prévenu : pensez à l’appeler.')}
-      </p>
+      </p></>}
 
       {ouvert && (
         <Feuille

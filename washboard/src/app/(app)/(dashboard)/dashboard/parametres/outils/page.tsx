@@ -1,26 +1,20 @@
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
-import OutilsV2 from '@/components/dashboard/OutilsV2'
-import { liaisonOuverte } from '@/lib/liaison'
-import { etatPourEcran, lireLiaison } from '@/lib/liaisonServeur'
-import { COOKIE_ACCES_SUPPORT } from '@/lib/lienSupport'
-import { hasFeature } from '@/lib/plan'
+import MesOutilsV2 from '@/components/dashboard/outils/MesOutilsV2'
+import { listerConnexions } from '@/lib/ia/connexions'
+import { adresseMcp } from '@/lib/ia/regles'
+import { lireLiaison } from '@/lib/liaisonServeur'
+import { etatConversions } from '@/lib/metaConversions'
+import { laveurDesOutils } from '@/lib/outilsAcces'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createClient } from '@/lib/supabase/server'
-import { washerDuUtilisateur } from '@/lib/washerCourant'
 
-// « Relier mes outils » (lib/liaison.ts). Les clés viennent du serveur : jamais montrées à l'équipe en dépannage.
-const COLONNES =
-  'id, name, slug, trial_ends_at, subscription_status, plan, grandfathered, pro_offert_jusqu_au, stripe_subscription_id, cancels_at, created_at, subscription_ends_at'
-
+// « Mes outils » (lib/mesOutils.ts). Le jeton Google ne quitte pas le serveur : l'écran sait seulement s'il existe.
 export default async function OutilsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
-
-  const washer = await washerDuUtilisateur(supabase, user.id, 'outils', COLONNES)
-  if (!liaisonOuverte(washer.slug) || !hasFeature(washer, 'facturation') || (await cookies()).get(COOKIE_ACCES_SUPPORT)) redirect('/dashboard/parametres')
-  const etat = etatPourEcran(await lireLiaison(createAdminClient(), washer.id))
-
-  return <OutilsV2 etat={etat} liste={{ nom: washer.name, slug: washer.slug, plan: washer.plan, grandfathered: washer.grandfathered }} />
+  const { washer, liste } = await laveurDesOutils()
+  const admin = createAdminClient()
+  const [liaison, connexions, conversions] = await Promise.all([
+    lireLiaison(admin, washer.id), listerConnexions(admin, washer.id), washer.meta_pixel_id ? etatConversions(admin, washer.id) : null,
+  ])
+  return <MesOutilsV2 slug={washer.slug} liste={liste} etat={{
+    googleAgenda: !!washer.google_refresh_token, pixel: washer.meta_pixel_id ?? null, conversions, connexions, adresseMcp: adresseMcp(),
+    adresseAlerte: liaison?.adresse_alerte ?? null, reception: !!liaison?.reception, derniereDemande: liaison?.derniere_demande ?? null,
+  }} />
 }
