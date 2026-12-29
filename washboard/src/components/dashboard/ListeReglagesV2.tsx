@@ -322,7 +322,7 @@ export default function ListeReglagesV2({
         { ancre: 'abonnement', label: t('Abonnement'), mots: 'offre plan formule paiement' },
         { ancre: 'parrainage', label: t('Inviter un collègue'), mots: 'parrainage collegue mois offert inviter' },
         { ancre: 'reglages', label: t('Notifications et langue'), mots: 'notifications langue theme reglages' },
-        ...(outils ? [{ ancre: 'outils', label: t('Mes outils'), mots: 'outil instagram tiktok facebook agenda claude chatgpt pixel compta dougs pennylane indy api webhook formulaire publicite meta google make zapier relance' }] : []),
+        ...(outils ? [{ ancre: 'outils', label: t('Mes outils'), mots: 'outil instagram tiktok facebook agenda claude chatgpt pixel api webhook formulaire publicite meta google make zapier relance' }] : []),
         { ancre: 'aide', label: t('Aide'), mots: 'aide guide support assistance visite' },
       ],
     },

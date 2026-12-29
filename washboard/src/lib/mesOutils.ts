@@ -1,18 +1,17 @@
 // « Mes outils » (Alexandre, 2026-12-29) : un seul endroit pour brancher tout ce que le laveur utilise déjà. Règles pures, lues aussi par les écrans.
 // Ajouter un outil : une ligne dans OUTILS, son logo dans `LogoOutil.tsx`, et ce qui s'ouvre dans `MesOutilsV2.tsx`.
 
-export type Famille = 'pubs' | 'reseaux' | 'agenda' | 'ia' | 'compta' | 'automatisations'
+export type Famille = 'pubs' | 'reseaux' | 'agenda' | 'ia' | 'automatisations'
 
 export const FAMILLES: readonly { cle: Famille; titre: string; detail: string }[] = [
   { cle: 'pubs', titre: 'Mes pubs', detail: 'Les demandes de vos pubs arrivent toutes seules dans WashBoard.' },
   { cle: 'reseaux', titre: 'Mes réseaux', detail: 'Vos abonnés réservent depuis votre profil, et vous savez d’où ils viennent.' },
   { cle: 'agenda', titre: 'Mon agenda', detail: 'Vos rendez-vous, là où vous regardez déjà votre journée.' },
   { cle: 'ia', titre: 'Mes assistants', detail: 'Gérez WashBoard en leur parlant.' },
-  { cle: 'compta', titre: 'Ma compta', detail: 'Vos factures chez votre comptable, sans les renvoyer une par une.' },
   { cle: 'automatisations', titre: 'Mes automatisations', detail: 'WashBoard prévient votre outil à chaque réservation ou annulation.' },
 ]
 
-/** `bientot` : affiché, mais rien à brancher aujourd'hui. */
+/** Seulement ce qui se branche vraiment aujourd'hui : jamais de « Bientôt » (Alexandre, 2026-12-29). */
 export const OUTILS = [
   { id: 'facebook-ads', nom: 'Facebook et Instagram Ads', famille: 'pubs', detail: 'Recevoir les formulaires de vos pubs' },
   { id: 'google-ads', nom: 'Google Ads', famille: 'pubs', detail: 'Réserver depuis votre pub' },
@@ -25,13 +24,10 @@ export const OUTILS = [
   { id: 'google-agenda', nom: 'Google Agenda', famille: 'agenda', detail: 'Vos rendez-vous s’y ajoutent tout seuls' },
   { id: 'claude', nom: 'Claude', famille: 'ia', detail: 'Votre planning et vos prix, à la voix' },
   { id: 'chatgpt', nom: 'ChatGPT', famille: 'ia', detail: 'Votre planning et vos prix, à la voix' },
-  { id: 'dougs', nom: 'Dougs', famille: 'compta', detail: 'Envoyer vos factures', bientot: true },
-  { id: 'pennylane', nom: 'Pennylane', famille: 'compta', detail: 'Envoyer vos factures', bientot: true },
-  { id: 'indy', nom: 'Indy', famille: 'compta', detail: 'Envoyer vos factures', bientot: true },
   { id: 'make', nom: 'Make', famille: 'automatisations', detail: 'Arrêter vos relances quand le client réserve' },
   { id: 'zapier', nom: 'Zapier', famille: 'automatisations', detail: 'Arrêter vos relances quand le client réserve' },
   { id: 'autre', nom: 'Un autre outil', famille: 'automatisations', detail: 'Tout outil qui accepte un webhook' },
-] as const satisfies readonly { id: string; nom: string; famille: Famille; detail: string; bientot?: boolean }[]
+] as const satisfies readonly { id: string; nom: string; famille: Famille; detail: string }[]
 
 export type Outil = (typeof OUTILS)[number]
 export type OutilId = Outil['id']

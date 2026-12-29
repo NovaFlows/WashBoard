@@ -22,16 +22,10 @@ const TRACE: Partial<Record<OutilId, { trace: keyof typeof TRACES; fond: string;
   make: { trace: 'make', fond: '#6D00CC', encre: BLANC },
   zapier: { trace: 'zapier', fond: BLANC, encre: '#FF4F00' },
 }
-const IMAGE: Partial<Record<OutilId, string>> = { dougs: '/outils/dougs.png', pennylane: '/outils/pennylane.svg', indy: '/outils/indy.png' }
 
 export default function LogoOutil({ id, taille = 44 }: { id: OutilId; taille?: number }) {
   const cadre = { width: taille, height: taille, borderRadius: taille * 0.27 }
   const classe = 'flex shrink-0 items-center justify-center overflow-hidden'
-  const image = IMAGE[id]
-  if (image) return <span aria-hidden className={classe} style={{ ...cadre, background: BLANC, boxShadow: FILET }}>
-    {/* eslint-disable-next-line @next/next/no-img-element -- petite icône servie telle quelle, rien à redimensionner */}
-    <img src={image} alt="" width={taille} height={taille} className="h-full w-full object-contain" />
-  </span>
   const t = TRACE[id]
   if (t) return <span aria-hidden className={classe} style={{ ...cadre, background: t.fond, boxShadow: t.fond === BLANC ? FILET : undefined }}>
     <svg width={taille * 0.56} height={taille * 0.56} viewBox="0 0 24 24" fill={t.encre}><path d={TRACES[t.trace]} /></svg>

@@ -45,7 +45,6 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
   const fermer = () => setOuvert(null)
 
   function ligne(o: Outil) {
-    const bientot = 'bientot' in o
     const branche = branches.includes(o.id)
     const reseau = o.famille === 'reseaux'
     const dedans = <>
@@ -54,17 +53,15 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
         <span className={`block text-[15.5px] leading-tight ${corpsFort}`}>{t(o.nom)}</span>
         <span className={`mt-0.5 block text-[13px] leading-snug ${corps} ${GRIS}`}>{t(o.detail)}</span>
       </span>
-      {bientot ? <span className={`shrink-0 text-[13px] ${corps} ${GRIS}`}>{t('Bientôt')}</span>
-        : branche ? <span className={`flex shrink-0 items-center gap-1 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-vert)] dark:text-emerald-400`}><Check size={16} strokeWidth={2.4} aria-hidden />{t('Branché')}</span>
-          : estOutilGuide(o.id) && recoitDesDemandes(o.id) && etat.reception ? <ChevronRight size={18} className={`shrink-0 ${GRIS}`} aria-hidden />
-            : <span className={`flex h-9 shrink-0 items-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] px-3 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{reseau ? t('Mon lien') : t('Brancher')}</span>}
+      {branche ? <span className={`flex shrink-0 items-center gap-1 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-vert)] dark:text-emerald-400`}><Check size={16} strokeWidth={2.4} aria-hidden />{t('Branché')}</span>
+        : estOutilGuide(o.id) && recoitDesDemandes(o.id) && etat.reception ? <ChevronRight size={18} className={`shrink-0 ${GRIS}`} aria-hidden />
+          : <span className={`flex h-9 shrink-0 items-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] px-3 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{reseau ? t('Mon lien') : t('Brancher')}</span>}
     </>
     const classe = `flex min-h-[72px] w-full items-center gap-3 px-3.5 py-3 text-left ${grandEcran ? 'h-full rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]' : ''}`
     const vivant = `${classe} transition-colors active:bg-[color:var(--v2-filet)] ${grandEcran ? 'hover:border-[color:var(--v2-filet-fort)]' : ''}`
     return <li key={o.id}>
-      {bientot ? <div className={classe}>{dedans}</div>
-        : estOutilGuide(o.id) ? <Link href={`/dashboard/parametres/outils/${o.id}`} className={vivant}>{dedans}</Link>
-          : <button type="button" onClick={() => setOuvert(o.id)} className={vivant}>{dedans}</button>}
+      {estOutilGuide(o.id) ? <Link href={`/dashboard/parametres/outils/${o.id}`} className={vivant}>{dedans}</Link>
+        : <button type="button" onClick={() => setOuvert(o.id)} className={vivant}>{dedans}</button>}
     </li>
   }
 
