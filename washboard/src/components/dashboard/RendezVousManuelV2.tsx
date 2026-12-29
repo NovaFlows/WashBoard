@@ -1,5 +1,6 @@
 'use client'
 
+import { COLONNES } from '@/components/dashboard/FeuilleV2'
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import AdresseV2 from '@/components/dashboard/AdresseV2'
 import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
@@ -203,7 +204,7 @@ export default function RendezVousManuelV2({
   )
 
   return (
-    <Feuille titre={tr('Nouveau rendez-vous')} onClose={onClose} pied={pied}>
+    <Feuille titre={tr('Nouveau rendez-vous')} onClose={onClose} pied={pied} deuxColonnes>
       <div ref={haut} className="mb-4 flex items-center gap-1.5" aria-label={tr('Étape {n} sur 3', { n: etape + 1 })} role="group">
         {[0, 1, 2].map(i => (
           <span
@@ -219,6 +220,8 @@ export default function RendezVousManuelV2({
         {etape === 0 && (<>
           <section className="space-y-3">
             <Titre>{tr('Le client')}</Titre>
+            <div className={`space-y-3 min-[880px]:space-y-0 ${COLONNES}`}>
+            <div className="space-y-3">
             <Champ id="rdvm-nom" label={tr('Nom complet *')}>
               <input
                 id="rdvm-nom"
@@ -239,6 +242,8 @@ export default function RendezVousManuelV2({
                 onChange={r => maj('client_phone', r.valeur)}
               />
             </Champ>
+            </div>
+            <div className="space-y-3">
             {centreAuto && (
               <div>
                 <p className={ETIQUETTE} id="rdvm-lieu-label">{tr('Lieu')}</p>
@@ -317,6 +322,8 @@ export default function RendezVousManuelV2({
                 className={CHAMP}
               />
             </Champ>
+            </div>
+            </div>
           </section>
 
           <section className="border-t border-[color:var(--v2-filet)] pt-3">
@@ -386,6 +393,8 @@ export default function RendezVousManuelV2({
         {etape === 1 && (
           <section className="space-y-3">
             <Titre>{tr('La prestation')}</Titre>
+            <div className={`space-y-3 min-[880px]:space-y-0 ${COLONNES}`}>
+            <div className="space-y-3">
             <Champ id="rdvm-service" label={tr('Service')}>
               <select id="rdvm-service" value={form.service_id} onChange={e => maj('service_id', e.target.value)} className={CHAMP}>
                 {services.map(s => <option key={s.id} value={s.id}>{s.name} — {s.price}€</option>)}
@@ -414,6 +423,8 @@ export default function RendezVousManuelV2({
                 </Champ>
               </div>
             </div>
+            </div>
+            <div className="space-y-3">
             <Champ id="rdvm-remise" label={tr('Remise (facultative)')}>
               <div className="relative">
                 <input
@@ -429,6 +440,8 @@ export default function RendezVousManuelV2({
               </div>
             </Champ>
             <Total prix={prix} normal={normal} />
+            </div>
+            </div>
           </section>
         )}
 

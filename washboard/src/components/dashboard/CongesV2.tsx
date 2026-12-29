@@ -1,6 +1,7 @@
 'use client'
 
 import type { Dispatch, SetStateAction } from 'react'
+import { COLONNES } from '@/components/dashboard/FeuilleV2'
 import { Minus, Plus } from 'lucide-react'
 import type { Unavailability } from '@/components/dashboard/calendrierTypes'
 import type { AjoutConge } from '@/hooks/useConges'
@@ -167,6 +168,7 @@ export function FeuilleAjoutConge({
         ? t('Plus aucune réservation ne sera possible sur ces jours.')
         : t('Aucune réservation sur cette plage. Le reste de la journée reste ouvert.')}
       onClose={onClose}
+      deuxColonnes
       pied={
         <div>
           {(erreurDates || erreur) && <div className="mb-3"><Constat ton="rouge" role="alert">{erreurDates ?? erreur}</Constat></div>}
@@ -193,7 +195,8 @@ export function FeuilleAjoutConge({
         </div>
       }
     >
-      <div className="space-y-5">
+      <div className={`space-y-5 min-[880px]:space-y-0 ${COLONNES}`}>
+        <div className="space-y-5">
         <div className="flex items-center justify-between gap-3">
           <p className={`text-[15px] ${corpsFort}`}>{t('Toute la journée')}</p>
           <Interrupteur
@@ -259,6 +262,9 @@ export function FeuilleAjoutConge({
         </div>
         )}
 
+        </div>
+
+        <div className="space-y-5">
         <div>
           <p className={ETIQUETTE}>{t('Motif (facultatif)')}</p>
           <div className="flex flex-wrap gap-2">
@@ -328,6 +334,7 @@ export function FeuilleAjoutConge({
             </p>
           </div>
         )}
+        </div>
       </div>
     </Feuille>
   )

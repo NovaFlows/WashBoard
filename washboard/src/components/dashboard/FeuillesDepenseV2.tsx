@@ -1,5 +1,6 @@
 'use client'
 
+import { COLONNES } from '@/components/dashboard/FeuilleV2'
 import { useState } from 'react'
 import { Feuille, CHAMP, PRESSION, corps, puce } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
@@ -170,9 +171,11 @@ export function FeuilleAjoutRecurrentV2({
       titre={t('Frais qui revient chaque mois')}
       sousTitre={t('Assurance, abonnement, loyer… ajouté tout seul, chaque mois.')}
       onClose={onClose}
+      deuxColonnes
       pied={<Pied enCours={enCours} libelle={t('Ajouter')} onClose={onClose} formulaire="depense-recurrent" />}
     >
       <form id="depense-recurrent" onSubmit={soumettre} noValidate>
+<div className={COLONNES}><div>
         <Bloc titre={t('Montant')}>
           <ChampMontant valeur={montant} onChange={v => { setMontant(v); setErreur(null) }} />
         </Bloc>
@@ -189,6 +192,7 @@ export function FeuilleAjoutRecurrentV2({
         <Bloc titre={t('Catégorie')}>
           <ChoixCategorie valeur={categorie} onChange={setCategorie} />
         </Bloc>
+</div><div>
         <Bloc titre={t('Jour du mois')} aide="1 à 28">
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('Jour du mois')}>
             {JOURS_PROPOSES.map(j => (
@@ -219,6 +223,7 @@ export function FeuilleAjoutRecurrentV2({
           </p>
           {erreur && <div className="mt-2"><Constat ton="rouge" role="alert">{erreur}</Constat></div>}
         </Bloc>
+</div></div>
       </form>
     </Feuille>
   )

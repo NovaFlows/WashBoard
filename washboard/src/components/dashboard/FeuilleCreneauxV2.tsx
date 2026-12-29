@@ -1,5 +1,6 @@
 'use client'
 
+import { COLONNES } from '@/components/dashboard/FeuilleV2'
 import { useState } from 'react'
 import { Feuille, BOUTON, CHAMP, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { Bloc, Erreur, Pied, Puces } from '@/components/dashboard/ReglageAutomatismeV2'
@@ -83,6 +84,7 @@ export default function FeuilleCreneauxV2({ reglages, prestation, prixLePlusBas,
       verrou="creneaux_intelligents"
       sousTitre={t('Une remise sur les créneaux proches d’un rendez-vous déjà pris, pour regrouper vos trajets.')}
       onClose={onClose}
+      deuxColonnes={f.actif}
       pied={<Pied enCours={enCours} libelle={t('Enregistrer')} onClose={onClose} formulaire="feuille-creneaux" />}
     >
       <form id="feuille-creneaux" onSubmit={valider} noValidate>
@@ -104,7 +106,7 @@ export default function FeuilleCreneauxV2({ reglages, prestation, prixLePlusBas,
         </div>
 
         {f.actif && (
-          <>
+          <div className={COLONNES}>
             <Bloc titre={t('Un client proche, c’est à combien de temps ?')}>
               <Puces
                 nom="Temps de voiture"
@@ -210,7 +212,7 @@ export default function FeuilleCreneauxV2({ reglages, prestation, prixLePlusBas,
                 </p>
               )}
             </Bloc>
-          </>
+          </div>
         )}
 
         <Erreur texte={erreur} />

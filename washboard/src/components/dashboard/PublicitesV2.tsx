@@ -1,5 +1,6 @@
 'use client'
 
+import { COLONNES } from '@/components/dashboard/FeuilleV2'
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -234,6 +235,7 @@ function FeuilleCampagne({ campagne, onClose, onFait }: {
       titre={campagne ? t('Modifier la campagne') : t('Nouvelle campagne')}
       onClose={onClose}
       verrou="campagnes"
+      deuxColonnes
       pied={
         <button
           onClick={enregistrer}
@@ -250,6 +252,8 @@ function FeuilleCampagne({ campagne, onClose, onFait }: {
           <p className={`text-[13px] ${corps}`} style={{ color: 'var(--v2-color-rouge)' }}>{erreur}</p>
         )}
 
+        <div className={`space-y-4 min-[880px]:space-y-0 ${COLONNES}`}>
+        <div className="space-y-4">
         <div>
           <label className={ETIQUETTE} htmlFor="v2-camp-nom">{t('Nom')}</label>
           <input id="v2-camp-nom" className={CHAMP} value={nomChamp} maxLength={120}
@@ -275,6 +279,8 @@ function FeuilleCampagne({ campagne, onClose, onFait }: {
           </p>
         </div>
 
+        </div>
+        <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={ETIQUETTE} htmlFor="v2-camp-debut">{t('Début')}</label>
@@ -307,6 +313,8 @@ function FeuilleCampagne({ campagne, onClose, onFait }: {
           <span className={corpsFort} style={{ color: 'var(--v2-color-encre)' }}>{t('Vos liens ne changent jamais.')}</span>{' '}
           {t('Rallonger la campagne ou corriger le budget ne touche pas à l’adresse déjà en ligne dans votre publicité : l’algorithme de la plateforme ne repart pas de zéro.')}
         </p>
+        </div>
+        </div>
       </div>
     </Feuille>
   )

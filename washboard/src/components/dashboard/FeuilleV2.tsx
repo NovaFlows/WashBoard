@@ -55,6 +55,10 @@ export const PRESSION: CSSProperties = {
   transitionTimingFunction: 'var(--v2-ease-out)',
 }
 
+/** Deux colonnes dans une fenêtre `deuxColonnes` : à poser sur un bloc qui contient deux `<div>`.
+ *  Sans effet sous 880 px (seuil de `useGrandEcran`) : le téléphone garde sa colonne unique. */
+export const COLONNES = 'min-[880px]:grid min-[880px]:grid-cols-2 min-[880px]:items-start min-[880px]:gap-x-8 min-[880px]:[&>*]:min-w-0'
+
 const SELECTEUR_FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
 export function Feuille({
@@ -66,6 +70,7 @@ export function Feuille({
   verrou,
   panneau = false,
   large = false,
+  deuxColonnes = false,
 }: {
   titre: ReactNode
   sousTitre?: string
@@ -95,6 +100,9 @@ export function Feuille({
   /** Grande fenêtre pour un formulaire à deux colonnes sur ordinateur (fiche prestation,
    *  2026-12-29). À ne passer que sur grand écran (`useGrandEcran`). */
   large?: boolean
+  /** Formulaire long, sur ordinateur : fenêtre plus large (le contenu se range avec `COLONNES`) et
+   *  boutons à droite, sous la seconde colonne. Sans effet sous 880 px (Yanis, 2026-12-29). */
+  deuxColonnes?: boolean
 }) {
   const t = useT()
   const { peut } = useOffre()
@@ -157,7 +165,7 @@ export function Feuille({
         ref={feuilleRef}
         className={panneau
           ? `relative flex w-full flex-col overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] text-[color:var(--v2-color-encre)] ${police}`
-          : `relative flex w-full max-h-[92dvh] flex-col overflow-hidden bg-[color:var(--v2-color-surface)] text-[color:var(--v2-color-encre)] ${police} rounded-t-[var(--v2-radius-feuille)] transition-transform motion-reduce:transition-none ${large ? 'sm:mx-6 sm:max-w-[1040px]' : 'sm:max-w-lg'} sm:rounded-[var(--v2-radius-surface)] sm:transition-[transform,opacity] ${
+          : `relative flex w-full max-h-[92dvh] flex-col overflow-hidden bg-[color:var(--v2-color-surface)] text-[color:var(--v2-color-encre)] ${police} rounded-t-[var(--v2-radius-feuille)] transition-transform motion-reduce:transition-none ${large ? 'sm:mx-6 sm:max-w-[1040px]' : deuxColonnes ? 'sm:max-w-lg min-[55rem]:max-w-[860px]' : 'sm:max-w-lg'} sm:rounded-[var(--v2-radius-surface)] sm:transition-[transform,opacity] ${
               visible ? 'translate-y-0 sm:scale-100 sm:opacity-100' : 'translate-y-full sm:translate-y-0 sm:scale-95 sm:opacity-0'
             }`}
         // `pan-y` : dans une feuille, le doigt ne fait que défiler vers le haut ou le bas.
@@ -236,7 +244,7 @@ export function Feuille({
               >
                 {t('Voir les offres')}
               </Link>
-            ) : pied}
+            ) : deuxColonnes ? <div className="min-[880px]:ml-auto min-[880px]:w-[calc(50%-16px)]">{pied}</div> : pied}
           </div>
         )}
       </div>

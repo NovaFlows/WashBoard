@@ -1,5 +1,6 @@
 'use client'
 
+import { COLONNES } from '@/components/dashboard/FeuilleV2'
 import { useMemo, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import type { ZoneConfig } from '@/types'
@@ -218,6 +219,7 @@ export default function FeuilleZoneV2({ zone, adresseDeBase, onEnregistrer, onCl
       titre={t('Où vous intervenez')}
       sousTitre={t('Un client hors zone ne peut pas réserver.')}
       onClose={onClose}
+      deuxColonnes={f.limiter}
       pied={<Pied enCours={enCours} libelle={t('Enregistrer')} onClose={onClose} formulaire="feuille-zone" />}
     >
       <form id="feuille-zone" onSubmit={valider} noValidate>
@@ -247,7 +249,8 @@ export default function FeuilleZoneV2({ zone, adresseDeBase, onEnregistrer, onCl
             </div>
           )
         ) : (
-          <>
+          <div className={COLONNES}>
+            <div>
             <Bloc titre={t('Comment mesurer')}>
               <div
                 role="radiogroup"
@@ -266,6 +269,7 @@ export default function FeuilleZoneV2({ zone, adresseDeBase, onEnregistrer, onCl
               </div>
             </Bloc>
 
+            </div><div>
             {parRayon ? (
               <>
                 <Bloc titre={t('Point de départ')}>
@@ -331,7 +335,8 @@ export default function FeuilleZoneV2({ zone, adresseDeBase, onEnregistrer, onCl
                 />
               </Bloc>
             )}
-          </>
+            </div>
+          </div>
         )}
 
         <Erreur texte={erreur} />

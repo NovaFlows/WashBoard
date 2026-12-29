@@ -1,5 +1,6 @@
 'use client'
 
+import { COLONNES } from '@/components/dashboard/FeuilleV2'
 import { useState, type InputHTMLAttributes } from 'react'
 import { CalendarCheck, Check, ChevronRight, Eye, PenLine, Plus, Send, X } from 'lucide-react'
 import { CHAMP, ETIQUETTE, Feuille, PRESSION, corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
@@ -169,7 +170,7 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
   const euro = <span className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${GRIS}`} aria-hidden>€</span>
   const choix = (actif: boolean, libelle: string, onClick: () => void) => <button key={libelle} type="button" aria-pressed={actif} onClick={onClick} className={puce(actif)}>{libelle}</button>
 
-  return <Feuille titre={existant ? t('Contrat déjà signé') : t('Nouveau contrat')} sousTitre={t('Pour une entreprise ou un client régulier')} onClose={onClose} pied={<>
+  return <Feuille titre={existant ? t('Contrat déjà signé') : t('Nouveau contrat')} sousTitre={t('Pour une entreprise ou un client régulier')} deuxColonnes onClose={onClose} pied={<>
     {erreur && <div className="mb-2.5"><Constat ton="rouge" role="alert">{t(erreur)}</Constat></div>}
     {existant ? <button type="button" disabled={!!envoi} onClick={() => void ajouterExistant()} className={`${NOIR} w-full`} style={PRESSION}>{envoi ? t('Un instant…') : t('Ajouter à mon agenda')}</button> : <>
     <p className={`mb-2 text-[12.5px] ${corps} ${GRIS}`}>{t('Envoyer à signer')}</p>
@@ -178,6 +179,7 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
       <button type="button" disabled={!!envoi} onClick={() => void creer('email')} className={NOIR} style={PRESSION}>{envoi === 'email' ? t('Envoi…') : t('Par e-mail')}</button>
     </div></>}
   </>}>
+    <div className={COLONNES}><div>
     {champ('entreprise', t('Entreprise'), { maxLength: 120 })}
     {client.entreprise.trim() && champ('siret', t('SIRET (facultatif)'), { maxLength: 40 })}
     {champ('nom', t('Personne à contacter'), { maxLength: 120 })}
@@ -209,6 +211,7 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
         <Plus size={16} aria-hidden />{t('Ajouter une ligne')}</button></li>}
     </ul></div>
 
+    </div><div>
     <p className={ETIQUETTE}>{t('Rythme')}</p>
     <div className="mb-3 flex flex-wrap gap-2">{RYTHMES.map(r => choix(rythme === r, t(LIBELLE_RYTHME[r]), () => { setRythme(r); if (r === 'trimestre') setForfait(null) }))}</div>
     <p className={ETIQUETTE}>{t('Le client paie')}</p>
@@ -238,6 +241,7 @@ export default function FeuilleContratEntrepriseV2({ modele, vendeur, prestation
     </div>
     {date && mois && <p className={`mb-3 text-[13px] ${corps} ${GRIS}`}>{t('Dernier jour : {date}', { date: enLettres(finDuContrat(date, mois), loc) })}</p>}</>}
 
+    </div></div>
     <div className="flex items-baseline justify-between border-t border-[color:var(--v2-filet)] pt-3">
       <span className={`text-[14px] ${corps} ${GRIS}`}>{forfait === null ? t('Total par passage') : t('Forfait par mois')}</span>
       <span className={`text-[22px] ${titre}`}>{euros(forfait === null ? total : nombre(forfait) || 0)}</span>

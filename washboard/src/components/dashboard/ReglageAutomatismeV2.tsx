@@ -1,5 +1,6 @@
 'use client'
 
+import { COLONNES } from '@/components/dashboard/FeuilleV2'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import {
@@ -312,12 +313,14 @@ export function ReglageAvisV2({
 
   return (
     <Feuille
+      deuxColonnes
       titre={t('Demande d’avis Google')}
       sousTitre={t('Un message après chaque prestation terminée')}
       onClose={onClose}
       pied={<Pied enCours={enCours} libelle={activer ? t('Enregistrer et activer') : t('Enregistrer')} onClose={onClose} formulaire="reglage-avis" />}
     >
       <form id="reglage-avis" onSubmit={valider} noValidate>
+<div className={COLONNES}><div>
         <Bloc titre={t('Où vos clients laissent leur avis')}>
           <div aria-live="polite">
             {(vue === 'fiche' || vue === 'colle') && (
@@ -464,6 +467,7 @@ export function ReglageAvisV2({
               : t('Compté à partir du moment où vous touchez « Terminé » sur le rendez-vous — une seule demande par rendez-vous, tout de suite.'), v1: ' ' })}</p>
         </Bloc>
 
+</div><div>
         <Bloc titre={t('Canal')}>
           <ChoixCanal canal={canal} onChange={setCanal} smsAutorise={smsAutorise} cible={t('la relance')} />
         </Bloc>
@@ -485,6 +489,7 @@ export function ReglageAvisV2({
 
         {expediteur}
 
+</div></div>
         <Erreur texte={erreur} />
       </form>
     </Feuille>
@@ -562,12 +567,14 @@ export function ReglageRelanceV2({
 
   return (
     <Feuille
+      deuxColonnes
       titre={t('Relance')}
       sousTitre={t('Faire revenir un client qui ne revient plus')}
       onClose={onClose}
       pied={<Pied enCours={enCours} libelle={activer ? t('Enregistrer et activer') : t('Enregistrer')} onClose={onClose} formulaire="reglage-relance" />}
     >
       <form id="reglage-relance" onSubmit={valider} noValidate>
+<div className={COLONNES}><div>
         <Bloc titre={t('Quand')}>
           <Puces
             nom={t('Délai avant la relance')}
@@ -620,6 +627,7 @@ export function ReglageRelanceV2({
           </div>
         )}
 
+</div><div>
         <Bloc titre={t('Message')} aide={`${message.length}/${RELANCE_MESSAGE_MAX}`}>
           <textarea
             ref={zone}
@@ -657,6 +665,7 @@ export function ReglageRelanceV2({
 
         {expediteur}
 
+</div></div>
         <Erreur texte={erreur} />
       </form>
     </Feuille>
@@ -704,12 +713,14 @@ export function ReglageRappelV2({
 
   return (
     <Feuille
+      deuxColonnes
       titre={t('Rappel de rendez-vous')}
       sousTitre={t('Un email au client, avant son rendez-vous')}
       onClose={onClose}
       pied={<Pied enCours={enCours} libelle={t('Enregistrer')} onClose={onClose} formulaire="reglage-rappel" />}
     >
       <form id="reglage-rappel" onSubmit={valider} noValidate>
+<div className={COLONNES}><div>
         <Bloc titre={t('Quand')} aide={t('{n} sur {max}', { n: saisies.length, max: RAPPEL_NB_MAX })}>
           <ul className="flex flex-col gap-4">
             {saisies.map((valeur, i) => (
@@ -764,6 +775,7 @@ export function ReglageRappelV2({
           </p>
         </Bloc>
 
+</div><div>
         <Bloc titre={t('Message')} aide={t('Non modifiable')}>
           <div className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] px-4 py-3">
             <p className={`text-[14px] ${corps} leading-[1.6]`}>
@@ -774,6 +786,7 @@ export function ReglageRappelV2({
 
         {expediteur}
 
+</div></div>
         <Erreur texte={erreur} />
       </form>
     </Feuille>

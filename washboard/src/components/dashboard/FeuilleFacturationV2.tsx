@@ -1,5 +1,6 @@
 'use client'
 
+import { COLONNES } from '@/components/dashboard/FeuilleV2'
 import { useState } from 'react'
 import { Feuille, CHAMP, PRESSION, BOUTON, corps } from '@/components/dashboard/FeuilleV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
@@ -139,11 +140,13 @@ export default function FeuilleFacturationV2({ washer, onEnregistrer, onClose }:
     <Feuille
       titre={t('Mes informations de facturation')}
       verrou="facturation"
+      deuxColonnes
       sousTitre={t('Ce qui figure sur les factures envoyées à vos clients.')}
       onClose={onClose}
       pied={<Pied enCours={enCours} libelle={t('Enregistrer')} onClose={onClose} formulaire="profil-facturation" />}
     >
       <form id="profil-facturation" onSubmit={soumettre} noValidate>
+<div className={COLONNES}><div>
         <Bloc titre={t('Votre statut')}>
           <ChoixDeux
             nom="Statut"
@@ -194,6 +197,7 @@ export default function FeuilleFacturationV2({ washer, onEnregistrer, onClose }:
           />
         </Bloc>
 
+</div><div>
         {societe && (
           <>
             <Bloc titre={t('Forme juridique')}>
@@ -301,6 +305,7 @@ export default function FeuilleFacturationV2({ washer, onEnregistrer, onClose }:
           </p>
         </Bloc>
 
+</div></div>
         <div className="space-y-2 pb-1" aria-live="polite">
           {manques.length > 0 && <Constat ton="ambre" role="status">{phraseManques(manques)}</Constat>}
           {erreur && <Constat ton="rouge" role="alert">{erreur}</Constat>}
