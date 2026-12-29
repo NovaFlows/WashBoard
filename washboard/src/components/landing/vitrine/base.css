@@ -58,7 +58,7 @@ html:has(.wb-vitrine) { scroll-behavior: smooth; scroll-padding-top: 84px; }
   overflow-x: clip;
 }
 .wb-vitrine main { overflow-x: clip; }
-.wb-vitrine .w { max-width: 1320px; margin-inline: auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.wb-vitrine .w { max-width: min(100%, calc(50vw + 660px)); margin-inline: auto; padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
 .wb-vitrine .num { font-variant-numeric: tabular-nums; }
 
 /* ── Navigation (verre de châssis) ── */
