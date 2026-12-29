@@ -52,6 +52,8 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
   const actives = prestations?.filter(p => !p.en_veille) ?? []
   const enVeille = (prestations?.length ?? 0) - actives.length
   const zone = washer.zone_config
+  // Même règle que l'écran Prestations : allumé tant que le laveur ne l'a pas éteint.
+  const typeDemande = washer.demander_type_vehicule !== false
 
   return (
     <GrilleCartes>
@@ -107,6 +109,24 @@ export default function PlusMaPageBureau({ washer, prestations, plages }: Props)
             <Link href={`${LISTE_PRESTATIONS}&ajouter=1`} className={`ml-auto ${BOUTON_CARTE}`}>{t('+ Ajouter une prestation')}</Link>
           </div>
         )}
+      </CartePlus>
+
+      {/* Alexandre (2026-12-29) : depuis la carte des prestations, « Modifier » ouvre la fiche puis ramène ici,
+          et les interrupteurs de l'écran Prestations (type de véhicule, marque, silhouette…) n'étaient plus à portée. */}
+      <CartePlus id="reglages-reservation" titre={t('Réglages de réservation')} sousTitre={t('Ce que vos clients choisissent en réservant.')} action={{ href: `${LISTE_PRESTATIONS}#reglages`, label: t('Modifier') }}>
+        <div className="grid grid-cols-3 gap-3">
+          <Valeur label={t('Type de véhicule')} valeur={typeDemande ? t('Oui') : t('Non')} />
+          {typeDemande && <Valeur label={t('Recherche par marque et modèle')} valeur={washer.recherche_voiture === true ? t('Oui') : t('Non')} />}
+          {typeDemande && <Valeur label={t('Silhouette du véhicule')} valeur={washer.silhouettes_vehicules === false ? t('Non') : washer.silhouettes_couleur === true ? t('En couleur') : t('En gris')} />}
+          <Valeur label={t('Plusieurs prestations par réservation')} valeur={washer.plusieurs_prestations === true ? t('Oui') : t('Non')} />
+          <Valeur
+            label={t('Sur place')}
+            valeur={washer.besoin_prise === true && washer.besoin_eau === true ? t('Prise électrique et point d’eau')
+              : washer.besoin_prise === true ? t('Prise électrique')
+              : washer.besoin_eau === true ? t('Point d’eau')
+              : t('Rien à prévoir')}
+          />
+        </div>
       </CartePlus>
 
       <CartePlus id="horaires" titre={t('Mes horaires')} sousTitre={t('Les jours et heures où l’on peut vous réserver.')} action={{ href: '/dashboard/parametres/horaires', label: t('Modifier') }}>

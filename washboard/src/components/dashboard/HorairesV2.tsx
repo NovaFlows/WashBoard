@@ -18,7 +18,7 @@ import { enregistrerProfil } from '@/lib/profilApi'
 import {
   FERME, JOURS_AFFICHES, NOMS_JOURS, congesAVenir, libelleJour, libellePlage, plagesDuJour, phraseEchecAjout, resumeHoraires,
 } from '@/lib/horaires'
-import { useRetourApresFeuille } from '@/hooks/useRetourApresFeuille'
+import { FOND_MASQUE, useRetourApresFeuille } from '@/hooks/useRetourApresFeuille'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import RetourV2 from '@/components/dashboard/RetourV2'
@@ -90,7 +90,7 @@ export default function HorairesV2({ availabilities, centres = [], unavailabilit
     openAddModal, isFullyUnavailable, saveUnavail, deleteUnavail,
   } = useConges({ initialUnavailabilities: unavailabilities, teamSize })
 
-  const arriveeDirecte = useRetourApresFeuille(!!addModal, '/dashboard/parametres#horaires')
+  const [arriveeDirecte, fondMasque] = useRetourApresFeuille(!!addModal, '/dashboard/parametres#horaires')
   // `#conges` (« + Ajouter des congés » de Plus) : la feuille de congé s'ouvre tout de suite.
   // L'ancre est retirée aussitôt, pour qu'un rechargement ne la rouvre pas.
   useEffect(() => {
@@ -509,7 +509,7 @@ export default function HorairesV2({ availabilities, centres = [], unavailabilit
       <div className="w-full">
         <ListeReglagesV2 {...liste} resumeHoraires={resumeHorairesActuel} selection="horaires" />
       </div>
-      <div className="min-w-0 flex-1">{contenu}</div>
+      <div className={`min-w-0 flex-1 ${fondMasque ? FOND_MASQUE : ''}`}>{contenu}</div>
     </div>
   )
 }

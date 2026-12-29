@@ -147,7 +147,8 @@ export function Feuille({
 
   return (
     <div
-      className={panneau ? 'relative flex w-full flex-col' : 'fixed inset-0 z-50 flex items-end justify-center sm:items-center'}
+      // `visible` : la fenêtre reste affichée quand l'écran derrière est caché (FOND_MASQUE, useRetourApresFeuille).
+      className={panneau ? 'relative flex w-full flex-col' : 'visible fixed inset-0 z-50 flex items-end justify-center sm:items-center'}
       role={panneau ? 'region' : 'dialog'}
       aria-modal={panneau ? undefined : true}
       aria-labelledby={idTitre}

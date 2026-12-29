@@ -6,12 +6,13 @@ import { Lock } from 'lucide-react'
 import type { useApparenceV2 } from '@/hooks/useApparenceV2'
 import { useOffre } from '@/components/dashboard/OffreContext'
 import { CartePlus, LigneCarte } from '@/components/dashboard/plus/CartePlus'
+import CurseurCouleur from '@/components/dashboard/plus/CurseurCouleur'
 import { ANNEAU_CHOIX, EtatEnvoi, enCoursEnvoi } from '@/components/dashboard/ApparenceUiV2'
 import { Constat } from '@/components/dashboard/PrestationsUiV2'
-import { BG_THEME_PRESETS, OVERLAY, PALETTE, getBgStyle, type BgThemePreset } from '@/lib/themes'
+import { BG_THEME_PRESETS, OVERLAY, getBgStyle, type BgThemePreset } from '@/lib/themes'
 import {
   COULEUR_PAR_DEFAUT, LIBELLE_FOND_ORIGINAL, LIBELLE_FOND_PHOTO, MESSAGE_LONGUEUR_CONSEILLEE, MESSAGE_PAR_DEFAUT,
-  contrasteInsuffisant, estHorsNuancier, estPhotoPerso, messageNormalise, messageTropLong, miniaturePhoto,
+  contrasteInsuffisant, estPhotoPerso, messageNormalise, messageTropLong, miniaturePhoto,
 } from '@/lib/apparence'
 import { requiredPlanLabel, type Feature } from '@/lib/plan'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -88,9 +89,8 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
   const t = useT()
   const personnalisee = pageMode === 'custom'
 
-  // Couleur : la pastille touchée s'allume tout de suite, l'écriture suit.
+  // Couleur : les curseurs la suivent tout de suite, l'écriture part au lâcher.
   const couleurAffichee = h.couleurEnAttente ?? h.couleur ?? COULEUR_PAR_DEFAUT
-  const tuilesCouleur = h.couleur && estHorsNuancier(h.couleur) ? [...PALETTE, h.couleur] : PALETTE
 
   // Fond : `undefined` = rien en cours ; `null` = Original.
   const fondCourant = h.fondEnAttente === undefined ? h.fond : h.fondEnAttente
@@ -116,7 +116,10 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
   const enCoursLogo = h.logo.phase === 'detourage' || h.logo.phase === 'envoi'
 
   return (
-    <div className="mt-5 grid grid-cols-2 items-start gap-6">
+    <div className="mt-5 space-y-6">
+    {/* Grille à part : l'aperçu « collant » reste dans SA rangée et ne glisse plus par-dessus
+        « Avis et liens » (Alexandre, 2026-12-29). Un élément collant suit son conteneur, pas sa case. */}
+    <div className="grid grid-cols-2 items-start gap-6">
       <div className="min-w-0 space-y-5">
         {enTete}
 
@@ -147,22 +150,8 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
 
         <CartePlus empile id="couleur" titre={t('Couleur de ma marque')} sousTitre={t('Elle colore les boutons, la barre des étapes et les choix cochés.')}>
           <Verrou fonction="page_personnalisee">
-            <div role="group" aria-label={t('Couleurs proposées')} className="grid grid-cols-[repeat(auto-fill,38px)] gap-2.5">
-              {tuilesCouleur.map(hex => {
-                const choisie = hex.toLowerCase() === couleurAffichee.toLowerCase()
-                return (
-                  <button
-                    key={hex}
-                    type="button"
-                    aria-pressed={choisie}
-                    aria-label={t('Couleur {hex}', { hex })}
-                    onClick={() => h.choisirCouleur(hex)}
-                    className="h-[38px] w-[38px] rounded-full transition-shadow motion-reduce:transition-none"
-                    style={{ background: hex, boxShadow: choisie ? ANNEAU_CHOIX : 'inset 0 0 0 1px var(--v2-filet-fort)' }}
-                  />
-                )
-              })}
-            </div>
+            {/* Alexandre (2026-12-29) : une ligne de couleurs et un curseur plutôt que la grille de pastilles. */}
+            <CurseurCouleur couleur={couleurAffichee} enAttente={h.couleurEnAttente !== null} onChoisir={hex => void h.choisirCouleur(hex)} />
           </Verrou>
           <div className="mt-3 space-y-2" aria-live="polite">
             {contrasteInsuffisant(couleurAffichee) && (
@@ -250,9 +239,10 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
           {apercu}
         </div>
       </div>
+    </div>
 
       {/* Sous les deux colonnes, sur toute la largeur : aucune ne finit dans le vide. */}
-      <div className="col-span-full space-y-3">
+      <div className="space-y-3">
         <CartePlus empile id="avis" titre={t('Avis et liens')} sousTitre={t('Pour rassurer vos clients.')}>
           <div className="grid grid-cols-3 gap-x-8 [&>*]:!border-t-0">
             <LigneCarte label={t('Ma note Google')} valeur={h.avisGoogle ? t('Renseigné') : t('Pas encore ajoutée')} droite={<BoutonLigne onClick={() => onOuvrir('avisGoogle')} label={h.avisGoogle ? t('Modifier') : t('Ajouter')} />} />

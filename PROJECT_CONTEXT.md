@@ -14,6 +14,11 @@ Dernière mise à jour : 2026-12-28.
 - Fenêtres longues (congés, zone, facturation, contrat, rendez-vous…) : `<Feuille deuxColonnes>` + `COLONNES` (`FeuilleV2.tsx`). Face à une classe `sm:`, écrire le seuil `min-[55rem]` et non `min-[880px]`, sinon `sm:` gagne.
 - Principe demandé par Yanis : aucun trou, colonnes de même hauteur (`items-stretch`, dernière carte `flex-1`), réglages à gauche, aperçu et apparence à droite (modèle : carte de fidélité), boutons d'enregistrement dans une colonne et non seuls en bas.
 - Vérifié sur la démo et le banc local, pas sur un compte connecté.
+- Retours d'Alexandre (2026-12-29) :
+  - Carte « Réglages de réservation » dans Ma page (type de véhicule, marque, silhouette, plusieurs prestations, sur place ; « Modifier » → liste des prestations `#reglages`) : depuis la carte des prestations, « Modifier » ramène à Plus et ces interrupteurs n'étaient plus à portée.
+  - Fenêtre ouverte depuis une carte : l'ancien écran derrière est caché (`useRetourApresFeuille` rend `[arriver, fondMasque]`, classe `FOND_MASQUE` ; `Feuille` porte `visible` pour rester affichée). Prestations, zone, congés, créneaux intelligents.
+  - Apparence : l'aperçu collant est dans sa propre grille, il ne glisse plus sur « Avis et liens ».
+  - Couleur de ma marque (ordinateur seulement) : deux curseurs Teinte et Clarté (`CurseurCouleur.tsx`, `lib/couleurCurseur.ts`) à la place des pastilles ; écriture au lâcher (clavier : 500 ms après la dernière flèche). Le téléphone garde ses pastilles.
 
 ## Sécurité et anti-robots (2026-12-04) — voir `SECURITE.md`
 - Résumé de tout ce qui a été fait en sécurité, des règles de test et des interrupteurs : `SECURITE.md` à la racine.

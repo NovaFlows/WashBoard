@@ -24,7 +24,7 @@ import {
 import { formatDureeFr } from '@/lib/pricing'
 import { resumeZone } from '@/lib/zoneForm'
 import { enregistrerZoneCreneaux } from '@/lib/zoneApi'
-import { useRetourApresFeuille } from '@/hooks/useRetourApresFeuille'
+import { FOND_MASQUE, useRetourApresFeuille } from '@/hooks/useRetourApresFeuille'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { CLE_ANNONCE_DEVIS } from '@/lib/demandesDevis'
@@ -303,8 +303,9 @@ export default function PrestationsV2({
   // visée. Lu au montage, l'ancre n'existant pas au rendu serveur.
   const [feuille, setFeuille] = useState<FeuilleOuverte>(null)
   // Ouvert par une carte de « Plus » : on y revient une fois la fenêtre fermée (ordinateur).
-  const arriveeZone = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#zone')
-  const arriveePrestation = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#prestations')
+  const [arriveeZone, zoneDepuisCarte] = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#zone')
+  const [arriveePrestation, prestationDepuisCarte] = useRetourApresFeuille(feuille !== null, '/dashboard/parametres#prestations')
+  const fondMasque = zoneDepuisCarte || prestationDepuisCarte
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- ancre lue au montage
     if (window.location.hash === '#zone') { arriveeZone(); setFeuille({ quoi: 'zone' }) }
@@ -1022,7 +1023,7 @@ export default function PrestationsV2({
       <div className="w-full">
         <ListeReglagesV2 {...liste} servicesCount={services.length} selection="prestations" />
       </div>
-      <div className="min-w-0 flex-1">{contenu}</div>
+      <div className={`min-w-0 flex-1 ${fondMasque ? FOND_MASQUE : ''}`}>{contenu}</div>
     </div>
   )
 }
@@ -1031,7 +1032,8 @@ export default function PrestationsV2({
 function Reglages({ titre: intitule, children }: { titre: string | null; children: React.ReactNode }) {
   if (!intitule) return <>{children}</>
   return (
-    <div className="min-w-0 [&>section]:mt-0">
+    // `#reglages` : la carte « Réglages de réservation » de Plus mène ici.
+    <div id="reglages" className="min-w-0 scroll-mt-6 [&>section]:mt-0">
       <Section titre={intitule} action={<span className="h-11" aria-hidden />}>
         <div className="divide-y divide-[color:var(--v2-filet)] overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] [&>section]:!mt-0 [&>section>div:first-child]:rounded-none [&>section>div:first-child]:border-0">
           {children}

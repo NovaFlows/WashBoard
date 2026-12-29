@@ -7,7 +7,7 @@ import { LigneDeuxNiveaux } from '@/components/dashboard/PrestationsUiV2'
 import FeuilleCreneauxV2 from '@/components/dashboard/FeuilleCreneauxV2'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { useOffre } from '@/components/dashboard/OffreContext'
-import { useRetourApresFeuille } from '@/hooks/useRetourApresFeuille'
+import { FOND_MASQUE, useRetourApresFeuille } from '@/hooks/useRetourApresFeuille'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -39,7 +39,7 @@ export default function RemisesV2({ creneauxInitiaux, prestationsPrix, liste }: 
   // Lien direct (`/dashboard/parametres/remises#creneaux`, depuis la configuration et le guide) :
   // on ouvre la feuille. Lu au montage, l'ancre n'existant pas au rendu serveur.
   const [feuille, setFeuille] = useState(false)
-  const arriveeDirecte = useRetourApresFeuille(feuille, '/dashboard/parametres/argent#creneaux')
+  const [arriveeDirecte, fondMasque] = useRetourApresFeuille(feuille, '/dashboard/parametres/argent#creneaux')
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- ancre lue au montage
     if (window.location.hash === '#creneaux') { arriveeDirecte(); setFeuille(true) }
@@ -115,7 +115,7 @@ export default function RemisesV2({ creneauxInitiaux, prestationsPrix, liste }: 
       <div className="w-full">
         <ListeReglagesV2 {...liste} selection="remises" />
       </div>
-      <div className="min-w-0 flex-1">{contenu}</div>
+      <div className={`min-w-0 flex-1 ${fondMasque ? FOND_MASQUE : ''}`}>{contenu}</div>
     </div>
   )
 }
