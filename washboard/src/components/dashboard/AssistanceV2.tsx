@@ -385,7 +385,7 @@ export default function AssistanceV2() {
             </div>
           </div>
 
-          <div className="mt-5 grid items-start gap-5" style={{ gridTemplateColumns: 'minmax(300px, 380px) minmax(0, 1fr)' }}>
+          <div className="mt-5 grid items-stretch gap-5" style={{ gridTemplateColumns: 'minmax(300px, 380px) minmax(0, 1fr)' }}>
             <div className="min-w-0">{colonneQuestions(true)}</div>
             <div className="min-w-0 overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
               <PanneauConversationV2

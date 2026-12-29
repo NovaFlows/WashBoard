@@ -109,7 +109,7 @@ export default function ReglagesV2({ liste, progress }: Props) {
         </CarteListe>
       </div>
 
-      <div className="space-y-6">
+      <div className={grandEcran ? 'flex flex-col-reverse justify-end gap-6' : 'space-y-6'}>
       {/* Se masque elle-même (lit la même préférence que le bouton ci-dessus,
           `CLE_CARTE_CACHEE`) : pas de condition à dupliquer ici. */}
       <SetupProgressBar progress={progress} />

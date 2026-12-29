@@ -160,7 +160,7 @@ export default function PromotionsV2({ slug, services, liste }: { slug: string; 
     }
   }
 
-  const enTete = (intitule: string, sousTitre: string, retour: () => void, lienRetour?: string) => (
+  const enTete = (intitule: string, sousTitre: string, retour: () => void, lienRetour?: string, droite?: React.ReactNode) => (
     <div className="flex items-center gap-1 pb-3">
       {lienRetour
         ? <RetourV2 href={lienRetour} hrefBureau="/dashboard/parametres/argent#promos" label={t('Mon argent')} ariaLabel={t('Retour à Remises et fidélité')} />
@@ -169,13 +169,19 @@ export default function PromotionsV2({ slug, services, liste }: { slug: string; 
         <h1 className={`text-[24px] leading-none ${titre}`}>{intitule}</h1>
         <p className={`mt-1.5 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{sousTitre}</p>
       </div>
+      {droite}
     </div>
   )
 
   // ── Vue liste ──────────────────────────────────────────────────────────
+  const boutonNouvelle = promotions && !enAttente && (
+    <button type="button" onClick={() => { setErreur(null); setBrouillon(nouveauBrouillon()) }} className={`${BOUTON} ${grandEcran ? 'shrink-0' : 'mt-4 w-full'}`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
+      {t('Nouvelle promotion')}
+    </button>
+  )
   const vueListe = (
     <>
-      {enTete('Promotions', t('Une remise pendant une période, annoncée sur votre page'), () => {}, '/dashboard/parametres/remises')}
+      {enTete('Promotions', t('Une remise pendant une période, annoncée sur votre page'), () => {}, '/dashboard/parametres/remises', grandEcran && boutonNouvelle)}
 
       {/* Deux écrans voisins qu'un laveur confond : celui-ci s'adresse à TOUT LE MONDE ; « Offres à mes clients » à ses clients. */}
       <p className={`mb-4 rounded-[var(--v2-radius-carte)] bg-[color:var(--v2-color-surface)] px-3.5 py-2.5 text-[13px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
@@ -215,11 +221,7 @@ export default function PromotionsV2({ slug, services, liste }: { slug: string; 
         </p>
       )}
 
-      {promotions && !enAttente && (
-        <button type="button" onClick={() => { setErreur(null); setBrouillon(nouveauBrouillon()) }} className={`${BOUTON} mt-4 ${grandEcran ? 'w-60' : 'w-full'}`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
-          {t('Nouvelle promotion')}
-        </button>
-      )}
+      {!grandEcran && boutonNouvelle}
     </>
   )
 
@@ -238,13 +240,29 @@ export default function PromotionsV2({ slug, services, liste }: { slug: string; 
     bandeau_compteur: b.bandeau_compteur,
   }
 
+  const boutons = b && (
+        <div className={grandEcran ? 'flex flex-row-reverse items-center gap-6' : 'flex flex-col gap-2'}>
+          <button type="button" onClick={enregistrer} disabled={enregistrement} className={`${BOUTON} ${grandEcran ? 'w-60' : 'w-full'}`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
+            {enregistrement ? t('Enregistrement…') : b.id ? t('Enregistrer') : t('Créer la promotion')}
+          </button>
+          {b.id && (
+            <button type="button" onClick={() => setSuppression(true)} className={`${BOUTON} ${grandEcran ? '' : 'w-full'}`} style={{ color: 'var(--v2-color-rouge)', ...PRESSION }}>
+              {t('Supprimer la promotion')}
+            </button>
+          )}
+          <a href={`/book/${slug}`} target="_blank" rel="noopener" className={`mt-1 self-center text-[13.5px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4 ${LIEN_BOUTON_BUREAU}`}>
+            {t('Voir ma page de réservation')}
+          </a>
+        </div>
+  )
+
   const vueFormulaire = b && (
     <>
       {enTete(b.id ? t('Modifier la promotion') : 'Nouvelle promotion', t('Elle s’applique aux réservations prises pendant la période'), () => setBrouillon(null))}
 
       <div className="flex flex-col gap-[22px]">
-        <div className={grandEcran ? 'grid grid-cols-2 items-start gap-5' : 'flex flex-col gap-[22px]'}>
-        <div className="flex min-w-0 flex-col gap-[22px]">
+        <div className={grandEcran ? 'grid grid-cols-2 items-stretch gap-5' : 'flex flex-col gap-[22px]'}>
+        <div className={`flex min-w-0 flex-col gap-[22px] ${grandEcran ? '[&>section:last-of-type]:flex-1' : ''}`}>
         <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
           <label htmlFor="promo-nom" className={ETIQUETTE}>{t('Pourquoi cette promotion ?')}</label>
           <input id="promo-nom" className={CHAMP} value={b.nom} maxLength={60} placeholder={t('Saint-Valentin')} onChange={e => maj({ nom: e.target.value })} />
@@ -305,6 +323,7 @@ export default function PromotionsV2({ slug, services, liste }: { slug: string; 
 
         </div>
 
+        <div className={`flex min-w-0 flex-col gap-[22px] ${grandEcran ? '[&>section]:flex-1' : ''}`}>
         <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
@@ -343,23 +362,13 @@ export default function PromotionsV2({ slug, services, liste }: { slug: string; 
             </>
           )}
         </section>
+        {grandEcran && boutons}
+        </div>
         </div>
 
         {erreur && <Constat>{erreur}</Constat>}
 
-        <div className={grandEcran ? 'flex flex-row-reverse items-center gap-6' : 'flex flex-col gap-2'}>
-          <button type="button" onClick={enregistrer} disabled={enregistrement} className={`${BOUTON} ${grandEcran ? 'w-60' : 'w-full'}`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
-            {enregistrement ? t('Enregistrement…') : b.id ? t('Enregistrer') : t('Créer la promotion')}
-          </button>
-          {b.id && (
-            <button type="button" onClick={() => setSuppression(true)} className={`${BOUTON} ${grandEcran ? '' : 'w-full'}`} style={{ color: 'var(--v2-color-rouge)', ...PRESSION }}>
-              {t('Supprimer la promotion')}
-            </button>
-          )}
-          <a href={`/book/${slug}`} target="_blank" rel="noopener" className={`mt-1 self-center text-[13.5px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4 ${LIEN_BOUTON_BUREAU}`}>
-            {t('Voir ma page de réservation')}
-          </a>
-        </div>
+        {!grandEcran && boutons}
       </div>
 
       {suppression && (

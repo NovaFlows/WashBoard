@@ -212,7 +212,7 @@ export default function OutilsV2({ etat: initial, liste }: { etat: EtatLiaison; 
       </div>
     </div>
 
-    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:items-stretch">
       <section aria-label={t('Vos pubs')} className={CARTE}>
         <h2 className={`text-[17px] leading-tight ${titre}`}>{t('Vos pubs')}</h2>
         <p className={`mt-1.5 text-[14px] leading-snug ${corps}`}>{t('Quand un client touche votre pub, où arrive-t-il ?')}</p>

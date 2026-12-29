@@ -171,7 +171,7 @@ export default function DepensesV2() {
 
   const sectionFrais = (
     <section aria-label={t('Frais de la période')} className={grandEcran ? undefined : 'mt-[26px]'}>
-      <h2 className={`px-0.5 pb-1.5 text-[19px] leading-tight ${titre}`}>{t('Les frais')}</h2>
+      <h2 className={`px-0.5 pb-1.5 text-[19px] leading-tight ${grandEcran ? 'flex h-[46px] items-center' : ''} ${titre}`}>{t('Les frais')}</h2>
       <div className="overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]">
         {!depenses ? (
           <p className={`py-8 text-center text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Chargement…')}</p>
@@ -196,7 +196,7 @@ export default function DepensesV2() {
           </ul>
         )}
       </div>
-      {depenses && depenses.length > 0 && (
+      {!grandEcran && depenses && depenses.length > 0 && (
         <p className={`mt-2 px-0.5 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
           {t('Glissez une ligne vers la gauche pour la supprimer.')}
         </p>

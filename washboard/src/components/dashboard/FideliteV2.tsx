@@ -129,6 +129,30 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
     }
   }
 
+  // Sur ordinateur, l'interrupteur ouvre la colonne des réglages et les boutons ferment une
+  // colonne : pas de bloc isolé ni de vide (Yanis, 2026-12-29).
+  const bascule = b && (
+          <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className={`text-[15px] ${corpsFort}`}>{t('Proposer une carte de fidélité')}</p>
+                <p className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Un tampon à chaque prestation terminée')}</p>
+              </div>
+              <Interrupteur actif={b.actif} enCours={false} libelle={t('Proposer une carte de fidélité')} onClick={() => maj({ actif: !b.actif })} />
+            </div>
+          </section>
+  )
+  const boutons = (
+          <div className={grandEcran ? 'flex flex-row-reverse items-center gap-6' : 'flex flex-col gap-2'}>
+            <button type="button" onClick={enregistrer} disabled={enregistrement} className={`${BOUTON} ${grandEcran ? 'w-60' : 'w-full'}`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
+              {enregistrement ? t('Enregistrement…') : fait ? t('Enregistré') : t('Enregistrer')}
+            </button>
+            <a href={`/book/${slug}`} target="_blank" rel="noopener" className={`mt-1 self-center text-[13.5px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4 ${LIEN_BOUTON_BUREAU}`}>
+              {t('Voir ma page de réservation')}
+            </a>
+          </div>
+  )
+
   const contenu = (
     <div className={grandEcran
       ? 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'
@@ -145,20 +169,14 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
 
       {b && !enAttente && (
         <div className="flex flex-col gap-[22px]">
-          <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
-            <div className="flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <p className={`text-[15px] ${corpsFort}`}>{t('Proposer une carte de fidélité')}</p>
-                <p className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Un tampon à chaque prestation terminée')}</p>
-              </div>
-              <Interrupteur actif={b.actif} enCours={false} libelle={t('Proposer une carte de fidélité')} onClick={() => maj({ actif: !b.actif })} />
-            </div>
-          </section>
+          {!(grandEcran && b.actif) && bascule}
 
           {b.actif && (
-            <div className={grandEcran ? 'grid grid-cols-2 items-start gap-5' : 'flex flex-col gap-[22px]'}>
+            <div className={grandEcran ? 'grid grid-cols-2 items-stretch gap-5' : 'flex flex-col gap-[22px]'}>
             <div className="flex min-w-0 flex-col gap-[22px]">
-              <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
+              {grandEcran && bascule}
+              <div className={grandEcran ? 'flex flex-1 flex-col gap-[22px] [&>section:last-child]:flex-1' : 'rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4'}>
+              <section className={grandEcran ? 'rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4' : undefined}>
                 <p className={ETIQUETTE}>{t('Nombre de tampons pour une récompense')}</p>
                 <div className="flex flex-wrap gap-2">
                   {TAMPONS_PROPOSES.map(n => <button key={n} type="button" onClick={() => maj({ tampons: n })} className={puce(b.tampons === n)}>{n}</button>)}
@@ -175,7 +193,9 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
                   <Interrupteur actif={b.tampon_par_vehicule} enCours={false} libelle={t('Un tampon par véhicule')} onClick={() => maj({ tampon_par_vehicule: !b.tampon_par_vehicule })} />
                 </div>
 
-                <p className={`${ETIQUETTE} mt-5`}>{t('Récompense')}</p>
+              </section>
+              <section className={grandEcran ? 'rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4' : undefined}>
+                <p className={`${ETIQUETTE} ${grandEcran ? '' : 'mt-5'}`}>{t('Récompense')}</p>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => maj({ recompense: 'offerte' })} className={puce(b.recompense === 'offerte')}>{t('Prestation offerte')}</button>
                   <button type="button" onClick={() => maj({ recompense: 'pourcentage' })} className={puce(b.recompense === 'pourcentage')}>{t('Remise en %')}</button>
@@ -199,9 +219,11 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
                 )}
                 <p className={`mt-2.5 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t('Appliquée automatiquement à la réservation suivante{v0}. Vous pouvez ajouter ou retirer un tampon depuis la fiche d’un client.', { v0: b.recompense === 'offerte' ? '' : t(', sur la prestation et ses options (pas sur le déplacement)') })}</p>
               </section>
+              </div>
+              {grandEcran && boutons}
             </div>
 
-            <div className="flex min-w-0 flex-col gap-[22px]">
+            <div className={`flex min-w-0 flex-col gap-[22px] ${grandEcran ? '[&>section]:flex-1' : ''}`}>
               <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
                 <div className="flex items-baseline justify-between gap-3 min-[880px]:items-center">
                   <p className={`${ETIQUETTE} !mb-0`}>{t('Ce que voit le client')}</p>
@@ -261,15 +283,21 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
                   </label>
                 </div>
 
+                <div className={grandEcran ? 'grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-x-5' : undefined}>
+                <div>
                 <p className={`${ETIQUETTE} mt-5`}>{t('Finition')}</p>
                 <div className="flex flex-wrap gap-2">
                   {FINITIONS_CARTE.map(f => <button key={f} type="button" onClick={() => maj({ finition: f })} className={puce(b.finition === f)}>{LIBELLES_FINITION[f]}</button>)}
                 </div>
 
+                </div>
+                <div>
                 <p className={`${ETIQUETTE} mt-5`}>{t('Sur la carte')}</p>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={!logo} onClick={() => maj({ embleme: 'logo' })} className={`${puce(emblemeEffectif === 'logo')} disabled:opacity-40`}>{t('Mon logo')}</button>
                   <button type="button" onClick={() => maj({ embleme: 'initiale' })} className={puce(emblemeEffectif === 'initiale')}>{t('Mon initiale')}</button>
+                </div>
+                </div>
                 </div>
                 {!logo && (
                   <p className={`mt-2 text-[12.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
@@ -285,14 +313,7 @@ export default function FideliteV2({ slug, liste, marque = null, logo = null, lo
 
           {erreur && <Constat>{erreur}</Constat>}
 
-          <div className={grandEcran ? 'flex flex-row-reverse items-center gap-6' : 'flex flex-col gap-2'}>
-            <button type="button" onClick={enregistrer} disabled={enregistrement} className={`${BOUTON} ${grandEcran ? 'w-60' : 'w-full'}`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
-              {enregistrement ? t('Enregistrement…') : fait ? t('Enregistré') : t('Enregistrer')}
-            </button>
-            <a href={`/book/${slug}`} target="_blank" rel="noopener" className={`mt-1 self-center text-[13.5px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4 ${LIEN_BOUTON_BUREAU}`}>
-              {t('Voir ma page de réservation')}
-            </a>
-          </div>
+          {!(grandEcran && b.actif) && boutons}
         </div>
       )}
     </div>

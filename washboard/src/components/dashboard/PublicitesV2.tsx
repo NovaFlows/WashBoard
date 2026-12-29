@@ -615,6 +615,7 @@ export default function PublicitesV2({ campagnes, baseUrl, indisponible }: Publi
           {campagnes.length > 0 && (
             <Carte>
               <div className="p-4">
+                <div className="min-[880px]:grid min-[880px]:grid-cols-4 min-[880px]:gap-x-10">
                 <Mesure label={t('Dépensé')} valeur={`${formatEuros(totaux.budget)} €`} />
                 <Mesure label={t('Encaissé')} valeur={`${formatEuros(totaux.chiffreAffaires)} €`} />
                 <Mesure
@@ -629,6 +630,7 @@ export default function PublicitesV2({ campagnes, baseUrl, indisponible }: Publi
                     ? undefined
                     : `${formatEuros(Math.round(totaux.coutParReservation * 100) / 100)} € chacun`}
                 />
+                </div>
                 {totaux.reservations > 0 && totaux.retour !== null && (
                   <p className={`mt-2 border-t border-[color:var(--v2-filet)] pt-3 text-[14px] leading-relaxed ${corps}`}>{trans(t, 'Pour 1 € de publicité, vous avez encaissé{e0}{e1}{e2}de lavages.', { e0: ' ', e1: <span className={corpsFort} style={couleur ? { color: couleur } : undefined}>
                       {formatEuros(Math.round(totaux.retour * 100) / 100)} €
@@ -641,7 +643,7 @@ export default function PublicitesV2({ campagnes, baseUrl, indisponible }: Publi
           {campagnes.length > 0 && (
             // Deux colonnes en grand écran (maquette, écran 33) : la place existe, et une
             // seule colonne pleine largeur aurait laissé chaque carte à moitié vide.
-            <div className={grandEcran ? 'grid grid-cols-2 gap-4' : 'space-y-3'}>
+            <div className={grandEcran && campagnes.length > 1 ? 'grid grid-cols-2 gap-4' : 'space-y-3'}>
               {campagnes.map(c => (
                 <CarteCampagne
                   key={c.id}
@@ -684,6 +686,7 @@ export default function PublicitesV2({ campagnes, baseUrl, indisponible }: Publi
               </button>
             </div>
           )}
+          <div className="space-y-3 min-[880px]:grid min-[880px]:grid-cols-[repeat(auto-fit,minmax(320px,1fr))] min-[880px]:gap-4 min-[880px]:space-y-0">
           {campagnes.length > 1 && (
             <Link
               href="/dashboard/clients/publicites/bilan"
@@ -711,6 +714,7 @@ export default function PublicitesV2({ campagnes, baseUrl, indisponible }: Publi
             </span>
             <ChevronRight size={17} strokeWidth={2} aria-hidden className="shrink-0 text-[color:var(--v2-color-gris)]" />
           </Link>
+          </div>
         </div>
       )}
 

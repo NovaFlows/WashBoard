@@ -43,7 +43,7 @@ export default function ModeleRelanceV2({ modele, nomLaveur, lien, onEnregistre 
   }
 
   return (
-    <div className="mb-3">
+    <div className="mb-3 min-[880px]:has-[textarea]:w-full">
       <button type="button" onClick={() => setOuvert(o => !o)} aria-expanded={ouvert}
         className={`text-[13px] underline underline-offset-2 ${corpsFort} ${LIEN_BOUTON_BUREAU}`}>
         {ouvert ? t('Fermer') : t('Modifier mon message')}

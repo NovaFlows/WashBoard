@@ -128,6 +128,29 @@ export default function ParrainageV2({ liste }: { liste: ReglagesListeProps }) {
   )
 
   const filleuls = donnees?.filleuls ?? []
+  const offert = proOffert && (
+          <p
+            className={`rounded-[var(--v2-radius-carte)] border px-3.5 py-3 text-[13.5px] ${corpsFort}`}
+            style={{ borderColor: 'color-mix(in srgb, var(--v2-color-vert) 30%, transparent)', color: 'var(--v2-color-vert)' }}
+          >
+            {t('Pro offert jusqu’au {date}', { date: formatDateFR(proOffert, loc) })}
+          </p>
+  )
+  const bilan = donnees && filleuls.length > 0 && (
+    <>
+        {!grandEcran && offert}
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className={`${CARTE} px-4 py-3`}>
+            <p className={`text-[26px] leading-none ${hero}`}>{filleuls.length}</p>
+            <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{filleuls.length > 1 ? t('filleuls') : t('filleul')}</p>
+          </div>
+          <div className={`${CARTE} px-4 py-3`}>
+            <p className={`text-[26px] leading-none ${hero}`}>{donnees.moisGagnes}</p>
+            <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{donnees.moisGagnes > 1 ? t('mois gagnés') : t('mois gagné')}</p>
+          </div>
+        </div>
+    </>
+  )
   const resultats = donnees && (
     filleuls.length === 0 ? (
       <section className={`${CARTE} px-4 py-5`}>
@@ -148,24 +171,7 @@ export default function ParrainageV2({ liste }: { liste: ReglagesListeProps }) {
       </section>
     ) : (
       <div className="space-y-4">
-        {proOffert && (
-          <p
-            className={`rounded-[var(--v2-radius-carte)] border px-3.5 py-3 text-[13.5px] ${corpsFort}`}
-            style={{ borderColor: 'color-mix(in srgb, var(--v2-color-vert) 30%, transparent)', color: 'var(--v2-color-vert)' }}
-          >
-            {t('Pro offert jusqu’au {date}', { date: formatDateFR(proOffert, loc) })}
-          </p>
-        )}
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className={`${CARTE} px-4 py-3`}>
-            <p className={`text-[26px] leading-none ${hero}`}>{filleuls.length}</p>
-            <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{filleuls.length > 1 ? t('filleuls') : t('filleul')}</p>
-          </div>
-          <div className={`${CARTE} px-4 py-3`}>
-            <p className={`text-[26px] leading-none ${hero}`}>{donnees.moisGagnes}</p>
-            <p className={`mt-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{donnees.moisGagnes > 1 ? t('mois gagnés') : t('mois gagné')}</p>
-          </div>
-        </div>
+        {bilan}
         <section>
           <h2 className={`mb-2 text-[14px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{t('Vos filleuls')}</h2>
           <ul className={`${CARTE} divide-y divide-[color:var(--v2-filet)]`}>
@@ -213,7 +219,7 @@ export default function ParrainageV2({ liste }: { liste: ReglagesListeProps }) {
         <p className={`${CARTE} px-4 py-4 text-[14px] ${corps}`}>{t('Impossible de charger votre parrainage. Réessayez dans un instant.')}</p>
       ) : grandEcran ? (
         <div className="grid grid-cols-2 items-start gap-5">
-          {partage}
+          <div className="min-w-0 space-y-4">{partage}{filleuls.length > 0 && offert}</div>
           {resultats}
         </div>
       ) : (

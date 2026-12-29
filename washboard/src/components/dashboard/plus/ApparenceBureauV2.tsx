@@ -240,16 +240,6 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
             </form>
         </CartePlus>
         </>}
-
-        <CartePlus empile id="avis" titre={t('Avis et liens')} sousTitre={t('Pour rassurer vos clients.')}>
-          <div>
-            <LigneCarte label={t('Ma note Google')} valeur={h.avisGoogle ? t('Renseigné') : t('Pas encore ajoutée')} droite={<BoutonLigne onClick={() => onOuvrir('avisGoogle')} label={h.avisGoogle ? t('Modifier') : t('Ajouter')} />} />
-            <LigneCarte label={t('Mon site web')} valeur={h.site ? h.site.replace(/^https?:\/\//i, '') : t('Pas encore ajouté')} droite={<BoutonLigne onClick={() => onOuvrir('site')} label={h.site ? t('Modifier') : t('Ajouter')} />} />
-            <LigneCarte label={t('Pixel de publicité')} valeur={h.pixel ? t('Meta · renseigné') : t('Meta (facultatif)')} droite={<BoutonLigne onClick={() => onOuvrir('pixel')} label={h.pixel ? t('Modifier') : t('Ajouter')} />} />
-          </div>
-        </CartePlus>
-
-        <p className={`px-1 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{personnalisee ? t('Logo, couleur et fond s’enregistrent tout seuls.') : t('Logo et couleur s’enregistrent tout seuls.')}</p>
       </div>
 
       <div className="sticky top-4 min-w-0">
@@ -259,6 +249,19 @@ export default function ApparenceBureauV2({ nom, h, pageMode, enTete, apercu, on
           </p>
           {apercu}
         </div>
+      </div>
+
+      {/* Sous les deux colonnes, sur toute la largeur : aucune ne finit dans le vide. */}
+      <div className="col-span-full space-y-3">
+        <CartePlus empile id="avis" titre={t('Avis et liens')} sousTitre={t('Pour rassurer vos clients.')}>
+          <div className="grid grid-cols-3 gap-x-8 [&>*]:!border-t-0">
+            <LigneCarte label={t('Ma note Google')} valeur={h.avisGoogle ? t('Renseigné') : t('Pas encore ajoutée')} droite={<BoutonLigne onClick={() => onOuvrir('avisGoogle')} label={h.avisGoogle ? t('Modifier') : t('Ajouter')} />} />
+            <LigneCarte label={t('Mon site web')} valeur={h.site ? h.site.replace(/^https?:\/\//i, '') : t('Pas encore ajouté')} droite={<BoutonLigne onClick={() => onOuvrir('site')} label={h.site ? t('Modifier') : t('Ajouter')} />} />
+            <LigneCarte label={t('Pixel de publicité')} valeur={h.pixel ? t('Meta · renseigné') : t('Meta (facultatif)')} droite={<BoutonLigne onClick={() => onOuvrir('pixel')} label={h.pixel ? t('Modifier') : t('Ajouter')} />} />
+          </div>
+        </CartePlus>
+
+        <p className={`px-1 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{personnalisee ? t('Logo, couleur et fond s’enregistrent tout seuls.') : t('Logo et couleur s’enregistrent tout seuls.')}</p>
       </div>
     </div>
   )

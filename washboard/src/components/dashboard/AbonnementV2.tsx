@@ -158,7 +158,7 @@ export default function AbonnementV2({
         </div>
       </div>
 
-      <div className={grandEcran ? 'grid grid-cols-2 items-start gap-5' : 'space-y-5'}>
+      <div className={grandEcran ? 'grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] items-stretch gap-4' : 'space-y-5'}>
       {/* ── Ce que je paie aujourd'hui : le héros de l'écran ───────────────── */}
       <section className={`${CARTE} px-4 py-4`}>
         <div className="flex items-start justify-between gap-3">
@@ -212,7 +212,7 @@ export default function AbonnementV2({
         </div>
       </section>
 
-      <div className="space-y-5">
+      <div className={grandEcran ? 'contents' : 'space-y-5'}>
       <BlocParrainageOffre />
 
       {/* ── Ce qu'il me reste ──────────────────────────────────────────────── */}
@@ -258,7 +258,7 @@ export default function AbonnementV2({
                 role="tab"
                 aria-selected={facturation === cle}
                 onClick={() => setFacturation(cle)}
-                className={`h-10 shrink-0 rounded-[var(--v2-radius-pilule)] px-4 text-[13.5px] ${corpsFort} transition-colors ${
+                className={`h-9 min-[880px]:h-10 shrink-0 rounded-[var(--v2-radius-pilule)] px-3.5 text-[12.5px] min-[880px]:px-4 min-[880px]:text-[13.5px] ${corpsFort} transition-colors ${
                   facturation === cle
                     ? 'border border-[color:var(--v2-color-encre)] bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]'
                     : 'border border-[color:var(--v2-filet-fort)] bg-transparent text-[color:var(--v2-color-gris)]'

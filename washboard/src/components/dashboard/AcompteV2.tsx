@@ -136,6 +136,30 @@ export default function AcompteV2({ slug, liste }: { slug: string; liste: Reglag
   const valeurNum = b ? Number(b.valeur.replace(',', '.')) || 0 : 0
   const exempleTotal = 100
 
+  // Sur ordinateur, l'interrupteur ouvre la colonne des réglages et les boutons ferment une
+  // colonne : pas de bloc isolé ni de vide (Yanis, 2026-12-29).
+  const bascule = b && (
+          <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className={`text-[15px] ${corpsFort}`}>{t('Demander un acompte')}</p>
+                <p className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('À chaque réservation faite par un client sur votre page')}</p>
+              </div>
+              <Interrupteur actif={b.actif} enCours={false} libelle={t('Demander un acompte')} onClick={() => maj({ actif: !b.actif })} />
+            </div>
+          </section>
+  )
+  const boutons = (
+          <div className={grandEcran ? 'flex flex-row-reverse items-center gap-6' : 'flex flex-col gap-2'}>
+            <button type="button" onClick={enregistrer} disabled={enregistrement} className={`${BOUTON} ${grandEcran ? 'w-60' : 'w-full'}`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
+              {enregistrement ? t('Enregistrement…') : fait ? t('Enregistré') : t('Enregistrer')}
+            </button>
+            <a href={`/book/${slug}`} target="_blank" rel="noopener" className={`mt-1 self-center text-[13.5px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4 ${LIEN_BOUTON_BUREAU}`}>
+              {t('Voir ma page de réservation')}
+            </a>
+          </div>
+  )
+
   const contenu = (
     <div className={grandEcran
       ? 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'
@@ -152,19 +176,12 @@ export default function AcompteV2({ slug, liste }: { slug: string; liste: Reglag
 
       {b && !enAttente && (
         <div className="flex flex-col gap-[22px]">
-          <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
-            <div className="flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <p className={`text-[15px] ${corpsFort}`}>{t('Demander un acompte')}</p>
-                <p className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('À chaque réservation faite par un client sur votre page')}</p>
-              </div>
-              <Interrupteur actif={b.actif} enCours={false} libelle={t('Demander un acompte')} onClick={() => maj({ actif: !b.actif })} />
-            </div>
-          </section>
+          {!(grandEcran && b.actif) && bascule}
 
           {b.actif && (
-            <div className={grandEcran ? 'grid grid-cols-2 items-start gap-5' : 'flex flex-col gap-[22px]'}>
-            <div className="flex min-w-0 flex-col gap-[22px]">
+            <div className={grandEcran ? 'grid grid-cols-2 items-stretch gap-5' : 'flex flex-col gap-[22px]'}>
+            <div className={`flex min-w-0 flex-col gap-[22px] ${grandEcran ? '[&>section:last-of-type]:flex-1' : ''}`}>
+              {grandEcran && bascule}
               <section className="rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
                 <p className={ETIQUETTE}>{t('Montant')}</p>
                 <div className="flex gap-2.5">
@@ -310,20 +327,14 @@ export default function AcompteV2({ slug, liste }: { slug: string; liste: Reglag
                   moyens={moyensPaiement({ liens: b.liens, virementPropose: b.virementActif, weroPropose: b.weroActif })}
                 />
               </section>
+              {grandEcran && boutons}
             </div>
             </div>
           )}
 
           {erreur && <Constat>{erreur}</Constat>}
 
-          <div className={grandEcran ? 'flex flex-row-reverse items-center gap-6' : 'flex flex-col gap-2'}>
-            <button type="button" onClick={enregistrer} disabled={enregistrement} className={`${BOUTON} ${grandEcran ? 'w-60' : 'w-full'}`} style={{ background: 'var(--v2-color-accent)', color: 'var(--v2-color-sur-accent)', ...PRESSION }}>
-              {enregistrement ? t('Enregistrement…') : fait ? t('Enregistré') : t('Enregistrer')}
-            </button>
-            <a href={`/book/${slug}`} target="_blank" rel="noopener" className={`mt-1 self-center text-[13.5px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4 ${LIEN_BOUTON_BUREAU}`}>
-              {t('Voir ma page de réservation')}
-            </a>
-          </div>
+          {!(grandEcran && b.actif) && boutons}
         </div>
       )}
     </div>

@@ -141,17 +141,21 @@ export default function EquipeLaveursV2() {
 
   return (
     <div className={grandEcran ? `pb-10 text-[color:var(--v2-color-encre)] ${police}` : 'mx-auto w-full max-w-xl px-4 pb-24 pt-4'}>
+      <div className={grandEcran ? 'flex items-center gap-1' : undefined}>
       {grandEcran ? (
-        <div className="mb-3"><RetourV2 href="/dashboard/parametres/profil" label={t('Mon profil')} ariaLabel={t('Mon profil')} /></div>
+        <RetourV2 href="/dashboard/parametres/profil" label={t('Mon profil')} ariaLabel={t('Mon profil')} />
       ) : (
       <Link href="/dashboard/parametres/profil" className={`mb-3 inline-flex items-center gap-1 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>
         <ChevronLeft size={16} aria-hidden /> {t('Mon profil')}
       </Link>
       )}
-      <h1 className={`text-[24px] ${titre}`}>{t('Mes laveurs')}</h1>
+      <div className="min-w-0">
+      <h1 className={`text-[24px] ${titre} ${grandEcran ? 'leading-none' : ''}`}>{t('Mes laveurs')}</h1>
       <p className={`mt-1 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
         {t('Créez un compte pour chacun de vos laveurs. Ils se connectent avec l’identifiant généré par WashBoard et le mot de passe que vous choisissez, puis voient leur propre agenda.')}
       </p>
+      </div>
+      </div>
 
       {!pret && (
         <p className="mt-4 rounded-xl border border-[color:var(--v2-filet-fort)] p-4 text-[13.5px]">
@@ -171,7 +175,7 @@ export default function EquipeLaveursV2() {
         </div>
       )}
 
-      <div className={grandEcran ? 'mt-6 grid grid-cols-[minmax(320px,420px)_minmax(0,1fr)] items-start gap-6' : undefined}>
+      <div className={grandEcran ? 'mt-4 grid grid-cols-2 items-stretch gap-4' : undefined}>
       <form onSubmit={ajouter} className={grandEcran ? 'space-y-3 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-5' : 'mt-6 space-y-3'}>
         <h2 className={`text-[16px] ${titre}`}>{t('Ajouter un laveur')}</h2>
         <input className={CHAMP} value={nom} onChange={e => setNom(e.target.value)} placeholder={t('Prénom et nom')} maxLength={60} required autoComplete="off" />
@@ -182,14 +186,15 @@ export default function EquipeLaveursV2() {
         </button>
       </form>
 
-      <div className="min-w-0">
-      <h2 className={`${grandEcran ? '' : 'mt-8 '}text-[16px] ${titre}`}>{t('Vos laveurs')}</h2>
+      {/* Ordinateur : le formulaire et les laveurs partagent la même grille, sans colonne vide. */}
+      <div className={grandEcran ? 'contents' : 'min-w-0'}>
+      <h2 className={grandEcran ? 'sr-only' : `mt-8 text-[16px] ${titre}`}>{t('Vos laveurs')}</h2>
       {charge && membres.length === 0 && (
         <p className={`mt-2 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Aucun laveur pour le moment.')}</p>
       )}
-      <ul className="mt-3 space-y-3">
+      <ul className={grandEcran ? 'contents' : 'mt-3 space-y-3'}>
         {membres.map(m => (
-          <li key={m.id} className="rounded-xl border border-[color:var(--v2-filet)] p-4">
+          <li key={m.id} className={`rounded-xl border border-[color:var(--v2-filet)] p-4 ${grandEcran ? 'bg-[color:var(--v2-color-surface)]' : ''}`}>
             <p className="flex items-center gap-2 font-semibold">
               <Pastille couleur={couleurs.get(m.id) ?? PALETTE_LAVEURS[0]} taille={12} />
               <span>{m.name}{!m.active && <span className="ml-2 text-[12px] font-normal text-[color:var(--v2-color-gris)]">· {t('désactivé')}</span>}</span>

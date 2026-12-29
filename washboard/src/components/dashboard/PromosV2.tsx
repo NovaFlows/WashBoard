@@ -147,6 +147,12 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
   const quand = (iso: string) => new Date(iso).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric', timeZone: fuseau })
   const pilule = (actif: boolean) => `h-9 rounded-full px-3.5 text-[13px] ${corpsFort} ${actif ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]' : 'border border-[color:var(--v2-filet)] text-[color:var(--v2-color-gris)]'}`
 
+  const note = (
+      <p className={`mt-4 text-[12px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
+        {t('Un client qui se désinscrit ne reçoit plus aucune promo, de vous comme des autres laveurs WashBoard. Les clients que vous avez marqués « Ne plus contacter » sont exclus, ainsi que ceux sans réservation depuis plus de 3 ans. Les confirmations et rappels de rendez-vous ne sont pas concernés.')}
+      </p>
+  )
+
   return (
     <div className={`${grandEcran ? '' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3'} pb-8 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] ${police}`}>
       <div className="flex items-center gap-1 pb-3">
@@ -319,12 +325,11 @@ export default function PromosV2({ historique, codes: codesInitiaux, promotionEn
         </section>
       )}
 
+      {grandEcran && note}
       </div>
       </div>
 
-      <p className={`mt-4 text-[12px] leading-relaxed ${corps} text-[color:var(--v2-color-gris)]`}>
-        {t('Un client qui se désinscrit ne reçoit plus aucune promo, de vous comme des autres laveurs WashBoard. Les clients que vous avez marqués « Ne plus contacter » sont exclus, ainsi que ceux sans réservation depuis plus de 3 ans. Les confirmations et rappels de rendez-vous ne sont pas concernés.')}
-      </p>
+      {!grandEcran && note}
     </div>
   )
 }

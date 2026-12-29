@@ -355,7 +355,7 @@ export default function HorairesV2({ availabilities, centres = [], unavailabilit
           )}
           </div>
 
-          <div className={grandEcran ? 'mt-5 grid grid-cols-2 items-start gap-5 [&>section]:!mt-0' : undefined}>
+          <div className={grandEcran ? 'mt-5 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] items-stretch gap-5 [&>section]:!mt-0 [&>section]:flex [&>section]:flex-col [&>section>div:first-child]:flex-1' : undefined}>
           <section aria-label={t('Réservation le jour même')} className="mt-[26px]">
             <CarteListe>
               <div className="flex items-center gap-1">

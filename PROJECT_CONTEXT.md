@@ -12,6 +12,7 @@ Dernière mise à jour : 2026-12-28.
 - Petits liens : ajouter `LIEN_BOUTON_BUREAU` (`typographieV2.ts`) pour qu'ils deviennent des boutons sur ordinateur.
 - Apparence : « Fond de la page » et « Message d'accueil » n'existent que si « Fond et message personnalisés » est activé.
 - Fenêtres longues (congés, zone, facturation, contrat, rendez-vous…) : `<Feuille deuxColonnes>` + `COLONNES` (`FeuilleV2.tsx`). Face à une classe `sm:`, écrire le seuil `min-[55rem]` et non `min-[880px]`, sinon `sm:` gagne.
+- Principe demandé par Yanis : aucun trou, colonnes de même hauteur (`items-stretch`, dernière carte `flex-1`), réglages à gauche, aperçu et apparence à droite (modèle : carte de fidélité), boutons d'enregistrement dans une colonne et non seuls en bas.
 - Vérifié sur la démo et le banc local, pas sur un compte connecté.
 
 ## Sécurité et anti-robots (2026-12-04) — voir `SECURITE.md`

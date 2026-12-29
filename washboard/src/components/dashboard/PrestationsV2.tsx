@@ -638,6 +638,49 @@ export default function PrestationsV2({
     </div>
   )
 
+  // Ordinateur, catalogue court : ce réglage passe sous la liste pour équilibrer les colonnes.
+  const surPlaceAGauche = grandEcran && services.length <= 6
+  const surPlace = (
+          <section aria-label={t('Sur place')} className="mt-[22px]">
+            <CarteListe>
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Besoin d’une prise électrique')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {prise
+                      ? t('Vos clients voient, avant de réserver, qu’ils doivent prévoir un accès à une prise électrique.')
+                      : t('À cocher si vous n’avez pas de générateur dans votre camion.')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={prise}
+                  enCours={priseEnCours}
+                  libelle={t('Demander un accès à une prise électrique avant la réservation')}
+                  onClick={basculerPrise}
+                />
+              </div>
+              <div className="flex items-center gap-1 border-t border-[color:var(--v2-filet)]">
+                <div className="min-w-0 flex-1 py-3">
+                  <p className={`text-[15.5px] ${nom}`}>{t('Besoin d’un point d’eau')}</p>
+                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {eau
+                      ? t('Vos clients voient, avant de réserver, qu’ils doivent prévoir un accès à un point d’eau.')
+                      : t('À cocher si vous n’avez pas de cuve dans votre camion.')}
+                  </p>
+                </div>
+                <Interrupteur
+                  actif={eau}
+                  enCours={eauEnCours}
+                  libelle={t('Demander un accès à un point d’eau avant la réservation')}
+                  onClick={basculerEau}
+                />
+              </div>
+            </CarteListe>
+            {priseErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{priseErreur}</Constat></div>}
+            {eauErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{eauErreur}</Constat></div>}
+          </section>
+  )
+
   const contenu = (
     <div
       className={grandEcran
@@ -738,11 +781,12 @@ export default function PrestationsV2({
               <Ligne label={t('+ Ajouter une catégorie')} onClick={() => setFeuille({ quoi: 'categorie', categorie: null })} chevron={false} />
             </CarteListe>
           </div>
+          {surPlaceAGauche && surPlace}
 
           </div>
 
           {/* Réglages communs à toutes les prestations : à côté de la liste sur ordinateur. */}
-          <div className={grandEcran ? 'flex min-w-0 flex-col gap-3 pt-[38px] [&>section]:!mt-0' : undefined}>
+          <Reglages titre={grandEcran ? t('Réglages') : null}>
           <section aria-label={t('Type de véhicule')} className="mt-[22px]">
             <CarteListe>
               <div className="flex items-center gap-1">
@@ -884,46 +928,8 @@ export default function PrestationsV2({
             {devisErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{devisErreur}</Constat></div>}
           </section>}
 
-          {/* À prévoir sur place : accès à une prise électrique / à un point d'eau, montré au client avant de réserver. */}
-          <section aria-label={t('Sur place')} className="mt-[22px]">
-            <CarteListe>
-              <div className="flex items-center gap-1">
-                <div className="min-w-0 flex-1 py-3">
-                  <p className={`text-[15.5px] ${nom}`}>{t('Besoin d’une prise électrique')}</p>
-                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                    {prise
-                      ? t('Vos clients voient, avant de réserver, qu’ils doivent prévoir un accès à une prise électrique.')
-                      : t('À cocher si vous n’avez pas de générateur dans votre camion.')}
-                  </p>
-                </div>
-                <Interrupteur
-                  actif={prise}
-                  enCours={priseEnCours}
-                  libelle={t('Demander un accès à une prise électrique avant la réservation')}
-                  onClick={basculerPrise}
-                />
-              </div>
-              <div className="flex items-center gap-1 border-t border-[color:var(--v2-filet)]">
-                <div className="min-w-0 flex-1 py-3">
-                  <p className={`text-[15.5px] ${nom}`}>{t('Besoin d’un point d’eau')}</p>
-                  <p className={`mt-0.5 text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                    {eau
-                      ? t('Vos clients voient, avant de réserver, qu’ils doivent prévoir un accès à un point d’eau.')
-                      : t('À cocher si vous n’avez pas de cuve dans votre camion.')}
-                  </p>
-                </div>
-                <Interrupteur
-                  actif={eau}
-                  enCours={eauEnCours}
-                  libelle={t('Demander un accès à un point d’eau avant la réservation')}
-                  onClick={basculerEau}
-                />
-              </div>
-            </CarteListe>
-            {priseErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{priseErreur}</Constat></div>}
-            {eauErreur && <div className="mt-2"><Constat ton="rouge" role="alert">{eauErreur}</Constat></div>}
-          </section>
-          </div>
+          {!surPlaceAGauche && surPlace}
+          </Reglages>
         </div>
       )}
 
@@ -1017,6 +1023,20 @@ export default function PrestationsV2({
         <ListeReglagesV2 {...liste} servicesCount={services.length} selection="prestations" />
       </div>
       <div className="min-w-0 flex-1">{contenu}</div>
+    </div>
+  )
+}
+
+/** Les réglages communs : posés à la suite sur téléphone ; une seule carte titrée sur ordinateur. */
+function Reglages({ titre: intitule, children }: { titre: string | null; children: React.ReactNode }) {
+  if (!intitule) return <>{children}</>
+  return (
+    <div className="min-w-0 [&>section]:mt-0">
+      <Section titre={intitule} action={<span className="h-11" aria-hidden />}>
+        <div className="divide-y divide-[color:var(--v2-filet)] overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] [&>section]:!mt-0 [&>section>div:first-child]:rounded-none [&>section>div:first-child]:border-0">
+          {children}
+        </div>
+      </Section>
     </div>
   )
 }

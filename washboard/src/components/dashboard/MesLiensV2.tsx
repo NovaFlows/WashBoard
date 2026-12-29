@@ -98,6 +98,18 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
     ? (copie.ok ? t('Lien copié.') : t('Copie impossible : maintenez le doigt sur le lien pour le copier.'))
     : ''
 
+  const boutonChanger = (
+        <button
+          type="button"
+          onClick={() => setFeuille(true)}
+          className={grandEcran
+            ? `${BOUTON} border border-[color:var(--v2-filet-fort)] !text-[14px]`
+            : `-mb-2 mt-2 flex min-h-11 items-center text-[14px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4`}
+        >
+          {t('Changer mon lien')}
+        </button>
+  )
+
   const contenu = (
     <div
       className={grandEcran
@@ -141,16 +153,9 @@ export default function MesLiensV2({ slug: slugServeur, liste }: { slug: string;
               {t('Partager')}
             </button>
           )}
+          {grandEcran && boutonChanger}
         </div>
-        <button
-          type="button"
-          onClick={() => setFeuille(true)}
-          className={grandEcran
-            ? `${BOUTON} mt-3 border border-[color:var(--v2-filet-fort)] !text-[14px]`
-            : `-mb-2 mt-2 flex min-h-11 items-center text-[14px] ${corpsFort} underline decoration-[color:var(--v2-filet-fort)] underline-offset-4`}
-        >
-          {t('Changer mon lien')}
-        </button>
+        {!grandEcran && boutonChanger}
       </section>
 
       {!court && <section aria-label={t('Un lien par réseau')} className="mt-[26px]">

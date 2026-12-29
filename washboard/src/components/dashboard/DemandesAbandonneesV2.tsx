@@ -130,15 +130,17 @@ export default function DemandesAbandonneesV2({ vue, page, pages, comptes, jour,
         </div>
       </div>
 
+      <div className="min-[880px]:flex min-[880px]:flex-row-reverse min-[880px]:flex-wrap min-[880px]:items-start min-[880px]:justify-between">
       <ModeleRelanceV2 modele={modele} nomLaveur={nomLaveur} lien={lienReservation} onEnregistre={setModele} />
 
       <div className="mb-3 flex gap-2" role="tablist">
         {([['a_rappeler', t('À rappeler'), comptes.aRappeler], ['contactees', t('Contactés'), comptes.contactees]] as const).map(([cle, libelle, n]) => (
           <Link key={cle} href={adresse(cle, 1)} role="tab" aria-selected={vue === cle}
-            className={`inline-flex h-10 items-center rounded-full px-4 text-[13.5px] ${corpsFort} ${vue === cle ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]' : 'border border-[color:var(--v2-filet)] text-[color:var(--v2-color-gris)]'}`}>
+            className={`inline-flex h-9 min-[880px]:h-10 items-center rounded-full px-3.5 text-[13px] min-[880px]:px-4 min-[880px]:text-[13.5px] ${corpsFort} ${vue === cle ? 'bg-[color:var(--v2-color-encre)] text-[color:var(--v2-color-surface)]' : 'border border-[color:var(--v2-filet)] text-[color:var(--v2-color-gris)]'}`}>
             {libelle} · {n}
           </Link>
         ))}
+      </div>
       </div>
 
       {vue === 'a_rappeler' && (comptes.aRappeler > 0 || jour || zone) && (

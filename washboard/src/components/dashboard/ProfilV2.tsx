@@ -167,9 +167,6 @@ export default function ProfilV2({ washer, email, peutEquipe, peutComptes = fals
         </CarteListe>
       </Section>
 
-      </div>
-
-      <div className={grandEcran ? 'min-w-0 [&>section:first-child]:!mt-0' : undefined}>
       <Section titre={t('Facturation')}>
         <CarteListe>
           <ul>
@@ -186,6 +183,9 @@ export default function ProfilV2({ washer, email, peutEquipe, peutComptes = fals
         </p>
       </Section>
 
+      </div>
+
+      <div className={grandEcran ? 'min-w-0 [&>section:first-child]:!mt-0' : undefined}>
       <Section titre={t('Ma connexion')}>
         <CarteListe>
           <ul className="divide-y divide-[color:var(--v2-filet)]">
