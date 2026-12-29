@@ -1,4 +1,4 @@
-import { effectiveDuration, addonsDuration } from '@/lib/pricing'
+import { dureeRdv } from '@/lib/pricing'
 export { formatHeure } from '@/lib/dateUtils'
 
 // Calculs de disposition du calendrier. Ce sont des fonctions pures :
@@ -9,6 +9,7 @@ export { formatHeure } from '@/lib/dateUtils'
  *  aucune raison de connaître le client, le prix ou l'adresse. */
 export type LayoutBooking = {
   scheduled_at: string
+  ends_at?: string | null
   vehicle_count?: number | null
   selected_addons?: { duration_minutes?: number }[] | null
   services?: { duration_minutes: number } | null
@@ -31,8 +32,7 @@ export function buildGrid(year: number, month: number): (Date | null)[] {
 /** Durée réelle d'un rendez-vous en millisecondes (options et véhicules
  *  multiples compris) — un lavage de 90 min pour 2 véhicules occupe 180 min. */
 function dureeMs(b: LayoutBooking): number {
-  const base = (b.services?.duration_minutes ?? 60) + addonsDuration(b.selected_addons)
-  return effectiveDuration(base, b.vehicle_count) * 60_000
+  return dureeRdv(b) * 60_000
 }
 
 export type PlacedBooking<T extends LayoutBooking> = T & { col: number; totalCols: number }

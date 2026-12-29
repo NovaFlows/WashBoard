@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { Service, ServiceAddon, VehicleItem } from '@/types'
 import { hex } from '@/lib/colorUtils'
-import { dureeTotale, prixOptions } from '@/lib/pricing'
+import { dureeReservation, prixOptions } from '@/lib/pricing'
 import { useT } from '@/components/i18n/I18nProvider'
 import OptionsEnRubriques from './OptionsEnRubriques'
 
@@ -58,7 +58,8 @@ export default function StepOptions({
   const vehiculesChoisis = vehicules.map((v, i) => ({ ...v, addons: choix[i] ?? [] }))
   const totalOptions = prixOptions(vehiculesChoisis, null)
   const total = basePrice + totalOptions
-  const totalDuration = dureeTotale(baseDuration, vehiculesChoisis, null, vehicules.length)
+  // Durée propre au type de chaque véhicule (SUV plus long qu'une citadine).
+  const totalDuration = dureeReservation({ ...service, duration_minutes: baseDuration }, vehiculesChoisis, null, vehicules.length)
 
   function basculer(indexVehicule: number, addon: ServiceAddon) {
     setChoix(prev => prev.map((liste, i) => {

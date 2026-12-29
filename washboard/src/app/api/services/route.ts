@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/apiError'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
-import { estReservable, ERREUR_SANS_TYPE, dureeValide, ERREUR_DUREE_MAX } from '@/lib/prestation'
+import { estReservable, ERREUR_SANS_TYPE, dureeValide, ERREUR_DUREE_MAX, lireDureesParType } from '@/lib/prestation'
 import { quotaPrestations, quotaDepasse, PLAN_LABELS, planEffectif } from '@/lib/plan'
 import { compterPrestationsActives } from '@/lib/compterPrestations'
 import { corpsJson, requeteInvalide } from '@/lib/corpsJson'
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
 
   const corps = await corpsJson(request)
   if (!corps) return requeteInvalide()
-  const { name, description, price, duration_minutes, vehicle_types, vehicle_price_overrides, addons, category_id, lieu_adapte, lieu_restreint, heures_debut, centres_ids } = corps
+  const { name, description, price, duration_minutes, vehicle_types, vehicle_price_overrides, vehicle_duration_overrides, addons, category_id, lieu_adapte, lieu_restreint, heures_debut, centres_ids } = corps
   if (typeof name !== 'string' || !name.trim() || price === undefined || !Number.isFinite(Number(price)) || !duration_minutes
     || (description != null && typeof description !== 'string')) {
     return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400 })
@@ -66,6 +66,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: ERREUR_SANS_TYPE }, { status: 400 })
   }
   if (!dureeValide(Number(duration_minutes))) {
+    return NextResponse.json({ error: ERREUR_DUREE_MAX }, { status: 400 })
+  }
+
+  const dureesParType = lireDureesParType(vehicle_duration_overrides)
+  if (dureesParType === null) {
     return NextResponse.json({ error: ERREUR_DUREE_MAX }, { status: 400 })
   }
 
@@ -96,6 +101,8 @@ export async function POST(request: NextRequest) {
       vehicle_types: vehicle_types ?? [],
       vehicle_price_overrides: vehicle_price_overrides ?? {},
       addons: Array.isArray(addons) ? optionsAvecDescriptionsNettoyees(addons) : [],
+      // Clé absente = non envoyée : une base sans la colonne accepte encore la création.
+      ...(vehicle_duration_overrides === undefined ? {} : { vehicle_duration_overrides: dureesParType }),
       ...(lieu_adapte === undefined ? {} : { lieu_adapte }),
       // Seulement quand il est posé : sans le SQL, la colonne n'existe pas encore.
       ...(lieu_restreint ? { lieu_restreint } : {}),

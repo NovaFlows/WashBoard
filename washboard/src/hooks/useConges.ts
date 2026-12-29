@@ -4,7 +4,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react'
 import { toDateStr } from '@/lib/dateUtils'
 import type { Booking, Unavailability } from '@/components/dashboard/calendrierTypes'
 import { estJourneeEntiere, minutesDepuisMinuit } from '@/lib/slots'
-import { effectiveDuration, addonsDuration } from '@/lib/pricing'
+import { dureeRdv } from '@/lib/pricing'
 
 /** `journee` faux : un seul jour (`start`), de `debut` à `fin` ("HH:MM", heure de Paris). */
 export type AjoutConge = { start: string; end: string; label: string; team_members_off: number; journee: boolean; debut: string; fin: string }
@@ -33,7 +33,7 @@ export function rendezVousTouches(f: AjoutConge, bookings: RendezVousAgenda[]): 
     if (jour < f.start || jour > fin) return false
     if (f.journee) return true
     const d = debutRdv.getHours() * 60 + debutRdv.getMinutes()
-    const duree = effectiveDuration((b.services?.duration_minutes ?? 60) + addonsDuration(b.selected_addons), b.vehicle_count)
+    const duree = dureeRdv(b)
     return d < minutesDepuisMinuit(f.fin) && d + duree > minutesDepuisMinuit(f.debut)
   }).length
 }

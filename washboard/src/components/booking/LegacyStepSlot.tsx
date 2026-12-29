@@ -8,7 +8,7 @@ import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import { centreParAdresse, centresDe, lieuParDefaut, lieuxPossibles, centreRestreint, type CentreAutoPublic, type Lieu, type LieuRestreint } from '@/lib/centreAuto'
 import { filtrerHeures } from '@/lib/heuresPrestation'
 import { generateSlots, countOverlaps, effectiveTeamSize as computeEffectiveTeamSize, capaciteCreneau, dureeIncompatible, slotEstPasse, debutCreneauIso } from '@/lib/slots'
-import { effectiveDuration, addonsDuration, smartPrice as computeSmartPrice, smartDiscountAmount, formatDureeFr } from '@/lib/pricing'
+import { dureeRdv, smartPrice as computeSmartPrice, smartDiscountAmount, formatDureeFr } from '@/lib/pricing'
 import { toDateStr, aujourdhuiParis, FUSEAU } from '@/lib/dateUtils'
 import { plagesPourLieu } from '@/lib/horairesCentre'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -254,7 +254,7 @@ export default function LegacyStepSlot({
 
   const overlapBookings = existingBookings.map(b => ({
     scheduled_at: b.scheduled_at,
-    durationMin: effectiveDuration(embedDuration(b.services) + addonsDuration(b.selected_addons), b.vehicle_count),
+    durationMin: dureeRdv({ ...b, services: null }, embedDuration(b.services)),
   }))
 
   const dayAvailabilities = selectedDate

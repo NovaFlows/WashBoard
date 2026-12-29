@@ -21,7 +21,7 @@ function monde(plus: Partial<ContexteIA> = {}, reponse: { ok: boolean; statut: n
     availabilities: [1, 2, 3, 4, 5].map(day_of_week => ({ washer_id: 'w1', day_of_week, start_time: '08:00:00', end_time: '18:00:00', centre_id: null })),
     unavailabilities: [{ id: U(5), washer_id: 'w1', start_date: '2026-12-30', end_date: '2026-12-30', start_time: null, end_time: null, label: null, team_members_off: 1 }, { id: U(6), washer_id: 'w2', start_date: '2026-12-28', end_date: '2026-12-28' }],
     services: [
-      { id: U(7), washer_id: 'w1', name: 'Complet', description: null, price: 80, duration_minutes: 60, vehicle_types: ['citadine', 't1'], vehicle_price_overrides: { t1: 95 }, addons: [{ label: 'Cire', price: 10 }], category_id: 'c', en_veille: false },
+      { id: U(7), washer_id: 'w1', name: 'Complet', description: null, price: 80, duration_minutes: 60, vehicle_types: ['citadine', 't1'], vehicle_price_overrides: { t1: 95 }, vehicle_duration_overrides: { t1: 120 }, addons: [{ label: 'Cire', price: 10 }], category_id: 'c', en_veille: false },
       { id: U(8), washer_id: 'w1', name: 'Canapé', price: 0, duration_minutes: 60, vehicle_types: ['t1'], vehicle_price_overrides: {}, category_id: 'c', en_veille: false },
       { id: U(9), washer_id: 'w2', name: 'Voisin', price: 5, vehicle_types: [] },
     ],
@@ -95,7 +95,9 @@ describe('lecture', () => {
     const { prestations: p, categories } = (await m.faire('voir_prestations')).lu
     expect(categories).toEqual([{ id: 'c', nom: 'Voiture', types: ['Camping-car'] }])
     expect(p).toHaveLength(2)
-    expect(p[0].types_de_vehicule).toContainEqual({ nom: 'Camping-car', prix_euros: 95 })
+    // Durée par type (Yanis, 2026-12-24) : celle du type si le laveur en a mis une, sinon la durée de base.
+    expect(p[0].types_de_vehicule).toContainEqual({ nom: 'Camping-car', prix_euros: 95, duree_minutes: 120 })
+    expect(p[0].types_de_vehicule).toContainEqual({ nom: 'Citadine', prix_euros: 80, duree_minutes: 60 })
     const c = (await m.faire('voir_mon_compte')).lu
     expect(c.reglages_de_la_page.message_accueil).toBe('Salut')
     expect(c.horaires[0]).toEqual({ jour: 'lundi', de: '08:00', a: '18:00' })

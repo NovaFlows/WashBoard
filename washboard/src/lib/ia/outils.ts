@@ -3,7 +3,8 @@ import { capaciteEquipe } from '@/lib/capaciteEquipe'
 import { ajouterJours, aujourdhuiParis } from '@/lib/chiffresPeriode'
 import { instantSaisi, saisieDe } from '@/lib/dateUtils'
 import { hasFeature, quotaReservations, SITE_URL_FALLBACK } from '@/lib/plan'
-import { dureeTotale, revenuNet, vehiclePrice } from '@/lib/pricing'
+import { dureeTotale, revenuNet, vehicleDuration, vehiclePrice } from '@/lib/pricing'
+import { lireDureesParType } from '@/lib/prestation'
 import { masquerVerrouillees, seuilsVerrouillage } from '@/lib/reservationsVerrouillees'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { chargerEtatCompte } from '@/lib/washE/etatCompte'
@@ -37,6 +38,10 @@ function bornes(ctx: ContexteIA, du: string, au: string, maxJours: number) {
   if (fin.getTime() - debut.getTime() > (maxJours + 1) * 86_400_000) throw new Refus(`Période trop longue : ${maxJours} jours au maximum.`)
   return { debut: debut.toISOString(), fin: fin.toISOString() }
 }
+
+/** Durée d'une prestation pour un type de véhicule : la surcharge du type si le laveur en a mis une, sinon la durée de base. */
+const dureeDuType = (p: Rdv, type: string): number =>
+  vehicleDuration({ duration_minutes: Number(p.duration_minutes) || 60, vehicle_duration_overrides: lireDureesParType(p.vehicle_duration_overrides) }, type)
 
 const COLONNES_RDV = 'id, scheduled_at, ends_at, status, client_name, booked_price, smart_discount, is_smart_slot, vehicle_count, created_at, saisie_par_laveur, facture_numero, vehicles_detail, selected_addons, services(name, duration_minutes)'
 async function lireRdvs(ctx: ContexteIA, debut: string, fin: string): Promise<Rdv[]> {
@@ -190,7 +195,7 @@ export const OUTILS: Record<string, Outil> = {
       const [prestations, categories] = await Promise.all([lirePrestations(ctx), lireCategories(ctx)])
       return { categories: categories.map(c => ({ id: c.id, nom: c.name, types: c.types.map(t => t.name) })), prestations: prestations.map(p => ({
         id: p.id, categorie_id: p.category_id ?? null, nom: p.name, description: p.description, prix_euros: Number(p.price), duree_minutes: p.duration_minutes, en_ligne: !p.en_veille,
-        types_de_vehicule: p.types.map((t: { id: string; nom: string }) => ({ nom: t.nom, prix_euros: vehiclePrice(p as never, t.id) })),
+        types_de_vehicule: p.types.map((t: { id: string; nom: string }) => ({ nom: t.nom, prix_euros: vehiclePrice(p as never, t.id), duree_minutes: dureeDuType(p, t.id) })),
         options: ((p.addons ?? []) as { label: string; price: number; duration_minutes?: number; description?: string; category?: string }[]).map(o => ({ nom: o.label, prix_euros: o.price, duree_minutes: o.duration_minutes, description: o.description, rubrique: o.category })),
         heures_de_debut: p.heures_debut ?? [], lieu: p.lieu_restreint ?? 'les_deux',
       })) }
@@ -217,7 +222,8 @@ export const OUTILS: Record<string, Outil> = {
       const prix = vehiclePrice(p as never, type.id)
       if (!prix) throw new Refus('Cette prestation est sur devis : le rendez-vous se crée depuis un devis, dans WashBoard.')
       const debut = instantSaisi(a.date, a.heure, ctx.fuseau)
-      await verifierCreneau(ctx, debut, Number(p.duration_minutes) || 60, null, a.forcer)
+      // Durée du type choisi (Yanis, 2026-12-24) : c'est celle que la réservation bloquera.
+      await verifierCreneau(ctx, debut, dureeDuType(p, type.id), null, a.forcer)
       const id = await ctx.agir(async appeler => {
         const cree = verifierReponse(await appeler('POST', '/api/bookings', {
           saisie_par_laveur: true, washer_id: ctx.washer.id, service_id: p.id, vehicle_type: type.id, vehicle_count: 1,
