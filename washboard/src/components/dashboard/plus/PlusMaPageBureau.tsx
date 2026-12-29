@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { Pencil } from 'lucide-react'
 import type { WasherNavigateur } from '@/lib/washerNavigateur'
 import type { Service, ServiceCategory } from '@/types'
 import { BOUTON_CARTE, CartePlus, GrilleCartes } from '@/components/dashboard/plus/CartePlus'
@@ -82,6 +83,11 @@ export default function PlusMaPageBureau({ washer, prestations, categories, plag
 
   return (
     <GrilleCartes>
+      {/* Alexandre (2026-12-29) : Mes catégories dans la place libre à droite de Mon lien et Ma zone.
+          Trois colonnes dès que la page est assez large ; sinon les catégories passent dessous, sur
+          toute la largeur, pour ne jamais laisser une demi-rangée vide. */}
+      <div className="@container col-span-full">
+      <div className="grid grid-cols-1 items-stretch gap-4 @min-[700px]:grid-cols-2 @min-[1100px]:grid-cols-3">
       <CartePlus demi id="lien" titre={t('Mon lien')} sousTitre={t('Envoyez-le à vos clients ou mettez-le dans votre bio Instagram.')}>
         <span className={`flex h-11 min-w-0 items-center truncate rounded-[11px] border border-[color:var(--v2-filet-fort)] px-3.5 text-[14px] ${corpsFort}`}>{lienCourt}</span>
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -108,53 +114,50 @@ export default function PlusMaPageBureau({ washer, prestations, categories, plag
         )}
       </CartePlus>
 
-      {/* Alexandre (2026-12-29) : les catégories d'abord, puis les prestations en long bandeau, rangées
-          par catégorie. Chaque « Modifier » ouvre sa fenêtre par-dessus Plus et y ramène. */}
-      <CartePlus id="categories" titre={t('Mes catégories')} sousTitre={t('Rangez vos prestations : Voiture, Canapé… et leurs types.')}>
+      {/* Tuiles compactes (nom + nombre de prestations, les types au survol) pour garder la hauteur
+          de Mon lien et Ma zone. Chaque tuile ouvre sa fenêtre par-dessus Plus et y ramène. */}
+      <CartePlus
+        demi
+        empile
+        id="categories"
+        className="@min-[700px]:col-span-2 @min-[1100px]:col-span-1"
+        titre={t('Mes catégories')}
+        sousTitre={t('Rangez vos prestations : Voiture, Canapé… et leurs types.')}
+        ajout={categories === undefined ? undefined : { href: `${LISTE_PRESTATIONS}&categorie=nouvelle`, label: t('+ Ajouter une catégorie') }}
+      >
         {categories === undefined ? (
           <p className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Impossible de lire vos catégories pour le moment.')}</p>
+        ) : categories.length === 0 ? (
+          <p className={`text-[13.5px] ${corps}`}>{t('Créez d’abord une catégorie : elle liste ce que vos clients peuvent choisir (Voiture avec Citadine, Berline, SUV…).')}</p>
         ) : (
-          <>
-            {categories.length === 0 && (
-              <p className={`mb-3 text-[13.5px] ${corps}`}>{t('Créez d’abord une catégorie : elle liste ce que vos clients peuvent choisir (Voiture avec Citadine, Berline, SUV…).')}</p>
-            )}
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
-              {categories.map(c => {
-                const nb = (prestations ?? []).filter(p => p.category_id === c.id).length
-                const types = c.types.length === 0 ? t('Aucun type') : resumeTypes({ vehicle_types: c.types.map(ty => ty.id) }, c, 3)
-                return (
-                  <li key={c.id} className="min-w-0">
-                    <Link
-                      href={`${LISTE_PRESTATIONS}&categorie=${c.id}`}
-                      aria-label={t('Modifier la catégorie {name}', { name: c.name })}
-                      className={TUILE}
-                    >
-                      <span className="flex items-baseline gap-2">
-                        <span className={`min-w-0 flex-1 truncate text-[15px] ${corpsFort}`}>{c.name}</span>
-                        <span className={`shrink-0 text-[13px] ${corpsFort} text-[color:var(--v2-color-accent)]`} aria-hidden>{t('Modifier')}</span>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2">
+            {categories.map(c => {
+              const nb = (prestations ?? []).filter(p => p.category_id === c.id).length
+              const types = c.types.length === 0 ? t('Aucun type') : resumeTypes({ vehicle_types: c.types.map(ty => ty.id) }, c, c.types.length)
+              return (
+                <li key={c.id} className="min-w-0">
+                  <Link
+                    href={`${LISTE_PRESTATIONS}&categorie=${c.id}`}
+                    aria-label={t('Modifier la catégorie {name}', { name: c.name })}
+                    title={types}
+                    className={TUILE}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className={`block truncate text-[14.5px] ${corpsFort}`}>{c.name}</span>
+                      <span className={`block truncate text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                        {prestations === undefined ? types : nb === 0 ? t('Aucune prestation') : nb === 1 ? t('1 prestation') : t('{n} prestations', { n: nb })}
                       </span>
-                      <span className={`mt-1 block truncate text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{types}</span>
-                      {prestations !== undefined && (
-                        <span className={`mt-0.5 block text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
-                          {nb === 0 ? t('Aucune prestation') : nb === 1 ? t('1 prestation') : t('{n} prestations', { n: nb })}
-                        </span>
-                      )}
-                    </Link>
-                  </li>
-                )
-              })}
-              <li className="min-w-0">
-                <Link
-                  href={`${LISTE_PRESTATIONS}&categorie=nouvelle`}
-                  className={`flex h-full min-h-[86px] items-center justify-center rounded-[12px] border border-dashed border-[color:var(--v2-filet-fort)] px-4 text-[14px] ${corpsFort} text-[color:var(--v2-color-accent)] transition-colors hover:bg-[color:var(--v2-filet)]`}
-                >
-                  {t('+ Ajouter une catégorie')}
-                </Link>
-              </li>
-            </ul>
-          </>
+                    </span>
+                    <Pencil size={15} strokeWidth={2} className="shrink-0 text-[color:var(--v2-color-accent)]" aria-hidden />
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
         )}
       </CartePlus>
+      </div>
+      </div>
 
       <CartePlus id="prestations" titre={t('Mes prestations et prix')} sousTitre={t('Ce que vos clients peuvent réserver.')}>
         {prestations === undefined ? (
@@ -226,7 +229,7 @@ export default function PlusMaPageBureau({ washer, prestations, categories, plag
   )
 }
 
-const TUILE = 'block h-full min-h-[86px] rounded-[12px] border border-[color:var(--v2-filet-fort)] px-4 py-3 transition-colors hover:bg-[color:var(--v2-filet)]'
+const TUILE = 'flex h-full items-center gap-2 rounded-[12px] border border-[color:var(--v2-filet-fort)] px-3 py-2 transition-colors hover:bg-[color:var(--v2-filet)]'
 
 /** Une ligne de prestation : toute la ligne ouvre sa fiche. « Sur devis » plutôt que « 0 € », comme la liste de l'écran Prestations. */
 function LignePrestation({ p, typeDemande, avecDevis }: { p: PrestationResume; typeDemande: boolean; avecDevis: boolean }) {
