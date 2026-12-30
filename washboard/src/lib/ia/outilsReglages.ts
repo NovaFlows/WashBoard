@@ -7,13 +7,18 @@ import { COULEURS_SITE_PAR_DEFAUT } from '@/lib/couleursSite'
 import { couleursSiteAppliquees, lireCouleursSite } from '@/lib/couleursSiteSchema'
 import { instantSaisi, saisieDe } from '@/lib/dateUtils'
 import { CATEGORIES_DEPENSE } from '@/lib/depenses'
+import { centresDeReglages } from '@/lib/centreAuto'
+import { ReglagesCentreAutoSchema } from '@/lib/centreAutoSchema'
+import { plagesGenerales, plagesPropres } from '@/lib/horairesCentre'
+import { materializeRecurring } from '@/lib/materializeRecurring'
 import { couleursSiteOuvertes, hasFeature, SITE_URL_FALLBACK } from '@/lib/plan'
 import { lireDureesParType } from '@/lib/prestation'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { BG_THEME_PRESETS } from '@/lib/themes'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
-import { Refus, envoyer, heure, heureCourte, identifiant, jour, lireCategories, lirePrestations, sansAccents, verifierReponse, type ContexteIA, type Outil, type Rdv } from './socle'
+import { Refus, envoyer, heure, heureCourte, identifiant, jour, ligneDe, lireCategories, lirePrestations, sansAccents, verifierCompta, verifierReponse, type ContexteIA, type Outil, type Rdv } from './socle'
 import { lienReservationPublic } from '@/lib/slug'
+import { terrainOuvert } from './services'
 
 // Tous les réglages du laveur, ouverts à son assistant (Alexandre, 2026-12-26 : « il peut vraiment modifier l'entièreté de ce qu'il veut »).
 //
@@ -169,17 +174,21 @@ const prestationDe = async (ctx: ContexteIA, id: string) => {
   return p
 }
 
-/** Vérifie que la ligne est bien à CE laveur avant toute action, et la rend. */
-async function ligneDe(ctx: ContexteIA, table: string, id: string, quoi: string): Promise<Rdv> {
-  const { data, error } = await ctx.admin.from(table).select('*').eq('id', id).eq('washer_id', ctx.washer.id).maybeSingle()
-  if (error) throw new Error(`Lecture impossible : ${table}`)
-  if (!data) throw new Refus(`${quoi} introuvable.`)
-  return data
-}
 async function lignes(ctx: ContexteIA, table: string): Promise<Rdv[]> {
   const { data, error } = await ctx.admin.from(table).select('*').eq('washer_id', ctx.washer.id)
   if (error) throw new Error(`Lecture impossible : ${table}`)
   return (data ?? []) as Rdv[]
+}
+
+/** Les centres qui peuvent avoir leurs propres horaires : il leur faut un identifiant (absent sur ceux d'avant le 2026-11-12). */
+export function centresReglables(ctx: ContexteIA): { id: string; nom: string; adresse: string }[] {
+  const r = ReglagesCentreAutoSchema.safeParse(ctx.washer.centre_auto)
+  return r.success ? centresDeReglages(r.data).flatMap(c => (c.id ? [{ id: c.id, nom: c.nom, adresse: c.adresse }] : [])) : []
+}
+function centreDemande(ctx: ContexteIA, nom: string) {
+  const centres = centresReglables(ctx), c = centres.find(x => [x.nom, x.adresse].some(n => n && sansAccents(n) === sansAccents(nom.trim())))
+  if (!c) throw new Refus(centres.length ? `Quel centre ? ${centres.map(x => x.nom || x.adresse).join(', ')}.` : 'Ce laveur n’a pas de centre auto dont les horaires se règlent.')
+  return c
 }
 
 // ─── Horaires ───────────────────────────────────────────────────────────────
@@ -316,7 +325,17 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
     titre: 'Changer mes horaires', lecture: false, destructif: true,
     schema: z.object({ jours: z.array(z.object({ jour: z.enum(JOURS), plages: z.array(z.object({ de: heure, a: heure })).max(6).describe('Plages d’ouverture ; [] = fermé') })).min(1).max(7) }),
     description: 'Remplace les horaires d’ouverture habituels des jours donnés ; les autres jours ne bougent pas. Heures rondes ou demi-heures. Les rendez-vous déjà pris restent en place. Pour une absence ponctuelle, utilise bloquer_un_moment.',
+    essai: {
+      description: 'Remplace les horaires d’ouverture habituels des jours donnés ; les autres jours ne bougent pas. Sans centre : les horaires généraux. Avec centre : ceux de ce centre auto seulement ; la première fois, il part d’une copie des horaires généraux. suivre_les_horaires_generaux efface les horaires propres au centre. Heures rondes ou demi-heures. Les rendez-vous déjà pris restent en place. Pour une absence ponctuelle, utilise bloquer_un_moment.',
+      schema: z.object({
+        jours: z.array(z.object({ jour: z.enum(JOURS), plages: z.array(z.object({ de: heure, a: heure })).max(6).describe('Plages d’ouverture ; [] = fermé') })).max(7).optional(),
+        centre: z.string().max(300).optional().describe('Nom du centre auto, lu dans voir_mon_compte'), suivre_les_horaires_generaux: z.boolean().optional().describe('Avec centre, sans jours'),
+      }),
+    },
     async faire(ctx, a) {
+      const centre = a.centre ? centreDemande(ctx, a.centre) : null
+      if (a.suivre_les_horaires_generaux) return centreSuitLesGeneraux(ctx, centre, a.jours)
+      if (!a.jours?.length) throw new Refus('Donne au moins un jour et ses horaires.')
       const jours = a.jours as { jour: typeof JOURS[number]; plages: { de: string; a: string }[] }[]
       if (new Set(jours.map(j => j.jour)).size !== jours.length) throw new Refus('Le même jour est donné deux fois.')
       for (const { jour: j, plages } of jours) {
@@ -327,8 +346,9 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
           if (i && triees[i - 1].a > p.de) throw new Refus(`${j} : deux plages se chevauchent.`)
         }
       }
-      // Seuls les horaires généraux : ceux propres à un centre auto se règlent dans l'application.
-      const toutes = (await lignes(ctx, 'availabilities')).filter(h => !h.centre_id)
+      // Les horaires généraux, ou ceux d'un centre : jamais les deux.
+      const enBase = await lignes(ctx, 'availabilities'), toutes = centre ? plagesPropres(enBase, centre.id) : plagesGenerales(enBase)
+      if (centre) return horairesDuCentre(ctx, centre, jours, toutes, plagesGenerales(enBase))
       const avant = jours.map(({ jour: j }) => ({ jour: j, plages: toutes.filter(h => JOURS[h.day_of_week] === j).map(h => ({ de: heureCourte(h.start_time), a: heureCourte(h.end_time) })) }))
       await ctx.agir(async appeler => {
         // Ajouter d'abord, retirer ensuite : une panne au milieu ne laisse jamais le laveur fermé.
@@ -510,6 +530,8 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
     description: 'Dépenses enregistrées entre deux dates, avec le total.',
     async faire(ctx, a) {
       verifierCompta(ctx)
+      // Comme l'écran : les dépenses mensuelles se posent à la lecture. Sans cela, le total les oublierait.
+      if (terrainOuvert(ctx.washer.slug) && a.du <= a.au && a.au <= ajouterJours(a.du, 366)) await materializeRecurring(ctx.admin, ctx.washer.id, a.du, a.au)
       const { data, error } = await toutesLesLignes((x, y) => ctx.admin.from('washer_expenses').select('*').eq('washer_id', ctx.washer.id).gte('date', a.du).lte('date', a.au).order('date').order('id').range(x, y))
       if (error) throw new Error('Lecture des dépenses impossible')
       const d = (data ?? []) as Rdv[]
@@ -538,15 +560,49 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
   },
 }
 
+type JourHoraires = { jour: typeof JOURS[number]; plages: { de: string; a: string }[] }
+const plagesDuJour = (l: Rdv[], j: typeof JOURS[number]) => l.filter(h => JOURS[h.day_of_week] === j).map(h => ({ de: heureCourte(h.start_time)!, a: heureCourte(h.end_time)! }))
+const semaineDe = (l: Rdv[]): JourHoraires[] => JOURS.map(j => ({ jour: j, plages: plagesDuJour(l, j) }))
+
+/** Dès sa première plage, un centre ne suit plus que les siennes : les jours non cités sont donc copiés des horaires généraux. */
+async function horairesDuCentre(ctx: ContexteIA, centre: { id: string; nom: string; adresse: string }, demandes: JourHoraires[], propres: Rdv[], generales: Rdv[]) {
+  const premiere = propres.length === 0
+  const semaine = semaineDe(premiere ? generales : propres).map(j => demandes.find(d => d.jour === j.jour) ?? j)
+  if (!semaine.some(j => j.plages.length)) throw new Refus('Un centre sans aucune plage suit les horaires généraux : il ne serait pas fermé. Pour ne plus y recevoir, utilise regler_centre_auto.')
+  await ctx.agir(async appeler => {
+    const crees: string[] = []
+    try {
+      for (const { jour: j, plages } of semaine) {
+        const deja = propres.filter(h => JOURS[h.day_of_week] === j), meme = (h: Rdv, p: { de: string; a: string }) => heureCourte(h.start_time) === p.de && heureCourte(h.end_time) === p.a
+        for (const p of plages) if (!deja.some(h => meme(h, p))) {
+          const r = verifierReponse(await appeler('POST', '/api/availabilities', { day_of_week: JOURS.indexOf(j), start_time: p.de, end_time: p.a, centre_id: centre.id })) as { data?: { id?: string } }
+          if (r.data?.id) crees.push(r.data.id)
+        }
+      }
+    } catch (e) {
+      // Une semaine à moitié copiée fermerait le centre les autres jours : on revient à l'état d'avant.
+      for (const id of crees) await appeler('DELETE', `/api/availabilities/${id}`).catch(() => null)
+      throw e
+    }
+    for (const h of propres) if (!semaine.find(j => j.jour === JOURS[h.day_of_week])!.plages.some(p => heureCourte(h.start_time) === p.de && heureCourte(h.end_time) === p.a)) verifierReponse(await appeler('DELETE', `/api/availabilities/${h.id}`))
+  })
+  return { fait: true, centre: centre.nom || centre.adresse, avant: premiere ? 'suivait les horaires généraux' : semaineDe(propres), horaires: semaine }
+}
+
+async function centreSuitLesGeneraux(ctx: ContexteIA, centre: { id: string; nom: string; adresse: string } | null, jours: unknown[] | undefined) {
+  if (!centre) throw new Refus('Donne le nom du centre.')
+  if (jours?.length) throw new Refus('Choisis : des horaires propres au centre, ou les horaires généraux.')
+  const propres = plagesPropres(await lignes(ctx, 'availabilities'), centre.id)
+  if (!propres.length) return { fait: false, raison: 'Ce centre suit déjà les horaires généraux.' }
+  await ctx.agir(async appeler => { for (const h of propres) verifierReponse(await appeler('DELETE', `/api/availabilities/${h.id}`)) })
+  return { fait: true, centre: centre.nom || centre.adresse, avant: semaineDe(propres) }
+}
+
 /** Une prestation offerte s'enregistre avec une valeur à 0 : donnée brute, l'assistant y voyait un réglage cassé (2026-12-26). */
 function fidelitePourIA(f: Record<string, unknown> | null) {
   if (!f) return null
   const { valeur, recompense, ...reste } = f
   return { ...reste, recompense: recompense === 'offerte' ? 'prestation offerte' : `remise de ${valeur} ${recompense === 'pourcentage' ? '%' : '€'}` }
-}
-
-function verifierCompta(ctx: ContexteIA) {
-  if (!hasFeature(ctx.washer as never, 'compta')) throw new Refus('La comptabilité n’est pas comprise dans l’offre de ce laveur.')
 }
 
 /** Les moyens de paiement en place, par leur nom : jamais le lien ni l'IBAN. */

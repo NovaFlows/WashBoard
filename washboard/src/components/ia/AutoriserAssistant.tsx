@@ -61,7 +61,7 @@ export default function AutoriserAssistant(props: Props) {
       <div className="flex flex-col gap-5">
         <TitreEntree titre={t('Relier {nom} à WashBoard', { nom })} sousTitre={t('Compte : {entreprise}', { entreprise })} />
         <ul className="flex flex-col gap-3 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-4">
-          <Point oui>{t(adresse ? 'Lire votre planning avec l’adresse des lavages, vos prestations et vos chiffres' : 'Lire votre planning, vos prestations et vos chiffres')}</Point>
+          <Point oui>{t(adresse ? 'Lire votre planning avec l’adresse des lavages, vos prestations, vos contrats et vos chiffres' : 'Lire votre planning, vos prestations et vos chiffres')}</Point>
           <Point oui={peutModifier}>{t('Gérer vos rendez-vous, et modifier votre page, vos prestations, vos horaires, vos promotions et vos réglages')}</Point>
           <Point oui={false}>{t(adresse ? 'Voir le nom de famille, le téléphone ou l’e-mail de vos clients' : 'Voir le nom de famille, le téléphone, l’e-mail ou l’adresse de vos clients')}</Point>
           <Point oui={false}>{t('Facturer, toucher à votre abonnement, à votre mot de passe ou au compte qui reçoit vos acomptes')}</Point>

@@ -117,7 +117,10 @@ export default function DiscussionEquipe({ membres, membre, bureau, services, di
           return (
             <li key={i} className="flex gap-2.5">
               {m.etat === 'validee' && m.faites && <span className="mt-0.5 shrink-0" style={{ color: f?.ok ? 'var(--v2-color-vert)' : 'var(--v2-color-gris)' }}>{f?.ok ? <Check size={18} aria-label={t('Fait')} /> : <X size={18} aria-label={t('Pas fait')} />}</span>}
-              <span className="min-w-0"><span className={`block text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t(a.titre)}</span><span className={`block text-[15px] leading-snug ${corpsFort}`}>{a.resume}</span></span>
+              <span className="min-w-0"><span className={`block text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t(a.titre)}</span><span className={`block text-[15px] leading-snug ${corpsFort}`}>{a.resume}</span>
+                {/* Un e-mail aux clients se valide sur son texte entier, jamais sur un résumé. */}
+                {a.outil === 'envoyer_promo' && <span className={`mt-2 block whitespace-pre-line break-words rounded-xl border border-[color:var(--v2-filet)] p-3 text-[14px] leading-snug ${corps}`}><b className={corpsFort}>{String(a.args.objet ?? '')}</b>{`\n\n${String(a.args.message ?? '')}`}</span>}
+              </span>
             </li>
           )
         })}

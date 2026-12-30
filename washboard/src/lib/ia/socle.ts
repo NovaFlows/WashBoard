@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
-import { quotaReservations } from '@/lib/plan'
+import { hasFeature, quotaReservations } from '@/lib/plan'
 import { masquerVerrouillees, seuilsVerrouillage } from '@/lib/reservationsVerrouillees'
 import type { Membre } from './equipe'
 import { terrainOuvert } from './services'
@@ -83,4 +83,16 @@ export async function rdvModifiable(ctx: ContexteIA, id: string): Promise<Rdv> {
   if (data.status === 'cancelled') throw new Refus('Ce rendez-vous est annulé : il ne peut plus être modifié.')
   if (data.status === 'done') throw new Refus('Ce rendez-vous est terminé : il se corrige dans WashBoard.')
   return data
+}
+
+/** Vérifie que la ligne est bien à CE laveur avant toute action, et la rend. */
+export async function ligneDe(ctx: ContexteIA, table: string, id: string, quoi: string): Promise<Rdv> {
+  const { data, error } = await ctx.admin.from(table).select('*').eq('id', id).eq('washer_id', ctx.washer.id).maybeSingle()
+  if (error) throw new Error(`Lecture impossible : ${table}`)
+  if (!data) throw new Refus(`${quoi} introuvable.`)
+  return data
+}
+
+export function verifierCompta(ctx: ContexteIA) {
+  if (!hasFeature(ctx.washer as never, 'compta')) throw new Refus('La comptabilité n’est pas comprise dans l’offre de ce laveur.')
 }

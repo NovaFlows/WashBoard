@@ -161,8 +161,8 @@ export default function Confidentialite() {
         <p>
           Quand un laveur écrit à un collègue de « Mon équipe », son message, la discussion en cours et les informations
           nécessaires pour répondre sont transmis à Anthropic, sous-traitant de WashBoard, qui génère la réponse :
-          rendez-vous (date, heure, prestation, prix, statut{TERRAIN_OUVERT_A_TOUS && ', acompte, adresse du lavage à venir, note du laveur'} et prénom du client), clients qui ne sont pas revenus
-          (prénom, dernière prestation et date), absences, chiffres et dépenses, prestations, promotions et réglages du
+          rendez-vous (date, heure, prestation, prix, statut{TERRAIN_OUVERT_A_TOUS && ', acompte, adresse du lavage à venir, note du laveur, employé chargé du lavage'} et prénom du client), clients qui ne sont pas revenus
+          (prénom, dernière prestation et date),{TERRAIN_OUVERT_A_TOUS && ' contrats (prénom ou nom de l’entreprise, prestation, prix, dates), prénoms des employés,'} absences, chiffres et dépenses, prestations, promotions et réglages du
           compte. Rien n&apos;est transmis tant que le laveur n&apos;écrit pas.
         </p>
         <p>
@@ -189,8 +189,8 @@ export default function Confidentialite() {
           Un laveur dont l&apos;offre le permet peut relier lui-même son compte à l&apos;assistant de son choix : Claude
           (Anthropic){MUSE_OUVERT_A_TOUS ? ', ChatGPT (OpenAI) ou Muse (Meta), y compris dans WhatsApp' : ' ou ChatGPT (OpenAI)'}. Rien n&apos;est transmis tant qu&apos;il n&apos;a pas donné
           son autorisation depuis WashBoard. Ensuite, quand il pose une question ou demande une action, l&apos;assistant
-          reçoit les informations nécessaires pour y répondre : rendez-vous (date, heure, prestation, prix, statut{TERRAIN_OUVERT_A_TOUS && ', acompte, adresse du lavage à venir, note du laveur'} et
-          prénom du client), absences, chiffres et dépenses, prestations, promotions et réglages de son compte.
+          reçoit les informations nécessaires pour y répondre : rendez-vous (date, heure, prestation, prix, statut{TERRAIN_OUVERT_A_TOUS && ', acompte, adresse du lavage à venir, note du laveur, employé chargé du lavage'} et
+          prénom du client),{TERRAIN_OUVERT_A_TOUS && ' contrats (prénom ou nom de l’entreprise, prestation, prix, dates), prénoms des employés,'} absences, chiffres et dépenses, prestations, promotions et réglages de son compte.
         </p>
         <p>
           WashBoard ne transmet pas à l&apos;assistant le nom de famille, le téléphone{TERRAIN_OUVERT_A_TOUS ? ' ni l’e-mail' : ', l’e-mail ni l’adresse'}

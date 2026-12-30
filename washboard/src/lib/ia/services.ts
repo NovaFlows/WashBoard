@@ -24,7 +24,7 @@ export const MUSE_OUVERT_A_TOUS = false
 export const COMPTES_ESSAI_MUSE: readonly string[] = ['autonettoyage', 'autonett-test']
 export const museOuvert = (slug: string | null | undefined): boolean => !!slug && (MUSE_OUVERT_A_TOUS || COMPTES_ESSAI_MUSE.includes(slug))
 /** La journée du laveur, depuis un assistant ou « Mon équipe » (Alexandre, 2026-12-30) : terminer un rendez-vous, l'adresse du lavage, l'acompte, le prix,
- *  la note, plusieurs véhicules, la durée par type. Essai sur nos deux comptes AutoNett.
+ *  la note, plusieurs véhicules, la durée par type, et l'entreprise (outilsGestion.ts : contrats, dépenses du mois, promos, équipe). Essai sur nos deux comptes AutoNett.
  *  À `true` : la politique de confidentialité et les écrans disent alors que l'adresse sort. À compléter : « Ce qu'il ne peut pas faire » et « Données »
  *  dans `FICHE_ASSISTANTS` (Wash-E), l'article de blog. Et les assistants DÉJÀ reliés l'ont été sur la promesse « sans l'adresse » : prévenir ces laveurs avant. */
 export const TERRAIN_OUVERT_A_TOUS = false

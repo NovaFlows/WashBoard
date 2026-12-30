@@ -231,7 +231,7 @@ describe('la journée du laveur (essai)', () => {
   })
   it('rien de tout cela chez les autres laveurs', async () => {
     const autres = decrireOutils(true, undefined, 'un-laveur'), essai = decrireOutils(true, undefined, 'autonettoyage')
-    expect(essai.length - autres.length).toBe(6)
+    expect(essai.length - autres.length).toBe(18)
     expect(JSON.stringify(autres)).not.toMatch(/durees_par_type|itineraire|"vehicules"/)
     const m = monde({ washer: { id: 'w1', slug: 'un-laveur', name: 'T', user_id: 'u1', plan: 'pro', subscription_status: 'active' } })
     await expect(m.faire('noter_acompte', { id: U(1), recu: true })).rejects.toThrow()
