@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Check, ChevronRight } from 'lucide-react'
+import { Check } from 'lucide-react'
 import ConnexionsAssistants from '@/components/ia/ConnexionsAssistants'
 import VedetteWhatsApp from '@/components/ia/VedetteWhatsApp'
 import FeuilleGoogleAgendaV2 from '@/components/dashboard/FeuilleGoogleAgendaV2'
@@ -11,11 +11,11 @@ import FeuillePixelV2 from '@/components/dashboard/FeuillePixelV2'
 import { corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import RetourV2 from '@/components/dashboard/RetourV2'
-import { useLocale, useT } from '@/components/i18n/I18nProvider'
+import { useT } from '@/components/i18n/I18nProvider'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { enregistrerApparence, enregistrerCleMeta } from '@/lib/apparenceApi'
 import { museOuvert, servicesProposes, type ConnexionIA } from '@/lib/ia/services'
-import { FAMILLES, OUTILS, estOutilGuide, outilsBranches, recoitDesDemandes, type Outil, type OutilId } from '@/lib/mesOutils'
+import { FAMILLES, OUTILS, estOutilGuide, outilsBranches, type Outil, type OutilId } from '@/lib/mesOutils'
 import FeuilleReseau from './FeuilleReseau'
 import LogoOutil from './LogoOutil'
 
@@ -28,16 +28,12 @@ export type EtatMesOutils = {
   connexions: ConnexionIA[]
   adresseMcp: string
   adresseAlerte: string | null
-  /** L'adresse qui reçoit les demandes de pub existe. */
-  reception: boolean
-  derniereDemande: string | null
 }
 
 const GRIS = 'text-[color:var(--v2-color-gris)]'
 
 export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils; slug: string; liste: ReglagesListeProps }) {
   const t = useT()
-  const loc = useLocale()
   const router = useRouter()
   const grandEcran = useGrandEcran()
   const [ouvert, setOuvert] = useState<OutilId | null>(null)
@@ -58,8 +54,7 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
         <span className={`mt-0.5 block text-[13px] leading-snug ${corps} ${GRIS}`}>{t(o.detail)}</span>
       </span>
       {branche ? <span className={`flex shrink-0 items-center gap-1 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-vert)] dark:text-emerald-400`}><Check size={16} strokeWidth={2.4} aria-hidden />{t('Branché')}</span>
-        : estOutilGuide(o.id) && recoitDesDemandes(o.id) && etat.reception ? <ChevronRight size={18} className={`shrink-0 ${GRIS}`} aria-hidden />
-          : <span className={`flex h-9 shrink-0 items-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] px-3 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{reseau ? t('Mon lien') : t('Brancher')}</span>}
+        : <span className={`flex h-9 shrink-0 items-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] px-3 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{reseau ? t('Mon lien') : t('Brancher')}</span>}
     </>
     const classe = `flex min-h-[72px] w-full items-center gap-3 px-3.5 py-3 text-left ${grandEcran ? 'h-full rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]' : ''}`
     const vivant = `${classe} transition-colors active:bg-[color:var(--v2-filet)] ${grandEcran ? 'hover:border-[color:var(--v2-filet-fort)]' : ''}`
@@ -96,11 +91,6 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
         <ul className={grandEcran ? `grid grid-cols-2 gap-2.5 ${outils.length === 4 ? '' : 'xl:grid-cols-3'}` : 'divide-y divide-[color:var(--v2-filet)] overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]'}>
           {outils.map(ligne)}
         </ul>
-        {f.cle === 'pubs' && !seulementBranches && <p className={`mt-2.5 text-[13px] leading-snug ${corps} ${GRIS}`}>
-          {etat.derniereDemande
-            ? <span role="status" className="flex items-start gap-2 text-[color:var(--v2-color-encre)]"><span className="mt-[6px] h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-vert)' }} aria-hidden />{t('Vos demandes de pub arrivent bien. La dernière date du {date}.', { date: new Date(etat.derniereDemande).toLocaleString(loc, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) })}</span>
-            : t('Votre pub envoie déjà vers votre page WashBoard ? Vous n’avez rien à brancher.')}
-        </p>}
       </section>
     })}
 

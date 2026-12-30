@@ -1,10 +1,12 @@
 // « Mes outils » (Alexandre, 2026-12-29) : un seul endroit pour brancher tout ce que le laveur utilise déjà. Règles pures, lues aussi par les écrans.
+// Facebook et Instagram Ads, Google Ads et « Formulaire de mon site » sont retirés pour l'instant (Alexandre, 2026-12-30) : gardés dans la branche
+// `garde/outils-pubs`, et la réception (`/api/demandes-recues`) marche toujours pour ceux déjà reliés.
 // Ajouter un outil : une ligne dans OUTILS, son logo dans `LogoOutil.tsx`, et ce qui s'ouvre dans `MesOutilsV2.tsx`.
 
 export type Famille = 'pubs' | 'reseaux' | 'agenda' | 'ia' | 'automatisations'
 
 export const FAMILLES: readonly { cle: Famille; titre: string; detail: string }[] = [
-  { cle: 'pubs', titre: 'Mes pubs', detail: 'Les demandes de vos pubs arrivent toutes seules dans WashBoard.' },
+  { cle: 'pubs', titre: 'Mes pubs', detail: 'Voyez ce que vos pubs vous rapportent.' },
   { cle: 'reseaux', titre: 'Mes réseaux', detail: 'Vos abonnés réservent depuis votre profil, et vous savez d’où ils viennent.' },
   { cle: 'agenda', titre: 'Mon agenda', detail: 'Vos rendez-vous, là où vous regardez déjà votre journée.' },
   { cle: 'ia', titre: 'Mes assistants', detail: 'Gérez WashBoard en leur parlant.' },
@@ -13,9 +15,6 @@ export const FAMILLES: readonly { cle: Famille; titre: string; detail: string }[
 
 /** Seulement ce qui se branche vraiment aujourd'hui : jamais de « Bientôt » (Alexandre, 2026-12-29). */
 export const OUTILS = [
-  { id: 'facebook-ads', nom: 'Facebook et Instagram Ads', famille: 'pubs', detail: 'Recevoir les formulaires de vos pubs' },
-  { id: 'google-ads', nom: 'Google Ads', famille: 'pubs', detail: 'Réserver depuis votre pub' },
-  { id: 'formulaire', nom: 'Formulaire de mon site', famille: 'pubs', detail: 'Tally, Typeform, Wix, WordPress…' },
   { id: 'pixel', nom: 'Pixel Meta', famille: 'pubs', detail: 'Savoir quelle pub amène des réservations' },
   { id: 'instagram', nom: 'Instagram', famille: 'reseaux', detail: 'Réserver depuis votre profil' },
   { id: 'tiktok', nom: 'TikTok', famille: 'reseaux', detail: 'Réserver depuis votre profil' },
@@ -34,11 +33,9 @@ export type Outil = (typeof OUTILS)[number]
 export type OutilId = Outil['id']
 
 /** Les outils qui ont leur propre page d'étapes (`/dashboard/parametres/outils/<id>`). */
-export const OUTILS_GUIDES = ['facebook-ads', 'google-ads', 'formulaire', 'make', 'zapier', 'autre'] as const satisfies readonly OutilId[]
+export const OUTILS_GUIDES = ['make', 'zapier', 'autre'] as const satisfies readonly OutilId[]
 export type OutilGuide = (typeof OUTILS_GUIDES)[number]
 export const estOutilGuide = (id: string): id is OutilGuide => (OUTILS_GUIDES as readonly string[]).includes(id)
-/** Reçoit des demandes ; les autres guides sont prévenus des réservations. */
-export const recoitDesDemandes = (id: OutilGuide): boolean => id === 'facebook-ads' || id === 'google-ads' || id === 'formulaire'
 
 export const nomOutil = (id: OutilId): string => OUTILS.find(o => o.id === id)!.nom
 
@@ -54,7 +51,7 @@ export function outilPrevenu(adresse: string | null | undefined): 'make' | 'zapi
 
 export type Branchements = { googleAgenda: boolean; assistants: readonly string[]; pixel: boolean; adresseAlerte: string | null }
 
-/** Seulement ce qu'on sait vraiment. Les pubs partagent une seule adresse et un lien posé sur un profil ne se voit pas d'ici : jamais « Branché ». */
+/** Seulement ce qu'on sait vraiment. Un lien posé sur un profil ne se voit pas d'ici : jamais « Branché ». */
 export function outilsBranches(b: Branchements): OutilId[] {
   const prevenu = outilPrevenu(b.adresseAlerte)
   return OUTILS.map(o => o.id).filter(id =>

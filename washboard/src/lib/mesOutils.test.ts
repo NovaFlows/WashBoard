@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FAMILLES, OUTILS, OUTILS_GUIDES, estOutilGuide, nomOutil, outilPrevenu, outilsBranches, recoitDesDemandes } from './mesOutils'
+import { FAMILLES, OUTILS, OUTILS_GUIDES, estOutilGuide, nomOutil, outilPrevenu, outilsBranches } from './mesOutils'
 
 const RIEN = { googleAgenda: false, assistants: [], pixel: false, adresseAlerte: null }
 
@@ -10,9 +10,9 @@ describe('Mes outils', () => {
   })
 
   it('les outils à étapes', () => {
-    expect(OUTILS_GUIDES.filter(recoitDesDemandes)).toEqual(['facebook-ads', 'google-ads', 'formulaire'])
-    expect([estOutilGuide('make'), estOutilGuide('dougs'), estOutilGuide('../x')]).toEqual([true, false, false])
-    expect(nomOutil('google-ads')).toBe('Google Ads')
+    expect(OUTILS_GUIDES).toEqual(['make', 'zapier', 'autre'])
+    expect([estOutilGuide('make'), estOutilGuide('google-ads'), estOutilGuide('../x')]).toEqual([true, false, false])
+    expect(nomOutil('pixel')).toBe('Pixel Meta')
   })
 
   it('reconnaît à qui est l’adresse prévenue', () => {

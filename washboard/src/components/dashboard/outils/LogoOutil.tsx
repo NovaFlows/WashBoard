@@ -1,6 +1,6 @@
 'use client'
 
-import { FileText, Webhook } from 'lucide-react'
+import { Webhook } from 'lucide-react'
 import type { OutilId } from '@/lib/mesOutils'
 import { TRACES } from './traces'
 
@@ -9,8 +9,6 @@ import { TRACES } from './traces'
 const BLANC = '#ffffff'
 const FILET = 'inset 0 0 0 1px rgba(0,0,0,.09)'
 const TRACE: Partial<Record<OutilId, { trace: keyof typeof TRACES; fond: string; encre: string }>> = {
-  'facebook-ads': { trace: 'meta', fond: BLANC, encre: '#0467DF' },
-  'google-ads': { trace: 'google-ads', fond: BLANC, encre: '#4285F4' },
   pixel: { trace: 'meta', fond: '#0467DF', encre: BLANC },
   instagram: { trace: 'instagram', fond: 'linear-gradient(45deg, #FEDA75, #FA7E1E 25%, #D62976 55%, #962FBF 80%, #4F5BD5)', encre: BLANC },
   tiktok: { trace: 'tiktok', fond: '#000000', encre: BLANC },
@@ -31,6 +29,5 @@ export default function LogoOutil({ id, taille = 44 }: { id: OutilId; taille?: n
   if (t) return <span aria-hidden className={classe} style={{ ...cadre, background: t.fond, boxShadow: t.fond === BLANC ? FILET : undefined }}>
     <svg width={taille * 0.56} height={taille * 0.56} viewBox="0 0 24 24" fill={t.encre}><path d={TRACES[t.trace]} /></svg>
   </span>
-  const Icone = id === 'formulaire' ? FileText : Webhook
-  return <span aria-hidden className={classe} style={{ ...cadre, background: 'var(--v2-filet)' }}><Icone size={taille * 0.5} strokeWidth={1.8} /></span>
+  return <span aria-hidden className={classe} style={{ ...cadre, background: 'var(--v2-filet)' }}><Webhook size={taille * 0.5} strokeWidth={1.8} /></span>
 }

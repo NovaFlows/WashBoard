@@ -15,6 +15,6 @@ export default async function OutilsPage() {
   ])
   return <MesOutilsV2 slug={washer.slug} liste={liste} etat={{
     googleAgenda: !!washer.google_refresh_token, pixel: washer.meta_pixel_id ?? null, conversions, connexions, adresseMcp: adresseMcp(),
-    adresseAlerte: liaison?.adresse_alerte ?? null, reception: !!liaison?.reception, derniereDemande: liaison?.derniere_demande ?? null,
+    adresseAlerte: liaison?.adresse_alerte ?? null,
   }} />
 }
