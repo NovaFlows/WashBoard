@@ -64,8 +64,8 @@ Utilise toujours les vraies données WashBoard et n'invente rien : si tu ne l'as
 }
 
 /** Les mêmes outils que l'assistant relié, sans « appeler un collègue » ; chaque modification porte en plus la phrase à montrer. */
-export function outilsDiscussion() {
-  return decrireOutils(true).filter(o => o.name !== APPELER).map(o => {
+export function outilsDiscussion(slug: string) {
+  return decrireOutils(true, undefined, slug).filter(o => o.name !== APPELER).map(o => {
     if (OUTILS[o.name].lecture) return { name: o.name, description: o.description, input_schema: o.inputSchema as { type: 'object' } }
     const s = o.inputSchema as { type: 'object'; properties?: object; required?: string[] }
     return {

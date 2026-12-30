@@ -41,7 +41,7 @@ export async function POST(req: Request) {
 
     const equipe = await lireEquipe(admin, washer.id)
     const { statut, corps } = await traiterMessage(message, {
-      nom: 'WashBoard', version: '1.0.0', consignes: `${CONSIGNES}\n${consigneEquipe(equipe)}`, outils: decrireOutils(porteur.peut_modifier, equipe),
+      nom: 'WashBoard', version: '1.0.0', consignes: `${CONSIGNES}\n${consigneEquipe(equipe)}`, outils: decrireOutils(porteur.peut_modifier, equipe, washer.slug),
       appeler: async (nom, args) => {
         const r = await appelerOutil({
           admin, washer: washer as LaveurIA, fuseau: fuseauDuLaveur(washer), peutModifier: porteur.peut_modifier, maintenant: Date.now(), equipe,

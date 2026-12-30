@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
     const quand = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: fuseau }).format(debut)
     const suite: TourEquipe[] = note ? [...tours, { de: 'note', texte: note }] : tours
     const messages: Anthropic.MessageParam[] = messagesEquipe(groupe ? toursPour(membre, suite, equipe, partie) : suite, quand)
-    const outils = outilsDiscussion() as Anthropic.Tool[]
+    const outils = outilsDiscussion(washer.slug) as Anthropic.Tool[]
     const usage = { entree: 0, cacheLu: 0, sortie: 0 }
 
     for (let etape = 1; etape <= MAX_ETAPES; etape++) {

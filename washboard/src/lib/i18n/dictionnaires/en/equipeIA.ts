@@ -57,6 +57,7 @@ export const equipeIA: Dictionnaire = {
   "Ajouter un rendez-vous": "Add an appointment",
   "Déplacer un rendez-vous": "Move an appointment",
   "Confirmer un rendez-vous": "Confirm an appointment",
+  "Terminer un rendez-vous": "Complete an appointment",
   "Annuler un rendez-vous": "Cancel an appointment",
   "Bloquer un moment": "Block a time",
   "Débloquer un moment": "Unblock a time",

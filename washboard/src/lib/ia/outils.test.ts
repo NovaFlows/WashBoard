@@ -145,6 +145,35 @@ describe('modifications', () => {
     expect((await m.faire('annuler_rendez_vous', { id: U(1) })).lu.annule.statut).toBe('annulé')
     expect(m.appels.map(a => a[2])).toEqual([{ status: 'confirmed' }, { status: 'cancelled' }])
   })
+  describe('terminer un rendez-vous', () => {
+    const ceMatin = (plus = {}) => rdv(U(1), 'w1', '2026-12-26T07:30:00.000Z', '2026-12-26T08:30:00.000Z', plus)
+    const avec = (r: Record<string, unknown>, donnees = {}) => monde({ admin: fauxAdmin({ bookings: [r] }) }, { ok: true, statut: 200, donnees })
+    it('passe par la route de l’écran, avec le montant accepté, et dit si la facture est partie', async () => {
+      const m = avec(ceMatin(), { facture_numero: 'F-1' })
+      const { lu, texte } = await m.faire('terminer_rendez_vous', { id: U(1), montant_euros: 95.5 })
+      expect(lu).toMatchObject({ fait: true, facture_emise: true, termine: { client: 'Thomas', heure: '08:30', prix_euros: 95.5, statut: 'terminé' } })
+      expect(texte).not.toContain('Leroy')
+      expect(m.appels).toEqual([['PATCH', `/api/bookings/${U(1)}`, { status: 'done', montant_encaisse: 95.5, closed_late: true }]])
+      expect((await avec(ceMatin()).faire('terminer_rendez_vous', { id: U(1), montant_euros: 80 })).lu.facture_emise).toBe(false)
+    })
+    it('refuse sans montant, un autre jour, déjà fini, annulé, ou chez un autre laveur', async () => {
+      const m = monde()
+      expect((await m.faire('terminer_rendez_vous', { id: U(1) })).texte).toContain('montant_euros')
+      expect((await m.faire('terminer_rendez_vous', { id: U(1), montant_euros: 80 })).texte).toContain('autre jour')
+      for (const id of [U(3), U(4), U(9)]) expect((await m.faire('terminer_rendez_vous', { id, montant_euros: 80 })).refuse).toBe(true)
+      expect((await m.faire('terminer_rendez_vous', { id: U(1), montant_euros: -5 })).refuse).toBe(true)
+      expect(m.appels).toEqual([])
+    })
+    it('fini en avance le jour même : accepté, sans retard', async () => {
+      const m = avec(rdv(U(1), 'w1', '2026-12-26T10:00:00.000Z', '2026-12-26T11:00:00.000Z'))
+      expect((await m.faire('terminer_rendez_vous', { id: U(1), montant_euros: 80 })).lu.fait).toBe(true)
+      expect(m.appels[0][2]).toEqual({ status: 'done', montant_encaisse: 80 })
+    })
+    it('seulement sur nos comptes d’essai', () => {
+      const a = (slug?: string) => decrireOutils(true, undefined, slug).some(o => o.name === 'terminer_rendez_vous')
+      expect([a('autonettoyage'), a('autonett-test'), a('kookii-clean'), a('kookii-clean-test'), a()]).toEqual([true, true, false, false, false])
+    })
+  })
   it('ajoute un rendez-vous confirmé, au prix du type de véhicule', async () => {
     const m = monde()
     const base = { prestation_id: U(7), date: '2026-12-29', heure: '09:00', client_nom: 'Marie Durand', client_telephone: '0600000000', adresse: '2 rue des Lilas, Lyon' }
@@ -180,7 +209,7 @@ describe('modifications', () => {
     const m = monde({ peutModifier: false })
     for (const [nom, o] of Object.entries(OUTILS)) if (!o.lecture) expect((await m.faire(nom, {})).texte).toContain('lecture seule')
     expect(decrireOutils(false).every(o => (o.annotations as { readOnlyHint: boolean }).readOnlyHint)).toBe(true)
-    expect(decrireOutils(true)).toHaveLength(Object.keys(OUTILS).length - 1) // sans « appeler un collègue », réservé aux comptes qui ont l'équipe
+    expect(decrireOutils(true, undefined, 'autonettoyage')).toHaveLength(Object.keys(OUTILS).length - 1) // sans « appeler un collègue », réservé aux comptes qui ont l'équipe
   })
   it('un outil inconnu ne fait rien', async () => {
     const m = monde()
