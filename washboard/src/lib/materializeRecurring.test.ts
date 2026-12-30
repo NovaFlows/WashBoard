@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { recurringDatesInRange, materializeRecurring } from './materializeRecurring'
+import { debutDesOccurrences, recurringDatesInRange, materializeRecurring } from './materializeRecurring'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 const erreurJournal = vi.fn()
@@ -90,6 +90,21 @@ describe('materializeRecurring (avec Supabase mocké)', () => {
     await materializeRecurring(fakeSupabase(templates, [], inserts), 'w1', '2026-01-01', '2026-03-31')
     expect(inserts).toHaveLength(3)
     expect(inserts[0]).toMatchObject({ washer_id: 'w1', date: '2026-01-10', amount: 300, recurring_expense_id: 't1' })
+  })
+
+  it('ne remonte jamais avant le mois de création', async () => {
+    const inserts: { date: string }[] = []
+    const templates = [{ id: 't1', day_of_month: 5, category: 'autre', label: 'Assurance', amount: 45, created_at: '2026-12-30T15:45:26+00:00' }]
+    await materializeRecurring(fakeSupabase(templates, [], inserts), 'w1', '2026-01-01', '2026-11-30')
+    expect(inserts).toHaveLength(0)
+    // Le mois de création compte en entier (le 5 est déjà passé le 30), puis les suivants.
+    await materializeRecurring(fakeSupabase(templates, [], inserts), 'w1', '2026-11-01', '2027-01-31')
+    expect(inserts.map(i => i.date)).toEqual(['2026-12-05', '2027-01-05'])
+  })
+
+  it('garde le début demandé s’il est plus tardif, ou si la date de création manque', () => {
+    expect(debutDesOccurrences('2026-03-10T08:00:00+00:00', '2026-06-15')).toBe('2026-06-15')
+    expect(debutDesOccurrences(null, '2026-01-01')).toBe('2026-01-01')
   })
 
   it('n’insère pas si la dépense du mois existe déjà', async () => {

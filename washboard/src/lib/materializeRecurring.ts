@@ -38,6 +38,14 @@ export function recurringDatesInRange(dayOfMonth: number, start: string, end: st
   return out
 }
 
+/** Une dépense mensuelle compte à partir du mois où elle est créée. Avant, consulter un mois passé l'y ajoutait aussi et faussait son bénéfice
+ *  (vu le 2026-12-30 : une assurance créée en décembre posée en novembre). Le mois de création reste entier, même si le jour est déjà passé. */
+export function debutDesOccurrences(creeLe: unknown, start: string): string {
+  if (typeof creeLe !== 'string' || !/^\d{4}-\d{2}/.test(creeLe)) return start
+  const premierDuMois = `${creeLe.slice(0, 7)}-01`
+  return premierDuMois > start ? premierDuMois : start
+}
+
 export async function materializeRecurring(supabase: SupabaseClient, washerId: string, start: string, end: string) {
   const { data: templates, error: errTemplates } = await supabase
     .from('washer_recurring_expenses')
@@ -55,7 +63,7 @@ export async function materializeRecurring(supabase: SupabaseClient, washerId: s
   if (!templates?.length) return
 
   for (const template of templates) {
-    for (const { date, monthStart, monthEnd } of recurringDatesInRange(template.day_of_month, start, end)) {
+    for (const { date, monthStart, monthEnd } of recurringDatesInRange(template.day_of_month, debutDesOccurrences(template.created_at, start), end)) {
       const { data: existing, error: errExisting } = await supabase
         .from('washer_expenses')
         .select('id')
