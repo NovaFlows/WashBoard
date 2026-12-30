@@ -51,6 +51,7 @@ import { remiseALaSaisie } from '@/lib/remiseLaveur'
 import { randomUUID } from 'crypto'
 import { z } from 'zod'
 import { getT } from '@/lib/i18n/serveur'
+import { sansMarque } from '@/lib/noteLaveur'
 
 // Plafonds anti-spam (réservation publique)
 const IP_LIMIT = 8           // réservations max par IP
@@ -350,6 +351,8 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   // formulaire public (BookingForm), même rempli par un laveur connecté sur
   // sa propre page.
   const isOwner = !!authUser && washer?.user_id === authUser.id && bookingData.saisie_par_laveur === true
+  // Un client ne peut pas écrire une « note du laveur » (lib/noteLaveur.ts) : l'assistant du laveur la relirait comme la sienne.
+  if (!isOwner && bookingData.notes) bookingData.notes = sansMarque(bookingData.notes)
 
   // ── Anti-spam #3 : formulaire public envoyé par un humain (lib/antiRobot.ts) ──
   // Le laveur qui saisit dans son propre agenda n'envoie pas ces preuves.

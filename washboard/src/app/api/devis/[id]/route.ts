@@ -1,3 +1,4 @@
+import { sansMarque } from '@/lib/noteLaveur'
 import { NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -103,7 +104,7 @@ export const POST = withErrorHandling('devis_client.post', async (req: Request, 
       id: bookingId, washer_id: laveur.id, service_id: null, vehicle_count: 1,
       client_name: demande.nom, client_email: demande.email, client_phone: demande.telephone, address: adresse,
       scheduled_at: debut, ends_at: new Date(instant.getTime() + dureeMinutes * 60_000).toISOString(),
-      notes: [`Devis ${document.numero ?? ''} — ${prestation} (${demande.objet})`, demande.besoin].filter(Boolean).join('\n'),
+      notes: [`Devis ${document.numero ?? ''} — ${prestation} (${demande.objet})`, sansMarque(demande.besoin ?? '')].filter(Boolean).join('\n'),
       booked_price: prix, travel_fee: 0, is_smart_slot: false, smart_discount: 0,
       is_professional: Boolean(contenu.client.entreprise), company_name: contenu.client.entreprise ?? null, siret: contenu.client.entreprise ? demande.siret ?? null : null, billing_address: null,
       vehicles_detail: null, selected_addons: [ligneRendezVous(document.id, prestation, prix, dureeMinutes)],

@@ -109,7 +109,7 @@ function ApercuFormulaire({ service, adresse }: { service: ServiceIA; adresse: s
 }
 
 /** `ouvert` appartient à l'écran : « Mon équipe » ouvre aussi la marche à suivre depuis la fiche d'un collègue. */
-export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOuvrir, feuilleSeule, proposes = SERVICES_IA }: { /** Ceux ouverts à ce laveur (`servicesProposes`). */ proposes?: readonly ServiceIA[]; /** Sans la liste : « Mes outils » a déjà la sienne. */ feuilleSeule?: boolean; adresse: string; connexions: ConnexionIA[]; ouvert: ServiceIA | null; onOuvrir: (s: ServiceIA | null) => void }) {
+export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOuvrir, feuilleSeule, proposes = SERVICES_IA, voitAdresses = false }: { /** L'adresse du lavage est transmise (`terrainOuvert`). */ voitAdresses?: boolean; /** Ceux ouverts à ce laveur (`servicesProposes`). */ proposes?: readonly ServiceIA[]; /** Sans la liste : « Mes outils » a déjà la sienne. */ feuilleSeule?: boolean; adresse: string; connexions: ConnexionIA[]; ouvert: ServiceIA | null; onOuvrir: (s: ServiceIA | null) => void }) {
   const t = useT()
   const router = useRouter()
   const [copie, setCopie] = useState<'ok' | 'echec' | null>(null)
@@ -153,7 +153,7 @@ export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOu
       </CarteListe>
 
       <p className={`mt-2.5 px-0.5 text-[13px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>
-        {t('À l’écrit ou à la voix. Votre assistant ne voit que le prénom de vos clients. Quand il déplace ou annule un rendez-vous, le client n’est pas prévenu : pensez à l’appeler.')}
+        {t(voitAdresses ? 'À l’écrit ou à la voix. Votre assistant voit le prénom de vos clients et l’adresse des lavages à venir. Quand il déplace ou annule un rendez-vous, le client n’est pas prévenu : pensez à l’appeler.' : 'À l’écrit ou à la voix. Votre assistant ne voit que le prénom de vos clients. Quand il déplace ou annule un rendez-vous, le client n’est pas prévenu : pensez à l’appeler.')}
       </p></>}
 
       {ouvert && (

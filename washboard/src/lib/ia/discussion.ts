@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ACCORD_ECRIT, APPELER, CONSIGNES, OUTILS, decrireOutils } from './outils'
 import { FICHES, listeEquipe, roleDe, type Membre } from './equipe'
+import { outilPour } from './socle'
 import type { UsageEquipe } from './usage'
 
 // Parler à un collègue de « Mon équipe » directement dans WashBoard (Alexandre, 2026-12-28), sans passer par Claude ni ChatGPT.
@@ -81,11 +82,11 @@ export function outilsDiscussion(slug: string) {
 const estModification = (nom: string): boolean => Object.hasOwn(OUTILS, nom) && !OUTILS[nom].lecture
 
 /** Une modification demandée par le modèle, vérifiée avant d'être montrée. `erreur` lui est renvoyée pour qu'il corrige. `null` : simple lecture. */
-export function preparerAction(nom: string, entree: unknown): { action: ActionProposee } | { erreur: string } | null {
+export function preparerAction(nom: string, entree: unknown, slug?: string): { action: ActionProposee } | { erreur: string } | null {
   if (!estModification(nom)) return null
   const { resume, ...args } = (entree && typeof entree === 'object' ? entree : {}) as Record<string, unknown>
   if (typeof resume !== 'string' || !resume.trim()) return { erreur: 'Il manque « resume », la phrase à montrer au laveur.' }
-  const lu = OUTILS[nom].schema.safeParse(args)
+  const lu = outilPour(OUTILS[nom], slug).schema.safeParse(args)
   if (!lu.success) return { erreur: `Informations invalides : ${lu.error.issues.map(i => `${i.path.join('.') || 'demande'} (${i.message})`).join(' ; ')}` }
   return { action: { outil: nom, titre: OUTILS[nom].titre, resume: resume.trim().slice(0, 400), args } }
 }

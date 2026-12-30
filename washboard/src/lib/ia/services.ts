@@ -23,10 +23,12 @@ export const iaOuverte = (slug: string | null | undefined): boolean => !!slug &&
 export const MUSE_OUVERT_A_TOUS = false
 export const COMPTES_ESSAI_MUSE: readonly string[] = ['autonettoyage', 'autonett-test']
 export const museOuvert = (slug: string | null | undefined): boolean => !!slug && (MUSE_OUVERT_A_TOUS || COMPTES_ESSAI_MUSE.includes(slug))
-/** Terminer un rendez-vous depuis un assistant ou « Mon équipe » : cela émet la facture, donc essai sur nos deux comptes AutoNett d'abord (2026-12-30).
- *  À `true` : corriger aussi « Ce qu'il ne peut pas faire » dans `FICHE_ASSISTANTS` (Wash-E). */
-export const TERMINER_OUVERT_A_TOUS = false
-export const terminerOuvert = (slug: string | null | undefined): boolean => !!slug && (TERMINER_OUVERT_A_TOUS || COMPTES_ESSAI_MUSE.includes(slug))
+/** La journée du laveur, depuis un assistant ou « Mon équipe » (Alexandre, 2026-12-30) : terminer un rendez-vous, l'adresse du lavage, l'acompte, le prix,
+ *  la note, plusieurs véhicules, la durée par type. Essai sur nos deux comptes AutoNett.
+ *  À `true` : la politique de confidentialité et les écrans disent alors que l'adresse sort. À compléter : « Ce qu'il ne peut pas faire » et « Données »
+ *  dans `FICHE_ASSISTANTS` (Wash-E), l'article de blog. Et les assistants DÉJÀ reliés l'ont été sur la promesse « sans l'adresse » : prévenir ces laveurs avant. */
+export const TERRAIN_OUVERT_A_TOUS = false
+export const terrainOuvert = (slug: string | null | undefined): boolean => !!slug && (TERRAIN_OUVERT_A_TOUS || COMPTES_ESSAI_MUSE.includes(slug))
 export const serviceOuvert = (service: ServiceIA, slug: string | null | undefined): boolean => service !== 'muse' || museOuvert(slug)
 /** Ce que l'écran propose à ce laveur. WhatsApp en premier : c'est là qu'il parle déjà à ses clients. */
 export const servicesProposes = (slug: string | null | undefined): readonly ServiceIA[] => (museOuvert(slug) ? ['muse', ...SERVICES_IA] : SERVICES_IA)

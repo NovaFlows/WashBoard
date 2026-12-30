@@ -1,7 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
+import { quotaReservations } from '@/lib/plan'
+import { masquerVerrouillees, seuilsVerrouillage } from '@/lib/reservationsVerrouillees'
 import type { Membre } from './equipe'
+import { terrainOuvert } from './services'
 import type { AppelRoute } from './session'
 
 // Ce que partagent les outils de l'assistant (outils.ts : l'agenda et les chiffres ; outilsReglages.ts : tout ce qui se règle).
@@ -24,8 +27,18 @@ export const forcer = z.boolean().optional().describe('true seulement si le lave
 
 export type Outil = {
   titre: string; description: string; lecture: boolean; destructif?: boolean; schema: z.ZodObject
+  /** `seul` : l'outil n'existe que sur les comptes d'essai (`terrainOuvert`). Sinon, ce qui change pour eux dans un outil ouvert à tous. */
+  essai?: 'seul' | { description?: string; schema?: z.ZodObject }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   faire: (ctx: ContexteIA, a: any) => Promise<unknown>
+}
+
+/** L'outil existe-t-il pour ce compte ? */
+export const outilOuvert = (o: Outil, slug: string | undefined): boolean => o.essai !== 'seul' || terrainOuvert(slug)
+/** Ce que l'assistant de ce compte lit de l'outil. */
+export function outilPour(o: Outil, slug: string | undefined): Pick<Outil, 'description' | 'schema'> {
+  const e = typeof o.essai === 'object' && terrainOuvert(slug) ? o.essai : null
+  return { description: e?.description ?? o.description, schema: e?.schema ?? o.schema }
 }
 
 export const sansAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -58,4 +71,16 @@ export async function lirePrestations(ctx: ContexteIA) {
     const ids = (p.vehicle_types ?? []) as string[]
     return { ...p, types: ids.map(id => ({ id, nom: types.find(t => t.id === id)?.name ?? VEHICLE_LABELS[id] ?? null })).filter(t => t.nom) as { id: string; nom: string }[] } as Rdv
   })
+}
+
+/** Le rendez-vous de CE laveur, déverrouillé et encore modifiable. */
+export async function rdvModifiable(ctx: ContexteIA, id: string): Promise<Rdv> {
+  const { data, error } = await ctx.admin.from('bookings').select('*, services(name, duration_minutes)').eq('id', id).eq('washer_id', ctx.washer.id).maybeSingle()
+  if (error) throw new Error('Lecture du rendez-vous impossible')
+  if (!data) throw new Refus('Rendez-vous introuvable. Relis le planning pour retrouver le bon identifiant.')
+  const [vu] = masquerVerrouillees([data], await seuilsVerrouillage(ctx.admin, ctx.washer, quotaReservations(ctx.washer as never)))
+  if (vu.verrouillee) throw new Refus('Cette réservation dépasse le quota de l’offre du laveur : elle ne peut pas être modifiée.')
+  if (data.status === 'cancelled') throw new Refus('Ce rendez-vous est annulé : il ne peut plus être modifié.')
+  if (data.status === 'done') throw new Refus('Ce rendez-vous est terminé : il se corrige dans WashBoard.')
+  return data
 }

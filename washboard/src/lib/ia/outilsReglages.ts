@@ -8,6 +8,7 @@ import { couleursSiteAppliquees, lireCouleursSite } from '@/lib/couleursSiteSche
 import { instantSaisi, saisieDe } from '@/lib/dateUtils'
 import { CATEGORIES_DEPENSE } from '@/lib/depenses'
 import { couleursSiteOuvertes, hasFeature, SITE_URL_FALLBACK } from '@/lib/plan'
+import { lireDureesParType } from '@/lib/prestation'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { BG_THEME_PRESETS } from '@/lib/themes'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
@@ -198,6 +199,22 @@ const jourDe = (ctx: ContexteIA, v: string) => saisieDe(new Date(v), ctx.fuseau)
 /** Le dernier jour compris d'une fin enregistrée à minuit pile. */
 const dernierJour = (ctx: ContexteIA, v: string) => saisieDe(new Date(new Date(v).getTime() - 1), ctx.fuseau).date
 
+const schemaModifierPrestation = z.object({
+  id: identifiant, nom: z.string().min(2).max(80).optional(), prix_euros: euros.optional().describe('Prix principal (0 = sur devis), sans toucher aux prix propres à un type de véhicule'),
+  duree_minutes: z.number().int().min(15).max(1440).optional(), en_ligne: z.boolean().optional().describe('false = la prestation n’est plus proposée aux clients'), ...champsPrestation,
+})
+/** « Mets 3 h pour les SUV » : seuls les types nommés changent. */
+function dureesParType(p: Rdv, demandees: { type: string; duree_minutes: number | null }[]): Record<string, number> {
+  const durees = { ...lireDureesParType(p.vehicle_duration_overrides) }
+  for (const d of demandees) {
+    const t = (p.types as TypeVehicule[]).find(x => sansAccents(x.nom) === sansAccents(d.type.trim()))
+    if (!t) throw new Refus(`Type inconnu : « ${d.type} ». Types de cette prestation : ${(p.types as TypeVehicule[]).map(x => x.nom).join(', ')}.`)
+    if (d.duree_minutes === null) delete durees[t.id]
+    else durees[t.id] = d.duree_minutes
+  }
+  return durees
+}
+
 export const OUTILS_REGLAGES: Record<string, Outil> = {
   modifier_ma_page: {
     titre: 'Modifier ma page de réservation', lecture: false, destructif: true,
@@ -236,19 +253,21 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
   },
   modifier_prestation: {
     titre: 'Modifier une prestation', lecture: false, destructif: true,
-    schema: z.object({
-      id: identifiant, nom: z.string().min(2).max(80).optional(), prix_euros: euros.optional().describe('Prix principal (0 = sur devis), sans toucher aux prix propres à un type de véhicule'),
-      duree_minutes: z.number().int().min(15).max(1440).optional(), en_ligne: z.boolean().optional().describe('false = la prestation n’est plus proposée aux clients'), ...champsPrestation,
-    }),
+    schema: schemaModifierPrestation,
+    essai: { schema: schemaModifierPrestation.extend({
+      durees_par_type: z.array(z.object({ type: z.string().max(80).describe('Nom exact du type'), duree_minutes: z.number().int().min(15).max(1440).nullable().describe('null = reprend la durée principale') })).min(1).max(40).optional()
+        .describe('Durée propre à un type de véhicule (« 3 h pour les SUV » = 180). Seuls les types donnés changent. Les rendez-vous déjà pris gardent leur durée'),
+    }) },
     description: 'Change le nom, la description, le prix (principal ou par type de véhicule), la durée, les options, la catégorie, les heures, le lieu ou la mise en ligne. Visible tout de suite par les clients. Montre l’ancienne et la nouvelle valeur et attends l’accord du laveur.',
     async faire(ctx, a) {
       const p = await prestationDe(ctx, a.id)
-      const corps = { ...await corpsPrestation(ctx, a, p), ...(a.en_ligne !== undefined ? { en_veille: !a.en_ligne } : {}) }
+      const corps = { ...await corpsPrestation(ctx, a, p), ...(a.en_ligne !== undefined ? { en_veille: !a.en_ligne } : {}), ...(a.durees_par_type ? { vehicle_duration_overrides: dureesParType(p, a.durees_par_type) } : {}) }
       if (!Object.keys(corps).length) throw new Refus('Aucun changement demandé.')
       await envoyer(ctx, 'PATCH', `/api/services/${p.id}`, corps)
       const propres = Object.entries((p.vehicle_price_overrides ?? {}) as Record<string, number>).map(([id, prix]) => ({ type: (p.types as TypeVehicule[]).find(t => t.id === id)?.nom ?? id, prix_euros: Number(prix) }))
       return {
-        fait: true, avant: { nom: p.name, description: p.description, prix_euros: Number(p.price), duree_minutes: p.duration_minutes, en_ligne: !p.en_veille },
+        fait: true, avant: { nom: p.name, description: p.description, prix_euros: Number(p.price), duree_minutes: p.duration_minutes, en_ligne: !p.en_veille,
+          ...(a.durees_par_type ? { durees_par_type: Object.entries(lireDureesParType(p.vehicle_duration_overrides) ?? {}).map(([id, duree]) => ({ type: (p.types as TypeVehicule[]).find(t => t.id === id)?.nom ?? id, duree_minutes: duree })) } : {}) },
         ...(a.prix_euros !== undefined && !a.types_de_vehicule && propres.length ? { attention: 'Ces types gardent leur propre prix, inchangé : demande au laveur s’il faut les changer aussi.', prix_propres: propres } : {}),
       }
     },

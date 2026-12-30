@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
       }
 
       const appels = reponse.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use')
-      const prepares = appels.map(b => preparerAction(b.name, b.input))
+      const prepares = appels.map(b => preparerAction(b.name, b.input, washer.slug))
       const voulues = prepares.flatMap(p => (p && 'action' in p ? [p.action] : [])) as ActionProposee[]
       const fausse = prepares.some(p => p && 'erreur' in p)
       if (voulues.length && !fausse && voulues.length <= MAX_ACTIONS) {
