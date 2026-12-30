@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Bot, Check } from 'lucide-react'
 import ConnexionsAssistants from '@/components/ia/ConnexionsAssistants'
 import VedetteWhatsApp from '@/components/ia/VedetteWhatsApp'
 import FeuilleGoogleAgendaV2 from '@/components/dashboard/FeuilleGoogleAgendaV2'
@@ -17,6 +17,8 @@ import { enregistrerApparence, enregistrerCleMeta } from '@/lib/apparenceApi'
 import { museOuvert, servicesProposes, type ConnexionIA } from '@/lib/ia/services'
 import { FAMILLES, OUTILS, estAVenir, estOutilGuide, outilsBranches, type Outil, type OutilId } from '@/lib/mesOutils'
 import FeuilleReseau from './FeuilleReseau'
+import { BadgeNouveau } from '@/components/dashboard/plus/TuilesNouvelles'
+import { robotOuvert } from '@/lib/robot/ouverture'
 import LogoOutil from './LogoOutil'
 
 // « Mes outils » : la vitrine de tout ce qui se branche sur WashBoard. Une ligne par outil ; ce qui demande plus que quelques étapes a sa page.
@@ -82,6 +84,15 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
     </div>
 
     {seulementBranches && branches.length === 0 && <p className={`mt-6 text-[14.5px] ${corps} ${GRIS}`}>{t('Aucun outil branché pour l’instant.')}</p>}
+
+    {robotOuvert(slug) && !seulementBranches && <Link href="/dashboard/parametres/outils/robot" className="wb-ecl mt-5 flex min-h-[84px] w-full items-center gap-3 rounded-[var(--v2-radius-surface)] border bg-[color:var(--v2-color-surface)] px-3.5 py-3.5">
+      <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] text-[color:var(--v2-color-accent)]" style={{ background: 'color-mix(in srgb, var(--v2-color-accent) 10%, transparent)' }}><Bot size={24} strokeWidth={1.8} /></span>
+      <span className="min-w-0 flex-1">
+        <span className={`block text-[16.5px] leading-tight ${corpsFort}`}>{t('Mon robot')}</span>
+        <span className={`mt-1 block text-[13.5px] leading-snug ${corps} ${GRIS}`}>{t('Il répond à vos clients pendant que vous lavez.')}</span>
+      </span>
+      <BadgeNouveau />
+    </Link>}
 
     {vedette && !seulementBranches && <div className="mt-5"><VedetteWhatsApp action={t('Brancher')} onClick={() => setOuvert('muse')} /></div>}
 

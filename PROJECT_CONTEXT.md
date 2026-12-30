@@ -322,3 +322,11 @@ Choix de Yanis : saisie comme le prix (vide = durée de base), durée **figée s
 - `dureeReservation()` : durée d'une nouvelle réservation, calquée sur le prix. Les prestations supplémentaires (`optionDepuisPrestation`) et l'ajout de prestation sur un RDV (`prestationsRendezVous`) suivent aussi le type.
 - Fusion dans master (2026-12-29) : les outils IA (`lib/ia/outils.ts`, `dureeDuType`) vérifient le créneau avec la durée du type et `voir_prestations` la donne ; Wash-E la connaît (`ficheProduit.ts`).
 - Tests : `src/lib/dureeParType.test.ts`. Non vérifié : vraie base, captures des deux formulaires (PWA `FeuillePrestationV2`, site `admin/PrestationsManager`). L'accueil (`AccueilV2`, « prochain RDV ») garde son estimation approximative.
+
+## Mon robot (2026-12-31, local, essai AutoNett)
+
+- Répond aux clients du laveur : `src/lib/robot/` (moteur sans lien avec WhatsApp), `api/robot`, écran `/dashboard/parametres/outils/robot`, ouverture dans `ouverture.ts` (AutoNett et sa copie de test).
+- Il ne connaît que la page de réservation et les réponses apprises par le laveur. Un prix absent de ses sources est bloqué par le code (`prixInventes`). Question inconnue : gardée dans `robot_questions`, notification au laveur.
+- Il se tait dès que le laveur écrit dans la conversation. Il ne réserve pas : il envoie le lien.
+- Tables `robot_reglages` et `robot_questions` : SQL donné dans le chat ; sans elles l’essai marche, mais rien n’est retenu.
+- WhatsApp pas branché (entreprise vérifiée exigée par Meta, SIRET en février 2027). À faire alors : connexion, conversations, politique de confidentialité, abonnement à part en plus du Pro (29 € évoqués, pas arrêté).

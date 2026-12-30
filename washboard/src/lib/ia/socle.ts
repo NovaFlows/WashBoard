@@ -57,13 +57,13 @@ export function verifierReponse(r: Awaited<ReturnType<AppelRoute>>) {
   throw new Error(`Route en échec (${r.statut})`)
 }
 
-export async function lireCategories(ctx: ContexteIA) {
+export async function lireCategories(ctx: Pick<ContexteIA, 'admin' | 'washer'>) {
   const { data, error } = await ctx.admin.from('service_categories').select('*').eq('washer_id', ctx.washer.id)
   if (error) throw new Error('Lecture des catégories impossible')
   return (data ?? []).map(c => ({ id: c.id as string, name: c.name as string, types: (c.types ?? []) as { id: string; name: string }[] }))
 }
 
-export async function lirePrestations(ctx: ContexteIA) {
+export async function lirePrestations(ctx: Pick<ContexteIA, 'admin' | 'washer'>) {
   const [s, categories] = await Promise.all([ctx.admin.from('services').select('*').eq('washer_id', ctx.washer.id).order('created_at'), lireCategories(ctx)])
   if (s.error) throw new Error('Lecture des prestations impossible')
   return (s.data ?? []).map(p => {
