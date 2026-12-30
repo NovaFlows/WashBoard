@@ -56,6 +56,8 @@ export const assistantsIA: Dictionnaire = {
   "Demandez votre planning, déplacez un rendez-vous ou changez vos réglages en parlant à Claude ou ChatGPT.": "Ask for your schedule, move an appointment or change your settings by talking to Claude or ChatGPT.",
   "Restez dans votre navigateur (Safari, Chrome…) : la connexion ne se fait pas dans l’application ChatGPT. Si elle s’ouvre toute seule, tapez chatgpt.com/plugins dans le navigateur.": "Stay in your browser (Safari, Chrome…): the connection is not made in the ChatGPT app. If the app opens by itself, type chatgpt.com/plugins in the browser.",
   // WashBoard dans WhatsApp, avec Muse (2026-12-30).
+  "Notre coup de cœur": "Our favourite",
+  "Demandez « J’ai quoi demain ? » en vocal, la réponse arrive dans WhatsApp.": "Ask \"What do I have tomorrow?\" by voice message, the answer arrives in WhatsApp.",
   "WhatsApp, avec Muse": "WhatsApp, with Muse",
   "WhatsApp, Claude et ChatGPT": "WhatsApp, Claude and ChatGPT",
   "Gérez aussi WashBoard depuis WhatsApp, Claude ou ChatGPT.": "You can also run WashBoard from WhatsApp, Claude or ChatGPT.",
@@ -64,7 +66,7 @@ export const assistantsIA: Dictionnaire = {
   "Collez le message dans la discussion et envoyez-le.": "Paste the message into the chat and send it.",
   "Muse affiche « Coffre-fort d’identifiants » : touchez « Ajouter », puis encore « Ajouter ». Meta affiche un avertissement pour tout ajout de ce type.": "Muse shows \"Credential vault\": tap \"Add\", then \"Add\" again. Meta shows a warning for every addition of this kind.",
   "Touchez « Autoriser ». Vous pouvez déjà demander : « Dans WashBoard, j’ai quoi demain ? »": "Tap \"Allow\". You can already ask: \"In WashBoard, what do I have tomorrow?\"",
-  "Pour lui parler dans WhatsApp, écrivez à Muse : « Je veux te parler dans WhatsApp », et suivez ce qu’il vous indique.": "To talk to it in WhatsApp, write to Muse: \"I want to talk to you in WhatsApp\", and follow what it tells you.",
+  "Dans WhatsApp, onglet « Discussions », touchez le petit personnage blanc en bas à droite, puis ouvrez l’application Muse quand on vous le propose. Votre compte est repris, et Muse apparaît dans vos discussions.": "In WhatsApp, in the \"Chats\" tab, tap the little white character at the bottom right, then open the Muse app when prompted. Your account is picked up, and Muse appears in your chats.",
   "Demandez votre planning ou vos chiffres dans WhatsApp, à l’écrit ou en vocal. Muse est l’assistant de Meta, gratuit pour l’essentiel. Il ne répond pas à vos clients.": "Ask for your schedule or your figures in WhatsApp, by text or voice message. Muse is Meta’s assistant, free for most uses. It does not reply to your clients.",
   "Ajoute un connecteur personnalisé pour WashBoard. L’adresse du serveur MCP est {adresse} (Streamable HTTP, connexion OAuth). N’utilise pas le navigateur et ne crée rien d’autre.": "Add a custom connector for WashBoard. The MCP server address is {adresse} (Streamable HTTP, OAuth sign-in). Don’t use the browser and don’t create anything else.",
   "Coffre-fort d’identifiants": "Credential vault",

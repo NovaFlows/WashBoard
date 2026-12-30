@@ -1,0 +1,8 @@
+/* Contour lumineux de « WhatsApp, avec Muse » : une lumière verte fait le tour de la carte. Seule une rotation est animée (léger sur téléphone). */
+.wb-vw { position: relative; isolation: isolate; border-radius: var(--v2-radius-surface); padding: 2px; box-shadow: 0 0 0 1px rgb(37 211 102 / .35), 0 0 22px rgb(37 211 102 / .38); }
+.wb-vw-tour { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; background: rgb(37 211 102 / .45); }
+.wb-vw-tour::before { content: ''; position: absolute; left: 50%; top: 50%; width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax; background: conic-gradient(transparent 0 55%, #25d366 78%, #d6ffe5 87%, #25d366 92%, transparent); animation: wb-vw-tourne 5s linear infinite; }
+.wb-vw-carte { border-radius: calc(var(--v2-radius-surface) - 2px); background: var(--v2-color-surface); }
+.wb-vw-badge { background: #25d366; color: #06281a; }
+@keyframes wb-vw-tourne { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .wb-vw-tour::before { animation: none; } }

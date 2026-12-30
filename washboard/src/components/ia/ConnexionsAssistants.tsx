@@ -6,10 +6,11 @@ import { Check, Copy } from 'lucide-react'
 import { BOUTON, Feuille, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { CarteListe } from '@/components/dashboard/ListeV2'
 import { useT } from '@/components/i18n/I18nProvider'
+import VedetteWhatsApp from './VedetteWhatsApp'
 import { FOND_SERVICE, LIBELLE_SERVICE, NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
 
 // Relier Claude ou ChatGPT : un bouton par assistant et la marche à suivre. Dans « Mon équipe ».
-// Muse (Meta) se relie en lui écrivant : on copie un message tout prêt. Relevé sur le parcours d'Alexandre (2026-12-30), sauf le passage à WhatsApp.
+// Muse (Meta) se relie en lui écrivant : on copie un message tout prêt. Relevé sur le parcours d'Alexandre, WhatsApp compris (iPhone, 2026-12-30).
 // Aucun ne permet d'ouvrir son écran d'ajout déjà rempli : on copie donc l'adresse de WashBoard, on ouvre le service, et
 // l'autorisation se fait ensuite chez nous (/connecter-ia).
 // Étapes de Claude et de ChatGPT relevées sur le vrai parcours d'Alexandre, depuis son iPhone (2026-12-26). Celles de Gemini restent à vérifier.
@@ -49,7 +50,7 @@ const ETAPES: Record<ServiceIA, string[]> = {
     'Muse affiche « Coffre-fort d’identifiants » : touchez « Ajouter », puis encore « Ajouter ». Meta affiche un avertissement pour tout ajout de ce type.',
     'Connectez-vous à WashBoard avec votre e-mail et votre mot de passe habituels.',
     'Touchez « Autoriser ». Vous pouvez déjà demander : « Dans WashBoard, j’ai quoi demain ? »',
-    'Pour lui parler dans WhatsApp, écrivez à Muse : « Je veux te parler dans WhatsApp », et suivez ce qu’il vous indique.',
+    'Dans WhatsApp, onglet « Discussions », touchez le petit personnage blanc en bas à droite, puis ouvrez l’application Muse quand on vous le propose. Votre compte est repris, et Muse apparaît dans vos discussions.',
   ],
 }
 /** L'étape où l'assistant affiche son formulaire technique : on le montre, pour que le laveur le reconnaisse. */
@@ -116,6 +117,7 @@ export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOu
   const [erreur, setErreur] = useState<string | null>(null)
   // Relié puis refermé : il doit pouvoir être coupé d'ici.
   const services = [...proposes, ...connexions.map(c => c.service).filter((s, i, tous) => !proposes.includes(s) && tous.indexOf(s) === i)]
+  const vedette = proposes.includes('muse') && !connexions.some(c => c.service === 'muse')
   const aCopier = ouvert === 'muse' ? t(MESSAGE_MUSE, { adresse }) : adresse
   const active = connexions.find(c => c.service === ouvert)
 
@@ -135,8 +137,9 @@ export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOu
 
   return (
     <>
-      {!feuilleSeule && <><CarteListe>
-        {services.map(s => {
+      {!feuilleSeule && <>{vedette && <div className="mb-3.5"><VedetteWhatsApp action={t('Connecter')} onClick={() => ouvrir('muse')} /></div>}
+      <CarteListe>
+        {services.filter(s => s !== 'muse' || !vedette).map(s => {
           const reliee = connexions.some(c => c.service === s)
           return (
             <button key={s} type="button" onClick={() => ouvrir(s)} className="flex min-h-[60px] w-full items-center gap-3 py-2 text-left">

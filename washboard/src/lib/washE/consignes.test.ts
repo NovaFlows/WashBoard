@@ -70,7 +70,7 @@ describe('fiche produit', () => {
     expect(consignes({ assistants: true })).not.toContain('avec Muse')
     const texte = consignes({ assistants: true, muse: true }), { readFileSync } = await import('fs')
     const ecran = readFileSync('src/components/ia/ConnexionsAssistants.tsx', 'utf8')
-    for (const b of ['Coffre-fort d’identifiants', 'Je veux te parler dans WhatsApp']) {
+    for (const b of ['Coffre-fort d’identifiants', 'petit personnage blanc']) {
       expect(ecran).toContain(b)
       expect(texte).toContain(b)
     }

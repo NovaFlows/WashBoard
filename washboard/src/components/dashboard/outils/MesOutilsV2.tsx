@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import ConnexionsAssistants from '@/components/ia/ConnexionsAssistants'
+import VedetteWhatsApp from '@/components/ia/VedetteWhatsApp'
 import FeuilleGoogleAgendaV2 from '@/components/dashboard/FeuilleGoogleAgendaV2'
 import FeuillePixelV2 from '@/components/dashboard/FeuillePixelV2'
 import { corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
@@ -42,7 +43,9 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
   const [ouvert, setOuvert] = useState<OutilId | null>(null)
   const [seulementBranches, setSeulementBranches] = useState(false)
   const branches = outilsBranches({ googleAgenda: etat.googleAgenda, assistants: etat.connexions.map(c => c.service), pixel: !!etat.pixel, adresseAlerte: etat.adresseAlerte })
-  const visibles = OUTILS.filter(o => o.id !== 'muse' || museOuvert(slug) || branches.includes('muse'))
+  // Mis en avant en haut tant qu'il n'est pas branché ; ensuite il rejoint sa famille.
+  const vedette = museOuvert(slug) && !branches.includes('muse')
+  const visibles = OUTILS.filter(o => o.id !== 'muse' || branches.includes('muse'))
   const fermer = () => setOuvert(null)
 
   function ligne(o: Outil) {
@@ -81,6 +84,8 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
     </div>
 
     {seulementBranches && branches.length === 0 && <p className={`mt-6 text-[14.5px] ${corps} ${GRIS}`}>{t('Aucun outil branché pour l’instant.')}</p>}
+
+    {vedette && !seulementBranches && <div className="mt-5"><VedetteWhatsApp action={t('Brancher')} onClick={() => setOuvert('muse')} /></div>}
 
     {FAMILLES.map(f => {
       const outils = visibles.filter(o => o.famille === f.cle && (!seulementBranches || branches.includes(o.id)))
