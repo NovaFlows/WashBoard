@@ -145,4 +145,8 @@ export const outils: Dictionnaire = {
   "La réservation dans votre site ?": "Buchung auf Ihrer eigenen Website?",
   "On s’en occupe": "Wir kümmern uns darum",
   "Y mettre la réservation, ou créer le vôtre": "Buchung einbauen oder eine eigene erstellen",
+  "Voyez ce que vos pubs vous rapportent.": "Sehen Sie, was Ihre Werbung bringt.",
+  "Agenda, réseaux, IA": "Kalender, Netzwerke, KI",
+  "Le relier ou le créer": "Verbinden oder erstellen",
+  "Voir mes outils": "Meine Tools ansehen",
 }

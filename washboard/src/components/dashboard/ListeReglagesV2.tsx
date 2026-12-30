@@ -11,7 +11,7 @@ import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { useOffre } from '@/components/dashboard/OffreContext'
 import { contratsOuverts } from '@/lib/contrats'
 import { liaisonOuverte } from '@/lib/liaison'
-import { LigneServicesSite } from '@/components/dashboard/ServicesSite'
+import TuilesNouvelles from '@/components/dashboard/plus/TuilesNouvelles'
 import { LigneEspaceTest } from '@/components/dashboard/EspaceTest'
 import { aUnEspaceTest } from '@/lib/espaceTest'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
@@ -215,13 +215,12 @@ export default function ListeReglagesV2({
           </div>
         </div>
 
-        <LigneServicesSite />
+        <TuilesNouvelles outils={outils} ouvert={ouvert} onOuvrir={naviguer} />
 
         <CarteListe>
           <LigneIcone ouvert={ouvert === '/dashboard/parametres/profil'} onOuvrir={naviguer} href="/dashboard/parametres/profil" icone={ICONES.profil} label={t('Mon profil')} valeur={facturationIncomplete ? t('À compléter') : t('Entreprise, factures')} />
           <LigneIcone ouvert={ouvert === '/dashboard/abonnement'} onOuvrir={naviguer} href="/dashboard/abonnement" icone={ICONES.carte} label={t('Abonnement')} valeur={planLabel} />
           <LigneIcone ouvert={ouvert === '/dashboard/parrainage'} onOuvrir={naviguer} href="/dashboard/parrainage" icone={ICONES.cadeau} label={t('Parrainage')} valeur={grandfathered ? t('14 jours d’essai en plus pour vos collègues') : t('1 mois offert par collègue abonné')} />
-          {outils && <LigneIcone ouvert={ouvert === '/dashboard/parametres/outils'} onOuvrir={naviguer} href="/dashboard/parametres/outils" icone={ICONES.lien} label={t('Mes outils')} valeur={t('Pubs, réseaux, agenda, IA')} />}
           <LigneIcone
             ouvert={ouvert === '/dashboard/parametres/reglages'} onOuvrir={naviguer}
             href="/dashboard/parametres/reglages" icone={ICONES.reglages} label={t('Réglages')}
@@ -281,10 +280,11 @@ export default function ListeReglagesV2({
   const onglets: OngletPlus[] = [
     {
       cle: 'page', label: t('Ma page'), icone: ICONES.globe, href: '/dashboard/parametres',
-      cles: ['page', 'prestations', 'horaires', 'liens'],
+      cles: ['page', 'prestations', 'horaires', 'liens', 'outils'],
       rubriques: [
         { ancre: 'lien', label: t('Mon lien'), mots: 'lien voir apercu partager copier', cibleVisite: 'lien' },
         { ancre: 'zone', label: t('Zone'), mots: 'zone intervention deplacement rayon km ville' },
+        ...(outils ? [{ ancre: 'outils', label: t('Mes outils'), mots: 'outil instagram tiktok facebook agenda claude chatgpt pixel api webhook google make zapier relance' }] : []),
         { ancre: 'site', label: t('Votre site internet'), mots: 'site internet web integration creation creer' },
         { ancre: 'prestations', label: t('Prestations et prix'), mots: 'tarif prix duree service' },
         { ancre: 'horaires', label: t('Horaires'), mots: 'jours ouverture creneaux conges' },
@@ -317,7 +317,7 @@ export default function ListeReglagesV2({
     },
     {
       cle: 'compte', label: t('Mon compte'), icone: ICONES.profil, href: '/dashboard/parametres/compte',
-      cles: ['compte', 'profil', 'abonnement', 'parrainage', 'reglages', 'outils'],
+      cles: ['compte', 'profil', 'abonnement', 'parrainage', 'reglages'],
       badge: facturationIncomplete || notifications.ton === 'ambre'
         ? <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: 'var(--v2-color-ambre)' }} title={t('À compléter')} aria-label={t('À compléter')} />
         : undefined,
@@ -326,7 +326,6 @@ export default function ListeReglagesV2({
         { ancre: 'abonnement', label: t('Abonnement'), mots: 'offre plan formule paiement' },
         { ancre: 'parrainage', label: t('Inviter un collègue'), mots: 'parrainage collegue mois offert inviter' },
         { ancre: 'reglages', label: t('Notifications et langue'), mots: 'notifications langue theme reglages' },
-        ...(outils ? [{ ancre: 'outils', label: t('Mes outils'), mots: 'outil instagram tiktok facebook agenda claude chatgpt pixel api webhook formulaire publicite meta google make zapier relance' }] : []),
         { ancre: 'aide', label: t('Aide'), mots: 'aide guide support assistance visite' },
       ],
     },

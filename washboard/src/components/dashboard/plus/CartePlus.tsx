@@ -6,6 +6,7 @@ import ListeReglagesV2, { type ClePlus, type ReglagesListeProps } from '@/compon
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useT } from '@/components/i18n/I18nProvider'
 import { corps, corpsFort, police } from '@/components/dashboard/typographieV2'
+import './eclairee.css'
 
 // Cartes des pages d'onglet de « Plus » sur ordinateur (refonte du 2026-12-27, étape 2 de la
 // piste H) : une carte par rubrique, sur deux colonnes pleine largeur, comme la maquette
@@ -20,7 +21,7 @@ export function GrilleCartes({ children }: { children: React.ReactNode }) {
   return <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(480px,100%),1fr))] items-stretch gap-4">{children}</div>
 }
 
-export function CartePlus({ id, titre, sousTitre, action, ajout, etiquette, demi, empile, className = '', children }: {
+export function CartePlus({ id, titre, sousTitre, action, ajout, etiquette, demi, empile, eclairee, className = '', children }: {
   id: string
   titre: string
   sousTitre?: string
@@ -34,6 +35,8 @@ export function CartePlus({ id, titre, sousTitre, action, ajout, etiquette, demi
   demi?: boolean
   /** Titre au-dessus du contenu (colonnes étroites, comme l'éditeur Apparence). */
   empile?: boolean
+  /** Halo autour de la carte, pour une nouveauté. */
+  eclairee?: boolean
   /** Classes en plus sur la carte (place dans une grille). */
   className?: string
   children?: React.ReactNode
@@ -66,7 +69,7 @@ export function CartePlus({ id, titre, sousTitre, action, ajout, etiquette, demi
     <section
       id={id}
       aria-labelledby={`${id}-titre`}
-      className={`scroll-mt-6 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-5 ${demi ? '' : 'col-span-full'} ${className}`}
+      className={`scroll-mt-6 rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] p-5 ${demi ? '' : 'col-span-full'} ${eclairee ? 'wb-ecl' : ''} ${className}`}
     >
       {empile ? (
         <>{enTete}{children && <div className="mt-4">{children}</div>}</>

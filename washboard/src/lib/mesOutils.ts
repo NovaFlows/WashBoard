@@ -13,7 +13,7 @@ export const FAMILLES: readonly { cle: Famille; titre: string; detail: string }[
   { cle: 'automatisations', titre: 'Mes automatisations', detail: 'WashBoard prévient votre outil à chaque réservation ou annulation.' },
 ]
 
-/** Seulement ce qui se branche vraiment aujourd'hui : jamais de « Bientôt » (Alexandre, 2026-12-29). */
+/** Ce qui se branche aujourd'hui, plus ce qu'on annonce (`OUTILS_A_VENIR`). */
 export const OUTILS = [
   { id: 'pixel', nom: 'Pixel Meta', famille: 'pubs', detail: 'Savoir quelle pub amène des réservations' },
   { id: 'instagram', nom: 'Instagram', famille: 'reseaux', detail: 'Réserver depuis votre profil' },
@@ -38,6 +38,10 @@ export type OutilGuide = (typeof OUTILS_GUIDES)[number]
 export const estOutilGuide = (id: string): id is OutilGuide => (OUTILS_GUIDES as readonly string[]).includes(id)
 
 export const nomOutil = (id: OutilId): string => OUTILS.find(o => o.id === id)!.nom
+
+/** Montrés « À venir », sans rien à toucher (Alexandre, 2026-12-30). Celui qui en a déjà branché un garde sa page. */
+export const OUTILS_A_VENIR: readonly OutilId[] = ['zapier', 'autre']
+export const estAVenir = (id: OutilId, branches: readonly OutilId[]): boolean => OUTILS_A_VENIR.includes(id) && !branches.includes(id)
 
 /** À qui appartient l'adresse prévenue à chaque réservation. */
 export function outilPrevenu(adresse: string | null | undefined): 'make' | 'zapier' | 'autre' | null {

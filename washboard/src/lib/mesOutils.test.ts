@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FAMILLES, OUTILS, OUTILS_GUIDES, estOutilGuide, nomOutil, outilPrevenu, outilsBranches } from './mesOutils'
+import { FAMILLES, OUTILS, OUTILS_GUIDES, estAVenir, estOutilGuide, nomOutil, outilPrevenu, outilsBranches } from './mesOutils'
 
 const RIEN = { googleAgenda: false, assistants: [], pixel: false, adresseAlerte: null }
 
@@ -22,6 +22,11 @@ describe('Mes outils', () => {
     expect(outilPrevenu('https://hooks.zapier.com/hooks/catch/1/2')).toBe('zapier')
     expect(outilPrevenu('https://fauxmake.com/abc')).toBe('autre')
     expect(outilPrevenu('pas une adresse')).toBe('autre')
+  })
+
+  it('annonce Zapier et « un autre outil », sauf à qui les a déjà branchés', () => {
+    expect(OUTILS.map(o => o.id).filter(id => estAVenir(id, []))).toEqual(['zapier', 'autre'])
+    expect(estAVenir('zapier', ['zapier'])).toBe(false)
   })
 
   it('ne dit « branché » que pour ce qui l’est', () => {

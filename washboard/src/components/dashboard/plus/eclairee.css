@@ -1,0 +1,5 @@
+/* Tuiles et cartes « Nouveau » de Plus : halo de la couleur de l'application, qui respire doucement. Seule l'opacité est animée (léger sur téléphone). */
+.wb-ecl { position: relative; border-color: color-mix(in srgb, var(--v2-color-accent) 55%, transparent) !important; }
+.wb-ecl::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--v2-color-accent) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--v2-color-accent) 42%, transparent); animation: wb-ecl-respire 3.6s ease-in-out infinite; }
+@keyframes wb-ecl-respire { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .wb-ecl::after { animation: none; } }

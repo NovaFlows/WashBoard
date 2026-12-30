@@ -5,7 +5,12 @@ import Link from 'next/link'
 import { Pencil } from 'lucide-react'
 import type { WasherNavigateur } from '@/lib/washerNavigateur'
 import type { Service, ServiceCategory } from '@/types'
-import { BOUTON_CARTE, CartePlus, GrilleCartes } from '@/components/dashboard/plus/CartePlus'
+import { BOUTON_CARTE, BoutonLien, CartePlus, GrilleCartes } from '@/components/dashboard/plus/CartePlus'
+import { useOffre } from '@/components/dashboard/OffreContext'
+import LogoOutil from '@/components/dashboard/outils/LogoOutil'
+import { BadgeNouveau } from '@/components/dashboard/plus/TuilesNouvelles'
+import { museOuvert } from '@/lib/ia/services'
+import { liaisonOuverte } from '@/lib/liaison'
 import { ContenuServicesSite } from '@/components/dashboard/ServicesSite'
 import { JOURS_AFFICHES, NOMS_COURTS, libellePlage, plagesDuJour, type Plage } from '@/lib/horaires'
 import { formatDureeFr } from '@/lib/pricing'
@@ -53,6 +58,8 @@ function useCopie() {
 export default function PlusMaPageBureau({ washer, prestations, categories, plages }: Props) {
   const t = useT()
   const { etat, copier } = useCopie()
+  const { peut } = useOffre()
+  const outils = liaisonOuverte(washer.slug) && peut('facturation')
   const lien = lienReservationPublic(washer.slug, SITE_URL_FALLBACK)
   const lienCourt = lien.replace(/^https?:\/\//, '')
   const libelleCopie = (cle: string, repos: string) => etat === cle ? t('Copié') : etat === `echec:${cle}` ? t('Copie impossible') : repos
@@ -161,7 +168,12 @@ export default function PlusMaPageBureau({ washer, prestations, categories, plag
       </div>
 
       {/* Avant la longue liste des prestations, pour rester visible sans défiler. */}
-      <CartePlus id="site" titre={t('Votre site internet')} sousTitre={t('Y mettre la réservation, ou créer le vôtre')}>
+      {outils && <CartePlus demi empile eclairee id="outils" titre={t('Mes outils')} etiquette={<BadgeNouveau />} sousTitre={t('Branchez ce que vous utilisez déjà. Rien n’est obligatoire.')}>
+        <div className="flex flex-wrap gap-2.5">{(['muse', 'claude', 'chatgpt', 'instagram', 'tiktok', 'google', 'google-agenda', 'make'] as const).filter(id => id !== 'muse' || museOuvert(washer.slug)).map(id => <LogoOutil key={id} id={id} />)}</div>
+        <div className="mt-5"><BoutonLien href="/dashboard/parametres/outils" principal>{t('Voir mes outils')}</BoutonLien></div>
+      </CartePlus>}
+
+      <CartePlus demi={outils} empile={outils} eclairee id="site" titre={t('Votre site internet')} etiquette={<BadgeNouveau />} sousTitre={t('Y mettre la réservation, ou créer le vôtre')}>
         <ContenuServicesSite bureau />
       </CartePlus>
 

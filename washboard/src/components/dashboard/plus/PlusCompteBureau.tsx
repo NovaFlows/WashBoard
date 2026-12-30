@@ -4,8 +4,6 @@ import type { ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
 import { useSupportBadges } from '@/components/dashboard/SupportBadgesContext'
 import { NonLus } from '@/components/dashboard/ListeV2'
 import { resumeNotifications } from '@/components/dashboard/FeuilleNotificationsV2'
-import { useOffre } from '@/components/dashboard/OffreContext'
-import { liaisonOuverte } from '@/lib/liaison'
 import { useNotificationsPush } from '@/hooks/useNotificationsPush'
 import { useDesignMobile } from '@/hooks/useDesignMobile'
 import { CartePlus, GrilleCartes, LigneCarte, BoutonLien, Etiquette, EcranOngletPlus } from '@/components/dashboard/plus/CartePlus'
@@ -31,7 +29,6 @@ export default function PlusCompteBureau({ liste, entreprise, manques, offre, re
   const { unreadSupportCount } = useSupportBadges()
   const { etat } = useNotificationsPush()
   const mobile = useDesignMobile()
-  const { peut } = useOffre()
   const notifications = resumeNotifications(etat, mobile)
   const aCompleter = <span className="text-[color:var(--v2-color-ambre)]">{t('À compléter')}</span>
 
@@ -103,15 +100,6 @@ export default function PlusCompteBureau({ liste, entreprise, manques, offre, re
             <LigneCarte label={t('Langue et thème')} valeur={t('Mode clair ou sombre, langue de l’application')} href="/dashboard/parametres/reglages" />
           </div>
         </CartePlus>
-
-        {liaisonOuverte(liste.slug) && peut('facturation') && <CartePlus demi
-          id="outils"
-          titre={t('Mes outils')}
-          sousTitre={t('Pubs, réseaux, agenda, IA')}
-        >
-          <p className={`text-[13.5px] ${corps}`}>{t('Branchez ce que vous utilisez déjà. Rien n’est obligatoire.')}</p>
-          <div className="mt-4"><BoutonLien href="/dashboard/parametres/outils">{t('Ouvrir')}</BoutonLien></div>
-        </CartePlus>}
 
         <CartePlus demi id="aide" titre={t('Aide')} sousTitre={t('Une question ?')}>
           <div>

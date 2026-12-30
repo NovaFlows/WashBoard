@@ -15,7 +15,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { enregistrerApparence, enregistrerCleMeta } from '@/lib/apparenceApi'
 import { museOuvert, servicesProposes, type ConnexionIA } from '@/lib/ia/services'
-import { FAMILLES, OUTILS, estOutilGuide, outilsBranches, type Outil, type OutilId } from '@/lib/mesOutils'
+import { FAMILLES, OUTILS, estAVenir, estOutilGuide, outilsBranches, type Outil, type OutilId } from '@/lib/mesOutils'
 import FeuilleReseau from './FeuilleReseau'
 import LogoOutil from './LogoOutil'
 
@@ -46,6 +46,7 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
 
   function ligne(o: Outil) {
     const branche = branches.includes(o.id)
+    const aVenir = estAVenir(o.id, branches)
     const reseau = o.famille === 'reseaux'
     const dedans = <>
       <LogoOutil id={o.id} />
@@ -54,19 +55,21 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
         <span className={`mt-0.5 block text-[13px] leading-snug ${corps} ${GRIS}`}>{t(o.detail)}</span>
       </span>
       {branche ? <span className={`flex shrink-0 items-center gap-1 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-vert)] dark:text-emerald-400`}><Check size={16} strokeWidth={2.4} aria-hidden />{t('Branché')}</span>
+        : aVenir ? <span className={`shrink-0 rounded-full bg-[color:var(--v2-filet)] px-2.5 py-1.5 text-[12.5px] leading-none ${corpsFort} ${GRIS}`}>{t('À venir')}</span>
         : <span className={`flex h-9 shrink-0 items-center rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] px-3 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}>{reseau ? t('Mon lien') : t('Brancher')}</span>}
     </>
     const classe = `flex min-h-[72px] w-full items-center gap-3 px-3.5 py-3 text-left ${grandEcran ? 'h-full rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)]' : ''}`
     const vivant = `${classe} transition-colors active:bg-[color:var(--v2-filet)] ${grandEcran ? 'hover:border-[color:var(--v2-filet-fort)]' : ''}`
     return <li key={o.id}>
-      {estOutilGuide(o.id) ? <Link href={`/dashboard/parametres/outils/${o.id}`} className={vivant}>{dedans}</Link>
+      {aVenir ? <div className={classe}>{dedans}</div>
+        : estOutilGuide(o.id) ? <Link href={`/dashboard/parametres/outils/${o.id}`} className={vivant}>{dedans}</Link>
         : <button type="button" onClick={() => setOuvert(o.id)} className={vivant}>{dedans}</button>}
     </li>
   }
 
   const contenu = <div className={grandEcran ? 'text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]' : 'max-w-3xl mx-auto -mx-3 sm:-mx-4 -mt-6 px-3 sm:px-4 pt-3 pb-6 bg-[color:var(--v2-color-fond)] text-[color:var(--v2-color-encre)] [font-family:var(--font-archivo)]'}>
     <div className="flex items-center gap-1 pb-3">
-      <RetourV2 href="/dashboard/parametres" hrefBureau="/dashboard/parametres/compte#outils" label={t('Mon compte')} ariaLabel={t('Retour à Plus')} />
+      <RetourV2 href="/dashboard/parametres" hrefBureau="/dashboard/parametres#outils" label={t('Ma page')} ariaLabel={t('Retour à Plus')} />
       <div className="min-w-0 flex-1">
         <h1 className={`text-[24px] leading-none ${titre}`}>{t('Mes outils')}</h1>
         <p className={`mt-1.5 text-[13px] ${corps} ${GRIS}`}>{t('Branchez ce que vous utilisez déjà. Rien n’est obligatoire.')}</p>
