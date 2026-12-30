@@ -22,6 +22,7 @@ export const OUTILS = [
   { id: 'facebook', nom: 'Facebook', famille: 'reseaux', detail: 'Réserver depuis votre Page' },
   { id: 'google', nom: 'Fiche Google', famille: 'reseaux', detail: 'Réserver depuis Google et Maps' },
   { id: 'google-agenda', nom: 'Google Agenda', famille: 'agenda', detail: 'Vos rendez-vous s’y ajoutent tout seuls' },
+  { id: 'muse', nom: 'WhatsApp, avec Muse', famille: 'ia', detail: 'Votre planning et vos chiffres dans WhatsApp' },
   { id: 'claude', nom: 'Claude', famille: 'ia', detail: 'Votre planning et vos prix, à la voix' },
   { id: 'chatgpt', nom: 'ChatGPT', famille: 'ia', detail: 'Votre planning et vos prix, à la voix' },
   { id: 'make', nom: 'Make', famille: 'automatisations', detail: 'Arrêter vos relances quand le client réserve' },
@@ -58,7 +59,7 @@ export function outilsBranches(b: Branchements): OutilId[] {
   const prevenu = outilPrevenu(b.adresseAlerte)
   return OUTILS.map(o => o.id).filter(id =>
     id === 'google-agenda' ? b.googleAgenda
-      : id === 'claude' || id === 'chatgpt' ? b.assistants.includes(id)
+      : id === 'muse' || id === 'claude' || id === 'chatgpt' ? b.assistants.includes(id)
         : id === 'pixel' ? b.pixel
           : id === prevenu)
 }

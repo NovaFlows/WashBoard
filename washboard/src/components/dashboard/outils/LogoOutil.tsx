@@ -17,6 +17,7 @@ const TRACE: Partial<Record<OutilId, { trace: keyof typeof TRACES; fond: string;
   facebook: { trace: 'facebook', fond: '#0866FF', encre: BLANC },
   google: { trace: 'google', fond: BLANC, encre: '#4285F4' },
   'google-agenda': { trace: 'google-agenda', fond: BLANC, encre: '#4285F4' },
+  muse: { trace: 'whatsapp', fond: '#25D366', encre: BLANC },
   claude: { trace: 'claude', fond: '#D97757', encre: BLANC },
   chatgpt: { trace: 'chatgpt', fond: '#000000', encre: BLANC },
   make: { trace: 'make', fond: '#6D00CC', encre: BLANC },

@@ -168,7 +168,7 @@ export const OUTILS: Record<string, Outil> = {
   },
   voir_chiffres: {
     titre: 'Voir mes chiffres', lecture: true, schema: z.object({ du: jour, au: jour }),
-    description: 'Chiffre d’affaires encaissé (rendez-vous terminés), nombre de rendez-vous, panier moyen et détail par prestation, entre deux dates (366 jours au plus).',
+    description: 'Chiffre d’affaires encaissé (rendez-vous terminés), nombre de rendez-vous, panier moyen et détail par prestation, entre deux dates (366 jours au plus). « Combien j’ai fait » = encaisse_euros, à donner en premier, jamais additionné au reste. a_venir : confirmés, pas encore faits. a_terminer : confirmés déjà passés, que le laveur n’a pas clôturés, donc absents de l’encaissé.',
     async faire(ctx, a) {
       if (!hasFeature(ctx.washer as never, 'ca_simple')) throw new Refus('Les chiffres ne sont pas compris dans l’offre de ce laveur.')
       const { debut, fin } = bornes(ctx, a.du, a.au, 366)
@@ -180,10 +180,13 @@ export const OUTILS: Record<string, Outil> = {
         const nom = nomPrestation(b) ?? 'autre', l = par.get(nom) ?? { nombre: 0, euros: 0 }
         par.set(nom, { nombre: l.nombre + 1, euros: Math.round((l.euros + prixDe(b)) * 100) / 100 })
       }
+      const confirmes = rdvs.filter(b => b.status === 'confirmed')
+      const passe = (b: Rdv) => new Date(b.ends_at ?? b.scheduled_at).getTime() < ctx.maintenant
+      const lot = (l: Rdv[]) => ({ nombre: l.length, euros: Math.round(l.reduce((n, b) => n + prixDe(b), 0) * 100) / 100 })
       const compte = (s: string) => rdvs.filter(b => b.status === s).length
       return {
         encaisse_euros: Math.round(total * 100) / 100, termines: finis.length, panier_moyen_euros: finis.length ? Math.round(total / finis.length * 100) / 100 : null,
-        confirmes: compte('confirmed'), en_attente: compte('pending'), annules: compte('cancelled'),
+        confirmes: confirmes.length, a_venir: lot(confirmes.filter(b => !passe(b))), a_terminer: lot(confirmes.filter(passe)), en_attente: compte('pending'), annules: compte('cancelled'),
         par_prestation: [...par].map(([prestation, v]) => ({ prestation, ...v })).sort((x, y) => y.euros - x.euros),
       }
     },
@@ -313,6 +316,7 @@ export const OUTILS: Record<string, Outil> = {
 export const ACCORD_ECRIT = "Avant toute modification, redis en une phrase ce que tu vas faire et attends son accord ; un seul accord suffit pour une demande, même si elle passe par plusieurs outils."
 export const CONSIGNES = `WashBoard gère l'agenda, les prestations, la page de réservation et tous les réglages d'un laveur de voitures. Réponds au laveur dans sa langue, court et simple, sans jargon ni identifiant technique.
 ${ACCORD_ECRIT} Ne devine jamais un rendez-vous : s'il y a plusieurs clients du même prénom, demande lequel. Après une action, dis ce qui a changé et si le client a été prévenu.
+Argent : « combien j'ai fait » veut dire l'encaissé, le même chiffre que dans l'application. Donne-le seul en premier. Ensuite, s'il y en a, dis à part ce qui est à venir, et propose de clôturer dans l'agenda les rendez-vous passés qui ne le sont pas, avec leur montant.
 Va au bout de la demande : lis d'abord voir_mon_compte ou voir_mes_reglages, cherche quel réglage produit ce que le laveur veut VOIR, et vérifie dans la réponse que le résultat est là. Si un autre réglage le cache, change-le aussi avec ton outil et dis-le. S'il dit que rien n'a changé, relis l'état réel avant de répondre : ne parle ni de cache ni de bug sans l'avoir fait, et ne lui demande jamais de régler lui-même ce qu'un de tes outils sait faire.
 Pour conseiller le laveur, lis d'abord voir_mon_compte, voir_mes_reglages ET voir_prestations, puis commence par ce que ses clients voient : texte sans sens ou de test, faute, prestation sans description, prix incohérent. Ne signale comme problème que ce que tu as vérifié, jamais une supposition sur un réglage que tu ne comprends pas.
 « Remets comme avant » veut dire exactement l'état d'avant, jamais quelque chose de ressemblant : reprends pour_revenir_en_arriere ou les valeurs « avant » données par tes outils, interrupteurs compris. Si tu ne les as plus, lis l'état réel et dis ce que tu ne peux pas retrouver. « Les couleurs de mon site » : rallume palette_du_site_active, sans choisir de couleur.

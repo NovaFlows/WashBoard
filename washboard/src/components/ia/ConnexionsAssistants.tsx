@@ -6,10 +6,11 @@ import { Check, Copy } from 'lucide-react'
 import { BOUTON, Feuille, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { CarteListe } from '@/components/dashboard/ListeV2'
 import { useT } from '@/components/i18n/I18nProvider'
-import { FOND_SERVICE, NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
+import { FOND_SERVICE, LIBELLE_SERVICE, NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
 
 // Relier Claude ou ChatGPT : un bouton par assistant et la marche à suivre. Dans « Mon équipe ».
-// Aucun des trois ne permet d'ouvrir son écran d'ajout déjà rempli : on copie donc l'adresse de WashBoard, on ouvre le service, et
+// Muse (Meta) se relie en lui écrivant : on copie un message tout prêt. Relevé sur le parcours d'Alexandre (2026-12-30), sauf le passage à WhatsApp.
+// Aucun ne permet d'ouvrir son écran d'ajout déjà rempli : on copie donc l'adresse de WashBoard, on ouvre le service, et
 // l'autorisation se fait ensuite chez nous (/connecter-ia).
 // Étapes de Claude et de ChatGPT relevées sur le vrai parcours d'Alexandre, depuis son iPhone (2026-12-26). Celles de Gemini restent à vérifier.
 
@@ -42,16 +43,24 @@ const ETAPES: Record<ServiceIA, string[]> = {
     'Touchez « Ajouter une application personnalisée », puis collez l’adresse.',
     'WashBoard s’ouvre : touchez « Autoriser ».',
   ],
-  muse: [], // En essai : à écrire d'après le vrai parcours, avant de le proposer.
+  muse: [
+    'Installez l’application Muse, de Meta, puis ouvrez-la.',
+    'Collez le message dans la discussion et envoyez-le.',
+    'Muse affiche « Coffre-fort d’identifiants » : touchez « Ajouter », puis encore « Ajouter ». Meta affiche un avertissement pour tout ajout de ce type.',
+    'Connectez-vous à WashBoard avec votre e-mail et votre mot de passe habituels.',
+    'Touchez « Autoriser ». Vous pouvez déjà demander : « Dans WashBoard, j’ai quoi demain ? »',
+    'Pour lui parler dans WhatsApp, écrivez à Muse : « Je veux te parler dans WhatsApp », et suivez ce qu’il vous indique.',
+  ],
 }
 /** L'étape où l'assistant affiche son formulaire technique : on le montre, pour que le laveur le reconnaisse. */
-const ETAPE_FORMULAIRE: Partial<Record<ServiceIA, number>> = { claude: 2, chatgpt: 3 }
+const ETAPE_FORMULAIRE: Partial<Record<ServiceIA, number>> = { claude: 2, chatgpt: 3, muse: 2 }
 const CONDITION: Record<ServiceIA, string> = {
   claude: 'Marche aussi avec un compte Claude gratuit.',
   chatgpt: 'Demande un abonnement ChatGPT payant. Selon l’abonnement, il peut seulement lire.',
   gemini: 'Pour l’instant, Google réserve cet ajout aux comptes des États-Unis, en anglais.',
-  muse: '',
+  muse: 'Demandez votre planning ou vos chiffres dans WhatsApp, à l’écrit ou en vocal. Muse est l’assistant de Meta, gratuit pour l’essentiel. Il ne répond pas à vos clients.',
 }
+const MESSAGE_MUSE = 'Ajoute un connecteur personnalisé pour WashBoard. L’adresse du serveur MCP est {adresse} (Streamable HTTP, connexion OAuth). N’utilise pas le navigateur et ne crée rien d’autre.'
 
 const CADRE = 'mt-2.5 rounded-[14px] bg-[#1b1b1a] p-3.5 text-[12.5px] text-white'
 const CHAMP = 'rounded-[8px] bg-white/15 px-2.5 py-1.5'
@@ -60,6 +69,14 @@ const A_TOUCHER = 'ring-2 ring-[#4ade80] ring-offset-2 ring-offset-[#1b1b1a]'
 /** Dessin simplifié du formulaire de l'assistant, ce qu'il faut toucher entouré de vert. Décoratif : les étapes disent déjà tout. */
 function ApercuFormulaire({ service, adresse }: { service: ServiceIA; adresse: string }) {
   const t = useT()
+  if (service === 'muse') return (
+    <div aria-hidden className={`${CADRE} text-center`}>
+      <p className={corpsFort}>{t('Coffre-fort d’identifiants')}</p>
+      <p className="mt-0.5 text-white/70">{t('Ajouter un connecteur personnalisé')}</p>
+      <div className={`${CHAMP} mt-2.5 text-left opacity-45`}>www.washboard.fr</div>
+      <div className={`mt-3 rounded-full bg-[#4a7ff0] py-2 text-center text-white ${A_TOUCHER} ${corpsFort}`}>{t('Ajouter')}</div>
+    </div>
+  )
   if (service === 'chatgpt') return (
     <div aria-hidden className={CADRE}>
       <p className={corpsFort}>{t('Ajouter un serveur MCP personnalisé')}</p>
@@ -91,19 +108,20 @@ function ApercuFormulaire({ service, adresse }: { service: ServiceIA; adresse: s
 }
 
 /** `ouvert` appartient à l'écran : « Mon équipe » ouvre aussi la marche à suivre depuis la fiche d'un collègue. */
-export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOuvrir, feuilleSeule }: { /** Sans la liste : « Mes outils » a déjà la sienne. */ feuilleSeule?: boolean; adresse: string; connexions: ConnexionIA[]; ouvert: ServiceIA | null; onOuvrir: (s: ServiceIA | null) => void }) {
+export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOuvrir, feuilleSeule, proposes = SERVICES_IA }: { /** Ceux ouverts à ce laveur (`servicesProposes`). */ proposes?: readonly ServiceIA[]; /** Sans la liste : « Mes outils » a déjà la sienne. */ feuilleSeule?: boolean; adresse: string; connexions: ConnexionIA[]; ouvert: ServiceIA | null; onOuvrir: (s: ServiceIA | null) => void }) {
   const t = useT()
   const router = useRouter()
   const [copie, setCopie] = useState<'ok' | 'echec' | null>(null)
   const [coupe, setCoupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
-  // Muse n'est pas proposé, mais une fois relié il doit pouvoir être coupé d'ici.
-  const services = connexions.some(c => c.service === 'muse') ? [...SERVICES_IA, 'muse' as const] : SERVICES_IA
+  // Relié puis refermé : il doit pouvoir être coupé d'ici.
+  const services = [...proposes, ...connexions.map(c => c.service).filter((s, i, tous) => !proposes.includes(s) && tous.indexOf(s) === i)]
+  const aCopier = ouvert === 'muse' ? t(MESSAGE_MUSE, { adresse }) : adresse
   const active = connexions.find(c => c.service === ouvert)
 
   function ouvrir(s: ServiceIA) { onOuvrir(s); setCopie(null); setErreur(null) }
   async function copier() {
-    try { await navigator.clipboard.writeText(adresse); setCopie('ok') } catch { setCopie('echec') }
+    try { await navigator.clipboard.writeText(aCopier); setCopie('ok') } catch { setCopie('echec') }
   }
   async function deconnecter(id: string) {
     setCoupe(true)
@@ -122,7 +140,7 @@ export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOu
           const reliee = connexions.some(c => c.service === s)
           return (
             <button key={s} type="button" onClick={() => ouvrir(s)} className="flex min-h-[60px] w-full items-center gap-3 py-2 text-left">
-              <span className={`flex-1 text-[16px] ${corpsFort}`}>{NOM_SERVICE[s]}</span>
+              <span className={`flex-1 text-[16px] ${corpsFort}`}>{t(LIBELLE_SERVICE[s])}</span>
               {reliee
                 ? <span className={`flex items-center gap-1.5 text-[13.5px] ${corpsFort} text-[color:var(--v2-color-vert)] dark:text-emerald-400`}><Check size={16} strokeWidth={2.4} aria-hidden />{t('Connecté')}</span>
                 : <span className={`flex h-9 items-center rounded-[var(--v2-radius-bouton)] px-3.5 text-[14px] ${corpsFort} text-[color:var(--v2-color-sur-accent)]`} style={{ background: 'var(--v2-color-accent)' }}>{t('Connecter')}</span>}
@@ -151,18 +169,18 @@ export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOu
             <div className="space-y-4">
               <p className={`text-[13.5px] leading-snug ${corps} text-[color:var(--v2-color-gris)]`}>{t(CONDITION[ouvert])}</p>
               <div>
-                <p className={`mb-1.5 text-[15px] ${corpsFort}`}>{t('D’abord, copiez cette adresse')}</p>
-                <button type="button" onClick={copier} className="flex min-h-11 w-full items-center gap-2 rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] px-3 text-left">
-                  <span className={`min-w-0 flex-1 break-all text-[14px] ${corps}`}>{adresse}</span>
+                <p className={`mb-1.5 text-[15px] ${corpsFort}`}>{t(ouvert === 'muse' ? 'D’abord, copiez ce message' : 'D’abord, copiez cette adresse')}</p>
+                <button type="button" onClick={copier} className="flex min-h-11 w-full items-center gap-2 rounded-[var(--v2-radius-bouton)] border border-[color:var(--v2-filet-fort)] px-3 py-2.5 text-left">
+                  <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] text-[14px] ${corps}`}>{aCopier}</span>
                   <span className={`flex shrink-0 items-center gap-1.5 text-[14px] ${corpsFort}`} style={{ color: 'var(--v2-color-accent)' }}>
                     {copie === 'ok' ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}{copie === 'ok' ? t('Copié') : t('Copier')}
                   </span>
                 </button>
-                {copie === 'echec' && <p role="alert" className="mt-1.5 text-[13px]" style={{ color: 'var(--v2-color-rouge)' }}>{t('Copie impossible : maintenez le doigt sur l’adresse pour la copier.')}</p>}
+                {copie === 'echec' && <p role="alert" className="mt-1.5 text-[13px]" style={{ color: 'var(--v2-color-rouge)' }}>{t(ouvert === 'muse' ? 'Copie impossible : maintenez le doigt sur le message pour le copier.' : 'Copie impossible : maintenez le doigt sur l’adresse pour la copier.')}</p>}
               </div>
               <ol className="space-y-2.5">
                 {ETAPES[ouvert].map((e, i) => (
-                  <li key={e} className={`flex gap-2.5 text-[15px] leading-snug ${corps}`}><span className={corpsFort} style={{ color: 'var(--v2-color-accent)' }}>{i + 1}.</span><div className="min-w-0 flex-1">{t(e).replace(/« /g, '«\u00a0').replace(/ ([»:])/g, '\u00a0$1')}{i === ETAPE_FORMULAIRE[ouvert] && <ApercuFormulaire service={ouvert} adresse={adresse} />}</div></li>
+                  <li key={e} className={`flex gap-2.5 text-[15px] leading-snug ${corps}`}><span className={corpsFort} style={{ color: 'var(--v2-color-accent)' }}>{i + 1}.</span><div className="min-w-0 flex-1">{t(e).replace(/« /g, '«\u00a0').replace(/ ([»:?])/g, '\u00a0$1')}{i === ETAPE_FORMULAIRE[ouvert] && <ApercuFormulaire service={ouvert} adresse={adresse} />}</div></li>
                 ))}
               </ol>
             </div>

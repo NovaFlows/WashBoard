@@ -1,3 +1,4 @@
+import { MUSE_OUVERT_A_TOUS } from '@/lib/ia/services'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -116,7 +117,7 @@ export default function Confidentialite() {
           <li><strong>Demandes de réservation non terminées :</strong> 30 jours au maximum à compter de la dernière saisie, puis suppression automatique. Supprimées dès que la personne réserve, ou quand le prestataire les supprime. Si le prestataire choisit « Ne plus relancer », la demande est conservée sous ce statut, uniquement pour qu&apos;elle ne réapparaisse pas, puis supprimée au même délai</li>
           <li><strong>Demandes de devis en ligne et photos jointes :</strong> 6 mois au maximum à compter du dernier échange, puis suppression automatique, et au plus tard avec le compte du laveur</li>
           <li><strong>Adresses IP (anti-spam) :</strong> non persistées — stockées en mémoire vive uniquement (supprimées au redémarrage du serveur)</li>
-          <li><strong>Assistants reliés (Claude, ChatGPT) :</strong> le nom de l&apos;assistant, les dates de connexion et de dernière utilisation, et des clés d&apos;accès illisibles (hachées), conservés jusqu&apos;à la suppression du compte. WashBoard reçoit les demandes que l&apos;assistant lui envoie, pas le reste de la conversation</li>
+          <li><strong>Assistants reliés (Claude, ChatGPT{MUSE_OUVERT_A_TOUS && ', Muse'}) :</strong> le nom de l&apos;assistant, les dates de connexion et de dernière utilisation, et des clés d&apos;accès illisibles (hachées), conservés jusqu&apos;à la suppression du compte. WashBoard reçoit les demandes que l&apos;assistant lui envoie, pas le reste de la conversation</li>
           <li><strong>Captures jointes aux messages d&apos;assistance :</strong> 6 mois, puis suppression automatique. Supprimées avec le compte s&apos;il est fermé avant</li>
           <li><strong>Données du parrainage :</strong> conservées pendant la durée de vie du compte concerné, puis supprimées avec lui selon les mêmes délais (30 jours après résiliation). L&apos;adresse IP d&apos;inscription du filleul, enregistrée uniquement pour détecter les abus, n&apos;est utilisée à aucune autre fin</li>
         </ul>
@@ -183,10 +184,10 @@ export default function Confidentialite() {
           écrit. Selon la documentation d&apos;OpenAI, ce service ne conserve pas les données et ne s&apos;en sert pas pour
           entraîner ses modèles.
         </p>
-        <h3>Assistants reliés par le laveur (Claude, ChatGPT)</h3>
+        <h3>Assistants reliés par le laveur (Claude, ChatGPT{MUSE_OUVERT_A_TOUS && ', Muse'})</h3>
         <p>
           Un laveur dont l&apos;offre le permet peut relier lui-même son compte à l&apos;assistant de son choix : Claude
-          (Anthropic) ou ChatGPT (OpenAI). Rien n&apos;est transmis tant qu&apos;il n&apos;a pas donné
+          (Anthropic){MUSE_OUVERT_A_TOUS ? ', ChatGPT (OpenAI) ou Muse (Meta), y compris dans WhatsApp' : ' ou ChatGPT (OpenAI)'}. Rien n&apos;est transmis tant qu&apos;il n&apos;a pas donné
           son autorisation depuis WashBoard. Ensuite, quand il pose une question ou demande une action, l&apos;assistant
           reçoit les informations nécessaires pour y répondre : rendez-vous (date, heure, prestation, prix, statut et
           prénom du client), absences, chiffres et dépenses, prestations, promotions et réglages de son compte.

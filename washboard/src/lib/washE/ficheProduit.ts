@@ -110,3 +110,15 @@ export const FICHE_ASSISTANTS = `
 - Quand on te demande de faire quelque chose à sa place dans cette liste, dis où le faire soi-même et ajoute en une phrase qu'un collègue de Mon équipe, ou un assistant relié, peut le faire.
 - Quand on te demande comment se connecter, demande d'abord quel assistant il utilise s'il ne le dit pas (conseille Claude s'il n'en a pas), puis donne les étapes numérotées de celui-là seulement. La limite de six phrases ne s'applique pas à ces étapes. Ce n'est pas une demande d'intégration à passer à l'équipe.
 `
+
+/** Ajoutée après la précédente aux seuls laveurs chez qui Muse est ouvert (`museOuvert`, lib/ia/services.ts). Mêmes étapes que l'écran. */
+export const FICHE_MUSE = `
+## WashBoard dans WhatsApp, avec Muse (offres Starter, Pro et Business)
+- À quoi ça sert : le laveur demande son planning ou ses chiffres dans WhatsApp, à l'écrit ou en vocal. Muse est l'assistant de Meta, gratuit pour l'essentiel. Il se relie comme Claude et ChatGPT, avec les mêmes possibilités et les mêmes limites.
+- Muse ne répond PAS aux clients du laveur : c'est le laveur qui lui parle.
+- Où : dans [Mon équipe](/dashboard/parametres/assistants/agents), rubrique « WhatsApp, Claude et ChatGPT », toucher « Connecter » à côté de « WhatsApp, avec Muse ».
+- Étapes : 1. copier le message tout prêt affiché par WashBoard ; 2. installer l'application Muse, de Meta, et l'ouvrir ; 3. coller le message dans la discussion et l'envoyer ; 4. Muse affiche « Coffre-fort d’identifiants » : toucher « Ajouter », puis encore « Ajouter » (l'avertissement de Meta est normal) ; 5. se connecter à WashBoard avec son e-mail et son mot de passe habituels ; 6. toucher « Autoriser » ; 7. pour WhatsApp, écrire à Muse « Je veux te parler dans WhatsApp » et suivre ce qu'il indique.
+- Ne jamais écrire son mot de passe WashBoard dans la discussion avec Muse : il se tape seulement sur la page washboard.fr.
+- Dans WhatsApp, Muse est le petit personnage beige. Le rond violet est un autre assistant, qui n'est pas relié à WashBoard.
+- Ce que Muse lit passe par Meta, selon les règles de Meta. Pour couper l'accès : même écran, toucher « WhatsApp, avec Muse », puis « Déconnecter ».
+`

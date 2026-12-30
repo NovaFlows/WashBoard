@@ -13,7 +13,7 @@ import RetourV2 from '@/components/dashboard/RetourV2'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { enregistrerApparence, enregistrerCleMeta } from '@/lib/apparenceApi'
-import type { ConnexionIA } from '@/lib/ia/services'
+import { museOuvert, servicesProposes, type ConnexionIA } from '@/lib/ia/services'
 import { FAMILLES, OUTILS, estOutilGuide, outilsBranches, recoitDesDemandes, type Outil, type OutilId } from '@/lib/mesOutils'
 import FeuilleReseau from './FeuilleReseau'
 import LogoOutil from './LogoOutil'
@@ -42,6 +42,7 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
   const [ouvert, setOuvert] = useState<OutilId | null>(null)
   const [seulementBranches, setSeulementBranches] = useState(false)
   const branches = outilsBranches({ googleAgenda: etat.googleAgenda, assistants: etat.connexions.map(c => c.service), pixel: !!etat.pixel, adresseAlerte: etat.adresseAlerte })
+  const visibles = OUTILS.filter(o => o.id !== 'muse' || museOuvert(slug) || branches.includes('muse'))
   const fermer = () => setOuvert(null)
 
   function ligne(o: Outil) {
@@ -82,7 +83,7 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
     {seulementBranches && branches.length === 0 && <p className={`mt-6 text-[14.5px] ${corps} ${GRIS}`}>{t('Aucun outil branché pour l’instant.')}</p>}
 
     {FAMILLES.map(f => {
-      const outils = OUTILS.filter(o => o.famille === f.cle && (!seulementBranches || branches.includes(o.id)))
+      const outils = visibles.filter(o => o.famille === f.cle && (!seulementBranches || branches.includes(o.id)))
       if (!outils.length) return null
       return <section key={f.cle} aria-labelledby={`outils-${f.cle}`} className="mt-6">
         <h2 id={`outils-${f.cle}`} className={`text-[17px] leading-tight ${titre}`}>{t(f.titre)}</h2>
@@ -106,7 +107,7 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
       pixel={etat.pixel} conversions={etat.conversions} onClose={fermer}
       onEnregistrer={async valeur => { const r = await enregistrerApparence({ meta_pixel_id: valeur }); if (!r.ok) return r.message; router.refresh(); return null }}
       onEnregistrerCle={async cle => { const r = await enregistrerCleMeta(cle); if (!r.ok) return r.message; router.refresh(); return null }} />}
-    {(ouvert === 'claude' || ouvert === 'chatgpt') && <ConnexionsAssistants feuilleSeule adresse={etat.adresseMcp} connexions={etat.connexions} ouvert={ouvert} onOuvrir={s => setOuvert(s === 'claude' || s === 'chatgpt' ? s : null)} />}
+    {(ouvert === 'muse' || ouvert === 'claude' || ouvert === 'chatgpt') && <ConnexionsAssistants feuilleSeule proposes={servicesProposes(slug)} adresse={etat.adresseMcp} connexions={etat.connexions} ouvert={ouvert} onOuvrir={s => setOuvert(s === 'gemini' ? null : s)} />}
     {(ouvert === 'instagram' || ouvert === 'tiktok' || ouvert === 'facebook' || ouvert === 'google') && <FeuilleReseau reseau={ouvert} slug={slug} onClose={fermer} />}
   </div>
 

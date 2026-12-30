@@ -86,7 +86,7 @@ describe('lecture', () => {
     expect(texte).not.toContain('Clio')
   })
   it('les chiffres, seulement avec une offre qui les donne', async () => {
-    expect((await monde().faire('voir_chiffres', { du: '2026-12-01', au: '2026-12-31' })).lu).toMatchObject({ encaisse_euros: 100, termines: 1, panier_moyen_euros: 100, confirmes: 1, en_attente: 1, annules: 1, par_prestation: [{ prestation: 'Complet', nombre: 1, euros: 100 }] })
+    expect((await monde().faire('voir_chiffres', { du: '2026-12-01', au: '2026-12-31' })).lu).toMatchObject({ encaisse_euros: 100, termines: 1, panier_moyen_euros: 100, confirmes: 1, a_venir: { nombre: 1, euros: 80 }, a_terminer: { nombre: 0, euros: 0 }, en_attente: 1, annules: 1, par_prestation: [{ prestation: 'Complet', nombre: 1, euros: 100 }] })
     const gratuit = monde({ washer: { id: 'w1', slug: 'x', name: 'T', user_id: 'u', plan: 'decouverte', subscription_status: 'active' } })
     expect((await gratuit.faire('voir_chiffres', { du: '2026-12-01', au: '2026-12-31' })).refuse).toBe(true)
   })

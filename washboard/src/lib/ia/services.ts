@@ -9,6 +9,8 @@ export type ServiceIA = 'claude' | 'chatgpt' | 'gemini' | 'muse'
  *  Le remettre ici suffit pour l'écran et l'autorisation ; à compléter alors : `FICHE_ASSISTANTS` (Wash-E) et la politique de confidentialité. */
 export const SERVICES_IA: readonly ServiceIA[] = ['claude', 'chatgpt']
 export const NOM_SERVICE: Record<ServiceIA, string> = { claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', muse: 'Muse' }
+/** Dans une liste : le laveur connaît WhatsApp, pas encore Muse. */
+export const LIBELLE_SERVICE: Record<ServiceIA, string> = { ...NOM_SERVICE, muse: 'WhatsApp, avec Muse' }
 /** Bouton « Ouvrir Claude » dans son orange (Alexandre, 2026-12-27), un peu foncé pour que le texte blanc reste lisible. Les autres gardent la couleur de l'appli. */
 export const FOND_SERVICE: Partial<Record<ServiceIA, string>> = { claude: '#BA5A38' }
 
@@ -16,9 +18,14 @@ export const FOND_SERVICE: Partial<Record<ServiceIA, string>> = { claude: '#BA5A
 export const COMPTES_ESSAI_IA: readonly string[] = ['autonettoyage', 'autonett-test', 'kookii-clean-test']
 /** Le laveur voit-il « Mon équipe » ? L'offre est vérifiée à part (`assistants_ia` dans plan.ts). En Découverte aussi : l'écran lui présente alors l'offre Starter. */
 export const iaOuverte = (slug: string | null | undefined): boolean => !!slug && slug !== SLUG_DEMO && (IA_OUVERTE_A_TOUS || COMPTES_ESSAI_IA.includes(slug))
-/** Muse (Meta) : accepté sur nos deux comptes AutoNett seulement, le temps de l'essai (Alexandre, 2026-12-30). Pas encore proposé à l'écran. */
+/** Muse (Meta), donc WashBoard dans WhatsApp : sur nos deux comptes AutoNett seulement, le temps de l'essai (Alexandre, 2026-12-30).
+ *  À `true` : les écrans, Wash-E et la politique de confidentialité en parlent à tous. À compléter alors : guide, faq, page d'accueil, cartes d'offres. */
+export const MUSE_OUVERT_A_TOUS = false
 export const COMPTES_ESSAI_MUSE: readonly string[] = ['autonettoyage', 'autonett-test']
-export const serviceOuvert = (service: ServiceIA, slug: string | null | undefined): boolean => service !== 'muse' || (!!slug && COMPTES_ESSAI_MUSE.includes(slug))
+export const museOuvert = (slug: string | null | undefined): boolean => !!slug && (MUSE_OUVERT_A_TOUS || COMPTES_ESSAI_MUSE.includes(slug))
+export const serviceOuvert = (service: ServiceIA, slug: string | null | undefined): boolean => service !== 'muse' || museOuvert(slug)
+/** Ce que l'écran propose à ce laveur. WhatsApp en premier : c'est là qu'il parle déjà à ses clients. */
+export const servicesProposes = (slug: string | null | undefined): readonly ServiceIA[] => (museOuvert(slug) ? ['muse', ...SERVICES_IA] : SERVICES_IA)
 /** Peut-il s'en servir ? À partir du Starter (Alexandre, 2026-12-26). Revérifié à chaque appel de l'assistant. */
 export const iaPermise = (w: (AbonnementInfo & { slug?: string | null }) | null | undefined): boolean => !!w && iaOuverte(w.slug) && hasFeature(w, 'assistants_ia')
 
