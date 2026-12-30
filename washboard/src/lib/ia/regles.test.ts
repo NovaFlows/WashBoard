@@ -2,7 +2,7 @@ import { SLUG_DEMO } from '@/lib/slugDemo'
 import { IA_OUVERTE_A_TOUS } from './ouverture'
 import { describe, expect, it } from 'vitest'
 import { adressesDuClient, baseSite, creerClientId, defiRespecte, lireDemande, ressourceAcceptee, retourVers, serviceDeLAdresse } from './regles'
-import { iaOuverte, iaPermise, suiteConnexion } from './services'
+import { iaOuverte, iaPermise, serviceOuvert, suiteConnexion } from './services'
 import { traiterMessage, type Serveur } from './protocole'
 
 const env = { SUPABASE_SERVICE_ROLE_KEY: 'secret-de-test', NODE_ENV: 'production' }
@@ -13,10 +13,11 @@ describe('adresses de retour', () => {
   it.each([
     [CLAUDE, 'claude'], ['https://claude.com/api/mcp/auth_callback', 'claude'], ['https://chatgpt.com/connector_platform_oauth_redirect', 'chatgpt'],
     ['https://chatgpt.com/connector/oauth/abc-1_2', 'chatgpt'], [GEMINI, null],
+    ['https://agent.meta.ai/api/hatch/oauth/callback', 'muse'],
   ])('%s → %s', (a, s) => expect(serviceDeLAdresse(a)).toBe(s))
   it.each([
     'http://claude.ai/api/mcp/auth_callback', 'https://claude.ai.pirate.fr/api/mcp/auth_callback', 'https://claude.ai@pirate.fr/api/mcp/auth_callback', 'https://claude.ai:8443/api/mcp/auth_callback',
-    `${CLAUDE}?x=1`, `${CLAUDE}#x`, 'https://claude.ai/autre', 'https://chatgpt.com/connector/oauth/../../autre', 'https://oauth-redirect.googleusercontent.com/r/projet-pirate', 'pas une adresse', '', null, `${CLAUDE}${'x'.repeat(600)}`,
+    `${CLAUDE}?x=1`, `${CLAUDE}#x`, 'https://claude.ai/autre', 'https://agent.meta.ai/autre', 'https://meta.ai/api/hatch/oauth/callback', 'https://agent.meta.ai.pirate.fr/api/hatch/oauth/callback', 'https://chatgpt.com/connector/oauth/../../autre', 'https://oauth-redirect.googleusercontent.com/r/projet-pirate', 'pas une adresse', '', null, `${CLAUDE}${'x'.repeat(600)}`,
   ])('refuse %s', a => expect(serviceDeLAdresse(a)).toBeNull())
 })
 
@@ -50,6 +51,11 @@ describe('demande d’autorisation', () => {
   it('après la connexion, on ne va que vers la page d’autorisation', () => {
     expect(suiteConnexion('/connecter-ia?a=1&b=%20')).toBe('/connecter-ia?a=1&b=%20')
     for (const v of ['https://pirate.fr', '//pirate.fr', '/dashboard', '/connecter-ia', '/connecter-ia/../x?', '/connecter-ia?a\\b', null]) expect(suiteConnexion(v)).toBeNull()
+  })
+  it('Muse : nos deux comptes AutoNett seulement ; les autres assistants partout', () => {
+    for (const s of ['autonettoyage', 'autonett-test']) expect(serviceOuvert('muse', s)).toBe(true)
+    for (const s of ['kookii-clean-test', 'un-autre-laveur', '', null]) expect(serviceOuvert('muse', s)).toBe(false)
+    expect(serviceOuvert('claude', 'un-autre-laveur')).toBe(true)
   })
   it('ouvert aux comptes d’essai, ou à tous, à partir du Starter ; jamais sur la démo', () => {
     for (const s of ['autonettoyage', 'kookii-clean-test']) expect(iaOuverte(s)).toBe(true)

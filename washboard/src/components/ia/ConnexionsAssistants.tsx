@@ -17,6 +17,7 @@ const OUVRIR: Record<ServiceIA, string> = {
   claude: 'https://claude.ai/customize/connectors',
   chatgpt: 'https://chatgpt.com/plugins',
   gemini: 'https://gemini.google.com/app',
+  muse: 'https://muse.ai',
 }
 const ETAPES: Record<ServiceIA, string[]> = {
   claude: [
@@ -41,6 +42,7 @@ const ETAPES: Record<ServiceIA, string[]> = {
     'Touchez « Ajouter une application personnalisée », puis collez l’adresse.',
     'WashBoard s’ouvre : touchez « Autoriser ».',
   ],
+  muse: [], // En essai : à écrire d'après le vrai parcours, avant de le proposer.
 }
 /** L'étape où l'assistant affiche son formulaire technique : on le montre, pour que le laveur le reconnaisse. */
 const ETAPE_FORMULAIRE: Partial<Record<ServiceIA, number>> = { claude: 2, chatgpt: 3 }
@@ -48,6 +50,7 @@ const CONDITION: Record<ServiceIA, string> = {
   claude: 'Marche aussi avec un compte Claude gratuit.',
   chatgpt: 'Demande un abonnement ChatGPT payant. Selon l’abonnement, il peut seulement lire.',
   gemini: 'Pour l’instant, Google réserve cet ajout aux comptes des États-Unis, en anglais.',
+  muse: '',
 }
 
 const CADRE = 'mt-2.5 rounded-[14px] bg-[#1b1b1a] p-3.5 text-[12.5px] text-white'
@@ -94,6 +97,8 @@ export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOu
   const [copie, setCopie] = useState<'ok' | 'echec' | null>(null)
   const [coupe, setCoupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  // Muse n'est pas proposé, mais une fois relié il doit pouvoir être coupé d'ici.
+  const services = connexions.some(c => c.service === 'muse') ? [...SERVICES_IA, 'muse' as const] : SERVICES_IA
   const active = connexions.find(c => c.service === ouvert)
 
   function ouvrir(s: ServiceIA) { onOuvrir(s); setCopie(null); setErreur(null) }
@@ -113,7 +118,7 @@ export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOu
   return (
     <>
       {!feuilleSeule && <><CarteListe>
-        {SERVICES_IA.map(s => {
+        {services.map(s => {
           const reliee = connexions.some(c => c.service === s)
           return (
             <button key={s} type="button" onClick={() => ouvrir(s)} className="flex min-h-[60px] w-full items-center gap-3 py-2 text-left">

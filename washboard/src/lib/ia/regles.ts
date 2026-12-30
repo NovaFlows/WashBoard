@@ -28,6 +28,8 @@ export function serviceDeLAdresse(adresse: unknown): ServiceIA | null {
   if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hash || u.search) return null
   if ((u.hostname === 'claude.ai' || u.hostname === 'claude.com') && u.pathname === '/api/mcp/auth_callback') return 'claude'
   if (u.hostname === 'chatgpt.com' && (u.pathname === '/connector_platform_oauth_redirect' || /^\/connector\/oauth\/[\w-]+$/.test(u.pathname))) return 'chatgpt'
+  // Relevée dans nos journaux lors du premier essai réel (2026-12-30) : la même pour tous les utilisateurs de Muse.
+  if (u.hostname === 'agent.meta.ai' && u.pathname === '/api/hatch/oauth/callback') return 'muse'
   // Ce domaine de Google sert à tous les projets : seul le préfixe des serveurs ajoutés dans l'appli Gemini est accepté.
   if (SERVICES_IA.includes('gemini') && u.hostname === 'oauth-redirect.googleusercontent.com' && /^\/r\/user_bound_custom-mcp-[\w-]+$/.test(u.pathname)) return 'gemini'
   return null

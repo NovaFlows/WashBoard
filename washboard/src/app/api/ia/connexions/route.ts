@@ -5,7 +5,7 @@ import { isTrustedOrigin } from '@/lib/appOrigin'
 import { corpsJson } from '@/lib/corpsJson'
 import { creerCode } from '@/lib/ia/connexions'
 import { lireDemande, retourVers } from '@/lib/ia/regles'
-import { iaOuverte, iaPermise } from '@/lib/ia/services'
+import { iaOuverte, iaPermise, serviceOuvert } from '@/lib/ia/services'
 import { COOKIE_ACCES_SUPPORT } from '@/lib/lienSupport'
 import { logger } from '@/lib/logger'
 import { requireWasher } from '@/lib/requireWasher'
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient()
   const { data: fiche, error } = await admin.from('washers').select('*').eq('id', washerId).maybeSingle()
   if (error || !fiche) return errorResponse('ia.fiche_illisible', error ?? new Error('Fiche absente'), { washerId })
-  if (!iaOuverte(fiche.slug)) return NextResponse.json({ error: 'Cette fonction n’est pas encore ouverte sur votre compte.' }, { status: 403 })
+  if (!iaOuverte(fiche.slug) || !serviceOuvert(lue.demande.service, fiche.slug)) return NextResponse.json({ error: 'Cette fonction n’est pas encore ouverte sur votre compte.' }, { status: 403 })
   if (!iaPermise(fiche)) return NextResponse.json({ error: 'Cette fonction commence à l’offre Starter.' }, { status: 403 })
   try {
     const code = await creerCode(admin, { washerId, userId: fiche.user_id, demande: lue.demande, peutModifier: corps?.peutModifier === true })

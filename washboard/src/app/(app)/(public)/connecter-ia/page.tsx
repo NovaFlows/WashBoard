@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import AutoriserAssistant from '@/components/ia/AutoriserAssistant'
 import { lireDemande } from '@/lib/ia/regles'
-import { iaOuverte, iaPermise } from '@/lib/ia/services'
+import { iaOuverte, iaPermise, serviceOuvert } from '@/lib/ia/services'
 import { COOKIE_ACCES_SUPPORT } from '@/lib/lienSupport'
 import { createClient } from '@/lib/supabase/server'
 import { washerDuUtilisateur } from '@/lib/washerCourant'
@@ -25,7 +25,7 @@ export default async function ConnecterIAPage({ searchParams }: { searchParams: 
   if (!user) redirect(`/login?suite=${encodeURIComponent(`/connecter-ia?${new URLSearchParams(demande)}`)}`)
   if ((await cookies()).get(COOKIE_ACCES_SUPPORT)) return <AutoriserAssistant refus="support" />
   const washer = await washerDuUtilisateur(supabase, user.id, 'connecter-ia', 'id, name, slug, trial_ends_at, subscription_status, plan, grandfathered, pro_offert_jusqu_au, stripe_subscription_id, cancels_at, created_at, subscription_ends_at')
-  if (!iaOuverte(washer.slug)) return <AutoriserAssistant refus="ferme" />
+  if (!iaOuverte(washer.slug) || !serviceOuvert(lue.demande.service, washer.slug)) return <AutoriserAssistant refus="ferme" />
   if (!iaPermise(washer)) return <AutoriserAssistant refus="offre" />
   return <AutoriserAssistant service={lue.demande.service} entreprise={washer.name} demande={demande} />
 }

@@ -26,9 +26,9 @@ beforeEach(() => {
   etat.support = false; etat.connecte = true
   etat.tables = { washers: [{ id: 'w1', user_id: 'u1', slug: 'autonettoyage', name: 'T', plan: 'pro', account_status: 'active' }], services: [], service_categories: [] }
 })
-async function demander() {
-  const { client_id } = await (await inscrire(json({ redirect_uris: [CLAUDE] }))).json()
-  return { client_id, response_type: 'code', redirect_uri: CLAUDE, code_challenge: createHash('sha256').update(V).digest('base64url'), code_challenge_method: 'S256', state: 'S' }
+async function demander(retour = CLAUDE) {
+  const { client_id } = await (await inscrire(json({ redirect_uris: [retour] }))).json()
+  return { client_id, response_type: 'code', redirect_uri: retour, code_challenge: createHash('sha256').update(V).digest('base64url'), code_challenge_method: 'S256', state: 'S' }
 }
 async function relier() {
   const demande = await demander()
@@ -63,6 +63,13 @@ describe('du bouton « Connecter » au premier appel', () => {
     expect((await appel(access_token)).status).toBe(200)
     Object.assign(etat.tables.washers[0], { slug: SLUG_DEMO })
     expect((await appel(access_token)).status).toBe(401)
+  })
+  it('Muse : accepté sur AutoNett, refusé ailleurs', async () => {
+    const corps = { demande: await demander('https://agent.meta.ai/api/hatch/oauth/callback'), accepte: true }
+    expect((await autoriser(json(corps))).status).toBe(200)
+    expect(etat.tables.connexions_ia[0].service).toBe('muse')
+    etat.tables.washers[0].slug = 'un-autre-laveur'
+    expect((await autoriser(json(corps))).status).toBe(403)
   })
   it('« Refuser » ne crée rien', async () => {
     const { vers } = await (await autoriser(json({ demande: await demander(), accepte: false }))).json()

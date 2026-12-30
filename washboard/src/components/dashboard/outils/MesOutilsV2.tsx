@@ -106,7 +106,7 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
       pixel={etat.pixel} conversions={etat.conversions} onClose={fermer}
       onEnregistrer={async valeur => { const r = await enregistrerApparence({ meta_pixel_id: valeur }); if (!r.ok) return r.message; router.refresh(); return null }}
       onEnregistrerCle={async cle => { const r = await enregistrerCleMeta(cle); if (!r.ok) return r.message; router.refresh(); return null }} />}
-    {(ouvert === 'claude' || ouvert === 'chatgpt') && <ConnexionsAssistants feuilleSeule adresse={etat.adresseMcp} connexions={etat.connexions} ouvert={ouvert} onOuvrir={s => setOuvert(s === 'gemini' ? null : s)} />}
+    {(ouvert === 'claude' || ouvert === 'chatgpt') && <ConnexionsAssistants feuilleSeule adresse={etat.adresseMcp} connexions={etat.connexions} ouvert={ouvert} onOuvrir={s => setOuvert(s === 'claude' || s === 'chatgpt' ? s : null)} />}
     {(ouvert === 'instagram' || ouvert === 'tiktok' || ouvert === 'facebook' || ouvert === 'google') && <FeuilleReseau reseau={ouvert} slug={slug} onClose={fermer} />}
   </div>
 
