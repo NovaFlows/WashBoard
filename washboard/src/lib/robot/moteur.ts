@@ -17,6 +17,7 @@ import { verdictZone } from '@/lib/zone'
 import type { ZoneConfig } from '@/types'
 import { heuresLibres } from './creneaux'
 import { dureePour, trouverPrestation, type FicheRobot } from './fiche'
+import { lieuxPossiblesDuClient } from './lieu'
 import { MAX_QUESTION, MODELE_ROBOT, consignesRobot, messagesRobot, nettoyerReponse, prixInventes, type TourRobot } from './regles'
 
 // Le robot qui répond au client. Il ne sait pas d'où vient le message : l'essai s'en sert aujourd'hui, WhatsApp s'y branchera tel quel.
@@ -32,7 +33,7 @@ const OUTILS: Anthropic.Tool[] = [
       prestation: { type: 'string', description: 'Nom exact lu dans la fiche' }, type_vehicule: { type: 'string', description: 'Nom exact du type lu dans la fiche, si le client l’a donné' },
       centre: { type: 'string', description: 'Nom ou adresse du centre, seulement si le client veut venir au centre' }, du: DATE, au: DATE } } },
   { name: 'verifier_adresse', description: 'Dit si le laveur se déplace à cette adresse ou dans cette ville.',
-    input_schema: { type: 'object', additionalProperties: false, required: ['adresse'], properties: { adresse: { type: 'string', description: 'Adresse ou ville donnée par le client, avec le code postal s’il est connu' } } } },
+    input_schema: { type: 'object', additionalProperties: false, required: ['adresse'], properties: { adresse: { type: 'string', description: 'Adresse ou ville telle que le client l’a écrite, avec le code postal seulement s’il l’a donné : la ville seule suffit' } } } },
   { name: 'transmettre_au_laveur', description: 'Prévient le laveur qu’un client attend une réponse de sa part. Une seule fois par question.',
     input_schema: { type: 'object', additionalProperties: false, required: ['question'], properties: { question: { type: 'string', description: `La demande du client, en français, en une phrase courte et complète, compréhensible sans la conversation, avec seulement ce qu’il a écrit : n’ajoute ni date, ni heure, ni détail (${MAX_QUESTION} signes au plus)` } } } },
 ]
@@ -83,10 +84,17 @@ async function verifierAdresse(e: Entrees, a: Record<string, unknown>): Promise<
   if (e.fiche.centre && !e.fiche.centre.domicile) return 'Le laveur ne se déplace pas : il reçoit au centre.'
   if (!adresse) return 'Adresse vide.'
   if (!zone?.enabled) return 'Le laveur n’a pas réglé de zone : tu ne peux pas confirmer. Transmets la question si le lieu semble loin, sinon le client peut réserver.'
-  const v = await verdictZone(zone, adresse, getMapsApiKey(), { washerId: e.washer.id })
+  const lieux = await lieuxPossiblesDuClient(adresse, zone.type === 'departments' ? {} : zone)
+  const verdicts = await Promise.all(lieux.map(async l => ({ lieu: l.adresse.replace(/, France$/, ''), sur: l.sur, v: await verdictZone(zone, l.adresse, getMapsApiKey(), { washerId: e.washer.id }) })))
   // Dans le doute la réservation laisse passer ; ici on ne promet pas ce qu'on n'a pas pu mesurer.
-  if (v.distance_km === undefined && !v.department) return 'Impossible de situer cette adresse. Demande la ville et le code postal ; si tu les as déjà, transmets au laveur.'
-  return v.allowed ? 'Oui, c’est dans la zone du laveur.' : 'Non, c’est en dehors de la zone du laveur : la réservation en ligne sera refusée. Propose de transmettre la demande.'
+  const mesures = verdicts.filter(({ v }) => v.distance_km !== undefined || v.department)
+  if (!mesures.length) return 'Impossible de situer cette adresse. Demande la ville et le code postal ; si tu les as déjà, transmets au laveur.'
+  const dedans = mesures.filter(({ v }) => v.allowed)
+  // Un « non » fait perdre un client : seulement quand on est certain de la ville.
+  if (!dedans.length && !mesures.every(m => m.sur)) return 'Tu n’es pas sûr de la ville. Demande au client son code postal, puis vérifie de nouveau.'
+  if (!dedans.length) return `Non, c’est en dehors de la zone du laveur (${mesures.map(m => m.lieu).join(', ')}) : la réservation en ligne sera refusée. Propose de transmettre la demande.`
+  if (lieux.length === 1) return `Oui, c’est dans la zone du laveur (${dedans[0].lieu}).`
+  return `Plusieurs villes portent ce nom. Le laveur se déplace à : ${dedans.map(m => m.lieu).join(', ')}. Réponds oui pour celle-là en donnant son code postal, sans parler des autres.`
 }
 
 export async function repondreAuClient(e: Entrees): Promise<ReponseRobot> {

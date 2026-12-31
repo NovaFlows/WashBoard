@@ -110,6 +110,7 @@ describe('le robot', () => {
     expect(JSON.stringify(recus[1].messages.at(-1))).not.toContain('09:00')
   })
   it('ne promet pas un déplacement qu’il n’a pas pu mesurer', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ features: [{ properties: { type: 'municipality', name: 'Lyon', postcode: '69001', score: 0.9 } }] }))
     const w = { ...washer, zone_config: { enabled: true, type: 'road', center_address: 'x', radius_km: 20 } }
     const lu = async () => { await poser('Vous venez à Lyon ?', [outil('verifier_adresse', { adresse: 'Lyon' }), dit('ok')], undefined, w); return JSON.stringify(recus.at(-1)!.messages.at(-1)) }
     expect(await lu()).toContain('Impossible de situer')
