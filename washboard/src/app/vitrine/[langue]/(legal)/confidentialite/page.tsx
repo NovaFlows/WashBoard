@@ -203,6 +203,15 @@ export default function Confidentialite() {
           peut limiter l&apos;accès à la lecture, et le couper à tout moment dans « Mon équipe ». L&apos;accès
           s&apos;arrête aussi après 90 jours sans utilisation.
         </p>
+        <h3>Outils d&apos;automatisation reliés par le laveur (Make, par exemple)</h3>
+        <p>
+          Un laveur peut demander à WashBoard de prévenir un outil de son choix à chaque réservation ou annulation. Cet
+          outil reçoit alors la date, la prestation, le prix et l&apos;adresse du rendez-vous, ainsi que le nom, le
+          téléphone et l&apos;e-mail du client. Rien n&apos;est transmis tant que le laveur n&apos;a pas enregistré
+          l&apos;adresse de cet outil dans « Mes outils », et il peut l&apos;arrêter à tout moment. Ce service
+          n&apos;est pas un sous-traitant de WashBoard : le laveur le choisit, y a son propre compte et répond de
+          l&apos;usage qu&apos;il en fait.
+        </p>
       </Section>
 
       <Section title="6. Vos droits (RGPD)">

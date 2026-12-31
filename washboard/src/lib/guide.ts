@@ -118,6 +118,13 @@ export const GUIDE: GuideSection[] = [
         keywords: ['instagram', 'tiktok', 'facebook', 'google', 'reseau', 'reseaux', 'bio'],
       },
       {
+        id: 'mes-outils',
+        question: 'À quoi sert « Mes outils » ?',
+        answer:
+          "C'est l'endroit où brancher ce que vous utilisez déjà : [Mes outils](/dashboard/parametres/outils), dans « Plus », à partir du Starter. Vous y trouvez Instagram, TikTok, Facebook et votre fiche Google, Google Agenda, Claude et ChatGPT, le Pixel Meta pour vos pubs, et Make si vous avez des relances automatiques. Chaque outil vous montre ses étapes, et « Branché » s'affiche quand WashBoard sait qu'il est relié. Rien n'est obligatoire.",
+        keywords: ['outil', 'outils', 'brancher', 'relier', 'make', 'integration', 'automatisation'],
+      },
+      {
         id: 'tester-page',
         question: 'Comment vérifier ce que voient mes clients ?',
         answer:

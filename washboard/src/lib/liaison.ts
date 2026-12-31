@@ -1,14 +1,15 @@
 import { BESOIN_MAX } from '@/lib/demandesDevis'
 import { normalizePhone } from '@/lib/phone'
+import { SLUG_DEMO } from '@/lib/slugDemo'
 
 // « Relier mes outils » (Alexandre, 2026-12-28) : les demandes des formulaires de publicité arrivent dans les demandes de devis, et
 // WashBoard prévient l'outil du laveur à chaque réservation. Règles pures, sans accès à la base (voir liaisonServeur.ts).
 
-/** En essai sur les comptes de l'équipe. Recette de Kookii Clean ajoutée le 2026-12-29 ; son vrai compte attend l'ouverture à tous. */
-const LIAISON_OUVERTE_A_TOUS = false
+/** Ouvert à tous le 2026-12-31 (Alexandre), dès le Starter comme Claude et ChatGPT : l'offre est vérifiée à part (`facturation`). `false` le referme partout sauf sur nos comptes. */
+const LIAISON_OUVERTE_A_TOUS = true
 const LIAISON_COMPTES: readonly string[] = ['autonettoyage', 'autonett-test', 'kookii-clean-test']
 
-export const liaisonOuverte = (slug: string | null | undefined): boolean => !!slug && (LIAISON_OUVERTE_A_TOUS || LIAISON_COMPTES.includes(slug))
+export const liaisonOuverte = (slug: string | null | undefined): boolean => !!slug && slug !== SLUG_DEMO && (LIAISON_OUVERTE_A_TOUS || LIAISON_COMPTES.includes(slug))
 
 export type EtatLiaison = {
   reception: boolean

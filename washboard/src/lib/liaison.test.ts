@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lireDemandeRecue, liaisonOuverte } from './liaison'
+import { requiredPlan } from './plan'
 
 const lire = (c: Record<string, unknown>) => { const r = lireDemandeRecue(c); if (!r.ok) throw new Error(r.erreur); return r.demande }
 
@@ -66,6 +67,7 @@ describe('lireDemandeRecue', () => {
   })
 })
 
-it('ouvert sur les comptes de l’équipe seulement', () => {
-  expect(['autonettoyage', 'autonett-test', 'kookii-clean', 'kookii-clean-test', null].map(liaisonOuverte)).toEqual([true, true, false, true, false])
+it('ouvert à tous les laveurs, sauf la démo ; dès le Starter', () => {
+  expect(['autonettoyage', 'un-laveur', 'demo-eclat-mobile', '', null].map(liaisonOuverte)).toEqual([true, true, false, false, false])
+  expect([requiredPlan('facturation'), requiredPlan('assistants_ia')]).toEqual(['starter', 'starter'])
 })

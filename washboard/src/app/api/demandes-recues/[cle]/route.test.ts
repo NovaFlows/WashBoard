@@ -69,9 +69,9 @@ describe('POST /api/demandes-recues/[cle]', () => {
     expect((await envoyer(DEMANDE)).status).toBe(429)
   })
 
-  it('compte pas ouvert, et essai sans rien enregistrer', async () => {
+  it('offre Découverte, et essai sans rien enregistrer', async () => {
     expect(await (await envoyer({ ...DEMANDE, test: true })).json()).toMatchObject({ test: true, compris: { nom: 'Camille Durand' } })
-    tables.washers[0].slug = 'un-autre'
+    Object.assign(tables.washers[0], { slug: 'un-autre', plan: 'decouverte', grandfathered: false })
     expect((await envoyer(DEMANDE)).status).toBe(403)
     expect(tables.demandes_devis).toHaveLength(0)
   })
