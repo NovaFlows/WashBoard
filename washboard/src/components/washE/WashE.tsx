@@ -87,6 +87,9 @@ const HAUTEUR_MAX_CHAMP = 110
 /** Un message à l'équipe peut être long (la route en accepte 8 000) ; une question à l'IA reste courte. */
 const MAX_MESSAGE_EQUIPE = 4000
 
+/** Écrans où la bulle gênerait : l'aide y est déjà, ou elle couvrirait le champ d'une conversation. */
+const SANS_BULLE = ['/dashboard/assistance', '/dashboard/parametres/assistants/agents', '/dashboard/parametres/outils/robot']
+
 export default function WashE({ slug, bureau, offre, masquer = false }: { slug: string | null; bureau: boolean; offre: string; masquer?: boolean }) {
   const t = useT()
   const pathname = usePathname()
@@ -464,7 +467,7 @@ export default function WashE({ slug, bureau, offre, masquer = false }: { slug: 
       {intro && <WashEIntro bureau={bureau} onFin={finIntro} />}
 
       {/* Pas sur « Aide et assistance » : le bouton y recouvrait le champ où l'on écrit à l'équipe (retour d'un laveur, 2026-12-23). Même raison dans « Mon équipe ». */}
-      {lanceur && !intro && !panneau && pathname !== '/dashboard/assistance' && pathname !== '/dashboard/parametres/assistants/agents' && (
+      {lanceur && !intro && !panneau && !SANS_BULLE.includes(pathname ?? '') && (
         bureau ? (
           <button type="button" onClick={() => setPanneau(true)} aria-label={t('Ouvrir Wash-E, l’aide')}
             className="we-glisse fixed bottom-6 right-6 z-[40] flex items-center gap-2.5 rounded-full border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-surface)] py-2 pl-2.5 pr-5 shadow-[0_8px_24px_rgba(22,22,26,0.16)]">
