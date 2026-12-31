@@ -98,7 +98,7 @@ async function verifierAdresse(e: Entrees, a: Record<string, unknown>): Promise<
   const dedans = mesures.filter(({ v }) => v.allowed)
   // Un « non » fait perdre un client : seulement quand on est certain de la ville.
   if (!dedans.length && !mesures.every(m => m.sur)) return 'Tu n’es pas sûr de la ville. Demande au client son code postal, puis vérifie de nouveau.'
-  if (!dedans.length) return `Non, c’est en dehors de la zone du laveur (${mesures.map(m => m.lieu).join(', ')}) : la réservation en ligne sera refusée. Propose de transmettre la demande.`
+  if (!dedans.length) return `Non, c’est en dehors de la zone du laveur (${mesures.map(m => m.lieu).join(', ')}) : la réservation en ligne sera refusée. Si une des RÉPONSES DU LAVEUR parle de ce lieu, c’est elle qui compte : réponds avec elle, sans transmettre et sans donner le lien. Sinon, propose de transmettre la demande.`
   if (lieux.length === 1) return `Oui, c’est dans la zone du laveur (${dedans[0].lieu}).`
   return `Plusieurs villes portent ce nom. Le laveur se déplace à : ${dedans.map(m => m.lieu).join(', ')}. Réponds oui pour celle-là en donnant son code postal, sans parler des autres.`
 }
