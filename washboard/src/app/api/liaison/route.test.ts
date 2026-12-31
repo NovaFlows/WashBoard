@@ -51,13 +51,13 @@ describe('POST /api/liaison', () => {
     expect((await (await agir({ action: 'alerte', adresse: '' })).json()).etat.adresseAlerte).toBeNull()
   })
 
-  it('refus : autre site, équipe en dépannage, compte pas ouvert, action inconnue, panne', async () => {
+  it('refus : autre site, équipe en dépannage, offre Découverte, action inconnue, panne', async () => {
     expect((await agir({ action: 'renouveler' }, 'https://ailleurs.exemple')).status).toBe(403)
     expect((await agir({ action: 'autre' })).status).toBe(400)
     m.support = true
     expect((await agir({ action: 'renouveler' })).status).toBe(403)
     m.support = false
-    tables.washers[0].slug = 'un-autre'
+    Object.assign(tables.washers[0], { slug: 'un-autre', plan: 'decouverte', grandfathered: false })
     expect((await agir({ action: 'renouveler' })).status).toBe(403)
     m.admin = fauxAdmin(tables, ['washers'])
     expect((await agir({ action: 'renouveler' })).status).toBe(500)

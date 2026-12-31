@@ -52,7 +52,7 @@ export function AccueilClientsV2({ comptes, nbARelancer, nbGrosARelancer, nbEntr
 }) {
   const t = useT()
   return (
-    <div className="space-y-5">
+    <div className="wb-cascade space-y-5">
       {nbARelancer !== null && nbARelancer > 0 && (
         <button
           type="button"

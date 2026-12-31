@@ -18,11 +18,12 @@ export const FOND_SERVICE: Partial<Record<ServiceIA, string>> = { claude: '#BA5A
 export const COMPTES_ESSAI_IA: readonly string[] = ['autonettoyage', 'autonett-test', 'kookii-clean-test']
 /** Le laveur voit-il « Mon équipe » ? L'offre est vérifiée à part (`assistants_ia` dans plan.ts). En Découverte aussi : l'écran lui présente alors l'offre Starter. */
 export const iaOuverte = (slug: string | null | undefined): boolean => !!slug && slug !== SLUG_DEMO && (IA_OUVERTE_A_TOUS || COMPTES_ESSAI_IA.includes(slug))
-/** Muse (Meta), donc WashBoard dans WhatsApp : sur nos deux comptes AutoNett seulement, le temps de l'essai (Alexandre, 2026-12-30).
- *  À `true` : les écrans, Wash-E et la politique de confidentialité en parlent à tous. À compléter alors : guide, faq, page d'accueil, cartes d'offres. */
-export const MUSE_OUVERT_A_TOUS = false
+/** Muse (Meta), donc WashBoard dans WhatsApp : ouvert à tous le 2026-12-31 (Alexandre), dès le Starter comme Claude et ChatGPT.
+ *  `false` le retire des écrans, de Wash-E et de la confidentialité, mais pas du guide, de la FAQ ni des cartes d'offres. */
+export const MUSE_OUVERT_A_TOUS = true
+/** Nos deux comptes AutoNett : Muse avant les autres, et encore l'essai de `terrainOuvert`. */
 export const COMPTES_ESSAI_MUSE: readonly string[] = ['autonettoyage', 'autonett-test']
-export const museOuvert = (slug: string | null | undefined): boolean => !!slug && (MUSE_OUVERT_A_TOUS || COMPTES_ESSAI_MUSE.includes(slug))
+export const museOuvert = (slug: string | null | undefined): boolean => !!slug && slug !== SLUG_DEMO && (MUSE_OUVERT_A_TOUS || COMPTES_ESSAI_MUSE.includes(slug))
 /** La journée du laveur, depuis un assistant ou « Mon équipe » (Alexandre, 2026-12-30) : terminer un rendez-vous, l'adresse du lavage, l'acompte, le prix,
  *  la note, plusieurs véhicules, la durée par type, et l'entreprise (outilsGestion.ts : contrats, dépenses du mois, promos, équipe). Essai sur nos deux comptes AutoNett.
  *  À `true` : la politique de confidentialité et les écrans disent alors que l'adresse sort. À compléter : « Ce qu'il ne peut pas faire » et « Données »

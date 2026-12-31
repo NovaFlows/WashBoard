@@ -64,11 +64,13 @@ describe('du bouton « Connecter » au premier appel', () => {
     Object.assign(etat.tables.washers[0], { slug: SLUG_DEMO })
     expect((await appel(access_token)).status).toBe(401)
   })
-  it('Muse : accepté sur AutoNett, refusé ailleurs', async () => {
+  it('Muse : accepté chez tous dès le Starter, refusé en Découverte', async () => {
     const corps = { demande: await demander('https://agent.meta.ai/api/hatch/oauth/callback'), accepte: true }
     expect((await autoriser(json(corps))).status).toBe(200)
     expect(etat.tables.connexions_ia[0].service).toBe('muse')
-    etat.tables.washers[0].slug = 'un-autre-laveur'
+    Object.assign(etat.tables.washers[0], { slug: 'un-autre-laveur', plan: 'starter' })
+    expect((await autoriser(json(corps))).status).toBe(200)
+    Object.assign(etat.tables.washers[0], { plan: 'decouverte' })
     expect((await autoriser(json(corps))).status).toBe(403)
   })
   it('« Refuser » ne crée rien', async () => {

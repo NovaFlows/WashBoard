@@ -49,7 +49,7 @@ export type GuideSection = {
 export const GUIDE_EQUIPE: GuideSection = {
   id: 'equipe-ia',
   title: 'Mon équipe (assistants IA)',
-  summary: 'Parler à vos collègues IA, dans WashBoard ou depuis Claude et ChatGPT.',
+  summary: 'Parler à vos collègues IA, dans WashBoard ou depuis Claude, ChatGPT et Muse.',
   entries: [
     {
       id: 'equipe-parler',
@@ -87,6 +87,12 @@ export const GUIDE_EQUIPE: GuideSection = {
       answer: "Oui, en plus. En bas de [Mon équipe](/dashboard/parametres/assistants/agents) (à droite sur ordinateur), touchez « Connecter » et suivez les étapes, une seule fois. Vous pourrez ensuite gérer WashBoard en parlant à votre Claude ou à votre ChatGPT, avec votre propre abonnement : cela n'entame pas la limite de votre équipe dans WashBoard.",
       keywords: ['claude', 'chatgpt', 'connecter', 'assistant', 'mcp', 'connecteur'],
     },
+    {
+      id: 'equipe-muse',
+      question: 'Puis-je parler à WashBoard dans WhatsApp ?',
+      answer: "Oui, avec Muse, l'assistant de Meta, gratuit pour l'essentiel. Dans [Mon équipe](/dashboard/parametres/assistants/agents) ou [Mes outils](/dashboard/parametres/outils), à partir du Starter, touchez « Muse, l’IA de Meta » et suivez les étapes, une seule fois : il faut installer l'application Muse. Vous demandez ensuite votre planning ou vos chiffres dans WhatsApp, à l'écrit ou en vocal. Muse ne répond pas à vos clients : c'est vous qui lui parlez. N'écrivez jamais votre mot de passe dans la discussion, il se tape seulement sur washboard.fr.",
+      keywords: ['muse', 'whatsapp', 'meta', 'vocal', 'assistant'],
+    },
   ],
 }
 
@@ -116,6 +122,13 @@ export const GUIDE: GuideSection[] = [
         answer:
           "Il n'y a qu'un seul lien : mettez le même [lien de réservation](/dashboard/parametres#lien-reservation) partout, sur Instagram, TikTok, Facebook et votre fiche Google. WashBoard reconnaît tout seul d'où vient chaque client, vous n'avez rien à changer.",
         keywords: ['instagram', 'tiktok', 'facebook', 'google', 'reseau', 'reseaux', 'bio'],
+      },
+      {
+        id: 'mes-outils',
+        question: 'À quoi sert « Mes outils » ?',
+        answer:
+          "C'est l'endroit où brancher ce que vous utilisez déjà : [Mes outils](/dashboard/parametres/outils), dans « Plus », à partir du Starter. Vous y trouvez Instagram, TikTok, Facebook et votre fiche Google, Google Agenda, Claude, ChatGPT et Muse, le Pixel Meta pour vos pubs, et Make si vous avez des relances automatiques. Chaque outil vous montre ses étapes, et « Branché » s'affiche quand WashBoard sait qu'il est relié. Rien n'est obligatoire.",
+        keywords: ['outil', 'outils', 'brancher', 'relier', 'make', 'integration', 'automatisation'],
       },
       {
         id: 'tester-page',

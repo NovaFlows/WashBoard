@@ -586,7 +586,7 @@ export type PlanCard = {
 
 /** Lignes des cartes marquées « Nouveau » (page d'accueil et écran Abonnement) : sorties de décembre 2026. */
 /** « Mon équipe » n'est annoncée qu'une fois ouverte à tous (lib/ia/ouverture.ts). */
-export const LIGNES_EQUIPE_IA: readonly string[] = ['Mon équipe : 8 collègues IA dans WashBoard', 'WashBoard dans votre Claude ou ChatGPT']
+export const LIGNES_EQUIPE_IA: readonly string[] = ['Mon équipe : 8 collègues IA dans WashBoard', 'WashBoard dans votre Claude, ChatGPT ou Muse (WhatsApp)']
 export const NOUVEAUTES_OFFRES: readonly string[] = [
   ...LIGNES_EQUIPE_IA,
   'Wash-E, l’assistant qui répond aux questions', 'Demandes de devis en ligne, avec photos', 'Abonnements et contrats signés en ligne',

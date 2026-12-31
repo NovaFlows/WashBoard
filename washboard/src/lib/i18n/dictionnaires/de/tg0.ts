@@ -18,6 +18,8 @@ export const tg0: Dictionnaire = {
   'Agenda et rendez-vous': 'Kalender und Termine',
   'Confirmer, terminer, bloquer des journées.': 'Bestätigen, abschließen, Tage blockieren.',
   'Comment confirmer un rendez-vous ?': 'Wie bestätige ich einen Termin?',
+  'À quoi sert « Mes outils » ?': 'Wozu dient „Meine Tools“?',
+  'C\'est l\'endroit où brancher ce que vous utilisez déjà : [Mes outils](/dashboard/parametres/outils), dans « Plus », à partir du Starter. Vous y trouvez Instagram, TikTok, Facebook et votre fiche Google, Google Agenda, Claude, ChatGPT et Muse, le Pixel Meta pour vos pubs, et Make si vous avez des relances automatiques. Chaque outil vous montre ses étapes, et « Branché » s\'affiche quand WashBoard sait qu\'il est relié. Rien n\'est obligatoire.': 'Hier verbinden Sie, was Sie bereits nutzen: [Meine Tools](/dashboard/parametres/outils), unter „Mehr“, ab dem Starter-Tarif. Sie finden dort Instagram, TikTok, Facebook und Ihr Google-Profil, Google Kalender, Claude, ChatGPT und Muse, das Meta-Pixel für Ihre Werbung sowie Make, falls Sie automatische Nachfassnachrichten nutzen. Jedes Tool zeigt Ihnen seine Schritte, und „Verbunden“ erscheint, sobald WashBoard weiß, dass es verknüpft ist. Nichts davon ist Pflicht.',
   'Comment connecter mon Google Agenda ?': 'Wie verbinde ich meinen Google Kalender?',
   'Que se passe-t-il quand je marque un RDV « terminé » ?': 'Was passiert, wenn ich einen Termin als „erledigt“ markiere?',
   'J’ai oublié de marquer un rendez-vous, que faire ?': 'Ich habe vergessen, einen Termin zu markieren – was tun?',

@@ -512,6 +512,20 @@ export type AccueilDemo = {
  *  jamais touché au réglage les voit tous, `today` mis à part (pas lu par `AccueilV2`). */
 const WIDGETS_DEMO: WidgetKey[] = ['stats', 'clients', 'upcoming', 'traffic', 'services', 'zone']
 
+/** Encaissé fabriqué, jour par jour, pour la carte de croissance. `tendance` : > 1, chaque mois fait
+ *  mieux que le précédent (courbe verte) ; < 1, moins bien (courbe grise). */
+export function encaisseParJourDemo(dateDuJour: string, tendance: number): Record<string, number> {
+  const parJour: Record<string, number> = {}
+  const fin = Date.parse(`${dateDuJour}T00:00:00Z`)
+  for (let i = 0; i < 730; i++) {
+    const d = new Date(fin - i * 86_400_000)
+    const alea = (i * 37 + 11) % 10
+    if (d.getUTCDay() === 0 || alea < 3) continue
+    parJour[d.toISOString().slice(0, 10)] = Math.round((90 + alea * 14) * tendance ** (-i / 30) * (i < 31 ? tendance : 1))
+  }
+  return parJour
+}
+
 export function jeuDeDonneesAccueilDemo(etat: EtatAccueilDemo): AccueilDemo {
   const dateDuJour = new Date().toLocaleDateString('en-CA')
 

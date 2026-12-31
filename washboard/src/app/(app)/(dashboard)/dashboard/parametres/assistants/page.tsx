@@ -17,7 +17,7 @@ export default async function AssistantsPage() {
   if (!iaOuverte(washer.slug)) notFound()
   if (!iaPermise(washer)) {
     const t = await getT()
-    return <OffreVerrouilleeV2 feature="assistants_ia" titre={t('Mon équipe')} description={t('Huit collègues IA vous aident dans WashBoard : agenda, prix, chiffres, réponses aux clients. Et vous pouvez aussi tout gérer en parlant à Claude ou ChatGPT.')} />
+    return <OffreVerrouilleeV2 feature="assistants_ia" titre={t('Mon équipe')} description={t('Huit collègues IA vous aident dans WashBoard : agenda, prix, chiffres, réponses aux clients. Et vous pouvez aussi tout gérer en parlant à Claude, ChatGPT ou Muse.')} />
   }
   redirect('/dashboard/parametres/assistants/agents')
 }

@@ -20,6 +20,9 @@ import { widgetsVisibles } from '@/lib/dashboardWidgets'
 import { countDistinctSessions } from '@/lib/funnelStats'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { ajouterJours, bornesInstants, jourParisDe } from '@/lib/chiffresPeriode'
+import { encaissementsDesFactures, type FactureManuelle } from '@/lib/chiffresArgent'
+import { debutCroissance, encaisseParJour } from '@/lib/croissanceCa'
+import { minuitParisUTC } from '@/lib/dateUtils'
 import { semaineAccueil } from '@/lib/semaineAccueil'
 import AccueilV2 from '@/components/dashboard/AccueilV2'
 import { lireEquipe } from '@/lib/ia/equipeServeur'
@@ -87,6 +90,10 @@ export default async function DashboardPage() {
   // jamais un calcul de fuseau réinventé ici.
   const bornesSemaine = bornesInstants({ type: 'semaine', ref: aujourdhui }, fuseau)
 
+  // Carte de croissance (ordinateur) : elle suit le widget Statistiques et l'offre qui ouvre le CA.
+  const avecCroissance = visibles.has('stats') && hasFeature(washer, 'ca_simple')
+  const debutCa = debutCroissance(aujourdhui)
+
   // Tout part en même temps : une seule attente réseau au lieu d'une file.
   //
   // Cette page chargeait TOUT l'historique du laveur, lignes complètes et
@@ -116,6 +123,8 @@ export default async function DashboardPage() {
     utiliseesCeMois,
     prospectsARappeler,
     equipe,
+    encaisses,
+    facturesPayees,
   ] = await Promise.all([
     // Les rendez-vous à venir restent lus en entier : c'est le travail des
     // jours qui viennent, et leur nombre est borné par la nature des choses.
@@ -215,6 +224,30 @@ export default async function DashboardPage() {
     demandesAbandonneesActives(washer) ? compterProspectsARappeler(admin, washer.id, 'dashboard') : Promise.resolve(0),
     // « Mon équipe » (agents IA), là où elle est ouverte.
     iaPermise(washer) ? lireEquipe(admin, washer.id) : Promise.resolve(undefined),
+    // Carte de croissance : l'encaissé de cette année et de la précédente, quatre colonnes seulement ;
+    // le navigateur n'en reçoit que la somme par jour.
+    avecCroissance
+      ? toutesLesLignes((debut, fin) => admin
+          .from('bookings')
+          .select('status, scheduled_at, booked_price, smart_discount, is_smart_slot')
+          .eq('washer_id', washer.id)
+          .eq('status', 'done')
+          .gte('scheduled_at', minuitParisUTC(debutCa, fuseau).toISOString())
+          .order('scheduled_at')
+          .order('id')
+          .range(debut, fin))
+      : Promise.resolve(null),
+    // Les factures écrites à la main et payées : même lecture que l'écran Chiffres.
+    avecCroissance
+      ? supabase
+          .from('documents')
+          .select('paye_le, emis_le, jour:contenu->prestation->>date, ttc:contenu->totaux->>ttc')
+          .eq('washer_id', washer.id)
+          .eq('genre', 'facture')
+          .not('paye_le', 'is', null)
+          .order('paye_le', { ascending: false })
+          .limit(2000)
+      : Promise.resolve(null),
   ])
 
   // Même règle que dans les Paramètres : un comptage en échec ne doit pas
@@ -228,6 +261,17 @@ export default async function DashboardPage() {
   if (services.error) logger.warn('dashboard.services_count_failed', { washerId: washer.id }, services.error)
   if (availabilities.error) logger.warn('dashboard.availabilities_count_failed', { washerId: washer.id }, availabilities.error)
   if (rdvSemaine.error) logger.warn('dashboard.semaine_widget.fetch_failed', { washerId: washer.id }, rdvSemaine.error)
+
+  // Une lecture ratée ne montre pas la carte : une courbe incomplète annoncerait une fausse baisse.
+  const erreurCroissance = encaisses?.error ?? facturesPayees?.error
+  if (erreurCroissance) logger.warn('dashboard.croissance.fetch_failed', { washerId: washer.id }, erreurCroissance)
+  const parJour = encaisses && facturesPayees && !erreurCroissance
+    ? encaisseParJour([
+        ...encaisses.data,
+        ...encaissementsDesFactures((facturesPayees.data ?? []) as unknown as FactureManuelle[])
+          .filter(f => f.scheduled_at.slice(0, 10) >= debutCa),
+      ], fuseau)
+    : null
 
   let terminesCeMois = 0
   let caCeMois = 0
@@ -405,6 +449,7 @@ export default async function DashboardPage() {
         configurationIncomplete={etapeDemarrage(progress) !== null}
         prospectsARappeler={prospectsARappeler}
         equipe={equipe}
+        encaisseParJour={parJour}
       />
     </>
   )

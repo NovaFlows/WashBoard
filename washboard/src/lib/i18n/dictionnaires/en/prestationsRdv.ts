@@ -16,4 +16,11 @@ export const prestationsRdv: Dictionnaire = {
   'Prix :': 'Price:',
   'Fin prévue :': 'Expected end:',
   'Attention : le rendez-vous suivant commence à {heure}.': 'Careful: the next appointment starts at {heure}.',
+  // « Nouveau rendez-vous » : options et « Autre option » (lib/optionsRendezVousManuel.ts).
+  'Autre option': 'Other option',
+  'Ex. shampoing des sièges': 'E.g. seat shampoo',
+  'Options comptées pour chacun des {n} véhicules.': 'Options counted for each of the {n} vehicles.',
+  'Indiquez le nom de l’autre option': 'Enter the name of the other option',
+  'Nom de l’option trop long': 'Option name too long',
+  'Indiquez le prix de l’autre option': 'Enter the price of the other option',
 }

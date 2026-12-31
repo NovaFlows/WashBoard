@@ -48,6 +48,7 @@ import { prevenirOutil } from '@/lib/liaisonServeur'
 import { AccordMetaSchema, signalerReservation } from '@/lib/metaConversions'
 import { genererJetonReservation, lienAnnulation } from '@/lib/bookingToken'
 import { remiseALaSaisie } from '@/lib/remiseLaveur'
+import { supplementsALaSaisie } from '@/lib/supplement'
 import { randomUUID } from 'crypto'
 import { z } from 'zod'
 import { getT } from '@/lib/i18n/serveur'
@@ -353,6 +354,11 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
   const isOwner = !!authUser && washer?.user_id === authUser.id && bookingData.saisie_par_laveur === true
   // Un client ne peut pas écrire une « note du laveur » (lib/noteLaveur.ts) : l'assistant du laveur la relirait comme la sienne.
   if (!isOwner && bookingData.notes) bookingData.notes = sansMarque(bookingData.notes)
+  // « Autre option » (nom et prix libres, lib/optionsRendezVousManuel.ts) : seulement quand le laveur saisit lui-même
+  // le rendez-vous. Celles qu'enverrait le formulaire public ont déjà été écartées par `optionsAuCatalogue` plus haut.
+  const supplements = isOwner ? supplementsALaSaisie(optionsRecues, randomUUID) : []
+  if (supplements.length > 0) selected_addons = [...(selected_addons ?? []), ...supplements]
+  const prix_supplements = supplements.reduce((total, s) => total + s.price, 0)
 
   // ── Anti-spam #3 : formulaire public envoyé par un humain (lib/antiRobot.ts) ──
   // Le laveur qui saisit dans son propre agenda n'envoie pas ces preuves.
@@ -880,7 +886,7 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     }
   }
 
-  const prix_calcule = prix_vehicules + prix_options - (promotion?.remise ?? 0) - (codePromo?.remise ?? 0) - (fidelite?.remise ?? 0)
+  const prix_calcule = prix_vehicules + prix_options + prix_supplements - (promotion?.remise ?? 0) - (codePromo?.remise ?? 0) - (fidelite?.remise ?? 0)
   // Le prix tapé par le laveur se compare au prix de la prestation, hors frais de déplacement :
   // c'est ce que montre son formulaire.
   const remise_laveur = isOwner ? remiseALaSaisie(prix_calcule, prixSaisi) : 0
@@ -1183,6 +1189,8 @@ export const POST = withErrorHandling('bookings.create', async (req: Request) =>
     data: {
       id, booked_price, jeton,
       ...(remise_laveur > 0 ? { remise_laveur } : {}),
+      // L'agenda du laveur ajoute le rendez-vous sans le relire : options telles qu'enregistrées (identifiants compris).
+      ...(isOwner ? { selected_addons: selected_addons ?? [], vehicles_detail: vehicles_detail ?? null } : {}),
       // La carte APRÈS cette réservation : la récompense utilisée n'est plus disponible.
       ...(fidelite && etatApres ? { fidelite: { jeton: fidelite.carte.jeton, remise: fidelite.remise, etat: etatApres, phrase: phraseCarte(etatApres, fidelite.reglages, tCarte), carte: fidelite.apparence, gain: tamponsPour({ vehicle_count: count }, fidelite.reglages.tampon_par_vehicule) } } : {}),
       ...(acompte ? { acompte: { montant: acompte.montant, liens: liensDePaiement(acompte.reglages.liens, acompte.montant), virement: virementPour(acompte.reglages, id), wero: weroPour(acompte.reglages), echeance: acompte.echeance, conditions: conditionsAcompte(acompte.reglages) } } : {}),

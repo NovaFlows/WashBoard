@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import {
   jeuDeDonneesDemo, jeuDeDonneesAccueilDemo, jeuDeDonneesAgendaDemo,
   jeuDeDonneesMessagesDemo, jeuDeDonneesPublicitesDemo, jeuDeDonneesChiffresDemo,
-  jeuDeDonneesDepensesDemo, jeuDeDonneesPlusDemo, jeuDeDonneesDocumentsDemo,
+  jeuDeDonneesDepensesDemo, jeuDeDonneesPlusDemo, jeuDeDonneesDocumentsDemo, encaisseParJourDemo,
 } from '@/lib/demo/jeuDeDonnees'
 import DemoDashboard from './DemoDashboard'
 
@@ -30,6 +30,8 @@ export const dynamic = 'force-dynamic'
 export default function DemoPage() {
   if (process.env.NODE_ENV === 'production') notFound()
 
+  const aujourdhui = new Date().toLocaleDateString('en-CA')
+
   return (
     <DemoDashboard
       donnees={jeuDeDonneesDemo()}
@@ -38,6 +40,8 @@ export default function DemoPage() {
         premierJour: jeuDeDonneesAccueilDemo('premier-jour'),
         quota: jeuDeDonneesAccueilDemo('quota'),
       }}
+      // Les deux couleurs de la carte de croissance : verte en « normal », grise en « quota atteint ».
+      croissance={{ normal: encaisseParJourDemo(aujourdhui, 1.12), premierJour: null, quota: encaisseParJourDemo(aujourdhui, 0.82) }}
       agenda={jeuDeDonneesAgendaDemo()}
       messages={jeuDeDonneesMessagesDemo()}
       publicites={jeuDeDonneesPublicitesDemo()}
