@@ -13,6 +13,8 @@ import { Feuille, BOUTON, CHAMP, ETIQUETTE, PRESSION, corps, corpsFort } from '@
 import { useT } from '@/components/i18n/I18nProvider'
 import ChampTelephone from '@/components/ui/ChampTelephone'
 import { useIndicatifLaveur } from '@/components/TelephoneLaveurContext'
+import { X } from 'lucide-react'
+import { MAX_AUTRES_OPTIONS, NOM_AUTRE_OPTION_MAX, cleOption, optionsDuService, prixAvantRemise, refusAutresOptions } from '@/lib/optionsRendezVousManuel'
 
 // Ajout d'un rendez-vous à la main, présentation v2 (voir CalendrierDashboardV2.tsx). Passe 7,
 // sous-lot 3. Toute la logique (validation, capacité d'équipe, avertissement de faisabilité du
@@ -43,13 +45,6 @@ function Champ({ id, label, children }: { id: string; label: string; children: R
       {children}
     </div>
   )
-}
-
-/** Prix calculé au catalogue pour la prestation et les véhicules choisis (même calcul que le hook). */
-function prixCatalogue(services: ServiceFull[], form: { service_id: string; vehicle_type: string; vehicle_count: number }): number | null {
-  const svc = services.find(s => s.id === form.service_id)
-  if (!svc) return null
-  return (svc.vehicle_price_overrides?.[form.vehicle_type] ?? svc.price) * form.vehicle_count
 }
 
 /** Ce que le client paiera, avec le prix normal rappelé à côté quand il y a une remise. */
@@ -107,7 +102,9 @@ export default function RendezVousManuelV2({
   // La remise se tape à part, comme sur un devis ; le prix envoyé est le prix normal moins elle.
   // Le texte vit ici : « 12, » n'est pas encore un nombre. Changer de prestation garde la remise.
   const [remise, setRemise] = useState('')
-  const normal = prixCatalogue(services, form) ?? form.booked_price
+  const svcChoisi = services.find(s => s.id === form.service_id)
+  // Prix au catalogue, options cochées et « autres options » comprises (lib/optionsRendezVousManuel.ts).
+  const normal = prixAvantRemise(svcChoisi, form) ?? form.booked_price
   const prix = Math.max(0, Math.round((normal - Math.max(0, montantNombre(remise) || 0)) * 100) / 100)
   useEffect(() => {
     if (form.booked_price !== prix) updateManual('booked_price', prix)
@@ -118,9 +115,25 @@ export default function RendezVousManuelV2({
     updateManual(cle, valeur)
   }
 
+  // Options de la prestation choisie, à cocher ; « Autre option » : un nom et un prix libres.
+  const optionsProposees = optionsDuService(svcChoisi)
+  const rubriques = [...new Set(optionsProposees.map(o => o.category?.trim() ?? ''))]
+  const avecRubriques = rubriques.filter(Boolean).length > 1
+  const prochaineAutre = useRef(0)
+  function basculerOption(cle: string) {
+    maj('options', form.options.includes(cle) ? form.options.filter(c => c !== cle) : [...form.options, cle])
+  }
+  function majAutre(cle: string, champ: 'nom' | 'prix', valeur: string) {
+    maj('autres_options', form.autres_options.map(o => (o.cle === cle ? { ...o, [champ]: valeur } : o)))
+  }
+  function ajouterAutre() {
+    prochaineAutre.current += 1
+    maj('autres_options', [...form.autres_options, { cle: `autre-${prochaineAutre.current}`, nom: '', prix: '' }])
+  }
+
   function refus(n: number): string | null {
     if (n === 0) return refusClientRendezVous(form, centreAuto) ?? refusSiretRendezVous(form)
-    if (n === 1) return form.service_id ? null : 'Sélectionnez une prestation'
+    if (n === 1) return form.service_id ? refusAutresOptions(form.autres_options) : 'Sélectionnez une prestation'
     return form.date && form.time ? null : 'Choisissez une date et une heure'
   }
 
@@ -422,6 +435,102 @@ export default function RendezVousManuelV2({
                   />
                 </Champ>
               </div>
+            </div>
+            {optionsProposees.length > 0 && (
+              <div role="group" aria-labelledby="rdvm-options-label">
+                <p id="rdvm-options-label" className={ETIQUETTE}>{tr('Options')}</p>
+                <div className="space-y-3">
+                  {rubriques.map(rubrique => (
+                    <div key={rubrique || '-'} className="flex flex-col gap-2">
+                      {avecRubriques && rubrique && <p className={`text-[12.5px] ${corpsFort} text-[color:var(--v2-color-gris)]`}>{rubrique}</p>}
+                      {optionsProposees.filter(o => (o.category?.trim() ?? '') === rubrique).map(o => {
+                        const cle = cleOption(o)
+                        const coche = form.options.includes(cle)
+                        return (
+                          <button
+                            key={cle}
+                            type="button"
+                            role="checkbox"
+                            aria-checked={coche}
+                            onClick={() => basculerOption(cle)}
+                            className={`flex min-h-11 w-full items-center gap-3 rounded-[var(--v2-radius-bouton)] border px-3.5 py-2 text-left text-[14.5px] ${corps} text-[color:var(--v2-color-encre)] transition-transform active:scale-[.98] ${
+                              coche ? 'border-[color:var(--v2-color-encre)]' : 'border-[color:var(--v2-filet-fort)]'
+                            }`}
+                            style={PRESSION}
+                          >
+                            <span
+                              aria-hidden
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border"
+                              style={coche ? { background: 'var(--v2-color-accent)', borderColor: 'var(--v2-color-accent)' } : { borderColor: 'var(--v2-filet-fort)' }}
+                            >
+                              {coche && (
+                                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M3.5 8.5l3 3 6-7" />
+                                </svg>
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1">{o.label}</span>
+                            {Number(o.price) > 0 && <span className={`shrink-0 tabular-nums ${corpsFort}`}>+{formatPrice(Number(o.price))}</span>}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ))}
+                </div>
+                {form.vehicle_count > 1 && form.options.length > 0 && (
+                  <p className={`mt-2 text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>
+                    {tr('Options comptées pour chacun des {n} véhicules.', { n: form.vehicle_count })}
+                  </p>
+                )}
+              </div>
+            )}
+            <div className="space-y-2">
+              {form.autres_options.map(o => (
+                <div key={o.cle} className="flex items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <label htmlFor={`rdvm-autre-nom-${o.cle}`} className={ETIQUETTE}>{tr('Autre option')}</label>
+                    <input
+                      id={`rdvm-autre-nom-${o.cle}`}
+                      type="text"
+                      autoComplete="off"
+                      maxLength={NOM_AUTRE_OPTION_MAX}
+                      placeholder={tr('Ex. shampoing des sièges')}
+                      value={o.nom}
+                      onChange={e => majAutre(o.cle, 'nom', e.target.value)}
+                      className={CHAMP}
+                    />
+                  </div>
+                  <div className="w-24 shrink-0">
+                    <label htmlFor={`rdvm-autre-prix-${o.cle}`} className={ETIQUETTE}>{tr('Prix (€)')}</label>
+                    <input
+                      id={`rdvm-autre-prix-${o.cle}`}
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="0,00"
+                      value={o.prix}
+                      onChange={e => majAutre(o.cle, 'prix', e.target.value)}
+                      className={`${CHAMP} text-right tabular-nums`}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => maj('autres_options', form.autres_options.filter(a => a.cle !== o.cle))}
+                    aria-label={tr('Retirer « {nom} »', { nom: o.nom.trim() || tr('Autre option') })}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--v2-radius-bouton)] text-[color:var(--v2-color-gris)] transition-colors hover:bg-[color:var(--v2-filet)]"
+                  >
+                    <X className="h-[18px] w-[18px]" aria-hidden />
+                  </button>
+                </div>
+              ))}
+              {form.autres_options.length < MAX_AUTRES_OPTIONS && (
+                <button
+                  type="button"
+                  onClick={ajouterAutre}
+                  className={`inline-flex min-h-11 items-center text-[14.5px] ${corpsFort} text-[color:var(--v2-color-accent)]`}
+                >
+                  + {tr('Autre option')}
+                </button>
+              )}
             </div>
             </div>
             <div className="space-y-3">

@@ -1,8 +1,9 @@
 import type { CentreAutoPublic } from '@/lib/centreAuto'
+import type { ServiceAddon } from '@/types'
 
 // Formes envoyées par `calendrier/page.tsx` à l'agenda, partagées par ses écrans et ses hooks.
 export type Service = { name: string; price: number; duration_minutes: number }
-export type ServiceFull = { id: string; name: string; price: number; duration_minutes: number; vehicle_price_overrides: Record<string, number>; category_id: string | null; vehicle_types: string[]; en_veille?: boolean | null }
+export type ServiceFull = { id: string; name: string; price: number; duration_minutes: number; vehicle_price_overrides: Record<string, number>; vehicle_duration_overrides?: Record<string, number> | null; category_id: string | null; vehicle_types: string[]; en_veille?: boolean | null; addons?: ServiceAddon[] | null }
 export type Category = { id: string; name: string; types: { id: string; name: string }[] }
 export type Booking = {
   id: string
