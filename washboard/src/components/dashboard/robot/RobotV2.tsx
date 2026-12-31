@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Phone } from 'lucide-react'
 import { BOUTON, CHAMP, ETIQUETTE, PRESSION, corps, corpsFort, titre } from '@/components/dashboard/FeuilleV2'
 import ListeReglagesV2, { type ReglagesListeProps } from '@/components/dashboard/ListeReglagesV2'
@@ -11,7 +11,7 @@ import { useT } from '@/components/i18n/I18nProvider'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { MAX_QUESTION, MAX_REPONSE, type QuestionRobot } from '@/lib/robot/regles'
 import type { EtatRobot } from '@/lib/robot/stockage'
-import EssaiRobot from './EssaiRobot'
+import EssaiRobot, { type CommandeEssai } from './EssaiRobot'
 
 // « Mon robot » : il répond aux clients avec ce que le laveur a rempli dans WashBoard, et lui passe la main quand il ne sait pas.
 
@@ -27,6 +27,8 @@ export default function RobotV2({ nom, etat, liste }: { nom: string; etat: EtatR
   const [enCours, setEnCours] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [ajout, setAjout] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const essai = useRef<CommandeEssai>(null)
 
   async function appeler(cle: string, url: string, methode: string, corpsJson?: unknown): Promise<boolean> {
     setEnCours(cle); setErreur(null)
@@ -36,6 +38,12 @@ export default function RobotV2({ nom, etat, liste }: { nom: string; etat: EtatR
       router.refresh()
       return true
     } catch { setErreur('Connexion impossible. Réessayez.'); return false } finally { setEnCours(null) }
+  }
+  /** Le laveur répond : la question est réglée (et retenue s'il le veut), puis le robot revient vers le client qui attend. */
+  async function repondre(q: QuestionRobot, reponse: string, retenir: string | null) {
+    setNote(null)
+    if (!await appeler(q.id, '/api/robot/questions', 'PATCH', { id: q.id, ...(retenir ? { question: retenir, reponse } : {}) })) return
+    if (!essai.current?.relancer({ question: q.question, reponse })) setNote('Cette conversation n’est plus dans l’essai : le robot n’a pas pu envoyer votre réponse.')
   }
   async function basculer() {
     if (await appeler('actif', '/api/robot', 'PUT', { actif: !actif })) setActif(!actif)
@@ -65,9 +73,10 @@ export default function RobotV2({ nom, etat, liste }: { nom: string; etat: EtatR
         </section>
 
         <section className={grandEcran ? '' : 'order-3'} aria-labelledby="robot-rappeler">
-          <h2 id="robot-rappeler" className={`mb-2.5 text-[17px] leading-tight ${titre}`}>{t('À rappeler')}{etat.enAttente.length > 0 && ` · ${etat.enAttente.length}`}</h2>
+          <h2 id="robot-rappeler" className={`mb-2.5 text-[17px] leading-tight ${titre}`}>{t('Questions en attente')}{etat.enAttente.length > 0 && ` · ${etat.enAttente.length}`}</h2>
+          {note && <p role="status" className={`mb-2.5 text-[14px] leading-snug ${corps}`}>{t(note)}</p>}
           {etat.enAttente.length === 0 ? <p className={`text-[14px] ${corps} ${GRIS}`}>{t('Personne n’attend de réponse.')}</p>
-            : <ul className="flex flex-col gap-2.5">{etat.enAttente.map(q => <Question key={q.id} q={q} occupe={enCours === q.id} onRegler={(question, reponse) => appeler(q.id, '/api/robot/questions', 'PATCH', { id: q.id, ...(reponse ? { question, reponse } : {}) })} />)}</ul>}
+            : <ul className="flex flex-col gap-2.5">{etat.enAttente.map(q => <Question key={q.id} q={q} occupe={enCours === q.id} onRegler={() => void appeler(q.id, '/api/robot/questions', 'PATCH', { id: q.id })} onRepondre={(reponse, retenir) => repondre(q, reponse, retenir)} />)}</ul>}
         </section>
 
         <section className={grandEcran ? '' : 'order-4'} aria-labelledby="robot-appris">
@@ -86,7 +95,7 @@ export default function RobotV2({ nom, etat, liste }: { nom: string; etat: EtatR
             : <button type="button" disabled={!etat.pret} onClick={() => setAjout(true)} className={`${BOUTON} w-full border border-[color:var(--v2-filet-fort)]`} style={PRESSION}>{t('Lui apprendre une réponse')}</button>}
         </section>
       </div>
-      <div className={grandEcran ? 'sticky top-5' : 'order-2'}><EssaiRobot nom={nom} actif={actif} onTransmis={() => router.refresh()} /></div>
+      <div className={grandEcran ? 'sticky top-5' : 'order-2'}><EssaiRobot ref={essai} nom={nom} actif={actif} onTransmis={() => router.refresh()} /></div>
     </div>
   </div>
 
@@ -97,26 +106,46 @@ export default function RobotV2({ nom, etat, liste }: { nom: string; etat: EtatR
   </div>
 }
 
-function Question({ q, occupe, onRegler }: { q: QuestionRobot; occupe: boolean; onRegler: (question?: string, reponse?: string) => Promise<boolean> }) {
+function Question({ q, occupe, onRegler, onRepondre }: { q: QuestionRobot; occupe: boolean; onRegler: () => void; onRepondre: (reponse: string, retenir: string | null) => Promise<void> }) {
   const t = useT()
   const [ouvert, setOuvert] = useState(false)
   return <li className={CARTE}>
     <p className={`text-[13px] ${corps} ${GRIS}`}>{q.essai ? t('Essai') : q.client ?? q.telephone ?? t('Client')}</p>
     <p className={`mt-0.5 text-[15px] leading-snug [overflow-wrap:anywhere] ${corpsFort}`}>{q.question}</p>
-    {ouvert ? <div className="mt-3"><Apprendre depart={q.question} occupe={occupe} onAnnuler={() => setOuvert(false)} onEnregistrer={async (question, reponse) => { await onRegler(question, reponse) }} /></div>
+    {ouvert ? <div className="mt-3"><Repondre question={q.question} occupe={occupe} onAnnuler={() => setOuvert(false)} onEnvoyer={onRepondre} /></div>
       : <div className="mt-3 flex flex-wrap gap-2">
         {q.telephone && <a href={`tel:${q.telephone}`} className={`${BOUTON} flex-1 gap-2 sm:flex-none border border-[color:var(--v2-filet-fort)]`} style={PRESSION}><Phone size={16} aria-hidden />{t('Appeler')}</a>}
-        <button type="button" onClick={() => setOuvert(true)} className={`${BOUTON} order-first w-full sm:order-none sm:w-auto text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('Lui apprendre la réponse')}</button>
-        <button type="button" disabled={occupe} onClick={() => void onRegler()} className={`${BOUTON} flex-1 sm:flex-none border border-[color:var(--v2-filet-fort)]`} style={PRESSION}>{t('C’est réglé')}</button>
+        <button type="button" onClick={() => setOuvert(true)} className={`${BOUTON} order-first w-full sm:order-none sm:w-auto text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('Répondre au client')}</button>
+        <button type="button" disabled={occupe} onClick={onRegler} className={`${BOUTON} flex-1 sm:flex-none border border-[color:var(--v2-filet-fort)]`} style={PRESSION}>{t('C’est réglé')}</button>
       </div>}
   </li>
 }
 
-function Apprendre({ depart = '', occupe, onAnnuler, onEnregistrer }: { depart?: string; occupe: boolean; onAnnuler: () => void; onEnregistrer: (question: string, reponse: string) => Promise<void> }) {
+function Repondre({ question: depart, occupe, onAnnuler, onEnvoyer }: { question: string; occupe: boolean; onAnnuler: () => void; onEnvoyer: (reponse: string, retenir: string | null) => Promise<void> }) {
   const t = useT()
-  const [question, setQuestion] = useState(depart)
   const [reponse, setReponse] = useState('')
-  return <form className={depart ? '' : CARTE} onSubmit={e => { e.preventDefault(); void onEnregistrer(question.trim(), reponse.trim()) }}>
+  const [retenir, setRetenir] = useState(true)
+  const [question, setQuestion] = useState(depart)
+  return <form onSubmit={e => { e.preventDefault(); void onEnvoyer(reponse.trim(), retenir ? question.trim() : null) }}>
+    <label className="block"><span className={ETIQUETTE}>{t('Votre réponse au client')}</span><textarea required maxLength={MAX_REPONSE} value={reponse} onChange={e => setReponse(e.target.value)} className={ZONE} /></label>
+    <p className={`mt-1.5 text-[13px] leading-snug ${corps} ${GRIS}`}>{t('Le robot l’envoie au client avec ses mots, puis continue la conversation.')}</p>
+    <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
+      <input type="checkbox" checked={retenir} onChange={e => setRetenir(e.target.checked)} className="h-5 w-5 shrink-0" style={{ accentColor: 'var(--v2-color-accent)' }} />
+      <span className="min-w-0"><span className={`block text-[14.5px] leading-snug ${corpsFort}`}>{t('Retenir pour les prochains clients')}</span><span className={`block text-[13px] leading-snug ${corps} ${GRIS}`}>{t('Décochez si votre réponse ne vaut que pour ce client, comme un horaire.')}</span></span>
+    </label>
+    {retenir && <label className="mt-2 block"><span className={ETIQUETTE}>{t('Quand un client demande')}</span><textarea required maxLength={MAX_QUESTION} value={question} onChange={e => setQuestion(e.target.value)} className={ZONE} /></label>}
+    <div className="mt-3 flex gap-2">
+      <button type="submit" disabled={occupe || !reponse.trim() || (retenir && !question.trim())} className={`${BOUTON} flex-1 text-[color:var(--v2-color-sur-accent)]`} style={{ ...PRESSION, background: 'var(--v2-color-accent)' }}>{t('Envoyer au client')}</button>
+      <button type="button" onClick={onAnnuler} className={`${BOUTON} border border-[color:var(--v2-filet-fort)]`} style={PRESSION}>{t('Annuler')}</button>
+    </div>
+  </form>
+}
+
+function Apprendre({ occupe, onAnnuler, onEnregistrer }: { occupe: boolean; onAnnuler: () => void; onEnregistrer: (question: string, reponse: string) => Promise<void> }) {
+  const t = useT()
+  const [question, setQuestion] = useState('')
+  const [reponse, setReponse] = useState('')
+  return <form className={CARTE} onSubmit={e => { e.preventDefault(); void onEnregistrer(question.trim(), reponse.trim()) }}>
     <label className="block"><span className={ETIQUETTE}>{t('Quand un client demande')}</span><textarea required maxLength={MAX_QUESTION} value={question} onChange={e => setQuestion(e.target.value)} placeholder={t('Est-ce que vous faites les plafonniers en tissu ?')} className={ZONE} /></label>
     <label className="mt-3 block"><span className={ETIQUETTE}>{t('Le robot répond')}</span><textarea required maxLength={MAX_REPONSE} value={reponse} onChange={e => setReponse(e.target.value)} placeholder={t('Oui, à partir de 60 €, selon l’état du tissu.')} className={ZONE} /></label>
     <div className="mt-3 flex gap-2">

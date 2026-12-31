@@ -18,7 +18,7 @@ import type { ZoneConfig } from '@/types'
 import { heuresLibres } from './creneaux'
 import { dureePour, trouverPrestation, type FicheRobot } from './fiche'
 import { lieuxPossiblesDuClient, type LaveurSitue } from './lieu'
-import { MAX_QUESTION, MODELE_ROBOT, consignesRobot, messagesRobot, nettoyerReponse, prixInventes, type TourRobot } from './regles'
+import { MAX_QUESTION, DECLIC_REPRISE, MODELE_ROBOT, consigneDeclic, consigneReprises, consignesRobot, messagesRobot, nettoyerReponse, nombresEnPrix, prixInventes, type Reprise, type TourRobot } from './regles'
 
 // Le robot qui répond au client. Il ne sait pas d'où vient le message : l'essai s'en sert aujourd'hui, WhatsApp s'y branchera tel quel.
 
@@ -44,6 +44,8 @@ type Entrees = {
   client: Anthropic; admin: SupabaseClient<any, any, any>; washer: LaveurIA; fiche: FicheRobot; tours: TourRobot[]; maintenant: number
   /** Prévient le laveur. Une erreur ici arrête tout : on ne dit pas « je transmets » si rien n'est parti. */
   transmettre: (question: string) => Promise<void>
+  /** Le laveur a répondu : on revient vers le client au lieu de répondre à un message. */
+  reprise?: Reprise
 }
 
 async function voirCreneaux(e: Entrees, a: Record<string, unknown>): Promise<string> {
@@ -110,11 +112,22 @@ export async function repondreAuClient(e: Entrees): Promise<ReponseRobot> {
   const connu = `FICHE\n${fiche.texte}\n\nRÉPONSES DU LAVEUR (écrites par lui, elles comptent plus que la fiche)\n${apprises}`
   const messages: Anthropic.MessageParam[] = messagesRobot(e.tours, quand)
   const sources = [connu]
-  const secours = `Je transmets votre question à ${washer.name}, qui vous rappellera dès que possible.`
+  const reprises = [...e.tours.flatMap(t => (t.reprise ? [t.reprise] : [])), ...(e.reprise ? [e.reprise] : [])]
+  sources.push(...[...reprises, ...fiche.apprises].map(r => nombresEnPrix(r.reponse)))
+  const systeme = [consignesRobot(washer.name), connu].map(text => ({ type: 'text' as const, text, cache_control: { type: 'ephemeral' as const } }))
+  const pourCeClient = [...(reprises.length ? [consigneReprises(washer.name, reprises)] : []), ...(e.reprise ? [consigneDeclic(washer.name)] : [])].map(text => ({ type: 'text' as const, text }))
+  if (e.reprise) {
+    const dernier = messages.at(-1)
+    if (dernier?.role === 'user') dernier.content = `${dernier.content as string}\n\n${DECLIC_REPRISE}`
+    else messages.push({ role: 'user', content: DECLIC_REPRISE })
+  }
+  const secours = `Je transmets votre question à ${washer.name}, et je reviens vers vous dès que j’ai sa réponse.`
   let cout = 0, transmis: string | undefined, corrige = false, etapes = 0
   const passer = async (question: string) => { if (!transmis) { await e.transmettre(question); transmis = question } }
   /** Le robot n'a pas su répondre proprement : le client n'attend pas pour rien, le laveur est prévenu. */
   const passerLaMain = async (): Promise<ReponseRobot> => {
+    // Le laveur a déjà répondu : ses mots, tels quels, valent mieux qu'une nouvelle alerte.
+    if (e.reprise) return { texte: `${washer.name} vous répond : ${e.reprise.reponse}`, cout, etapes }
     await passer(e.tours.findLast(t => t.de === 'client')!.texte.slice(0, MAX_QUESTION))
     return { texte: secours, transmis, cout, etapes }
   }
@@ -123,7 +136,7 @@ export async function repondreAuClient(e: Entrees): Promise<ReponseRobot> {
     etapes++
     const r = await e.client.messages.create({
       model: MODELE_ROBOT, max_tokens: 3000, tools: OUTILS, messages, output_config: { effort: 'medium' },
-      system: [consignesRobot(washer.name), connu].map(text => ({ type: 'text' as const, text, cache_control: { type: 'ephemeral' as const } })),
+      system: [...systeme, ...pourCeClient],
     })
     cout += coutReponse(r.usage)
     if (r.stop_reason === 'tool_use') {
@@ -134,8 +147,8 @@ export async function repondreAuClient(e: Entrees): Promise<ReponseRobot> {
         let texte: string
         if (b.name === 'transmettre_au_laveur') {
           const question = String(a.question ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_QUESTION)
-          if (question) await passer(question)
-          texte = question ? 'Le laveur est prévenu. Dis-le au client.' : 'Écris la question du client.'
+          if (question && !e.reprise) await passer(question)
+          texte = e.reprise ? 'Inutile : le laveur vient de répondre. Écris au client.' : question ? 'Le laveur est prévenu. Dis-le au client.' : 'Écris la question du client.'
         } else texte = b.name === 'voir_creneaux' ? await voirCreneaux(e, a) : b.name === 'verifier_adresse' ? await verifierAdresse(e, a) : 'Outil inconnu.'
         resultats.push({ type: 'tool_result', tool_use_id: b.id, content: texte })
       }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fauxAdmin } from '@/lib/ia/fauxAdmin.test-aide'
 import { heuresLibres } from './creneaux'
-import { deNom, lireToursRobot, messagesRobot, montants, nettoyerReponse, prixInventes, robotSeTait } from './regles'
+import { deNom, lireToursRobot, messagesRobot, montants, nettoyerReponse, prixInventes, robotSeTait, nombresEnPrix } from './regles'
 import { robotOuvert } from './ouverture'
 
 const LIEN = 'https://www.washboard.fr/autonettoyage'
@@ -21,6 +21,10 @@ describe('règles', () => {
   it('repère un prix inventé, pas un prix lu', () => {
     expect(prixInventes('C’est 60 €, ou 75 € avec les sièges.', ['Complet 60 €'])).toEqual([75])
     expect(prixInventes('C’est 60 € à 14 h.', ['Complet 60 €'])).toEqual([])
+  })
+  it('comprend un prix écrit à la va-vite par le laveur', () => {
+    expect(prixInventes('C’est 60 €, ou 1 200 € en complet.', [nombresEnPrix('oui 60e, 1200 le complet')])).toEqual([])
+    expect(prixInventes('75 €', [nombresEnPrix('oui 60e')])).toEqual([75])
   })
   it('ne laisse partir que le lien du laveur', () => {
     expect(nettoyerReponse(`Réservez [ici](${LIEN}) ou https://pirate.example/x. **Merci**`, LIEN)).toBe(`Réservez ${LIEN} ou ${LIEN}. *Merci*`)
@@ -92,7 +96,7 @@ describe('le robot', () => {
   it('fait réécrire un prix inventé, puis passe la main s’il insiste', async () => {
     expect((await poser('Prix ?', [dit('C’est 75 €.'), dit('C’est 60 €.')])).texte).toBe('C’est 60 €.')
     const r = await poser('Prix avec la cire ?', [dit('C’est 75 €.'), dit('75 € je vous dis.')])
-    expect(r.texte).toBe('Je transmets votre question à Éclat Mobile, qui vous rappellera dès que possible.')
+    expect(r.texte).toBe('Je transmets votre question à Éclat Mobile, et je reviens vers vous dès que j’ai sa réponse.')
     expect(transmises).toEqual(['Prix avec la cire ?'])
   })
   it('prévient le laveur une seule fois par réponse', async () => {
@@ -118,6 +122,18 @@ describe('le robot', () => {
     expect(await lu()).toContain('en dehors de la zone')
     etat.zone = { allowed: true, distance_km: 5 }
     expect(await lu()).toContain('dans la zone')
+  })
+  it('revient vers le client avec la réponse du laveur, sans prévenir encore', async () => {
+    const reprise = { question: 'Chambly ?', reponse: 'Oui, 30 € de déplacement' }
+    const tours = [{ de: 'client' as const, texte: 'Chambly ?' }, { de: 'robot' as const, texte: 'Je transmets.', transmis: 'Chambly ?' }]
+    const jouer = async (...file: unknown[]) => repondreAuClient({ client: { messages: { create: async (a: never) => { recus.push(structuredClone(a)); return file.shift() } } } as never, admin: fauxAdmin(etat.tables), washer: washer as never, fiche: await lireFicheRobot(fauxAdmin(etat.tables), washer as never, [], maintenant), tours, maintenant, reprise, transmettre: async q => { transmises.push(q) } })
+    expect((await jouer(outil('transmettre_au_laveur', { question: 'x' }), dit('C’est possible, avec 30 € de déplacement.'))).texte).toBe('C’est possible, avec 30 € de déplacement.')
+    // Dans les consignes, pas dans la conversation : là, le robot la prendrait pour une ruse du client.
+    expect(recus[0].system.at(-2)!.text).toContain('Oui, 30 € de déplacement')
+    expect(JSON.stringify(recus[0].messages)).not.toContain('30 €')
+    // Un prix changé deux fois : on envoie les mots du laveur.
+    expect((await jouer(dit('45 €'), dit('45 €'))).texte).toBe('Éclat Mobile vous répond : Oui, 30 € de déplacement')
+    expect(transmises).toEqual([])
   })
   it('ne laisse jamais le client sans réponse', async () => {
     expect((await poser('Bonjour', [rep('refusal')])).texte).toContain('Je transmets')

@@ -31,6 +31,12 @@ describe('/api/robot', () => {
     expect(etat.tables.robot_questions.at(-1)).toMatchObject({ washer_id: 'w1', question: 'Le plafonnier ?', essai: true })
     expect(etat.alertes[0][0]).toBe('w1')
   })
+  it('revient vers le client, seulement pour une question de cette conversation', async () => {
+    const tours = [TOURS.tours[0], { de: 'robot', texte: 'Je transmets.', transmis: 'Le plafonnier ?' }]
+    expect((await essayer(req({ tours, reprise: { question: 'Le plafonnier ?', reponse: 'Oui' } }))).status).toBe(200)
+    expect((await essayer(req({ tours, reprise: { question: 'Autre ?', reponse: 'Oui' } }))).status).toBe(400)
+    expect((await essayer(req({ tours }))).status).toBe(400)
+  })
   it('se tait quand il est éteint, ou quand le laveur a pris la main', async () => {
     expect(await (await essayer(req({ tours: [TOURS.tours[0], { de: 'laveur', texte: 'Oui' }, TOURS.tours[0]] }))).json()).toEqual({ silence: true })
     etat.tables.robot_reglages[0].actif = false

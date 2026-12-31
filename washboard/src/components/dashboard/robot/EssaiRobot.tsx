@@ -1,10 +1,10 @@
 'use client'
 
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { ArrowUp, Bot } from 'lucide-react'
 import { corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { useT } from '@/components/i18n/I18nProvider'
-import { MAX_MESSAGE, robotSeTait, type TourRobot } from '@/lib/robot/regles'
+import { MAX_MESSAGE, robotSeTait, type Reprise, type TourRobot } from '@/lib/robot/regles'
 
 // Le laveur joue le client. Bulles vertes à droite : ce qu'il écrit en tant que client, comme sur son propre WhatsApp.
 
@@ -17,9 +17,19 @@ function Texte({ texte }: { texte: string }) {
     m.startsWith('http') ? <a key={i} href={m} target="_blank" rel="noopener noreferrer" className="underline">{m}</a> : /^\*.+\*$/.test(m) ? <strong key={i} className={corpsFort}>{m.slice(1, -1)}</strong> : m)}</span>
 }
 
-export default function EssaiRobot({ nom, actif, onTransmis }: { nom: string; actif: boolean; onTransmis: () => void }) {
+/** `relancer` : le laveur a répondu, le robot revient vers le client. `false` si ce client n'est plus dans l'essai. */
+export type CommandeEssai = { relancer: (r: Reprise) => boolean }
+
+export default function EssaiRobot({ nom, actif, onTransmis, ref }: { nom: string; actif: boolean; onTransmis: () => void; ref?: Ref<CommandeEssai> }) {
   const t = useT()
   const [tours, setTours] = useState<TourRobot[]>([])
+  /** La même liste, lisible pendant qu'une réponse est en route. */
+  const aJour = useRef<TourRobot[]>([])
+  const poser = (suite: TourRobot[]) => { aJour.current = suite; setTours(suite) }
+  /** Une seule réponse à la fois : la relance attend celle qui s'écrit. */
+  const enRoute = useRef<Promise<void>>(Promise.resolve())
+  const derniere = useRef<Reprise | undefined>(undefined)
+  const cadre = useRef<HTMLElement>(null)
   const [saisie, setSaisie] = useState('')
   const [ecrit, setEcrit] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -32,29 +42,37 @@ export default function EssaiRobot({ nom, actif, onTransmis }: { nom: string; ac
 
   useEffect(() => { liste.current?.scrollTo({ top: liste.current.scrollHeight }) }, [tours.length, ecrit, erreur])
 
-  async function demander(suite: TourRobot[]) {
+  async function demander(suite: TourRobot[], reprise?: Reprise) {
+    derniere.current = reprise
     const celle = conversation.current
     setEcrit(true); setErreur(null)
     try {
-      const r = await fetch('/api/robot/essai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tours: suite }) })
+      const r = await fetch('/api/robot/essai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tours: suite, reprise }) })
       const j = await r.json().catch(() => null) as { texte?: string; transmis?: string; error?: string } | null
       if (j?.transmis) onTransmis()
       if (celle !== conversation.current) return
       if (!r.ok) setErreur(j?.error ?? 'Le robot n’a pas réussi à répondre. Réessayez.')
-      else if (j?.texte) setTours([...suite, { de: 'robot', texte: j.texte, ...(j.transmis ? { transmis: j.transmis } : {}) }])
+      else if (j?.texte) poser([...suite, { de: 'robot', texte: j.texte, ...(j.transmis ? { transmis: j.transmis } : {}), ...(reprise ? { reprise } : {}) }])
     } catch { if (celle === conversation.current) setErreur('Connexion impossible. Réessayez.') } finally { if (celle === conversation.current) setEcrit(false) }
   }
   function envoyer(texte: string) {
     const propre = texte.trim()
     if (!propre || ecrit) return
     const suite: TourRobot[] = [...tours, { de: laveur ? 'laveur' : 'client', texte: propre }]
-    setTours(suite); setSaisie(''); setLaveur(false)
-    if (!laveur && !seTait && actif) void demander(suite)
+    poser(suite); setSaisie(''); setLaveur(false)
+    if (!laveur && !seTait && actif) enRoute.current = demander(suite)
   }
-  function recommencer() { conversation.current++; setTours([]); setErreur(null); setEcrit(false); setLaveur(false) }
+  useImperativeHandle(ref, () => ({ relancer(r) {
+    if (!actif || robotSeTait(aJour.current) || !aJour.current.some(m => m.transmis === r.question)) return false
+    const celle = conversation.current
+    enRoute.current = enRoute.current.then(() => (celle === conversation.current ? demander(aJour.current, r) : undefined))
+    cadre.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    return true
+  } }))
+  function recommencer() { conversation.current++; poser([]); setErreur(null); setEcrit(false); setLaveur(false) }
 
   const invite = t(laveur ? 'Votre réponse au client' : 'Écrivez comme un client')
-  return <section aria-label={t('Essayer mon robot')} className="overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-fond)]">
+  return <section ref={cadre} aria-label={t('Essayer mon robot')} className="overflow-hidden rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet-fort)] bg-[color:var(--v2-color-fond)]">
     <header className="flex items-center gap-2.5 px-3.5 py-2.5 text-white" style={{ background: '#075E54' }}>
       <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20"><Bot size={20} /></span>
       <div className="min-w-0 flex-1">
@@ -78,7 +96,7 @@ export default function EssaiRobot({ nom, actif, onTransmis }: { nom: string; ac
         {m.transmis && <p className={`self-center px-2 text-center text-[12.5px] leading-snug ${corps} ${GRIS}`}>{t('Vous êtes prévenu : {question}', { question: m.transmis })}</p>}
         {m.de === 'laveur' && <p className={`self-center px-2 text-center text-[12.5px] leading-snug ${corps} ${GRIS}`}>{t('Vous avez pris la main : le robot se tait dans cette conversation.')}</p>}
       </Fragment>)}
-      {erreur && <p role="alert" className={`text-[14px] ${corps}`} style={{ color: 'var(--v2-color-rouge)' }}>{t(erreur)} <button type="button" onClick={() => void demander(tours)} className={`min-h-11 underline ${corpsFort}`}>{t('Réessayer')}</button></p>}
+      {erreur && <p role="alert" className={`text-[14px] ${corps}`} style={{ color: 'var(--v2-color-rouge)' }}>{t(erreur)} <button type="button" onClick={() => { enRoute.current = demander(aJour.current, derniere.current) }} className={`min-h-11 underline ${corpsFort}`}>{t('Réessayer')}</button></p>}
     </div>
 
     <form onSubmit={e => { e.preventDefault(); envoyer(saisie) }} className="border-t border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-3 pb-2 pt-3">
