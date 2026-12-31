@@ -30,6 +30,8 @@ import type { JourSemaine } from '@/lib/semaineAccueil'
 import { repartirProchains } from '@/lib/prochainsAccueil'
 import { adresseAvecLieu } from '@/lib/centreAuto'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
+import CroissanceCaV2 from '@/components/dashboard/CroissanceCaV2'
+import type { EncaisseParJour } from '@/lib/croissanceCa'
 import EquipeAccueilV2 from '@/components/ia/EquipeAccueilV2'
 import type { Membre } from '@/lib/ia/equipe'
 import { CarteParrainageV2, CelebrationParrainageV2 } from '@/components/dashboard/ParrainageAccueilV2'
@@ -317,6 +319,9 @@ type Props = {
   prospectsARappeler?: number
   /** « Mon équipe » (agents IA) ; absente = pas ouverte sur ce compte. */
   equipe?: readonly Membre[]
+  /** Encaissé jour par jour depuis le 1er janvier de l'année dernière, pour la carte de croissance
+   *  (ordinateur seulement). `null` : offre sans chiffre d'affaires, widget masqué ou lecture ratée. */
+  encaisseParJour?: EncaisseParJour | null
   /** Accueil d'un employé (offre Business) : ses seuls rendez-vous, sans prix ni chiffres de l'entreprise,
    *  liens vers son agenda (/employe/calendrier). Le serveur n'envoie de toute façon ni prix ni widget. */
   employe?: boolean
@@ -362,6 +367,7 @@ function AccueilInterne({
   aideParWashE = false,
   prospectsARappeler = 0,
   equipe,
+  encaisseParJour = null,
 }: Props) {
   const t = useT()
   const loc = useLocale()
@@ -435,6 +441,11 @@ function AccueilInterne({
   // de la jauge (`etatJauge`, partagé) — jamais une seconde lecture du seuil.
   const { depasse: quotaDepasse, derniere: quotaDerniere } = etatJauge(jauge.utilisees, jauge.quota)
   const upsell = grandEcran && !premierJour && (quotaDepasse || quotaDerniere)
+
+  // Rien d'encaissé en deux ans : pas de courbe plate à zéro chez un laveur qui débute.
+  const croissanceCa = grandEcran && !employe && !premierJour && encaisseParJour && Object.keys(encaisseParJour).length > 0
+    ? encaisseParJour
+    : null
 
   // La colonne « activité » du jour : héros, le reste de la journée, à confirmer — strictement
   // le même JSX qu'avant cette passe. En variable plutôt qu'inline pour pouvoir la poser SOIT
@@ -526,7 +537,8 @@ function AccueilInterne({
     <BlocsOptionnels
       widgets={widgets}
       rdvProchains={ensuite}
-      stats={stats}
+      // La carte de croissance porte déjà le chiffre d'affaires du mois : pas deux fois sur l'écran.
+      stats={stats && croissanceCa ? { ...stats, caCeMois: null } : stats}
       clients={clients}
       trafic={trafic}
       prestationTop={prestationTop}
@@ -606,7 +618,10 @@ function AccueilInterne({
         //     « Cette semaine » ne s'affichent — la colonne de droite est une disposition de
         //     grand écran, pas un contenu qui manquerait sur un téléphone qui ne l'a jamais eu.
         <div className="mt-6 grid grid-cols-[minmax(0,1fr)_340px] gap-[26px] items-start">
-          <div className="wb-cascade">{premierJour ? demarrage : colonneActivite}</div>
+          <div className="wb-cascade">
+            {croissanceCa && <CroissanceCaV2 parJour={croissanceCa} aujourdhui={dateDuJour} />}
+            {premierJour ? demarrage : colonneActivite}
+          </div>
           <div className="wb-cascade">
             {premierJour ? (
               <ApercuPageV2 />
@@ -659,7 +674,7 @@ function DemainV2({ rdv, demainStr }: { rdv: RdvAccueil[]; demainStr: string }) 
   const t = useT()
   const loc = useLocale()
   return (
-    <div>
+    <div className="mb-6">
       <TitreSection>{t('Demain, {jourLong}', { jourLong: jourLong(demainStr, loc) })}</TitreSection>
       <CarteListe>
         {rdv.map(b => {

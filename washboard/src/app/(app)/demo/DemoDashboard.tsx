@@ -335,9 +335,10 @@ function useDonneesAssistanceDemo(threads: SupportThread[]) {
  *  (`ClientsViewV2`, `AccueilV2`), nourris des jeux de données fabriqués côté serveur
  *  (`jeuDeDonneesDemo()`/`jeuDeDonneesAccueilDemo()`, appelés une fois par `page.tsx` pour que
  *  les dates relatives (« cette semaine », « demain ») restent cohérentes sur toute la page). */
-export default function DemoDashboard({ donnees, accueil, agenda, messages, publicites, chiffres, depenses, plus, documents }: {
+export default function DemoDashboard({ donnees, accueil, croissance, agenda, messages, publicites, chiffres, depenses, plus, documents }: {
   donnees: Donnees
   accueil: AccueilTroisEtats
+  croissance: Record<EtatAujourdhui, Record<string, number> | null>
   agenda: AgendaDonnees
   messages: MessagesDonnees
   publicites: PublicitesDonnees
@@ -386,6 +387,7 @@ export default function DemoDashboard({ donnees, accueil, agenda, messages, publ
           rdvDemain={donneesAccueil.rdvDemain}
           demainStr={donneesAccueil.demainStr}
           configurationIncomplete={donneesAccueil.configurationIncomplete}
+          encaisseParJour={croissance[etat]}
         />
       ) : ecran === 'agenda' ? (
         <CalendrierDashboardV2

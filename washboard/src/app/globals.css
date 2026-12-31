@@ -200,6 +200,7 @@ body.wb-dashboard-active {
      ont été corrigés, voir leur en-tête. */
   --v2-color-sur-accent: #FFFFFF;
   --v2-color-vert: #127A4B;
+  --v2-color-croissance: #127A4B; /* courbe de croissance de l'accueil : le vert, éclairci en sombre */
   --v2-color-ambre: #9A5B00;
   --v2-color-rouge: #B3261E;
   /* Encre atténuée — barres des graphiques de Chiffres quand une autre barre
@@ -348,6 +349,7 @@ body.wb-dashboard-active {
      #6E9FD0, voir le README de la maquette bureau. `--v2-color-sur-accent` passe donc à une
      encre foncée plutôt que du blanc : du blanc sur CE bleu clair retombait à 2,8:1. */
   --v2-color-accent: #6E9FD0;
+  --v2-color-croissance: #3DBE86;
   --v2-color-sur-accent: #0E1A26;
 
   /* Filet sombre — [mesuré] sur le filet interne d'une carte (page_17.png,
@@ -426,7 +428,13 @@ body.wb-dashboard-active {
 .wb-cascade > :nth-child(6) { animation-delay: 340ms; }
 .wb-cascade > :nth-child(n + 7) { animation-delay: 400ms; }
 .wb-barre-avance { transform-origin: left; animation: wb-barre-avance 700ms 200ms var(--v2-ease-out) backwards; }
+/* Courbe de croissance de l'accueil : elle se dessine de gauche à droite, puis son point apparaît. */
+@keyframes wb-courbe { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px); } }
+.wb-courbe { animation: wb-courbe 1000ms 150ms var(--v2-ease-out) backwards; }
+.wb-courbe-point { animation: wb-page-entre 260ms 800ms var(--v2-ease-out) backwards; }
 @media (prefers-reduced-motion: reduce) {
+  .wb-courbe,
+  .wb-courbe-point,
   #main-content > *,
   .wb-bloc,
   .wb-cascade > *:not(.wb-cascade),
