@@ -77,6 +77,26 @@ export function ajouterSupplement(rdv: RdvAvecSupplements, saisie: { motif: unkn
   return verdict(rdv, montant, libelle, [...(rdv.selected_addons ?? []), { id: PREFIXE_SUPPLEMENT + id, label: libelle, price: montant, category: 'supplement' }])
 }
 
+/** « Autre option » tapée par le laveur dans « Nouveau rendez-vous » (lib/optionsRendezVousManuel.ts, 2026-12-31) :
+ *  un nom et un prix libres, rangés comme un supplément (comptés une fois, sans durée). Relus ici, jamais repris tels
+ *  quels : nom nettoyé, prix relu, identifiant refait, cinq au plus. Une ligne sans nom ou sans prix est écartée.
+ *  Ouvert à tous les laveurs, contrairement au bouton « Ajouter un supplément » de la fiche. */
+export function supplementsALaSaisie(
+  recues: readonly { id?: unknown; label?: unknown; price?: unknown }[] | null | undefined,
+  nouvelId: () => string,
+): ServiceAddon[] {
+  const sortie: ServiceAddon[] = []
+  for (const o of recues ?? []) {
+    if (sortie.length >= MAX_SUPPLEMENTS) break
+    if (typeof o.id !== 'string' || !o.id.startsWith(PREFIXE_SUPPLEMENT)) continue
+    const nom = typeof o.label === 'string' ? o.label.trim().replace(/\s+/g, ' ') : ''
+    const prix = lireMontant(o.price)
+    if (!nom || nom.length > MOTIF_MAX || !prix) continue
+    sortie.push({ id: PREFIXE_SUPPLEMENT + nouvelId(), label: nom, price: prix, category: 'supplement' })
+  }
+  return sortie
+}
+
 export function retirerSupplement(rdv: RdvAvecSupplements, id: unknown): VerdictSupplement {
   const non = refus(rdv)
   if (non) return non

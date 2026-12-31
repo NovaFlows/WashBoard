@@ -469,6 +469,31 @@ describe('POST /api/bookings — le laveur qui saisit son propre rendez-vous', (
     await poster({ saisie_par_laveur: true, booked_price: 60 })
     expect(rpcAppels[0].args.p_booking as Record<string, unknown>).not.toHaveProperty('remise_laveur')
   })
+
+  // « Autre option » du formulaire « Nouveau rendez-vous » (lib/optionsRendezVousManuel.ts, 2026-12-31).
+  const autreOption = { id: 'supplement:nouveau-1', label: 'Poils d’animaux', price: 15, category: 'supplement' }
+
+  it('une autre option (nom et prix libres) s’ajoute au prix, avec un identifiant refait', async () => {
+    const { res, body } = await poster({ saisie_par_laveur: true, booked_price: 75, selected_addons: [autreOption] })
+    expect(res.status).toBe(201)
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.booked_price).toBe(75)
+    expect(reserv).not.toHaveProperty('remise_laveur')
+    const options = reserv.selected_addons as { id: string; label: string; price: number }[]
+    expect(options).toHaveLength(1)
+    expect(options[0]).toMatchObject({ label: 'Poils d’animaux', price: 15, category: 'supplement' })
+    expect(options[0].id).toMatch(/^supplement:/)
+    expect(options[0].id).not.toBe('supplement:nouveau-1')
+    expect(body.data.selected_addons).toEqual(options)
+  })
+
+  it('formulaire public : une autre option envoyée est ignorée, le prix ne bouge pas', async () => {
+    plan.session = null
+    await poster({ selected_addons: [autreOption] })
+    const reserv = rpcAppels[0].args.p_booking as Record<string, unknown>
+    expect(reserv.booked_price).toBe(60)
+    expect(reserv.selected_addons).toEqual([])
+  })
 })
 
 describe('POST /api/bookings — un client ne fixe jamais son prix, même plus bas', () => {

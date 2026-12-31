@@ -1,7 +1,7 @@
 'use client'
 
 import { type Dispatch, type SetStateAction, useState } from 'react'
-import { dureeRdv, vehicleDuration } from '@/lib/pricing'
+import { dureeRdv } from '@/lib/pricing'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
 import { haversineKm, estimateTravelMinutes } from '@/lib/geo'
 import { dateStrParis, formatHeure, instantSaisi, saisieDe, toDateStr } from '@/lib/dateUtils'
@@ -11,6 +11,7 @@ import { centreParAdresse, lieuParDefaut, type CentreAutoPublic, type Lieu } fro
 import type { Booking, Unavailability, ServiceFull, Category } from '@/components/dashboard/calendrierTypes'
 import { prestationDuDevis, type PlanificationDevis } from '@/lib/devisVersAgenda'
 import { isValidPhone } from '@/lib/phone'
+import { autresOptionsAEnvoyer, dureeAvecOptions, optionsChoisies, refusAutresOptions, type AutreOption } from '@/lib/optionsRendezVousManuel'
 
 export const VEHICLE_TYPES = [
   { value: 'citadine',    label: 'Citadine' },
@@ -47,6 +48,10 @@ export type ManualBooking = {
   billing_address: string
   notes: string
   status: 'pending' | 'confirmed'
+  /** Options cochées de la prestation (clés `cleOption`), vidées quand la prestation change. */
+  options: string[]
+  /** « Autre option » : nom et prix libres (lib/optionsRendezVousManuel.ts). */
+  autres_options: AutreOption[]
 }
 
 /** Lieu et adresse envoyés pour un rendez-vous saisi par le laveur. Au centre, l'adresse est
@@ -149,6 +154,7 @@ export function useRendezVousManuel({
       client_name: '', client_email: '', client_phone: '', address: '', lieu: lieuParDefaut(centreAuto), lat: null, lng: null,
       is_professional: false, company_name: '', siret: '', billing_address: '',
       notes: '', status: 'confirmed',
+      options: [], autres_options: [],
     }
   }
 
@@ -200,6 +206,8 @@ export function useRendezVousManuel({
       // Changement de prestation : réinitialise le type sur le 1er type de sa catégorie
       if (key === 'service_id') {
         next.vehicle_type = serviceTypes(next.service_id)[0]?.id ?? ''
+        // Les options appartiennent à la prestation ; les « autres options » (libres) restent.
+        next.options = []
       }
       // Recalcul prix automatique si service ou count change
       if (key === 'service_id' || key === 'vehicle_count' || key === 'vehicle_type') {
@@ -223,13 +231,17 @@ export function useRendezVousManuel({
     if (!manualModal.service_id) { setManualErr('Sélectionnez une prestation'); return }
     const refusSiret = refusSiretRendezVous(manualModal)
     if (refusSiret) { setManualErr(refusSiret); return }
+    const refusAutres = refusAutresOptions(manualModal.autres_options)
+    if (refusAutres) { setManualErr(refusAutres); return }
 
     // ── Vérification de disponibilité ──────────────────────────────────────
     const selectedStart = instantSaisi(manualModal.date, manualModal.time, fuseau)
     const svcCheck      = services.find(s => s.id === manualModal.service_id)
-    // Durée propre au type de véhicule choisi (même règle que le serveur, qui fige `ends_at`).
-    const dureeUnitaire = svcCheck ? vehicleDuration(svcCheck, manualModal.vehicle_type) : 60
-    const durationMs    = dureeUnitaire * Math.max(1, manualModal.vehicle_count) * 60_000
+    // Durée propre au type de véhicule choisi, options comprises (même règle que le serveur, qui fige `ends_at`).
+    const durationMs    = dureeAvecOptions(svcCheck, manualModal) * 60_000
+    // Options cochées, rattachées au véhicule comme sur la page de réservation ; autres options à part.
+    const options       = optionsChoisies(svcCheck, manualModal.options)
+    const autres        = autresOptionsAEnvoyer(manualModal.autres_options)
     const selectedEnd   = new Date(selectedStart.getTime() + durationMs)
     const dayStr        = manualModal.date
 
@@ -334,7 +346,9 @@ export function useRendezVousManuel({
           count:      manualModal.vehicle_count,
           unit_price: (() => { const s = services.find(s => s.id === manualModal.service_id); return s ? (s.vehicle_price_overrides?.[manualModal.vehicle_type] ?? s.price) : 0 })(),
           label:      typeName(manualModal.service_id, manualModal.vehicle_type),
+          ...(options.length > 0 ? { addons: options } : {}),
         }],
+        ...(autres.length > 0 ? { selected_addons: autres } : {}),
         booked_price:    manualModal.booked_price,
         address,
         ...(auCentre ? { lieu: 'centre' } : {}),
@@ -378,10 +392,13 @@ export function useRendezVousManuel({
       booked_price:    typeof json.data.booked_price === 'number' ? json.data.booked_price : manualModal.booked_price,
       remise_laveur:   Number(json.data.remise_laveur ?? 0),
       saisie_par_laveur: true,
-      selected_addons: null,
+      // Options telles que le serveur les a enregistrées (l'identifiant d'une autre option est refait là-bas).
+      selected_addons: Array.isArray(json.data.selected_addons) && json.data.selected_addons.length > 0 ? json.data.selected_addons : null,
       travel_fee:      null,
       vehicle_count:   manualModal.vehicle_count,
-      vehicles_detail: [{ type: manualModal.vehicle_type, count: manualModal.vehicle_count, unit_price: svc ? (svc.vehicle_price_overrides?.[manualModal.vehicle_type] ?? svc.price) : 0, label: typeName(manualModal.service_id, manualModal.vehicle_type) }],
+      vehicles_detail: Array.isArray(json.data.vehicles_detail) && json.data.vehicles_detail.length > 0
+        ? json.data.vehicles_detail
+        : [{ type: manualModal.vehicle_type, count: manualModal.vehicle_count, unit_price: svc ? (svc.vehicle_price_overrides?.[manualModal.vehicle_type] ?? svc.price) : 0, label: typeName(manualModal.service_id, manualModal.vehicle_type), ...(options.length > 0 ? { addons: options } : {}) }],
       // La catégorie est reconstituée ici : ce rendez-vous est ajouté à la liste
       // sans repasser par le serveur, il n'a donc pas la jointure. Sans ça, un
       // rendez-vous créé à la main serait le seul à ne pas afficher son type.
