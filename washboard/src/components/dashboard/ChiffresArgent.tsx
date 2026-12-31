@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Lock } from 'lucide-react'
 import { requiredPlanLabel } from '@/lib/plan'
 import { OffreVerrouilleeV2 } from '@/components/dashboard/OffreVerrouilleeV2'
+import { Compteur } from '@/components/dashboard/Compteur'
 import GraphiqueBarres, { type PointBarre } from '@/components/dashboard/GraphiqueBarres'
 import { libelleCategorie } from '@/lib/depenses'
 import { deplacer, formaterJour, libelleComparaison, plageDe, type PeriodeChiffres, type PeriodType } from '@/lib/chiffresPeriode'
@@ -276,7 +277,7 @@ export default function ChiffresArgent({
     <div className="flex flex-col gap-[3px]">
       <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{enResultat ? libelleHero(periode.type) : libelleHeroCa(periode.type)}</span>
       <span className={`${grandEcran ? 'text-[50px]' : 'text-[44px] sm:text-[52px]'} leading-none ${hero}`}>
-        {serie ? euros(resultat) : '—'}
+        {serie ? <Compteur valeur={resultat} formater={euros} /> : '—'}
       </span>
       {serie && ecart !== null && (
         <span className={`text-[13.5px] ${corps}`} style={{ color: ecart >= 0 ? 'var(--v2-color-vert)' : 'var(--v2-color-rouge)' }}>
@@ -293,11 +294,11 @@ export default function ChiffresArgent({
     <div className="rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] border border-[color:var(--v2-filet)] divide-y divide-[color:var(--v2-filet)] px-4">
       <div className="flex items-center justify-between py-2.5">
         <span className={`text-[13px] ${corps} flex-1`}>{t('Chiffre d’affaires')}</span>
-        <span className={`text-[14.5px] ${corpsFort} tabular-nums`}>{serie ? euros(serie.encaisse) : '—'}</span>
+        <span className={`text-[14.5px] ${corpsFort} tabular-nums`}>{serie ? <Compteur valeur={serie.encaisse} formater={euros} /> : '—'}</span>
       </div>
       <div className="flex items-center justify-between py-2.5">
         <span className={`text-[13px] ${corps} flex-1`}>{t('Dépenses')}</span>
-        <span className={`text-[14.5px] ${corpsFort} tabular-nums`}>{serie ? euros(serie.depense) : '—'}</span>
+        <span className={`text-[14.5px] ${corpsFort} tabular-nums`}>{serie ? <Compteur valeur={serie.depense} formater={euros} /> : '—'}</span>
       </div>
       {facturesImpayees !== undefined && (
         <div className="flex items-center justify-between py-2.5">
@@ -320,11 +321,11 @@ export default function ChiffresArgent({
       <div className="flex justify-between px-4 py-3.5">
         <span className="flex flex-col gap-0.5">
           <span className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Encaissé')}</span>
-          <span className={`text-[19px] ${corpsFort} tabular-nums`}>{serie ? euros(serie.encaisse) : '—'}</span>
+          <span className={`text-[19px] ${corpsFort} tabular-nums`}>{serie ? <Compteur valeur={serie.encaisse} formater={euros} /> : '—'}</span>
         </span>
         <span className="flex flex-col gap-0.5 items-end">
           <span className={`text-[12.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Dépensé')}</span>
-          <span className={`text-[19px] ${corpsFort} tabular-nums`}>{serie ? euros(serie.depense) : '—'}</span>
+          <span className={`text-[19px] ${corpsFort} tabular-nums`}>{serie ? <Compteur valeur={serie.depense} formater={euros} /> : '—'}</span>
         </span>
       </div>
       <div className="h-px bg-[color:var(--v2-filet)]" />
@@ -370,7 +371,7 @@ export default function ChiffresArgent({
         ) : (
           <>
             <div className="px-4 pt-3.5 pb-2.5 flex flex-col gap-0.5">
-              <span className={`text-[26px] leading-none ${hero}`}>{euros(aVenir.total)}</span>
+              <span className={`text-[26px] leading-none ${hero}`}><Compteur valeur={aVenir.total} formater={euros} /></span>
               <span className={`text-[12px] ${corps} text-[color:var(--v2-color-gris)]`}>
                 {t('Pas encore dans votre encaissé : il y entre quand vous terminez le rendez-vous.')}
               </span>
@@ -450,7 +451,7 @@ export default function ChiffresArgent({
   )
 
   return (
-    <div className="space-y-5">
+    <div className="wb-cascade space-y-5">
       {reservationsIncompletes && (
         <p className={`text-[12.5px] ${corps} text-[color:var(--v2-color-ambre)]`} role="status">
           {t('Une partie de vos rendez-vous n’a pas pu être chargée : ces chiffres peuvent être incomplets.')}
@@ -464,12 +465,12 @@ export default function ChiffresArgent({
       ) : grandEcran ? (
         // Grand écran (écran 7 de la maquette) : colonne étroite à gauche (héros + détail),
         // matière large à droite (graphique, dépenses, liens vers les factures).
-        <div className="grid gap-[26px]" style={{ gridTemplateColumns: '260px 1fr' }}>
-          <div className="flex flex-col gap-[18px]">
+        <div className="wb-cascade grid gap-[26px]" style={{ gridTemplateColumns: '260px 1fr' }}>
+          <div className="wb-cascade flex flex-col gap-[18px]">
             {blocHero}
             {blocDetailBureau}
           </div>
-          <div className="space-y-5">
+          <div className="wb-cascade space-y-5">
             <div className="rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] border border-[color:var(--v2-filet)] px-4 py-3.5">
               {blocGrapheContenu}
             </div>

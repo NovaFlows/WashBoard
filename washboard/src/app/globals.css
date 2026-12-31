@@ -400,11 +400,37 @@ body.wb-dashboard-active {
   to { transform: scaleY(1); }
 }
 .v2-barre {
-  animation: v2-barre-pousse 260ms var(--v2-ease-out) both;
+  animation: v2-barre-pousse 620ms var(--v2-ease-out) both;
   transition: background-color 120ms var(--v2-ease-out);
 }
 @media (prefers-reduced-motion: reduce) {
   .v2-barre { animation: none; transition: none; }
+}
+
+/* ── Arrivée sur un écran (Alexandre, 2026-12-31) ───────────────────────────
+   Chaque page entre en fondu ; sur les écrans principaux, les blocs se posent l'un après
+   l'autre avec un léger flou, et les chiffres montent (Compteur.tsx). `backwards` et pas
+   `both` : un `filter` ou un `transform` qui resterait posé ferait de chaque bloc le repère
+   des feuilles en `position: fixed` qu'il contient. Une `.wb-cascade` dans une `.wb-cascade`
+   n'est pas animée elle-même, seuls ses blocs le sont. */
+@keyframes wb-page-entre { from { opacity: 0; } }
+@keyframes wb-bloc-entre { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } }
+@keyframes wb-barre-avance { from { transform: scaleX(0); } }
+#main-content > * { animation: wb-page-entre 260ms var(--v2-ease-out) backwards; }
+.wb-bloc,
+.wb-cascade > *:not(.wb-cascade) { animation: wb-bloc-entre 480ms var(--v2-ease-out) backwards; }
+.wb-cascade > :nth-child(2) { animation-delay: 70ms; }
+.wb-cascade > :nth-child(3) { animation-delay: 140ms; }
+.wb-cascade > :nth-child(4) { animation-delay: 210ms; }
+.wb-cascade > :nth-child(5) { animation-delay: 280ms; }
+.wb-cascade > :nth-child(6) { animation-delay: 340ms; }
+.wb-cascade > :nth-child(n + 7) { animation-delay: 400ms; }
+.wb-barre-avance { transform-origin: left; animation: wb-barre-avance 700ms 200ms var(--v2-ease-out) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  #main-content > *,
+  .wb-bloc,
+  .wb-cascade > *:not(.wb-cascade),
+  .wb-barre-avance { animation: none; }
 }
 
 /* ── Barre du bas v2 (refonte 2026, passe 4) ────────────────────────────────

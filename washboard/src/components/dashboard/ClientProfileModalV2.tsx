@@ -2,6 +2,7 @@
 
 import type { Etiquette } from '@/lib/etiquettesClient'
 import { RangeeEtiquettes } from '@/components/dashboard/EtiquettesClientV2'
+import { Compteur } from '@/components/dashboard/Compteur'
 import FideliteClientV2 from '@/components/dashboard/FideliteClientV2'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -61,6 +62,9 @@ import { police, corps, corpsFort, nom, titre } from '@/components/dashboard/typ
 // héros" 650/largeur 118/-0.045em/tabular-nums — même rôle qu'à l'accueil,
 // une taille plus petite ici).
 const hero = `${police} [font-weight:var(--v2-type-hero-poids)] [font-stretch:var(--v2-type-hero-largeur)] tracking-[var(--v2-type-hero-tracking)] tabular-nums`
+
+const entier = (v: number) => String(v)
+const enEuros = (v: number) => `${v} €`
 
 // Statuts d'un rendez-vous : un point plein + le mot, jamais une pastille
 // pastel (planche Système, panneau Couleurs — "les statuts sont un point
@@ -636,8 +640,8 @@ export default function ClientProfileModalV2({
   // moyen : « son rythme » sur un seul point ne voudrait rien dire, un tiret ferait un écran
   // à moitié vide pour un client tout neuf.
   const statistiques = [
-    { label: 'lavages', valeur: String(profile.honoredCount) },
-    { label: 'au total', valeur: `${profile.totalRevenue} €` },
+    { label: 'lavages', valeur: <Compteur valeur={profile.honoredCount} formater={entier} /> },
+    { label: 'au total', valeur: <Compteur valeur={profile.totalRevenue} formater={enEuros} /> },
     profile.rythmeJours !== null
       ? { label: 'son rythme', valeur: formatRythme(profile.rythmeJours) }
       : { label: 'panier moyen', valeur: `${profile.averageBasket} €` },

@@ -439,7 +439,7 @@ export default function ClientsViewV2({
       </p>
     ) : (
       <>
-      <ul aria-label={t('Clients à relancer')} className="rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] divide-y divide-[color:var(--v2-filet)] overflow-hidden">
+      <ul aria-label={t('Clients à relancer')} className="wb-cascade rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] divide-y divide-[color:var(--v2-filet)] overflow-hidden">
         {aRelancer.slice(0, limite).map(l => (
           <LigneARelancerVue
             key={l.cle}
@@ -458,7 +458,7 @@ export default function ClientsViewV2({
     )
   ) : filtre === 'entreprises' ? (
     <>
-    <ul aria-label={t('Entreprises')} className="rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] divide-y divide-[color:var(--v2-filet)] overflow-hidden">
+    <ul aria-label={t('Entreprises')} className="wb-cascade rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] divide-y divide-[color:var(--v2-filet)] overflow-hidden">
       {entreprisesAffichees.slice(0, limite).map(e => (
         <LigneEntreprise
           key={e.id}
@@ -500,14 +500,14 @@ export default function ClientsViewV2({
       )}
 
       {bloquesVus.length > 0 && (
-        <ul aria-label={t('Liste des clients')} className="rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] divide-y divide-[color:var(--v2-filet)] overflow-hidden">
+        <ul aria-label={t('Liste des clients')} className="wb-cascade rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)] divide-y divide-[color:var(--v2-filet)] overflow-hidden">
           {bloquesVus.map(b => (
             <LigneClientVerrouilleeV2 key={b.id} reservation={b} offre={offreDeblocage} />
           ))}
         </ul>
       )}
       {affichesVus.length > 0 && (
-        <ul aria-label={t('Liste des clients')} className={grandEcran ? 'divide-y divide-[color:var(--v2-filet)] overflow-hidden rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)]' : 'space-y-2'}>
+        <ul aria-label={t('Liste des clients')} className={`wb-cascade ${grandEcran ? 'divide-y divide-[color:var(--v2-filet)] overflow-hidden rounded-[var(--v2-radius-surface)] bg-[color:var(--v2-color-surface)]' : 'space-y-2'}`}>
           {affichesVus.map(c => (
             <LigneClient
               key={c.cle}

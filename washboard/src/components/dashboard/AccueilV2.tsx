@@ -544,7 +544,7 @@ function AccueilInterne({
           gauche, à la place du héros — pas ICI en plus, par-dessus (voir plus bas). */}
       {!employe && !premierJour && demarrage}
 
-      <div className={grandEcran ? 'grid grid-cols-[minmax(0,1fr)_340px] items-start gap-[26px]' : ''}>
+      <div className={`wb-cascade ${grandEcran ? 'grid grid-cols-[minmax(0,1fr)_340px] items-start gap-[26px]' : ''}`}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <h1 className={`text-[27px] leading-[1.1] ${titre} break-words`}>
@@ -606,8 +606,8 @@ function AccueilInterne({
         //     « Cette semaine » ne s'affichent — la colonne de droite est une disposition de
         //     grand écran, pas un contenu qui manquerait sur un téléphone qui ne l'a jamais eu.
         <div className="mt-6 grid grid-cols-[minmax(0,1fr)_340px] gap-[26px] items-start">
-          <div>{premierJour ? demarrage : colonneActivite}</div>
-          <div>
+          <div className="wb-cascade">{premierJour ? demarrage : colonneActivite}</div>
+          <div className="wb-cascade">
             {premierJour ? (
               <ApercuPageV2 />
             ) : upsell ? (
@@ -622,10 +622,10 @@ function AccueilInterne({
           </div>
         </div>
       ) : (
-        <>
+        <div className="wb-cascade">
           {colonneActivite}
           {colonneWidgets}
-        </>
+        </div>
       )}
 
       <CelebrationParrainageV2 />

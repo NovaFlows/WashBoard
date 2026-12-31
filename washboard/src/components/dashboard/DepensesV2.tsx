@@ -7,6 +7,7 @@ import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { useLigneGlissante, LARGEUR_ACTION_PX } from '@/hooks/useLigneGlissante'
 import { PRESSION, corps, corpsFort, police, titre } from '@/components/dashboard/FeuilleV2'
 import { Constat, ConfirmationSuppression, nom } from '@/components/dashboard/PrestationsUiV2'
+import { Compteur } from '@/components/dashboard/Compteur'
 import SelecteurPeriodeV2 from '@/components/dashboard/SelecteurPeriodeV2'
 import { FeuilleAjoutDepenseV2, FeuilleAjoutRecurrentV2 } from '@/components/dashboard/FeuillesDepenseV2'
 import { aujourdhuiParis, plageDe, type PeriodeChiffres } from '@/lib/chiffresPeriode'
@@ -300,7 +301,7 @@ export default function DepensesV2() {
         <div className="mt-4 flex items-baseline gap-[22px]">
           <div className="flex flex-col gap-[3px]">
             <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Total de la période')}</span>
-            <span className={`text-[50px] leading-none ${hero}`}>{depenses ? euros.format(total) : '—'}</span>
+            <span className={`text-[50px] leading-none ${hero}`}>{depenses ? <Compteur valeur={total} formater={euros.format} /> : '—'}</span>
           </div>
           {depenses && (
             <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('{v0} frais enregistré{v1} sur la période', { v0: nombre.format(depenses.length), v1: depenses.length > 1 ? 's' : '' })}</span>
@@ -309,7 +310,7 @@ export default function DepensesV2() {
       ) : (
         <div className="mt-4 flex items-baseline justify-between rounded-[var(--v2-radius-surface)] border border-[color:var(--v2-filet)] bg-[color:var(--v2-color-surface)] px-4 py-3.5">
           <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Total de la période')}</span>
-          <span className={`text-[22px] ${corpsFort} tabular-nums`}>{depenses ? euros.format(total) : '—'}</span>
+          <span className={`text-[22px] ${corpsFort} tabular-nums`}>{depenses ? <Compteur valeur={total} formater={euros.format} /> : '—'}</span>
         </div>
       )}
 

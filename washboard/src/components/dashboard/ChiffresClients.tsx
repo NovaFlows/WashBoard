@@ -9,6 +9,7 @@ import { reservationsDeLaPeriode, statsClients, type FiltreClients } from '@/lib
 import { repartitionSources } from '@/lib/sourceDecouverte'
 import { statsRelances } from '@/lib/statsRelances'
 import Link from 'next/link'
+import { Compteur } from '@/components/dashboard/Compteur'
 import { finitAvant, premierJourDeDonnee } from '@/lib/chiffresArgent'
 import type { ChiffresBooking } from '@/components/dashboard/ChiffresV2'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -93,7 +94,7 @@ export default function ChiffresClients({ bookings, periode, maintenant, reserva
   const blocHero = (
     <div className="flex flex-col gap-[3px]">
       <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Valeur moyenne par client')}</span>
-      <span className={`${grandEcran ? 'text-[50px]' : 'text-[44px] sm:text-[52px]'} leading-none ${hero}`}>{euros(stats.valeurMoyenne)}</span>
+      <span className={`${grandEcran ? 'text-[50px]' : 'text-[44px] sm:text-[52px]'} leading-none ${hero}`}><Compteur valeur={stats.valeurMoyenne} formater={euros} /></span>
       <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('sur {v0} client{v1} actif{v2} sur la période', { v0: nombre.format(stats.actifs.length), v1: stats.actifs.length > 1 ? 's' : '', v2: stats.actifs.length > 1 ? 's' : '' })}</span>
     </div>
   )
@@ -164,7 +165,7 @@ export default function ChiffresClients({ bookings, periode, maintenant, reserva
   )
 
   return (
-    <div className="space-y-5">
+    <div className="wb-cascade space-y-5">
       {reservationsIncompletes && (
         <p className={`text-[12.5px] ${corps} text-[color:var(--v2-color-ambre)]`} role="status">
           {t('Une partie de vos rendez-vous n’a pas pu être chargée : ces chiffres peuvent être incomplets.')}
@@ -220,13 +221,13 @@ export default function ChiffresClients({ bookings, periode, maintenant, reserva
       ) : grandEcran ? (
         // Grand écran (écran 40 de la maquette) : héros + détail dans la colonne étroite,
         // meilleurs clients + relances dans la matière large.
-        <div className="grid gap-[26px]" style={{ gridTemplateColumns: '260px 1fr' }}>
-          <div className="flex flex-col gap-[14px]">
+        <div className="wb-cascade grid gap-[26px]" style={{ gridTemplateColumns: '260px 1fr' }}>
+          <div className="wb-cascade flex flex-col gap-[14px]">
             {blocHero}
             {blocProSplit}
             {blocDefinitionCa}
           </div>
-          <div className="space-y-5">
+          <div className="wb-cascade space-y-5">
             {blocMeilleursClients}
             {blocRelances}
           </div>

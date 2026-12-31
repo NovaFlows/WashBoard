@@ -164,6 +164,8 @@ export default function GraphiqueBarres({ points, formaterValeur, resume, titreP
                 className="v2-barre absolute inset-x-0"
                 style={{
                   height: h,
+                  // Les barres poussent de gauche à droite, en 300 ms au plus quel que soit leur nombre.
+                  animationDelay: `${Math.round((i / points.length) * 300)}ms`,
                   backgroundColor: fond,
                   ...(negatif && !nul
                     ? { top: hPos, borderRadius: `0 0 ${rayon}px ${rayon}px`, transformOrigin: 'top' }

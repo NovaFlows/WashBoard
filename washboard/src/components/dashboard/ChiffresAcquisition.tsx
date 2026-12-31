@@ -7,6 +7,7 @@ import {
 } from '@/lib/funnelStats'
 import { deplacer, formaterJour, libelleComparaison, plageDe, type PeriodeChiffres, type PeriodType } from '@/lib/chiffresPeriode'
 import { couvertureEvenements, evenementsDansLaPeriode, serieVisites } from '@/lib/chiffresAcquisition'
+import { Compteur } from '@/components/dashboard/Compteur'
 import GraphiqueBarres, { type PointBarre } from '@/components/dashboard/GraphiqueBarres'
 import { lireVisites, type LectureVisites } from '@/lib/visitesCompactes'
 import { useT } from '@/components/i18n/I18nProvider'
@@ -140,7 +141,7 @@ export default function ChiffresAcquisition({
   const blocHero = (
     <div className="flex flex-col gap-[3px]">
       <span className={`text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Visiteurs sur votre page')}</span>
-      <span className={`${grandEcran ? 'text-[50px]' : 'text-[44px] sm:text-[52px]'} leading-none ${hero}`}>{aucune ? '—' : nombre.format(stats.visitorCount)}</span>
+      <span className={`${grandEcran ? 'text-[50px]' : 'text-[44px] sm:text-[52px]'} leading-none ${hero}`}>{aucune ? '—' : <Compteur valeur={stats.visitorCount} formater={nombre.format} />}</span>
       {aucune ? (
         <span className={`text-[13.5px] ${corps} text-[color:var(--v2-color-gris)]`}>{t('Pas de données avant le {formaterJour}.', { formaterJour: formaterJour(couverture.depuisJour!) })}</span>
       ) : stats.visitorCount === 0 ? (
@@ -192,7 +193,7 @@ export default function ChiffresAcquisition({
             <span className={`w-[92px] shrink-0 text-[13px] ${corps} text-[color:var(--v2-color-gris)]`}>{ETAPE_COURTE[s.step]}</span>
             <span className="flex-1 h-3 rounded-md bg-[color:var(--v2-filet-fort)] flex overflow-hidden">
               <span
-                className="rounded-md"
+                className="wb-barre-avance rounded-md"
                 style={{ width: `${Math.max(s.pctOfFirst, 2)}%`, backgroundColor: i === 0 ? 'var(--v2-color-encre)' : 'var(--v2-color-encre-pale)' }}
               />
             </span>
@@ -216,7 +217,7 @@ export default function ChiffresAcquisition({
               {r.host === websiteHost ? t('Votre site') : r.host === 'direct' ? t('Direct') : r.host}
             </span>
             <span className="flex-1 h-1.5 rounded bg-[color:var(--v2-filet-fort)] flex overflow-hidden">
-              <span className="rounded" style={{ width: `${Math.max((r.sessions / maxReferrer) * 100, 3)}%`, backgroundColor: i === 0 ? 'var(--v2-color-encre)' : 'var(--v2-color-encre-pale)' }} />
+              <span className="wb-barre-avance rounded" style={{ width: `${Math.max((r.sessions / maxReferrer) * 100, 3)}%`, backgroundColor: i === 0 ? 'var(--v2-color-encre)' : 'var(--v2-color-encre-pale)' }} />
             </span>
             <span className={`w-[46px] shrink-0 text-right text-[13.5px] ${corpsFort} tabular-nums`}>{nombre.format(r.sessions)}</span>
           </div>
@@ -226,7 +227,7 @@ export default function ChiffresAcquisition({
   )
 
   return (
-    <div className="space-y-5">
+    <div className="wb-cascade space-y-5">
       {evenementsIncomplets && (
         <p className={`text-[12.5px] ${corps} text-[color:var(--v2-color-ambre)]`} role="status">
           {t('Une partie des visites n’a pas pu être chargée : ces chiffres peuvent être incomplets.')}
@@ -236,12 +237,12 @@ export default function ChiffresAcquisition({
       {grandEcran ? (
         // Grand écran (écran 8 de la maquette) : héros + appareils/horaires dans la colonne
         // étroite, graphique + deux entonnoirs dans la matière large.
-        <div className="grid gap-[26px]" style={{ gridTemplateColumns: '260px 1fr' }}>
-          <div className="flex flex-col gap-[18px]">
+        <div className="wb-cascade grid gap-[26px]" style={{ gridTemplateColumns: '260px 1fr' }}>
+          <div className="wb-cascade flex flex-col gap-[18px]">
             {blocHero}
             {blocAppareilsHoraires}
           </div>
-          <div className="space-y-5">
+          <div className="wb-cascade space-y-5">
             {blocGraphe}
             {blocFunnelArret}
             {blocFunnelSources}
