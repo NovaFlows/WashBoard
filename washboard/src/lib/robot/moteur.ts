@@ -34,7 +34,7 @@ const OUTILS: Anthropic.Tool[] = [
   { name: 'verifier_adresse', description: 'Dit si le laveur se déplace à cette adresse ou dans cette ville.',
     input_schema: { type: 'object', additionalProperties: false, required: ['adresse'], properties: { adresse: { type: 'string', description: 'Adresse ou ville donnée par le client, avec le code postal s’il est connu' } } } },
   { name: 'transmettre_au_laveur', description: 'Prévient le laveur qu’un client attend une réponse de sa part. Une seule fois par question.',
-    input_schema: { type: 'object', additionalProperties: false, required: ['question'], properties: { question: { type: 'string', description: `La demande du client, en français, en une phrase courte et complète, compréhensible sans la conversation (${MAX_QUESTION} signes au plus)` } } } },
+    input_schema: { type: 'object', additionalProperties: false, required: ['question'], properties: { question: { type: 'string', description: `La demande du client, en français, en une phrase courte et complète, compréhensible sans la conversation, avec seulement ce qu’il a écrit : n’ajoute ni date, ni heure, ni détail (${MAX_QUESTION} signes au plus)` } } } },
 ]
 
 export type ReponseRobot = { texte: string; transmis?: string; cout: number; etapes: number }

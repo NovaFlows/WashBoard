@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fauxAdmin } from '@/lib/ia/fauxAdmin.test-aide'
 import { heuresLibres } from './creneaux'
-import { lireToursRobot, messagesRobot, montants, nettoyerReponse, prixInventes, robotSeTait } from './regles'
+import { deNom, lireToursRobot, messagesRobot, montants, nettoyerReponse, prixInventes, robotSeTait } from './regles'
 import { robotOuvert } from './ouverture'
 
 const LIEN = 'https://www.washboard.fr/autonettoyage'
@@ -24,6 +24,9 @@ describe('règles', () => {
   })
   it('ne laisse partir que le lien du laveur', () => {
     expect(nettoyerReponse(`Réservez [ici](${LIEN}) ou https://pirate.example/x. **Merci**`, LIEN)).toBe(`Réservez ${LIEN} ou ${LIEN}. *Merci*`)
+  })
+  it('accorde « de » avec le nom', () => {
+    expect(['Éclat', 'Autonett', 'Clean Auto'].map(deNom)).toEqual(['d’Éclat', 'd’Autonett', 'de Clean Auto'])
   })
   it('se tait dès que le laveur a écrit', () => {
     expect(robotSeTait([{ de: 'client', texte: 'a' }, { de: 'laveur', texte: 'b' }, { de: 'client', texte: 'c' }])).toBe(true)
