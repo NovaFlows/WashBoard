@@ -17,7 +17,7 @@ import { verdictZone } from '@/lib/zone'
 import type { ZoneConfig } from '@/types'
 import { heuresLibres } from './creneaux'
 import { dureePour, trouverPrestation, type FicheRobot } from './fiche'
-import { lieuxPossiblesDuClient } from './lieu'
+import { lieuxPossiblesDuClient, type LaveurSitue } from './lieu'
 import { MAX_QUESTION, MODELE_ROBOT, consignesRobot, messagesRobot, nettoyerReponse, prixInventes, type TourRobot } from './regles'
 
 // Le robot qui répond au client. Il ne sait pas d'où vient le message : l'essai s'en sert aujourd'hui, WhatsApp s'y branchera tel quel.
@@ -84,8 +84,14 @@ async function verifierAdresse(e: Entrees, a: Record<string, unknown>): Promise<
   if (e.fiche.centre && !e.fiche.centre.domicile) return 'Le laveur ne se déplace pas : il reçoit au centre.'
   if (!adresse) return 'Adresse vide.'
   if (!zone?.enabled) return 'Le laveur n’a pas réglé de zone : tu ne peux pas confirmer. Transmets la question si le lieu semble loin, sinon le client peut réserver.'
-  const lieux = await lieuxPossiblesDuClient(adresse, zone.type === 'departments' ? {} : zone)
-  const verdicts = await Promise.all(lieux.map(async l => ({ lieu: l.adresse.replace(/, France$/, ''), sur: l.sur, v: await verdictZone(zone, l.adresse, getMapsApiKey(), { washerId: e.washer.id }) })))
+  const mesurer = async (lieu: string) => {
+    const verdict = (l: string) => verdictZone(zone, l, getMapsApiKey(), { washerId: e.washer.id })
+    const v = await verdict(lieu), sansCode = lieu.replace(/^\d{5} (?=\D)/, '')
+    // Google situe « 97310 Kourou » hors des routes, et « Kourou » en ville : on réessaie avec le nom seul.
+    return v.distance_km === undefined && !v.department && sansCode !== lieu ? verdict(sansCode) : v
+  }
+  const lieux = await lieuxPossiblesDuClient(adresse, e.washer as LaveurSitue)
+  const verdicts = await Promise.all(lieux.map(async l => ({ lieu: l.adresse.replace(/, France$/, ''), sur: l.sur, v: await mesurer(l.adresse) })))
   // Dans le doute la réservation laisse passer ; ici on ne promet pas ce qu'on n'a pas pu mesurer.
   const mesures = verdicts.filter(({ v }) => v.distance_km !== undefined || v.department)
   if (!mesures.length) return 'Impossible de situer cette adresse. Demande la ville et le code postal ; si tu les as déjà, transmets au laveur.'
