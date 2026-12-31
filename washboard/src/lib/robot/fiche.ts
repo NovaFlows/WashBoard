@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { acompteActif } from '@/lib/acompteSchema'
 import { conditionsAcompte } from '@/lib/acompte'
 import { aujourdhuiParis } from '@/lib/chiffresPeriode'
-import { centresDe, identifiantsCentresValides, libelleCentre, lieuxPossibles, type CentreAutoPublic } from '@/lib/centreAuto'
+import { centresDe, identifiantsCentresValides, lieuxPossibles, type CentreAutoPublic } from '@/lib/centreAuto'
 import { centreAutoPublic } from '@/lib/centreAutoSchema'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { plagesPourLieu } from '@/lib/horairesCentre'
@@ -14,13 +14,13 @@ import type { PalierDeplacement } from '@/lib/profil'
 import { COLONNES_PROMOTION, libelleRemise, type Promotion } from '@/lib/promotion'
 import { lienReservationPublic } from '@/lib/slug'
 import type { ZoneConfig } from '@/types'
-import type { ReponseApprise } from './regles'
+import type { Calcul, ReponseApprise } from './regles'
 
 // Ce que le robot sait du laveur : exactement ce que montre sa page de réservation, plus les réponses qu'il lui a apprises.
 // Jamais : son adresse de départ, son téléphone, ses clients, ses chiffres.
 
 export type Plage = { day_of_week: number; start_time: string; end_time: string; centre_id?: string | null }
-export type FicheRobot = { texte: string; lien: string; fuseau: string; prestations: Rdv[]; plages: Plage[]; centre: CentreAutoPublic | null; apprises: ReponseApprise[] }
+export type FicheRobot = { texte: string; lien: string; fuseau: string; prestations: Rdv[]; plages: Plage[]; centre: CentreAutoPublic | null; apprises: ReponseApprise[]; calcul: Calcul }
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const SEMAINE = [1, 2, 3, 4, 5, 6, 0]
@@ -29,6 +29,9 @@ const prix = (n: number) => (n > 0 ? formatPrice(n) : 'sur devis')
 
 export const dureePour = (p: Rdv, type: string | null): number =>
   vehicleDuration({ duration_minutes: Number(p.duration_minutes) || 60, vehicle_duration_overrides: lireDureesParType(p.vehicle_duration_overrides) }, type)
+
+/** Un centre appelé « 1 », au « 52 rue d’Enghien » : écrit « 1, 52 rue », le robot envoyait le client au 1. */
+const nommerCentre = (c: { nom?: string; adresse: string }) => (c.nom ? `centre « ${c.nom} », dont l’adresse est « ${c.adresse} »` : `centre dont l’adresse est « ${c.adresse} »`)
 
 function decrirePrestation(p: Rdv, centre: CentreAutoPublic | null): string {
   const types = (sansChoixDeType(p.vehicle_types) ? [] : p.types) as { id: string; nom: string }[]
@@ -39,7 +42,7 @@ function decrirePrestation(p: Rdv, centre: CentreAutoPublic | null): string {
     .map(o => `${ligneTexte(o.label, 80)} ${Number(o.price) > 0 ? `+${formatPrice(Number(o.price))}` : 'sans supplément'}${ligneTexte(o.description, 120) ? ` (${ligneTexte(o.description, 120)})` : ''}`)
   const lieux = lieuxPossibles(centre, p.lieu_restreint), ids = identifiantsCentresValides(p.centres_ids)
   const ou = !centre ? '' : lieux.length === 2 ? 'à domicile ou au centre' : lieux[0] === 'centre' ? 'au centre seulement' : 'à domicile seulement'
-  const lesquels = centre && ids && lieux.includes('centre') ? centresDe(centre).filter(c => c.id && ids.includes(c.id)).map(libelleCentre) : []
+  const lesquels = centre && ids && lieux.includes('centre') ? centresDe(centre).filter(c => c.id && ids.includes(c.id)).map(nommerCentre) : []
   return [`- ${ligneTexte(p.name, 120)}. ${tarifs}`, ligneTexte(p.description, 700), options.length ? `Options : ${options.join(' ; ')}` : '', ou && `Lieu : ${ou}${lesquels.length ? ` (${lesquels.join(', ')})` : ''}`]
     .filter(Boolean).join('\n  ')
 }
@@ -80,17 +83,18 @@ export async function lireFicheRobot(admin: SupabaseClient<any, any, any>, washe
   const domicile = !centre || centre.domicile
   const texte = [
     `Entreprise : ${washer.name}`, `Lien pour réserver : ${lien}`,
-    `Où : ${[domicile && 'à domicile, chez le client', centre && `au centre (${centresDe(centre).map(c => (c.nom ? `${c.nom}, ${c.adresse}` : c.adresse)).join(' ; ')})`].filter(Boolean).join(', ou ')}`,
+    `Où : ${[domicile && 'à domicile, chez le client', centre && `au centre, chez le laveur : ${centresDe(centre).map(nommerCentre).join(' ; ')}`].filter(Boolean).join(', ou ')}`,
     `Horaires : ${plages.length ? decrireHoraires(plagesPourLieu(plages, null)) : 'non renseignés'}`,
-    ...(centre ? centresDe(centre).filter(c => c.id && plages.some(x => x.centre_id === c.id)).map(c => `Horaires de ${libelleCentre(c)} : ${decrireHoraires(plagesPourLieu(plages, c.id))}`) : []),
+    ...(centre ? centresDe(centre).filter(c => c.id && plages.some(x => x.centre_id === c.id)).map(c => `Horaires du ${nommerCentre(c)} : ${decrireHoraires(plagesPourLieu(plages, c.id))}`) : []),
     `Réservation pour le jour même : ${washer.reservation_jour_meme === true ? 'possible' : 'non, à partir du lendemain'}`,
     ...(domicile ? [decrireZone(washer.zone_config as ZoneConfig), decrireFrais(washer.travel_fee_tiers as PalierDeplacement[] | null)] : []),
     ...(besoins.length ? [`Sur place, le client doit fournir : ${besoins.join(' et ')}`] : []),
     ...(acompte ? [`Acompte à la réservation : ${acompte.type === 'pourcentage' ? `${acompte.valeur} % du total` : formatPrice(acompte.valeur)}. ${conditionsAcompte(acompte).join(' ')}`] : []),
-    ...(p ? [`Promotion en cours : ${libelleRemise(p)} ${concernees ? `sur ${concernees.join(', ')}` : 'sur toutes les prestations'}, jusqu’au ${aujourdhuiParis(new Date(p.fin).getTime(), fuseau)}. La remise est déduite au moment de réserver : ne calcule pas le nouveau prix.`] : []),
+    ...(p ? [`Promotion en cours : ${libelleRemise(p)} ${concernees ? `sur ${concernees.join(', ')}` : 'sur toutes les prestations'}, jusqu’au ${aujourdhuiParis(new Date(p.fin).getTime(), fuseau)}. La remise est déduite au moment de réserver : ne calcule pas le nouveau prix.`] : promo.error ? [] : ['Promotion en cours : aucune.']),
     'Prestations :', ...(visibles.length ? visibles.map(v => decrirePrestation(v, centre)) : ['- aucune prestation en ligne pour le moment']),
   ].join('\n')
-  return { texte, lien, fuseau, prestations: visibles, plages, centre, apprises }
+  const calcul: Calcul = { remise: !!p, ...(acompte?.type === 'pourcentage' ? { acompte: acompte.valeur } : {}) }
+  return { texte, lien, fuseau, prestations: visibles, plages, centre, apprises, calcul }
 }
 
 /** La prestation nommée par le robot : le nom exact, sinon la seule qui le contient. */

@@ -9,7 +9,7 @@ import { laveurDuRobot } from '@/lib/robot/acces'
 import { lireFicheRobot } from '@/lib/robot/fiche'
 import { repondreAuClient } from '@/lib/robot/moteur'
 import { MAX_MESSAGE, lireReprise, lireToursRobot, robotSeTait } from '@/lib/robot/regles'
-import { garderQuestion, lireEtatRobot } from '@/lib/robot/stockage'
+import { completerQuestion, garderQuestion, lireEtatRobot } from '@/lib/robot/stockage'
 
 // Le laveur joue le client et voit ce que son robot répondrait. Même moteur, même alerte sur son téléphone que pour un vrai client.
 export const maxDuration = 60
@@ -39,13 +39,13 @@ export const POST = withErrorHandling('robot.essai', async (req: Request) => {
     const fiche = await lireFicheRobot(admin, washer, etat.apprises, maintenant)
     const r = await repondreAuClient({
       client: new Anthropic({ apiKey: cle, timeout: 30_000, maxRetries: 1 }), admin, washer, fiche, tours, maintenant, reprise,
-      transmettre: async question => {
-        await garderQuestion(admin, washer.id, { question, client: null, telephone: null, essai: true })
+      transmettre: async (question, remplace) => {
+        if (!remplace || !await completerQuestion(admin, washer.id, remplace, question)) await garderQuestion(admin, washer.id, { question, client: null, telephone: null, essai: true })
         await notifierLaveur(washer.id, { title: '💬 Un client attend votre réponse', body: `Essai : ${question}`, url: '/dashboard/parametres/outils/robot', tag: 'robot-question' })
       },
     })
     logger.info('robot.reponse', { washerId: washer.id, essai: true, reprise: !!reprise, etapes: r.etapes, transmis: !!r.transmis, cout: r.cout })
-    return NextResponse.json({ texte: r.texte, transmis: r.transmis })
+    return NextResponse.json({ texte: r.texte, transmis: r.transmis, remplace: r.remplace, horsZone: r.horsZone })
   } catch (e) {
     logger.error('robot.essai_failed', { washerId: washer.id }, e)
     return NextResponse.json({ error: 'Le robot n’a pas réussi à répondre. Réessayez.' }, { status: 502 })

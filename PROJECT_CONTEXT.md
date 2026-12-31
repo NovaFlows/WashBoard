@@ -327,6 +327,7 @@ Choix de Yanis : saisie comme le prix (vide = durée de base), durée **figée s
 
 - Répond aux clients du laveur : `src/lib/robot/` (moteur sans lien avec WhatsApp), `api/robot`, écran `/dashboard/parametres/outils/robot`, ouverture dans `ouverture.ts` (AutoNett et sa copie de test).
 - Il ne connaît que la page de réservation et les réponses apprises par le laveur. Un prix absent de ses sources est bloqué par le code (`prixInventes`). Question inconnue : gardée dans `robot_questions`, notification au laveur.
+- Audit du 2026-12-31 : environ 185 scénarios de clients, 718 réponses réelles. Garde-fous ajoutés dans le code : client hors zone retenu d’un message à l’autre (`horsZone`, pas de lien), présentation obligatoire au premier message, total permis seulement si son calcul est écrit sur la même ligne, demande complétée au lieu d’être doublée (`remplace`). Le futur branchement WhatsApp devra garder ces champs avec la conversation.
 - Il se tait dès que le laveur écrit dans la conversation. Il ne réserve pas : il envoie le lien.
 - Tables `robot_reglages` et `robot_questions` : SQL donné dans le chat ; sans elles l’essai marche, mais rien n’est retenu.
 - WhatsApp pas branché (entreprise vérifiée exigée par Meta, SIRET en février 2027). À faire alors : connexion, conversations, politique de confidentialité, facturation ci-dessous.

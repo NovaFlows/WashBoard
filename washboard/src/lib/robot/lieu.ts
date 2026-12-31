@@ -58,7 +58,7 @@ export function paysDuLaveur(l: LaveurSitue): Pays {
   return PAYS.find(p => (fuseau ? p.fuseau === fuseau : p.indicatif && tel.startsWith(p.indicatif))) ?? FRANCE
 }
 
-/** `sur` : c'est bien la ville que le client a écrite. Sinon on a deviné : assez pour dire oui, jamais pour dire non. */
+/** `sur` : la ville que le client a écrite est forcément dans la liste. Sinon on a deviné : assez pour dire oui, jamais pour dire non. */
 export type LieuClient = { adresse: string; sur: boolean }
 type Point = { lat: number; lng: number }
 
@@ -82,7 +82,7 @@ async function enFrance(demande: string, pays: Pays, centre: Point | null): Prom
   const [villes, tout] = (await Promise.all([chercher(demande, `&type=municipality${autour}`), chercher(demande, autour)])).map(lire)
   const memeNom = villes.filter(p => cle(p.name ?? '') === cle(demande))
   const voisines = villes.filter(p => !memeNom.includes(p) && cle(p.name ?? '').startsWith(`${cle(demande)} `) && !/arrondissement/i.test(p.name ?? ''))
-  if (memeNom.length || voisines.length) return [...memeNom, ...voisines].slice(0, MAX_HOMONYMES).map(p => ({ adresse: nomme(p), sur: !voisines.length && memeNom.length <= MAX_HOMONYMES }))
+  if (memeNom.length || voisines.length) return [...memeNom, ...voisines].slice(0, MAX_HOMONYMES).map(p => ({ adresse: nomme(p), sur: memeNom.length > 0 && memeNom.length + voisines.length <= MAX_HOMONYMES }))
   // Une rue : seulement si sa ville est bien celle écrite par le client.
   const rue = tout.find(p => p.type !== 'municipality' && p.city && ` ${cle(demande)} `.includes(` ${cle(p.city)} `) && (p.score ?? 0) >= SCORE_MIN)
   if (rue) return [{ adresse: `${rue.label}, ${pays.nom}`, sur: true }]

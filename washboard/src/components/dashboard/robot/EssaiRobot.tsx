@@ -48,11 +48,11 @@ export default function EssaiRobot({ nom, actif, onTransmis, ref }: { nom: strin
     setEcrit(true); setErreur(null)
     try {
       const r = await fetch('/api/robot/essai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tours: suite, reprise }) })
-      const j = await r.json().catch(() => null) as { texte?: string; transmis?: string; error?: string } | null
+      const j = await r.json().catch(() => null) as { texte?: string; transmis?: string; remplace?: string; horsZone?: string; error?: string } | null
       if (j?.transmis) onTransmis()
       if (celle !== conversation.current) return
       if (!r.ok) setErreur(j?.error ?? 'Le robot n’a pas réussi à répondre. Réessayez.')
-      else if (j?.texte) poser([...suite, { de: 'robot', texte: j.texte, ...(j.transmis ? { transmis: j.transmis } : {}), ...(reprise ? { reprise } : {}) }])
+      else if (j?.texte) poser([...suite, { de: 'robot', texte: j.texte, ...(j.transmis ? { transmis: j.transmis } : {}), ...(j.remplace ? { remplace: j.remplace } : {}), ...(j.horsZone !== undefined ? { horsZone: j.horsZone } : {}), ...(reprise ? { reprise } : {}) }])
     } catch { if (celle === conversation.current) setErreur('Connexion impossible. Réessayez.') } finally { if (celle === conversation.current) setEcrit(false) }
   }
   function envoyer(texte: string) {

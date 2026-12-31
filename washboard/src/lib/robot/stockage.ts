@@ -30,6 +30,13 @@ export async function lireEtatRobot(admin: Admin, washerId: string): Promise<Eta
   }
 }
 
+/** Le client a précisé sa demande : elle remplace celle qui attend, au lieu d'en faire une deuxième. `false` : plus en attente. */
+export async function completerQuestion(admin: Admin, washerId: string, ancienne: string, question: string): Promise<boolean> {
+  const { data, error } = await admin.from('robot_questions').update({ question }).eq('washer_id', washerId).eq('question', ancienne).is('reglee_le', null).select('id')
+  if (error && !migrationEnAttente(error)) throw error
+  return !!data?.length
+}
+
 /** `false` : table pas encore créée. */
 export async function garderQuestion(admin: Admin, washerId: string, q: { question: string; client: string | null; telephone: string | null; essai: boolean }): Promise<boolean> {
   const { error } = await admin.from('robot_questions').insert({ washer_id: washerId, question: q.question, client_nom: q.client, client_telephone: q.telephone, essai: q.essai })

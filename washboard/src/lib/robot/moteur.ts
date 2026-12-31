@@ -18,13 +18,15 @@ import type { ZoneConfig } from '@/types'
 import { heuresLibres } from './creneaux'
 import { dureePour, trouverPrestation, type FicheRobot } from './fiche'
 import { lieuxPossiblesDuClient, type LaveurSitue } from './lieu'
-import { MAX_QUESTION, DECLIC_REPRISE, MODELE_ROBOT, consigneDeclic, consigneReprises, consignesRobot, messagesRobot, nettoyerReponse, nombresEnPrix, prixInventes, type Reprise, type TourRobot } from './regles'
+import { MAX_QUESTION, DECLIC_REPRISE, MODELE_ROBOT, consigneDeclic, consigneHorsZone, consigneReprises, consignesRobot, deNom, enAttente, messagesRobot, nettoyerReponse, nombresEnPrix, prixInventes, type Reprise, type TourRobot } from './regles'
 
 // Le robot qui répond au client. Il ne sait pas d'où vient le message : l'essai s'en sert aujourd'hui, WhatsApp s'y branchera tel quel.
 
 const MAX_ETAPES = 6
 const TEMPS_MAX_MS = 40_000
 const MAX_JOURS = 14
+/** Le client doit savoir qu'il parle à une machine. Le mot se ressemble dans presque toutes les langues ; sinon, une relecture pour rien. */
+const PRESENTE = /assist|asist|robot|مساعد|асист|ассист|助/i
 const DATE = { type: 'string', description: 'Date AAAA-MM-JJ' }
 
 const OUTILS: Anthropic.Tool[] = [
@@ -35,15 +37,17 @@ const OUTILS: Anthropic.Tool[] = [
   { name: 'verifier_adresse', description: 'Dit si le laveur se déplace à cette adresse ou dans cette ville.',
     input_schema: { type: 'object', additionalProperties: false, required: ['adresse'], properties: { adresse: { type: 'string', description: 'Adresse ou ville telle que le client l’a écrite, avec le code postal seulement s’il l’a donné : la ville seule suffit' } } } },
   { name: 'transmettre_au_laveur', description: 'Prévient le laveur qu’un client attend une réponse de sa part. Une seule fois par question.',
-    input_schema: { type: 'object', additionalProperties: false, required: ['question'], properties: { question: { type: 'string', description: `La demande du client, en français, en une phrase courte et complète, compréhensible sans la conversation, avec seulement ce qu’il a écrit : n’ajoute ni date, ni heure, ni détail (${MAX_QUESTION} signes au plus)` } } } },
+    input_schema: { type: 'object', additionalProperties: false, required: ['question'], properties: {
+      question: { type: 'string', description: `La demande du client, en français, en une phrase courte et complète, compréhensible sans la conversation : reprends ce qu’il a écrit d’utile plus haut (ville, véhicule, prestation, jour), et n’ajoute rien qu’il n’a pas écrit (${MAX_QUESTION} signes au plus)` },
+      complete_la_precedente: { type: 'boolean', description: 'true si le client précise la dernière demande déjà transmise : écris alors la demande entière, elle remplace l’ancienne' } } } },
 ]
 
-export type ReponseRobot = { texte: string; transmis?: string; cout: number; etapes: number }
+export type ReponseRobot = { texte: string; transmis?: string; remplace?: string; horsZone?: string; cout: number; etapes: number }
 type Entrees = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   client: Anthropic; admin: SupabaseClient<any, any, any>; washer: LaveurIA; fiche: FicheRobot; tours: TourRobot[]; maintenant: number
   /** Prévient le laveur. Une erreur ici arrête tout : on ne dit pas « je transmets » si rien n'est parti. */
-  transmettre: (question: string) => Promise<void>
+  transmettre: (question: string, remplace?: string) => Promise<void>
   /** Le laveur a répondu : on revient vers le client au lieu de répondre à un message. */
   reprise?: Reprise
 }
@@ -54,6 +58,8 @@ async function voirCreneaux(e: Entrees, a: Record<string, unknown>): Promise<str
   if (!p) return `Prestation inconnue. Celles du laveur : ${fiche.prestations.map(x => x.name).join(', ')}.`
   const du = String(a.du), au = String(a.au)
   if (![du, au].every(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d))) || au < du) return 'Dates illisibles : utilise AAAA-MM-JJ, la fin après le début.'
+  const aujourdhui = aujourdhuiParis(maintenant, fiche.fuseau)
+  if (au < aujourdhui) return `Ces dates sont passées : nous sommes le ${aujourdhui}. Si le client parle d’une date à venir, vérifie l’année.`
   const nomType = typeof a.type_vehicule === 'string' ? sansAccents(a.type_vehicule.trim()) : ''
   const type = (p.types as { id: string; nom: string }[]).find(t => sansAccents(t.nom) === nomType)
   // Type inconnu : la durée la plus longue, pour ne jamais annoncer une heure trop courte.
@@ -72,7 +78,7 @@ async function voirCreneaux(e: Entrees, a: Record<string, unknown>): Promise<str
   const lu = await reponse.json() as { bookings: (RdvDuree & { scheduled_at: string; services?: { duration_minutes: number } | { duration_minutes: number }[] | null })[]; unavailabilities: DayUnavailability[] }
   const limite = ajouterJours(du, MAX_JOURS - 1)
   const jours = heuresLibres({
-    du, au: au > limite ? limite : au, aujourdhui: aujourdhuiParis(maintenant, fiche.fuseau), jourMeme: washer.reservation_jour_meme === true, fuseau: fiche.fuseau, maintenant,
+    du, au: au > limite ? limite : au, aujourdhui, jourMeme: washer.reservation_jour_meme === true, fuseau: fiche.fuseau, maintenant,
     dureeMinutes: duree, capacite, plages: plagesPourLieu(fiche.plages, centre?.id), absences: lu.unavailabilities, heuresDebut: heuresDebutValides(p.heures_debut),
     rendezVous: lu.bookings.map(b => ({ scheduled_at: b.scheduled_at, durationMin: dureeRdv({ ...b, services: null } as RdvDuree, (Array.isArray(b.services) ? b.services[0] : b.services)?.duration_minutes ?? 60) })),
   })
@@ -81,28 +87,32 @@ async function voirCreneaux(e: Entrees, a: Record<string, unknown>): Promise<str
   return jours.map(j => `${nomJour(j.date)} ${j.date} : ${j.heures.join(', ') || 'complet ou fermé'}`).join('\n')
 }
 
-async function verifierAdresse(e: Entrees, a: Record<string, unknown>): Promise<string> {
+/** `horsZone` : le lieu refusé, vide s'il est accepté, absent si on n'a pas pu trancher. */
+async function verifierAdresse(e: Entrees, a: Record<string, unknown>): Promise<{ texte: string; horsZone?: string }> {
+  const texte = (t: string) => ({ texte: t })
   const adresse = String(a.adresse ?? '').trim().slice(0, 200), zone = e.washer.zone_config as ZoneConfig
-  if (e.fiche.centre && !e.fiche.centre.domicile) return 'Le laveur ne se déplace pas : il reçoit au centre.'
-  if (!adresse) return 'Adresse vide.'
-  if (!zone?.enabled) return 'Le laveur n’a pas réglé de zone : tu ne peux pas confirmer. Transmets la question si le lieu semble loin, sinon le client peut réserver.'
+  if (e.fiche.centre && !e.fiche.centre.domicile) return texte('Le laveur ne se déplace pas : il reçoit au centre.')
+  if (!adresse) return texte('Adresse vide.')
+  if (!zone?.enabled) return texte('Le laveur n’a pas réglé de zone : tu ne peux pas confirmer. Transmets la question si le lieu semble loin, sinon le client peut réserver.')
   const mesurer = async (lieu: string) => {
     const verdict = (l: string) => verdictZone(zone, l, getMapsApiKey(), { washerId: e.washer.id })
     const v = await verdict(lieu), sansCode = lieu.replace(/^\d{5} (?=\D)/, '')
     // Google situe « 97310 Kourou » hors des routes, et « Kourou » en ville : on réessaie avec le nom seul.
     return v.distance_km === undefined && !v.department && sansCode !== lieu ? verdict(sansCode) : v
   }
+  const frais = (e.washer.travel_fee_tiers as { fee?: number }[] | null)?.some(t => t.fee) ? ' Dans la zone, les frais de déplacement s’ajoutent quand même : ne dis jamais que le déplacement est gratuit.' : ''
   const lieux = await lieuxPossiblesDuClient(adresse, e.washer as LaveurSitue)
   const verdicts = await Promise.all(lieux.map(async l => ({ lieu: l.adresse.replace(/, France$/, ''), sur: l.sur, v: await mesurer(l.adresse) })))
   // Dans le doute la réservation laisse passer ; ici on ne promet pas ce qu'on n'a pas pu mesurer.
   const mesures = verdicts.filter(({ v }) => v.distance_km !== undefined || v.department)
-  if (!mesures.length) return 'Impossible de situer cette adresse. Demande la ville et le code postal ; si tu les as déjà, transmets au laveur.'
+  if (!mesures.length) return texte('Impossible de situer cette adresse. Demande la ville et le code postal ; si tu les as déjà, transmets au laveur.')
   const dedans = mesures.filter(({ v }) => v.allowed)
   // Un « non » fait perdre un client : seulement quand on est certain de la ville.
-  if (!dedans.length && !mesures.every(m => m.sur)) return 'Tu n’es pas sûr de la ville. Demande au client son code postal, puis vérifie de nouveau.'
-  if (!dedans.length) return `Non, c’est en dehors de la zone du laveur (${mesures.map(m => m.lieu).join(', ')}) : la réservation en ligne sera refusée. Si une des RÉPONSES DU LAVEUR parle de ce lieu, c’est elle qui compte : réponds avec elle, sans transmettre et sans donner le lien. Sinon, propose de transmettre la demande.`
-  if (lieux.length === 1) return `Oui, c’est dans la zone du laveur (${dedans[0].lieu}).`
-  return `Plusieurs villes portent ce nom. Le laveur se déplace à : ${dedans.map(m => m.lieu).join(', ')}. Réponds oui pour celle-là en donnant son code postal, sans parler des autres.`
+  if (!dedans.length && !mesures.every(m => m.sur)) return texte('Tu n’es pas sûr de la ville. Demande au client son code postal, puis vérifie de nouveau.')
+  const refuses = mesures.map(m => m.lieu).join(', ')
+  if (!dedans.length) return { horsZone: refuses, texte: `Non, c’est en dehors de la zone du laveur (${refuses}) : la réservation en ligne sera refusée. Si une des RÉPONSES DU LAVEUR parle de ce lieu, c’est elle qui compte : réponds avec elle, sans transmettre et sans donner le lien. Sinon, propose de transmettre la demande.` }
+  if (lieux.length === 1) return { horsZone: '', texte: `Oui, c’est dans la zone du laveur (${dedans[0].lieu}).${frais}` }
+  return { horsZone: '', texte: `Plusieurs villes portent ce nom. Le laveur se déplace à : ${dedans.map(m => m.lieu).join(', ')}. ${dedans.length > 1 ? 'Demande au client laquelle est la sienne.' : 'Réponds oui pour celle-là en donnant son code postal, sans parler des autres.'}${frais}` }
 }
 
 export async function repondreAuClient(e: Entrees): Promise<ReponseRobot> {
@@ -111,25 +121,29 @@ export async function repondreAuClient(e: Entrees): Promise<ReponseRobot> {
   const apprises = fiche.apprises.length ? fiche.apprises.map(r => `- ${r.question}\n  Réponse : ${r.reponse}`).join('\n') : 'Aucune pour le moment.'
   const connu = `FICHE\n${fiche.texte}\n\nRÉPONSES DU LAVEUR (écrites par lui, elles comptent plus que la fiche)\n${apprises}`
   const messages: Anthropic.MessageParam[] = messagesRobot(e.tours, quand)
-  const sources = [connu]
+  // Ce qu'il a déjà écrit est passé par le même contrôle : un total annoncé peut être répété.
+  const sources = [connu, ...e.tours.filter(t => t.de === 'robot').map(t => t.texte)]
   const reprises = [...e.tours.flatMap(t => (t.reprise ? [t.reprise] : [])), ...(e.reprise ? [e.reprise] : [])]
   sources.push(...[...reprises, ...fiche.apprises].map(r => nombresEnPrix(r.reponse)))
   const systeme = [consignesRobot(washer.name), connu].map(text => ({ type: 'text' as const, text, cache_control: { type: 'ephemeral' as const } }))
-  const pourCeClient = [...(reprises.length ? [consigneReprises(washer.name, reprises)] : []), ...(e.reprise ? [consigneDeclic(washer.name)] : [])].map(text => ({ type: 'text' as const, text }))
+  const premiere = !e.tours.some(t => t.de !== 'client')
+  const dejaHors = e.tours.findLast(t => t.horsZone !== undefined)?.horsZone
+  const pourCeClient = [...(dejaHors ? [consigneHorsZone(dejaHors, !!fiche.centre)] : []), ...(reprises.length ? [consigneReprises(washer.name, reprises)] : []), ...(e.reprise ? [consigneDeclic(washer.name)] : [])].map(text => ({ type: 'text' as const, text }))
   if (e.reprise) {
     const dernier = messages.at(-1)
     if (dernier?.role === 'user') dernier.content = `${dernier.content as string}\n\n${DECLIC_REPRISE}`
     else messages.push({ role: 'user', content: DECLIC_REPRISE })
   }
-  const secours = `Je transmets votre question à ${washer.name}, et je reviens vers vous dès que j’ai sa réponse.`
-  let cout = 0, transmis: string | undefined, corrige = false, etapes = 0
-  const passer = async (question: string) => { if (!transmis) { await e.transmettre(question); transmis = question } }
+  const secours = `${premiere ? `Bonjour, je suis l’assistant automatique ${deNom(washer.name)}. ` : ''}Je transmets votre question à ${washer.name}, et je reviens vers vous dès que j’ai sa réponse.`
+  let cout = 0, transmis: string | undefined, remplace: string | undefined, horsZone: string | undefined, corrige = false, relu = false, etapes = 0
+  const passer = async (question: string, ancienne?: string) => { if (!transmis) { await e.transmettre(question, ancienne); transmis = question; remplace = ancienne } }
+  const rendre = (texte: string): ReponseRobot => ({ texte, ...(transmis ? { transmis } : {}), ...(remplace ? { remplace } : {}), ...(horsZone !== undefined ? { horsZone } : {}), cout, etapes })
   /** Le robot n'a pas su répondre proprement : le client n'attend pas pour rien, le laveur est prévenu. */
   const passerLaMain = async (): Promise<ReponseRobot> => {
     // Le laveur a déjà répondu : ses mots, tels quels, valent mieux qu'une nouvelle alerte.
-    if (e.reprise) return { texte: `${washer.name} vous répond : ${e.reprise.reponse}`, cout, etapes }
+    if (e.reprise) return rendre(`${washer.name} vous répond : ${e.reprise.reponse}`)
     await passer(e.tours.findLast(t => t.de === 'client')!.texte.slice(0, MAX_QUESTION))
-    return { texte: secours, transmis, cout, etapes }
+    return rendre(secours)
   }
 
   while (etapes < MAX_ETAPES && Date.now() - debut < TEMPS_MAX_MS) {
@@ -147,9 +161,14 @@ export async function repondreAuClient(e: Entrees): Promise<ReponseRobot> {
         let texte: string
         if (b.name === 'transmettre_au_laveur') {
           const question = String(a.question ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_QUESTION)
-          if (question && !e.reprise) await passer(question)
+          if (question && !e.reprise) await passer(question, a.complete_la_precedente === true ? enAttente(e.tours).at(-1) : undefined)
           texte = e.reprise ? 'Inutile : le laveur vient de répondre. Écris au client.' : question ? 'Le laveur est prévenu. Dis-le au client.' : 'Écris la question du client.'
-        } else texte = b.name === 'voir_creneaux' ? await voirCreneaux(e, a) : b.name === 'verifier_adresse' ? await verifierAdresse(e, a) : 'Outil inconnu.'
+        } else if (b.name === 'verifier_adresse') {
+          const v = await verifierAdresse(e, a)
+          texte = v.texte
+          // Deux villes demandées d'un coup : celle qui passe l'emporte, le lien reste utile.
+          if (v.horsZone !== undefined && horsZone !== '') horsZone = v.horsZone
+        } else texte = b.name === 'voir_creneaux' ? await voirCreneaux(e, a) : 'Outil inconnu.'
         resultats.push({ type: 'tool_result', tool_use_id: b.id, content: texte })
       }
       messages.push({ role: 'assistant', content: r.content }, { role: 'user', content: resultats })
@@ -157,11 +176,22 @@ export async function repondreAuClient(e: Entrees): Promise<ReponseRobot> {
     }
     const texte = nettoyerReponse(r.content.flatMap(b => (b.type === 'text' ? [b.text] : [])).join('\n'), fiche.lien)
     if (r.stop_reason !== 'end_turn' || !texte) return passerLaMain()
-    const faux = prixInventes(texte, sources)
-    if (!faux.length) return { texte, ...(transmis ? { transmis } : {}), cout, etapes }
+    const faux = prixInventes(texte, sources, fiche.calcul)
+    if (!faux.length) {
+      const hors = horsZone ?? dejaHors
+      // Présentation oubliée, ou lien vers une réservation qui sera refusée : une relecture, puis on fait confiance.
+      const oublis = [
+        premiere && !PRESENTE.test(texte) ? 'tu n’as pas dit que tu es l’assistant automatique du laveur' : '',
+        hors && texte.includes(fiche.lien) ? `le lien refuserait une adresse à ${hors} : retire-le, sauf si ce client ${fiche.centre ? 'vient au centre ou ' : ''}se fait laver ailleurs` : '',
+      ].filter(Boolean)
+      if (relu || !oublis.length) return rendre(texte)
+      relu = true
+      messages.push({ role: 'assistant', content: r.content }, { role: 'user', content: `[WashBoard : ce message n'est pas parti : ${oublis.join(' ; ')}. Réécris-le en entier, dans la langue du client, sans parler de cette correction. N'écris que le message au client.]` })
+      continue
+    }
     if (corrige) return passerLaMain()
     corrige = true
-    messages.push({ role: 'assistant', content: r.content }, { role: 'user', content: `[WashBoard : ce message n'est pas parti. Ces montants ne sont écrits nulle part : ${faux.map(n => `${n} €`).join(', ')}. Réécris ta réponse au client avec les seuls prix de la fiche, sans calcul, ou transmets la question. N'écris que le message au client.]` })
+    messages.push({ role: 'assistant', content: r.content }, { role: 'user', content: `[WashBoard : ce message n'est pas parti. Ces montants ne sont écrits nulle part : ${faux.map(n => `${n} €`).join(', ')}. Réécris ta réponse au client avec les seuls prix que tu connais, ou transmets la question. Un total n'est permis qu'avec son calcul sur la même ligne (130 € + 15 € = 145 €), et jamais avec une promotion. Ne parle pas de cette correction${premiere ? ', et présente-toi' : ''}. N'écris que le message au client.]` })
   }
   return passerLaMain()
 }

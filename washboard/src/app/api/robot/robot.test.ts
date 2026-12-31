@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fauxAdmin } from '@/lib/ia/fauxAdmin.test-aide'
 
 const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222'
-const etat = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, support: false, moteur: 0, alertes: [] as unknown[][] }))
+const etat = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, support: false, moteur: 0, remplace: undefined as string | undefined, alertes: [] as unknown[][] }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => (etat.support ? { value: 'x' } : undefined) }) }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => fauxAdmin(etat.tables) }))
 vi.mock('@/lib/requireWasher', () => ({ requireWasher: async () => ({ ok: true, ctx: { washerId: 'w1' } }) }))
 vi.mock('@/lib/push', () => ({ notifierLaveur: async (...a: unknown[]) => { etat.alertes.push(a) } }))
-vi.mock('@/lib/robot/moteur', () => ({ repondreAuClient: async ({ transmettre }: { transmettre: (q: string) => Promise<void> }) => { etat.moteur++; await transmettre('Le plafonnier ?'); return { texte: 'Je transmets.', transmis: 'Le plafonnier ?', cout: 1, etapes: 1 } } }))
+vi.mock('@/lib/robot/moteur', () => ({ repondreAuClient: async ({ transmettre }: { transmettre: (q: string, remplace?: string) => Promise<void> }) => { etat.moteur++; await transmettre('Le plafonnier ?', etat.remplace); return { texte: 'Je transmets.', transmis: 'Le plafonnier ?', cout: 1, etapes: 1 } } }))
 const { PUT } = await import('./route')
 const questions = await import('./questions/route')
 const { POST: essayer } = await import('./essai/route')
@@ -15,7 +15,7 @@ const req = (corps?: unknown, suite = '') => new Request(`https://www.washboard.
 const TOURS = { tours: [{ de: 'client', texte: 'Le plafonnier ?' }] }
 
 beforeEach(() => {
-  Object.assign(etat, { support: false, moteur: 0, alertes: [] })
+  Object.assign(etat, { support: false, moteur: 0, remplace: undefined, alertes: [] })
   etat.tables = {
     washers: [{ id: 'w1', slug: 'autonettoyage', name: 'T', plan: 'pro', subscription_status: 'active' }], services: [], service_categories: [], availabilities: [], promotions: [],
     robot_reglages: [{ washer_id: 'w1', actif: true }],
@@ -30,6 +30,11 @@ describe('/api/robot', () => {
     expect([r.status, await r.json()]).toEqual([200, { texte: 'Je transmets.', transmis: 'Le plafonnier ?' }])
     expect(etat.tables.robot_questions.at(-1)).toMatchObject({ washer_id: 'w1', question: 'Le plafonnier ?', essai: true })
     expect(etat.alertes[0][0]).toBe('w1')
+  })
+  it('une demande complétée remplace celle qui attend, jamais celle d’un voisin', async () => {
+    etat.tables.robot_questions[0].question = 'Plafonnier'; etat.tables.robot_questions[1].question = 'Plafonnier'; etat.remplace = 'Plafonnier'
+    await essayer(req(TOURS))
+    expect(etat.tables.robot_questions.map(q => q.question)).toEqual(['Le plafonnier ?', 'Plafonnier'])
   })
   it('revient vers le client, seulement pour une question de cette conversation', async () => {
     const tours = [TOURS.tours[0], { de: 'robot', texte: 'Je transmets.', transmis: 'Le plafonnier ?' }]

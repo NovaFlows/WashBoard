@@ -24,8 +24,13 @@ describe('la ville écrite par le client', () => {
     expect(await lieuxPossiblesDuClient('Lyon', zone)).toEqual([{ adresse: '69001 Lyon, France', sur: true }])
   })
   it('n’est pas sûr quand le nom est peut-être raccourci', async () => {
-    service([ville('Beaumont', '63110'), ville('Beaumont-sur-Oise', '95260')])
-    expect((await lieuxPossiblesDuClient('Beaumont', zone)).every(l => !l.sur)).toBe(true)
+    service([ville('Montigny-le-Bretonneux', '78180')])
+    expect((await lieuxPossiblesDuClient('Montigny', zone)).every(l => !l.sur)).toBe(true)
+    service(['02110', '14210', '18250', '45170', '50540'].map(c => ville('Montigny', c)))
+    expect((await lieuxPossiblesDuClient('Montigny', zone)).every(l => !l.sur)).toBe(true)
+    // Beauvais et Beauvais-sur-Matha : les deux sont dans la liste, inutile de demander un code postal.
+    service([ville('Beauvais', '60000'), ville('Beauvais-sur-Matha', '17490')])
+    expect(await lieuxPossiblesDuClient('Beauvais', zone)).toEqual([{ adresse: '60000 Beauvais, France', sur: true }, { adresse: '17490 Beauvais-sur-Matha, France', sur: true }])
   })
   it('refuse une rue trouvée dans une autre ville', async () => {
     service([], [rue('Rue de la Republique 71110 Chambilly', 'Chambilly')])
