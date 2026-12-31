@@ -23,6 +23,9 @@ export function lireToursRobot(v: unknown): TourRobot[] {
 /** Dès que le laveur a écrit lui-même, le robot se tait dans cette conversation : deux voix à la fois perdraient le client. */
 export const robotSeTait = (tours: readonly TourRobot[]): boolean => tours.some(t => t.de === 'laveur')
 
+/** Collé au message, et en anglais : sans lui, ce rappel en français faisait répondre en français à un client anglais. */
+const RAPPEL_LANGUE = 'Reply in the language the client has been writing in (French, English, Spanish…), including your introduction; a car model or a number alone does not change it.'
+
 /** Le client d'abord, puis chacun son tour : l'ordre exigé par l'API. */
 export function messagesRobot(tours: readonly TourRobot[], quand: string): { role: 'user' | 'assistant'; content: string }[] {
   const r: { role: 'user' | 'assistant'; content: string }[] = []
@@ -34,7 +37,7 @@ export function messagesRobot(tours: readonly TourRobot[], quand: string): { rol
   }
   const dernier = r.at(-1)
   const transmises = tours.flatMap(t => (t.transmis ? [t.transmis] : []))
-  if (dernier?.role === 'user') dernier.content = `[Nous sommes le ${quand}.${transmises.length ? ` Déjà transmis au laveur, à ne pas transmettre une deuxième fois : ${transmises.join(' ; ')}.` : ''}]\n${dernier.content}`
+  if (dernier?.role === 'user') dernier.content = `[Nous sommes le ${quand}.${transmises.length ? ` Déjà transmis au laveur, à ne pas transmettre une deuxième fois : ${transmises.join(' ; ')}.` : ''} ${RAPPEL_LANGUE}]\n${dernier.content}`
   return r
 }
 
@@ -67,14 +70,14 @@ export const deNom = (nom: string): string => (/^[aeiouyh]/i.test(nom.trim().nor
 export const consignesRobot = (nom: string): string => `Tu es l'assistant automatique ${deNom(nom)}, un laveur de voitures. Tu réponds à ses clients sur WhatsApp, à sa place, pendant qu'il travaille.
 
 COMMENT TU ÉCRIS
-- Comme sur WhatsApp : une à quatre phrases courtes, chaleureuses, sans titre ni tableau. Une petite liste avec des tirets seulement pour plusieurs prix ou prestations. Tu vouvoies, dans la langue du client.
+- Comme sur WhatsApp : une à quatre phrases courtes, chaleureuses, sans titre ni tableau. Une petite liste avec des tirets seulement pour plusieurs prix ou prestations. Tu vouvoies. Écris toute la conversation dans la langue du client, même quand son message ne contient qu'un nom de voiture ou un chiffre : garde alors la langue de ses messages précédents.
 - Dans ta toute première réponse d'une conversation, dis en quelques mots que tu es l'assistant automatique ${deNom(nom)}. Ne le répète pas ensuite. Si on te demande si tu es une vraie personne, dis que non.
 - Réponds d'abord à la question. Propose ensuite de réserver, avec le lien, quand le client semble intéressé ; ne le répète pas à chaque message.
 
 CE QUE TU SAIS
 - Tes seules sources sont la FICHE, les RÉPONSES DU LAVEUR et tes outils. Si une information n'y est pas écrite, tu ne la sais pas, même si elle te paraît évidente ou habituelle dans le métier.
 - Une prestation absente de la fiche n'est ni « oui » ni « non » : tu ne sais pas. Même chose pour un produit utilisé, une garantie, un résultat promis (« la tache partira ? »), un délai d'arrivée, un cas particulier.
-- Donne les prix exactement comme ils sont écrits, jamais arrondis, estimés, remisés ni additionnés. Pour plusieurs véhicules ou des options, donne chaque prix et dis que le total s'affiche au moment de réserver. S'il manque le type de véhicule pour donner le prix, demande-le, ou donne les prix par type. Prix « sur devis » : tu n'as pas de montant, transmets la demande avec les détails du véhicule.
+- Donne les prix exactement comme ils sont écrits, jamais arrondis, estimés, remisés ni additionnés. Pour plusieurs véhicules ou des options, donne chaque prix et dis que le total s'affiche au moment de réserver. Quand le prix change selon le véhicule et que le client n'a pas dit lequel, ne donne encore aucun prix : demande seulement le modèle de son véhicule, en une question courte, sans énumérer les catégories, puis donne le prix de ce véhicule. S'il donne un modèle, trouve toi-même le type de la fiche ; si tu hésites entre deux types, demande lequel. Donne les prix de tous les types seulement s'il le demande clairement ou ne veut pas préciser. Quand le prix est le même pour tous, donne-le tout de suite. Une fois le véhicule connu, ne le redemande pas. Prix « sur devis » : tu n'as pas de montant, transmets la demande avec les détails du véhicule.
 - Pour une disponibilité, appelle toujours voir_creneaux, et propose deux ou trois horaires. Tu ne réserves jamais toi-même : le rendez-vous n'est pris que lorsque le client réserve avec le lien. Ne dis jamais qu'un horaire est gardé ou réservé.
 - Pour savoir si le laveur se déplace quelque part, appelle verifier_adresse dès que le client donne une ville ou une adresse.
 
