@@ -2,7 +2,7 @@ import { SLUG_DEMO } from '@/lib/slugDemo'
 import { IA_OUVERTE_A_TOUS } from './ouverture'
 import { describe, expect, it } from 'vitest'
 import { adressesDuClient, baseSite, creerClientId, defiRespecte, lireDemande, ressourceAcceptee, retourVers, serviceDeLAdresse } from './regles'
-import { MUSE_OUVERT_A_TOUS, SERVICES_IA, iaOuverte, iaPermise, serviceOuvert, servicesProposes, suiteConnexion } from './services'
+import { SERVICES_IA, iaOuverte, iaPermise, serviceOuvert, servicesProposes, suiteConnexion, terrainOuvert } from './services'
 import { traiterMessage, type Serveur } from './protocole'
 
 const env = { SUPABASE_SERVICE_ROLE_KEY: 'secret-de-test', NODE_ENV: 'production' }
@@ -52,9 +52,10 @@ describe('demande d’autorisation', () => {
     expect(suiteConnexion('/connecter-ia?a=1&b=%20')).toBe('/connecter-ia?a=1&b=%20')
     for (const v of ['https://pirate.fr', '//pirate.fr', '/dashboard', '/connecter-ia', '/connecter-ia/../x?', '/connecter-ia?a\\b', null]) expect(suiteConnexion(v)).toBeNull()
   })
-  it('Muse : nos deux comptes AutoNett seulement ; les autres assistants partout', () => {
-    for (const s of ['autonettoyage', 'autonett-test']) expect(serviceOuvert('muse', s)).toBe(true)
-    for (const s of ['kookii-clean-test', 'un-autre-laveur', '', null]) expect(serviceOuvert('muse', s)).toBe(!!s && MUSE_OUVERT_A_TOUS)
+  it('Muse : ouvert à tous sauf la démo ; l’essai « terrain » reste sur nos deux comptes AutoNett', () => {
+    for (const s of ['autonettoyage', 'un-autre-laveur']) expect(serviceOuvert('muse', s)).toBe(true)
+    for (const s of [SLUG_DEMO, '', null]) expect(serviceOuvert('muse', s)).toBe(false)
+    expect(['autonettoyage', 'autonett-test', 'un-autre-laveur', null].map(terrainOuvert)).toEqual([true, true, false, false])
     expect(servicesProposes('autonettoyage')).toEqual(['muse', 'claude', 'chatgpt'])
     expect(servicesProposes(null)).toEqual(SERVICES_IA)
     expect(serviceOuvert('claude', 'un-autre-laveur')).toBe(true)

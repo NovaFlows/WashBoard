@@ -67,7 +67,10 @@ describe('fiche produit', () => {
     }
   })
   it('la fiche de Muse ne va qu’aux laveurs chez qui il est ouvert, avec les mêmes boutons que l’écran', async () => {
-    expect(consignes({ assistants: true })).not.toContain('avec Muse')
+    expect(consignes({ assistants: true })).not.toContain('## Muse, l')
+    // L'essai d'AutoNett n'est jamais promis aux autres laveurs.
+    expect(consignes({ assistants: true, muse: true })).not.toContain('terminer un rendez-vous, noter un acompte')
+    expect(consignes({ assistants: true, muse: true, terrain: true })).toContain('terminer un rendez-vous, noter un acompte')
     const texte = consignes({ assistants: true, muse: true }), { readFileSync } = await import('fs')
     const ecran = readFileSync('src/components/ia/ConnexionsAssistants.tsx', 'utf8')
     for (const b of ['Coffre-fort d’identifiants', 'petit personnage blanc']) {

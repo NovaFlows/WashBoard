@@ -1,7 +1,7 @@
 import type { GuideSection } from '@/lib/guide'
 import { GUIDE_WASH_E } from './complements'
 import { LIENS_ETAT_COMPTE } from './etatCompte'
-import { FICHE_ASSISTANTS, FICHE_CONTRATS, FICHE_MUSE, FICHE_PRODUIT } from './ficheProduit'
+import { FICHE_ASSISTANTS, FICHE_CONTRATS, FICHE_MUSE, FICHE_PRODUIT, FICHE_TERRAIN } from './ficheProduit'
 
 // Ce qu'on dit à Claude Haiku pour qu'il joue Wash-E. Tout est ici, en un seul endroit, pour que l'équipe relise ce que l'assistant a le droit de faire.
 // Le texte est STABLE d'une question à l'autre (le guide en fait l'essentiel) : c'est ce qui permet à Anthropic de le garder en cache, donc de ne le facturer
@@ -45,9 +45,9 @@ function guideEnTexte(guide: GuideSection[]): string {
     .join('\n\n')
 }
 
-/** `contrats`, `assistants`, `muse` : ce laveur a ces écrans. Six textes possibles au plus, chacun gardé en cache. */
-export function consignes({ contrats = false, assistants = false, muse = false, guide = GUIDE_WASH_E }: { contrats?: boolean; assistants?: boolean; muse?: boolean; guide?: GuideSection[] } = {}): string {
-  return `${REGLES}\n\n# FICHE PRODUIT WASHBOARD${FICHE_PRODUIT}${contrats ? FICHE_CONTRATS : ''}${assistants ? FICHE_ASSISTANTS : ''}${assistants && muse ? FICHE_MUSE : ''}\n# GUIDE D'AIDE WASHBOARD\n\n${guideEnTexte(guide)}`
+/** `contrats`, `assistants`, `muse`, `terrain` : ce laveur a ces écrans. Peu de textes possibles, chacun gardé en cache. */
+export function consignes({ contrats = false, assistants = false, muse = false, terrain = false, guide = GUIDE_WASH_E }: { contrats?: boolean; assistants?: boolean; muse?: boolean; terrain?: boolean; guide?: GuideSection[] } = {}): string {
+  return `${REGLES}\n\n# FICHE PRODUIT WASHBOARD${FICHE_PRODUIT}${contrats ? FICHE_CONTRATS : ''}${assistants ? FICHE_ASSISTANTS : ''}${assistants && muse ? FICHE_MUSE : ''}${assistants && terrain ? FICHE_TERRAIN : ''}\n# GUIDE D'AIDE WASHBOARD\n\n${guideEnTexte(guide)}`
 }
 
 /** Les chemins que Wash-E a le droit de citer : ceux du guide, rien d'autre. */

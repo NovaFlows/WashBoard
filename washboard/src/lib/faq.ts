@@ -193,7 +193,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     une: true,
     cat: 'offres',
     q: 'À quoi sert l’équipe IA de WashBoard ?',
-    a: `À te faire gagner du temps sur ce qui n’est pas du lavage. Huit collègues IA lisent tes vraies données : ils te disent ce que tu as demain, combien tu as encaissé, quels clients rappeler, et préparent tes réponses. Tu leur écris ou tu leur parles, comme à un collègue. Rien ne change sans que tu touches « Valider ». Compris dès la formule ${requiredPlanLabel('assistants_ia')}, avec une limite par jour. Tu peux aussi connecter ton Claude ou ton ChatGPT.`,
+    a: `À te faire gagner du temps sur ce qui n’est pas du lavage. Huit collègues IA lisent tes vraies données : ils te disent ce que tu as demain, combien tu as encaissé, quels clients rappeler, et préparent tes réponses. Tu leur écris ou tu leur parles, comme à un collègue. Rien ne change sans que tu touches « Valider ». Compris dès la formule ${requiredPlanLabel('assistants_ia')}, avec une limite par jour. Tu peux aussi connecter ton Claude, ton ChatGPT, ou Muse, l’IA de Meta, pour poser tes questions dans WhatsApp.`,
   },
   {
     une: true,
