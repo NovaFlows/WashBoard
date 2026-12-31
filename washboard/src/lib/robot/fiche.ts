@@ -6,7 +6,7 @@ import { centresDe, identifiantsCentresValides, lieuxPossibles, type CentreAutoP
 import { centreAutoPublic } from '@/lib/centreAutoSchema'
 import { fuseauDuLaveur } from '@/lib/fuseaux'
 import { plagesPourLieu } from '@/lib/horairesCentre'
-import { heureCourte, lirePrestations, sansAccents, type LaveurIA, type Rdv } from '@/lib/ia/socle'
+import { heureCourte, lireCategories, lirePrestations, sansAccents, type LaveurIA, type Rdv } from '@/lib/ia/socle'
 import { SITE_URL_FALLBACK, quotaPrestations } from '@/lib/plan'
 import { lireDureesParType, prestationsAffichees, prestationsSelonLeType, sansChoixDeType } from '@/lib/prestation'
 import { formatDureeFr, formatPrice, vehicleDuration, vehiclePrice } from '@/lib/pricing'
@@ -20,7 +20,9 @@ import type { Calcul, ReponseApprise } from './regles'
 // Jamais : son adresse de départ, son téléphone, ses clients, ses chiffres.
 
 export type Plage = { day_of_week: number; start_time: string; end_time: string; centre_id?: string | null }
-export type FicheRobot = { texte: string; lien: string; fuseau: string; prestations: Rdv[]; plages: Plage[]; centre: CentreAutoPublic | null; apprises: ReponseApprise[]; calcul: Calcul }
+export type FicheRobot = { texte: string; lien: string; fuseau: string; prestations: Rdv[]; plages: Plage[]; centre: CentreAutoPublic | null; apprises: ReponseApprise[]; calcul: Calcul
+  /** Ce qu'une demande de devis peut concerner : les mêmes choix que sur la page de réservation. */
+  objets: string[] }
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const SEMAINE = [1, 2, 3, 4, 5, 6, 0]
@@ -66,8 +68,8 @@ function decrireZone(z: ZoneConfig | undefined): string {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function lireFicheRobot(admin: SupabaseClient<any, any, any>, washer: LaveurIA, apprises: ReponseApprise[], maintenant: number): Promise<FicheRobot> {
   const instant = new Date(maintenant).toISOString()
-  const [lues, plagesLues, promo] = await Promise.all([
-    lirePrestations({ admin, washer }),
+  const [lues, categories, plagesLues, promo] = await Promise.all([
+    lirePrestations({ admin, washer }), lireCategories({ admin, washer }),
     admin.from('availabilities').select('*').eq('washer_id', washer.id),
     // Table absente ou panne : pas de promotion, comme sur la page de réservation.
     admin.from('promotions').select(COLONNES_PROMOTION).eq('washer_id', washer.id).lte('debut', instant).gt('fin', instant).order('debut', { ascending: false }).limit(1).maybeSingle(),
@@ -94,7 +96,7 @@ export async function lireFicheRobot(admin: SupabaseClient<any, any, any>, washe
     'Prestations :', ...(visibles.length ? visibles.map(v => decrirePrestation(v, centre)) : ['- aucune prestation en ligne pour le moment']),
   ].join('\n')
   const calcul: Calcul = { remise: !!p, ...(acompte?.type === 'pourcentage' ? { acompte: acompte.valeur } : {}) }
-  return { texte, lien, fuseau, prestations: visibles, plages, centre, apprises, calcul }
+  return { texte, lien, fuseau, prestations: visibles, plages, centre, apprises, calcul, objets: [...new Set([...(categories.length ? categories.map(c => c.name) : ['Véhicule']), 'Autre'])] }
 }
 
 /** La prestation nommée par le robot : le nom exact, sinon la seule qui le contient. */

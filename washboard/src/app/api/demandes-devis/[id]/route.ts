@@ -5,9 +5,25 @@ import { errorResponse } from '@/lib/apiError'
 import { logger } from '@/lib/logger'
 import { uuidValide } from '@/lib/uuid'
 import { sendDevisDecline } from '@/lib/email'
-import { aTraiter, demandeRefusee, dureeDevisValide, type StatutDemande } from '@/lib/demandesDevis'
+import { effacerDemandes } from '@/lib/demandesDevisServeur'
+import { SOURCE_ESSAI, aTraiter, demandeRefusee, dureeDevisValide, type StatutDemande } from '@/lib/demandesDevis'
 
 const DEJA_REPONDU = 'Vous avez déjà répondu à cette demande.'
+
+/** Efface une demande d'essai (celle du robot) et ses photos. Une vraie demande se refuse : le client doit être prévenu. */
+export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  if (!uuidValide(id)) return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 })
+  const auth = await requireWasher()
+  if (!auth.ok) return auth.response
+  const { washerId } = auth.ctx
+  const admin = createAdminClient()
+  const { data, error } = await admin.from('demandes_devis').select('id, photos, statut, document_id').eq('id', id).eq('washer_id', washerId).eq('source', SOURCE_ESSAI).maybeSingle()
+  if (error) return errorResponse('demandes_devis.delete.lecture', error, { washerId })
+  if (!data || !aTraiter({ statut: data.statut as StatutDemande, document_id: data.document_id })) return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 })
+  if (!await effacerDemandes(admin, [data])) return NextResponse.json({ error: 'Suppression impossible. Réessayez.' }, { status: 500 })
+  return NextResponse.json({ ok: true })
+}
 
 /** Réponse du laveur : `{ action: 'refuser', canal }` (WhatsApp : le message part de son téléphone, rien à envoyer ici), `{ action: 'reprendre' }` (une demande refusée revient à traiter), ou `{ action: 'rattacher', documentId, dureeMinutes }` une fois le devis créé. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {

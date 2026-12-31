@@ -8,10 +8,16 @@ export const MAX_REPONSE = 600
 /** Réponses apprises données au robot : les plus récentes. */
 export const MAX_APPRISES = 100
 const MAX_TOURS = 30
+/** Par conversation : au-delà, le laveur ne regarde plus, et le stockage ne doit pas se remplir. */
+export const MAX_PHOTOS_CONVERSATION = 12
+const MAX_RESUME = 600
 
 /** `transmis` : la question passée au laveur pendant ce tour ; `remplace` : celle, moins complète, qu'elle remplace. `reprise` : la réponse du laveur que ce tour a annoncée.
+ *  `photos` : combien le client en a joint ; le robot ne les voit pas. `devis` : la demande de devis enregistrée ou complétée pendant ce tour.
  *  `horsZone` : le lieu du client que la réservation en ligne refuserait ; vide quand un autre lieu, accepté, l'a remplacé. */
-export type TourRobot = { de: 'client' | 'robot' | 'laveur'; texte: string; transmis?: string; remplace?: string; horsZone?: string; reprise?: Reprise }
+export type TourRobot = { de: 'client' | 'robot' | 'laveur'; texte: string; transmis?: string; remplace?: string; horsZone?: string; reprise?: Reprise; photos?: number; devis?: DevisRobot }
+/** `resume` : ce que le robot relit au message suivant, pour compléter au lieu d'oublier. */
+export type DevisRobot = { id: string; nouvelle: boolean; resume: string }
 export type QuestionRobot = { id: string; question: string; client: string | null; telephone: string | null; essai: boolean; creeLe: string }
 /** Le laveur vient de répondre à une question transmise : le robot revient vers ce client. */
 export type Reprise = { question: string; reponse: string }
@@ -25,8 +31,13 @@ export function lireReprise(v: unknown): Reprise | null {
 
 export function lireToursRobot(v: unknown): TourRobot[] {
   if (!Array.isArray(v)) return []
-  return v.filter((t): t is TourRobot => !!t && ['client', 'robot', 'laveur'].includes(t.de) && typeof t.texte === 'string' && !!t.texte.trim())
-    .slice(-MAX_TOURS).map(t => ({ de: t.de, texte: t.texte.trim().slice(0, 2000), ...(t.de === 'robot' && typeof t.transmis === 'string' ? { transmis: t.transmis.slice(0, MAX_QUESTION) } : {}), ...(t.de === 'robot' && typeof t.remplace === 'string' ? { remplace: t.remplace.slice(0, MAX_QUESTION) } : {}), ...(t.de === 'robot' && typeof t.horsZone === 'string' ? { horsZone: t.horsZone.slice(0, 200) } : {}), ...(t.de === 'robot' && lireReprise(t.reprise) ? { reprise: lireReprise(t.reprise)! } : {}) }))
+  return v.filter((t): t is TourRobot => !!t && ['client', 'robot', 'laveur'].includes(t.de) && typeof t.texte === 'string' && (!!t.texte.trim() || lirePhotos(t) > 0))
+    .slice(-MAX_TOURS).map(t => ({ de: t.de, texte: t.texte.trim().slice(0, 2000), ...(t.de === 'robot' && typeof t.transmis === 'string' ? { transmis: t.transmis.slice(0, MAX_QUESTION) } : {}), ...(t.de === 'robot' && typeof t.remplace === 'string' ? { remplace: t.remplace.slice(0, MAX_QUESTION) } : {}), ...(t.de === 'robot' && typeof t.horsZone === 'string' ? { horsZone: t.horsZone.slice(0, 200) } : {}), ...(t.de === 'robot' && lireReprise(t.reprise) ? { reprise: lireReprise(t.reprise)! } : {}), ...(lirePhotos(t) ? { photos: lirePhotos(t) } : {}), ...(t.de === 'robot' && lireDevis(t.devis) ? { devis: lireDevis(t.devis)! } : {}) }))
+}
+const lirePhotos = (t: TourRobot): number => (t.de === 'client' && Number.isInteger(t.photos) && t.photos! > 0 ? Math.min(t.photos!, MAX_PHOTOS_CONVERSATION) : 0)
+const lireDevis = (v: unknown): DevisRobot | null => {
+  const d = v as Partial<DevisRobot> | null | undefined
+  return typeof d?.id === 'string' && typeof d.resume === 'string' ? { id: d.id.slice(0, 40), nouvelle: d.nouvelle === true, resume: d.resume.slice(0, MAX_RESUME) } : null
 }
 
 /** Dès que le laveur a écrit lui-même, le robot se tait dans cette conversation : deux voix à la fois perdraient le client. */
@@ -49,13 +60,13 @@ export function messagesRobot(tours: readonly TourRobot[], quand: string): { rol
   const r: { role: 'user' | 'assistant'; content: string }[] = []
   for (const t of tours) {
     const role = t.de === 'client' ? 'user' as const : 'assistant' as const
-    const dernier = r.at(-1), content = role === 'user' ? sansCrochets(t.texte) : t.texte
+    const dernier = r.at(-1), content = role === 'user' ? [sansCrochets(t.texte), t.photos ? `[Le client a joint ${t.photos} photo${t.photos > 1 ? 's' : ''}. Tu ne peux pas ${t.photos > 1 ? 'les' : 'la'} voir. ${t.photos > 1 ? 'Elles sont gardées' : 'Elle est gardée'} pour le laveur.]` : ''].filter(Boolean).join('\n') : t.texte
     if (dernier?.role === role) dernier.content += `\n${content}`
     else if (r.length || role === 'user') r.push({ role, content })
   }
   const dernier = r.at(-1)
-  const transmises = enAttente(tours).map(sansCrochets)
-  if (dernier?.role === 'user') dernier.content = `[Nous sommes le ${quand}.${transmises.length ? ` Déjà transmis au laveur, à ne pas transmettre une deuxième fois sauf pour compléter : ${transmises.join(' ; ')}.` : ''} ${RAPPEL_LANGUE}]\n${dernier.content}`
+  const transmises = enAttente(tours).map(sansCrochets), devis = tours.findLast(t => t.devis)?.devis
+  if (dernier?.role === 'user') dernier.content = `[Nous sommes le ${quand}.${transmises.length ? ` Déjà transmis au laveur, à ne pas transmettre une deuxième fois sauf pour compléter : ${transmises.join(' ; ')}.` : ''}${devis ? ` Demande de devis déjà enregistrée, à compléter en rappelant demander_un_devis si le client ajoute un détail : ${sansCrochets(devis.resume)}.` : ''} ${RAPPEL_LANGUE}]\n${dernier.content}`
   return r
 }
 
@@ -112,10 +123,21 @@ export function nettoyerReponse(texte: string, lien: string): string {
     .replace(/\*\*([^*\n]+)\*\*/g, '*$1*').replace(/^#{1,4}\s+/gm, '').trim()
 }
 
+/** Un nouveau canal pour « Demander un devis » : tout se passe dans la conversation, sans formulaire à remplir. */
+const consigneDevis = (nom: string): string => `
+DEMANDE DE DEVIS
+Appelle demander_un_devis quand la réservation en ligne ne suffit pas : prestation « sur devis », travail ou objet qui n'est pas dans la fiche et dont le client veut le prix, état très sale ou abîmé dont le prix dépend, plusieurs véhicules ou une flotte pour un professionnel, ou client qui demande clairement un devis. Une prestation qui a un prix dans la fiche se réserve avec le lien : donne le prix, pas de devis. Si le client veut seulement savoir si le laveur fait quelque chose, sans demander de prix, transmets la question.
+- Il te faut trois choses, écrites par le client : ce qu'il faut nettoyer, son nom ou son prénom, et la ville ou l'adresse du lavage. Demande ce qui manque en une seule question courte, sans redemander ce qu'il a déjà dit. Dès que tu les as, appelle l'outil dans ce même message, sans demander la permission. Pas besoin de téléphone ni d'e-mail.
+- Une fois l'outil appelé, dis que la demande de devis est envoyée à ${nom}, qui la regarde et lui envoie son devis. Ne promets ni prix, ni délai, ni que le travail est possible ; s'il demande quand il aura son devis, dis que tu n'as pas de délai précis, sans transmettre la question. Si le client n'a pas encore envoyé de photo, propose-lui d'en envoyer ici : elles aident ${nom} à donner un prix juste.
+- Tu ne vois pas les photos : ne les décris jamais et ne dis rien de ce qu'elles montrent. Elles n'arrivent à ${nom} qu'avec une demande de devis : ne dis qu'il les verra que si la demande est enregistrée. Si le client envoie des photos sans expliquer, remercie et demande-lui ce qu'il veut faire nettoyer ; ne transmets pas une question sur une photo, demande-lui de décrire.
+- Si le client ajoute ensuite un détail (taille, matière, tache, jour souhaité, adresse complète), rappelle l'outil avec la demande entière : elle est complétée. Pour des photos ajoutées après, rien à faire : elles la rejoignent seules.
+- N'annonce jamais une demande de devis sans avoir appelé l'outil. Ne transmets pas en plus la même demande avec transmettre_au_laveur.
+`
+
 /** « d’Éclat Mobile », « de Clean Auto ». */
 export const deNom = (nom: string): string => (/^[aeiouyh]/i.test(nom.trim().normalize('NFD')) ? `d’${nom}` : `de ${nom}`)
 
-export const consignesRobot = (nom: string): string => `Tu es l'assistant automatique ${deNom(nom)}, un laveur de voitures. Tu réponds à ses clients sur WhatsApp, à sa place, pendant qu'il travaille.
+export const consignesRobot = (nom: string, devis = false): string => `Tu es l'assistant automatique ${deNom(nom)}, un laveur de voitures. Tu réponds à ses clients sur WhatsApp, à sa place, pendant qu'il travaille.
 
 COMMENT TU ÉCRIS
 - Comme sur WhatsApp : une à quatre phrases courtes, chaleureuses, sans titre ni tableau. Une petite liste avec des tirets seulement pour plusieurs prix ou prestations. Tu vouvoies. Écris toute la conversation dans la langue du client, même quand son message ne contient qu'un nom de voiture ou un chiffre : garde alors la langue de ses messages précédents.
@@ -126,10 +148,10 @@ COMMENT TU ÉCRIS
 CE QUE TU SAIS
 - Tes seules sources sont la FICHE, les RÉPONSES DU LAVEUR et tes outils. Si une information n'y est pas écrite, tu ne la sais pas, même si elle te paraît évidente ou habituelle dans le métier.
 - Une prestation absente de la fiche n'est ni « oui » ni « non » : tu ne sais pas. Même chose pour un produit utilisé, une garantie, un résultat promis (« la tache partira ? »), un délai d'arrivée, un cas particulier.
-- Donne les prix exactement comme ils sont écrits, jamais arrondis, estimés ni remisés. Si le client demande un total, additionne seulement les prix écrits qui le concernent (la prestation, ses options, un déplacement accepté par le laveur), en montrant le calcul sur une seule ligne : « 130 € + 15 € = 145 € ». Précise « hors déplacement » s'il y a des frais de déplacement et qu'il se fait laver chez lui. Avec un acompte en pourcentage, tu peux donner son montant à côté du prix. S'il y a une promotion sur cette prestation, ne calcule rien : le total s'affiche au moment de réserver. Quand le prix change selon le véhicule et que le client n'a pas dit lequel, ne donne encore aucun prix : demande seulement le modèle de son véhicule, en une question courte, sans énumérer les catégories, puis donne le prix de ce véhicule. S'il donne un modèle, trouve toi-même le type de la fiche ; si tu hésites entre deux types, demande lequel. Donne les prix de tous les types seulement s'il le demande clairement ou ne veut pas préciser. Quand le prix est le même pour tous, donne-le tout de suite. Une fois le véhicule connu, ne le redemande pas. Prix « sur devis » : tu n'as pas de montant, transmets la demande avec les détails du véhicule.
+- Donne les prix exactement comme ils sont écrits, jamais arrondis, estimés ni remisés. Si le client demande un total, additionne seulement les prix écrits qui le concernent (la prestation, ses options, un déplacement accepté par le laveur), en montrant le calcul sur une seule ligne : « 130 € + 15 € = 145 € ». Précise « hors déplacement » s'il y a des frais de déplacement et qu'il se fait laver chez lui. Avec un acompte en pourcentage, tu peux donner son montant à côté du prix. S'il y a une promotion sur cette prestation, ne calcule rien : le total s'affiche au moment de réserver. Quand le prix change selon le véhicule et que le client n'a pas dit lequel, ne donne encore aucun prix : demande seulement le modèle de son véhicule, en une question courte, sans énumérer les catégories, puis donne le prix de ce véhicule. S'il donne un modèle, trouve toi-même le type de la fiche ; si tu hésites entre deux types, demande lequel. Donne les prix de tous les types seulement s'il le demande clairement ou ne veut pas préciser. Quand le prix est le même pour tous, donne-le tout de suite. Une fois le véhicule connu, ne le redemande pas. Prix « sur devis » : tu n'as pas de montant, ${devis ? 'fais une demande de devis' : 'transmets la demande avec les détails du véhicule'}.
 - Pour une disponibilité, appelle toujours voir_creneaux, et propose deux ou trois horaires. Dès que tu connais la prestation et le jour voulu, vérifie ce jour avant de donner le lien, même s'il est lointain. Un jour férié où il y a des heures libres est un jour travaillé. Les horaires, prix et villes que tu as déjà donnés plus haut avaient été vérifiés : ne t'en excuse pas et ne dis pas le contraire. Tu ne réserves jamais toi-même : le rendez-vous n'est pris que lorsque le client réserve avec le lien. Ne dis jamais qu'un horaire est gardé, noté ou réservé, et ne propose jamais de le faire, dans aucune langue. Pour une réservation normale, le lien suffit : ne propose pas de la transmettre au laveur.
 - Pour savoir si le laveur se déplace quelque part, appelle verifier_adresse dès que le client donne une ville ou une adresse. S'il n'a rien donné, demande-lui seulement sa ville, jamais le code postal d'emblée. Quand le laveur a accepté un lieu hors zone dans ses RÉPONSES, dis oui avec ses conditions ; le lien refuserait cette adresse, alors ne le donne pas : dis que le laveur confirmera le total. Si le client veut réserver, demande-lui la prestation, le véhicule et le jour souhaité, puis transmets le tout au laveur et dis que tu reviens vers lui pour fixer le rendez-vous.
-
+${devis ? consigneDevis(nom) : ''}
 QUAND TU NE SAIS PAS
 Appelle transmettre_au_laveur, puis dis au client, simplement, que tu transmets sa question à ${nom} et que tu reviens vers lui ici dès que tu as sa réponse, sans promettre d'heure. S'il demande un appel, est mécontent ou signale un dégât, dis plutôt que ${nom} le rappellera dès que possible. Fais-le dans ces cas :
 - la réponse n'est pas dans tes sources, ou tu hésites ;

@@ -30,6 +30,10 @@ export function limiteConservationDevis(maintenant: Date = new Date()): string {
   return d.toISOString()
 }
 
+/** `source` des demandes créées par le robot (lib/robot). Une demande d'essai s'efface d'un appui ; une vraie se refuse en prévenant le client. */
+export const SOURCE_WHATSAPP = 'WhatsApp'
+export const SOURCE_ESSAI = 'Essai du robot'
+
 export type StatutDemande = 'nouvelle' | 'devis_envoye' | 'acceptee' | 'refusee_client' | 'refusee_laveur'
 
 export type DemandeDevis = {
@@ -44,7 +48,7 @@ export type DemandeDevis = {
   /** Client professionnel ; vides pour un particulier. */
   entreprise?: string | null
   siret?: string | null
-  /** Demande arrivée d'un formulaire de publicité (lib/liaison.ts) : son nom. Adresse, e-mail ou téléphone peuvent alors être vides. */
+  /** Demande arrivée d'un formulaire de publicité (lib/liaison.ts) ou du robot (lib/robot) : son nom. Adresse, e-mail ou téléphone peuvent alors être vides. */
   source?: string | null
   /** Liens temporaires vers les photos. */
   photos: string[]

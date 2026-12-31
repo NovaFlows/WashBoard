@@ -333,6 +333,14 @@ Choix de Yanis : saisie comme le prix (vide = durée de base), durée **figée s
 - WhatsApp pas branché (entreprise vérifiée exigée par Meta, SIRET en février 2027). À faire alors : connexion, conversations, politique de confidentialité, facturation ci-dessous.
 - Branche `robot`, jamais fusionnée dans master avant le signal d’Alexandre ; « Mes outils » vit sur `feat/mes-outils` et part sans elle.
 
+### Devis et photos par le robot (2026-12-31)
+
+- Deuxième canal des demandes de devis : dès qu’il a le besoin, le nom et la ville, le robot appelle `demander_un_devis` ; la demande arrive dans Devis et factures (`demandes_devis`, `source` = « WhatsApp » ou « Essai du robot », `reference_externe` = `robot:<conversation>`). Aucun SQL. Une prestation qui a un prix garde le lien de réservation.
+- Une demande ouverte par conversation : un détail la complète, un nouveau besoin après la réponse du laveur en ouvre une autre. Ville seule : `adresse` reste vide et le client la donne en acceptant le devis. Hors zone : la demande passe, c’est écrit dans l’explication.
+- Photos : `api/robot/photos` → bucket `demandes-devis`, dossier `<laveur>/robot/<conversation>/`, réencodées (pas de GPS), 12 par conversation, jamais montrées à l’IA. Rangées dès l’arrivée ; sans demande derrière, effacées après 30 jours (`purgerPhotosRobot`).
+- Essai : le numéro du laveur remplace celui du client, il peut s’envoyer le devis et aller au bout. « Effacer l’essai » retire la demande et ses photos.
+- Pour WhatsApp (février) : donner l’identifiant de conversation et le numéro du client à `enregistrerDemandeRobot`, passer les images à `rangerPhotosRobot`, envoyer aussi l’e-mail au laveur, et mettre à jour la politique de confidentialité (photos).
+
 ### Facturer le robot en plus du Pro (à construire, rien n’est codé hors du bouton)
 
 - Prix : 29 € par mois (`PRIX_ROBOT`), en plus du Pro à 49 €. Le bouton PayPal est visible mais n’ouvre rien tant que `PAIEMENT_ROBOT_OUVERT` est faux.

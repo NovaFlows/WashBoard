@@ -27,7 +27,7 @@ export async function liensPhotos(admin: SupabaseClient, chemins: string[]): Pro
 }
 
 /** Efface les photos puis les demandes. Les photos d'abord : une ligne effacée la première laisserait des photos introuvables. */
-async function effacer(admin: SupabaseClient, demandes: { id: string; photos: string[] | null }[]): Promise<boolean> {
+export async function effacerDemandes(admin: SupabaseClient, demandes: { id: string; photos: string[] | null }[]): Promise<boolean> {
   if (demandes.length === 0) return true
   const chemins = demandes.flatMap(d => d.photos ?? [])
   if (chemins.length > 0) {
@@ -52,7 +52,7 @@ export async function purgerDemandesDevis(admin: SupabaseClient, washerId?: stri
       return false
     }
     const lot = (data ?? []) as { id: string; photos: string[] | null }[]
-    if (!await effacer(admin, lot)) return false
+    if (!await effacerDemandes(admin, lot)) return false
     if (lot.length < LOT) return true
   }
   return true

@@ -9,6 +9,7 @@ import { TABLE_PASSAGES } from '@/lib/antiRobotCompteurs'
 import { migrationEnAttente } from '@/lib/migrationEnAttente'
 import { limiteConservation } from '@/lib/demandesAbandonnees'
 import { purgerDemandesDevis } from '@/lib/demandesDevisServeur'
+import { purgerPhotosRobot } from '@/lib/robot/demandesServeur'
 import { purgerDiscussions } from '@/lib/ia/discussionsServeur'
 import { poserTousLesPassages } from '@/lib/contratsServeur'
 
@@ -70,6 +71,8 @@ export async function GET(request: NextRequest) {
 
   // Demandes de devis et leurs photos : six mois après la dernière action (lib/demandesDevis.ts).
   await purgerDemandesDevis(admin)
+  // Photos envoyées au robot sans demande derrière : 30 jours.
+  await purgerPhotosRobot(admin)
 
   // Captures jointes à l'assistance : six mois, le texte reste (lib/photosSupport.ts).
   await purgerPhotosAnciennes(admin)
@@ -118,7 +121,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 1 ter. Demandes de devis : leurs photos ne partent pas avec la fiche. Un échec garde le compte pour le prochain passage.
-    if (!await purgerDemandesDevis(admin, w.id) || !await purgerPhotosDuLaveur(admin, w.id)) {
+    if (!await purgerDemandesDevis(admin, w.id) || !await purgerPhotosRobot(admin, w.id) || !await purgerPhotosDuLaveur(admin, w.id)) {
       failed++
       continue
     }

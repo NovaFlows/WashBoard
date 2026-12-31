@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import AddressAutocomplete from '@/components/ui/AddressAutocomplete'
 import ChampTelephone from '@/components/ui/ChampTelephone'
-import { compressImage } from '@/lib/imageCompression'
-import { BESOIN_MAX, MAX_PHOTOS, POIDS_MAX_PHOTO, typePhoto } from '@/lib/demandesDevis'
+import { preparerPhoto } from '@/lib/photoDemande'
+import { BESOIN_MAX, MAX_PHOTOS } from '@/lib/demandesDevis'
 import { demandeEnvoyee, retenirDemande, type DemandeEnvoyee } from '@/lib/devisMemoire'
 import type { CodePaysChamp, Resultat } from '@/lib/phoneChamp'
 import { useLocale, useT } from '@/components/i18n/I18nProvider'
@@ -32,14 +32,6 @@ const EXEMPLES: Record<ObjetReservation, string> = {
   autre: 'Ex. ce qu’il faut nettoyer, sa taille, sa matière et les taches à enlever.',
 }
 const ETIQUETTE = 'block text-sm font-medium mb-2'
-
-/** Photo prête à partir : réduite sur le téléphone (une photo brute pèse 4 à 8 Mo), JPEG. `null` si illisible ou encore trop lourde. */
-async function preparerPhoto(fichier: File): Promise<File | null> {
-  let f = await compressImage(fichier, { maxSide: 1280, quality: 0.7, type: 'image/jpeg' })
-  if (f.size > POIDS_MAX_PHOTO) f = await compressImage(f, { maxSide: 1000, quality: 0.6, type: 'image/jpeg' })
-  if (f.size > POIDS_MAX_PHOTO) return null
-  return typePhoto(new Uint8Array(await f.slice(0, 16).arrayBuffer())) ? f : null
-}
 
 export default function DemandeDevis({ laveur, objets, accent, voulu = null }: {
   laveur: LaveurDevis
