@@ -1,0 +1,8 @@
+/* Contour lumineux de Muse : une lumière bleue, celle de son logo, fait le tour de la carte. Seule une rotation est animée (léger sur téléphone). */
+.wb-vm { position: relative; isolation: isolate; border-radius: var(--v2-radius-surface); padding: 2px; box-shadow: 0 0 0 1px rgb(0 100 224 / .3), 0 0 22px rgb(0 130 251 / .34); }
+.wb-vm-tour { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; background: rgb(0 130 251 / .42); }
+.wb-vm-tour::before { content: ''; position: absolute; left: 50%; top: 50%; width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax; background: conic-gradient(transparent 0 55%, #0082fb 78%, #d3e9ff 87%, #0064e0 92%, transparent); animation: wb-vm-tourne 5s linear infinite; }
+.wb-vm-carte { border-radius: calc(var(--v2-radius-surface) - 2px); background: var(--v2-color-surface); }
+.wb-vm-badge { background: #0064e0; color: #fff; }
+@keyframes wb-vm-tourne { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .wb-vm-tour::before { animation: none; } }

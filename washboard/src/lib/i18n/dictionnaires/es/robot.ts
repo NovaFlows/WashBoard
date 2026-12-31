@@ -45,4 +45,8 @@ export const robot: Dictionnaire = {
   "Décochez si votre réponse ne vaut que pour ce client, comme un horaire.": "Desmárquelo si su respuesta solo vale para este cliente, como un horario.",
   "Envoyer au client": "Enviar al cliente",
   "Cette conversation n’est plus dans l’essai : le robot n’a pas pu envoyer votre réponse.": "Esta conversación ya no está en la prueba: el robot no ha podido enviar su respuesta.",
+  "PayPal — {prix} € par mois": "PayPal — {prix} € al mes",
+  "Louer le robot": "Alquilar el robot",
+  "En plus de votre abonnement WashBoard. Vous l’arrêtez quand vous voulez, sans toucher au reste.": "Además de su suscripción a WashBoard. Puede pararlo cuando quiera, sin afectar al resto.",
+  "Rien à payer pour l’instant : l’essai est gratuit tant que WhatsApp n’est pas relié.": "Nada que pagar por ahora: la prueba es gratuita mientras WhatsApp no esté conectado.",
 }

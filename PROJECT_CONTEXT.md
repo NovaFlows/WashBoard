@@ -329,4 +329,15 @@ Choix de Yanis : saisie comme le prix (vide = durée de base), durée **figée s
 - Il ne connaît que la page de réservation et les réponses apprises par le laveur. Un prix absent de ses sources est bloqué par le code (`prixInventes`). Question inconnue : gardée dans `robot_questions`, notification au laveur.
 - Il se tait dès que le laveur écrit dans la conversation. Il ne réserve pas : il envoie le lien.
 - Tables `robot_reglages` et `robot_questions` : SQL donné dans le chat ; sans elles l’essai marche, mais rien n’est retenu.
-- WhatsApp pas branché (entreprise vérifiée exigée par Meta, SIRET en février 2027). À faire alors : connexion, conversations, politique de confidentialité, abonnement à part en plus du Pro (29 € évoqués, pas arrêté).
+- WhatsApp pas branché (entreprise vérifiée exigée par Meta, SIRET en février 2027). À faire alors : connexion, conversations, politique de confidentialité, facturation ci-dessous.
+- Branche `robot`, jamais fusionnée dans master avant le signal d’Alexandre ; « Mes outils » vit sur `feat/mes-outils` et part sans elle.
+
+### Facturer le robot en plus du Pro (à construire, rien n’est codé hors du bouton)
+
+- Prix : 29 € par mois (`PRIX_ROBOT`), en plus du Pro à 49 €. Le bouton PayPal est visible mais n’ouvre rien tant que `PAIEMENT_ROBOT_OUVERT` est faux.
+- Le robot a sa propre date de fin (par exemple `washers.robot_jusqu_au`), séparée de `subscription_ends_at`. Arrêter le robot ne coupe jamais le Pro ; Pro arrêté = robot arrêté.
+- Dates différentes, proposition : on cale le robot sur le jour du Pro. Le premier paiement couvre seulement les jours jusqu’à l’échéance du Pro, puis un seul paiement de 78 € par mois. Exemple : Pro au 5, robot pris le 20 janvier : 16 jours sur 31, soit 15 €, puis 78 € chaque 5.
+- Pro payé à l’année ou ancien tarif : le robot se paie chaque mois, le même jour du mois que l’échéance du Pro.
+- « Paiement reçu » (espace Équipe) devra demander : Pro, robot, ou les deux ; chaque date avance de son côté (`ajouterMois`).
+- PayPal.me est un paiement à la main, pas un prélèvement : prévoir le rappel avant l’échéance du robot.
+- Quand Stripe passera en direct : un seul abonnement avec deux lignes (Pro + robot). Le webhook actuel lit `items.data[0]` et écraserait l’offre : à corriger avant.

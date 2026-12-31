@@ -10,6 +10,7 @@ import RetourV2 from '@/components/dashboard/RetourV2'
 import { useT } from '@/components/i18n/I18nProvider'
 import { useGrandEcran } from '@/hooks/useGrandEcran'
 import { MAX_QUESTION, MAX_REPONSE, type QuestionRobot } from '@/lib/robot/regles'
+import { PAIEMENT_ROBOT_OUVERT, PRIX_ROBOT } from '@/lib/robot/ouverture'
 import type { EtatRobot } from '@/lib/robot/stockage'
 import EssaiRobot, { type CommandeEssai } from './EssaiRobot'
 
@@ -70,6 +71,7 @@ export default function RobotV2({ nom, etat, liste }: { nom: string; etat: EtatR
             <Interrupteur actif={actif} enCours={enCours === 'actif'} verrouille={!etat.pret} libelle={t('Allumer le robot')} onClick={() => void basculer()} />
           </div>
           <p className={`mt-3 border-t border-[color:var(--v2-filet)] pt-3 text-[13.5px] leading-snug ${corps}`}><span className={corpsFort}>{t('WhatsApp n’est pas encore relié.')}</span> {t('Pour l’instant, le robot ne répond que dans l’essai.')}</p>
+          <Location />
         </section>
 
         <section className={grandEcran ? '' : 'order-3'} aria-labelledby="robot-rappeler">
@@ -103,6 +105,21 @@ export default function RobotV2({ nom, etat, liste }: { nom: string; etat: EtatR
   return <div className="flex flex-col gap-5">
     <div className="w-full"><ListeReglagesV2 {...liste} selection="outils" /></div>
     <div className="min-w-0 flex-1">{contenu}</div>
+  </div>
+}
+
+/** Le prix de la location. Tant que le paiement est fermé, le bouton explique pourquoi et n'ouvre pas PayPal. */
+function Location() {
+  const t = useT()
+  const [ferme, setFerme] = useState(false)
+  const bouton = `mt-3 flex min-h-11 w-full items-center justify-center rounded-[var(--v2-radius-bouton)] px-3 py-2 text-center text-[14.5px] text-white ${corpsFort} transition-transform active:scale-[.98]`
+  const texte = t('PayPal — {prix} € par mois', { prix: PRIX_ROBOT })
+  return <div className="mt-3 border-t border-[color:var(--v2-filet)] pt-3">
+    <p className={`text-[15px] leading-tight ${corpsFort}`}>{t('Louer le robot')}</p>
+    <p className={`mt-1 text-[13.5px] leading-snug ${corps} ${GRIS}`}>{t('En plus de votre abonnement WashBoard. Vous l’arrêtez quand vous voulez, sans toucher au reste.')}</p>
+    {PAIEMENT_ROBOT_OUVERT ? <a href={`https://paypal.me/WashBoardSAAS/${PRIX_ROBOT}`} target="_blank" rel="noopener noreferrer" className={bouton} style={{ background: '#003087' }}>{texte}</a>
+      : <button type="button" onClick={() => setFerme(true)} className={bouton} style={{ background: '#003087' }}>{texte}</button>}
+    {ferme && <p role="status" className={`mt-2 text-[13.5px] leading-snug ${corps}`}>{t('Rien à payer pour l’instant : l’essai est gratuit tant que WhatsApp n’est pas relié.')}</p>}
   </div>
 }
 
