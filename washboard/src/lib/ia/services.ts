@@ -9,8 +9,8 @@ export type ServiceIA = 'claude' | 'chatgpt' | 'gemini' | 'muse'
  *  Le remettre ici suffit pour l'écran et l'autorisation ; à compléter alors : `FICHE_ASSISTANTS` (Wash-E) et la politique de confidentialité. */
 export const SERVICES_IA: readonly ServiceIA[] = ['claude', 'chatgpt']
 export const NOM_SERVICE: Record<ServiceIA, string> = { claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', muse: 'Muse' }
-/** Dans une liste : le laveur connaît WhatsApp, pas encore Muse. */
-export const LIBELLE_SERVICE: Record<ServiceIA, string> = { ...NOM_SERVICE, muse: 'WhatsApp, avec Muse' }
+/** Dans une liste : le laveur ne connaît pas encore Muse, Meta oui. */
+export const LIBELLE_SERVICE: Record<ServiceIA, string> = { ...NOM_SERVICE, muse: 'Muse, l’IA de Meta' }
 /** Bouton « Ouvrir Claude » dans son orange (Alexandre, 2026-12-27), un peu foncé pour que le texte blanc reste lisible. Les autres gardent la couleur de l'appli. */
 export const FOND_SERVICE: Partial<Record<ServiceIA, string>> = { claude: '#BA5A38' }
 

@@ -113,13 +113,13 @@ export const FICHE_ASSISTANTS = `
 
 /** Ajoutée après la précédente aux seuls laveurs chez qui Muse est ouvert (`museOuvert`, lib/ia/services.ts). Mêmes étapes que l'écran. */
 export const FICHE_MUSE = `
-## WashBoard dans WhatsApp, avec Muse (offres Starter, Pro et Business)
+## Muse, l'IA de Meta : WashBoard dans WhatsApp (offres Starter, Pro et Business)
 - À quoi ça sert : le laveur demande son planning ou ses chiffres dans WhatsApp, à l'écrit ou en vocal. Muse est l'assistant de Meta, gratuit pour l'essentiel. Il se relie comme Claude et ChatGPT, avec les mêmes possibilités et les mêmes limites.
 - En plus, sur ce compte (essai), avec Muse, Claude, ChatGPT et Mon équipe : donner l'adresse du prochain lavage avec l'itinéraire, terminer un rendez-vous, noter un acompte reçu, ajouter un supplément, une remise ou une prestation, ajouter une note (code du portail), créer un rendez-vous à plusieurs véhicules avec options, régler la durée par type de véhicule, voir, créer, renvoyer ou arrêter un contrat, régler l'abonnement des particuliers, gérer les dépenses qui reviennent chaque mois, envoyer une promo par e-mail (avec un essai pour le laveur d'abord), régler les horaires propres à un centre auto, et, en offre Business, confier un rendez-vous à un employé ou échanger deux laveurs. La signature du laveur, le lien de signature d'un contrat et la création des employés restent dans l'application. L'assistant voit donc aussi l'adresse des lavages à venir, le nom des entreprises sous contrat et le prénom des employés, toujours pas le nom de famille, le téléphone ni l'e-mail. Ces points passent avant ce qui est dit plus haut.
 - Muse ne répond PAS aux clients du laveur : c'est le laveur qui lui parle.
-- Où : dans [Mon équipe](/dashboard/parametres/assistants/agents), rubrique « WhatsApp, Claude et ChatGPT », toucher « Connecter » à côté de « WhatsApp, avec Muse ».
+- Où : dans [Mon équipe](/dashboard/parametres/assistants/agents), rubrique « Muse, Claude et ChatGPT », toucher « Connecter » à côté de « Muse, l’IA de Meta ».
 - Étapes : 1. copier le message tout prêt affiché par WashBoard ; 2. installer l'application Muse, de Meta, et l'ouvrir ; 3. coller le message dans la discussion et l'envoyer ; 4. Muse affiche « Coffre-fort d’identifiants » : toucher « Ajouter », puis encore « Ajouter » (l'avertissement de Meta est normal) ; 5. se connecter à WashBoard avec son e-mail et son mot de passe habituels ; 6. toucher « Autoriser » ; 7. dans WhatsApp, onglet « Discussions », toucher le petit personnage blanc en bas à droite, puis ouvrir l'application Muse quand WhatsApp le propose : le compte est repris et Muse apparaît dans les discussions.
 - Ne jamais écrire son mot de passe WashBoard dans la discussion avec Muse : il se tape seulement sur la page washboard.fr.
 - Dans WhatsApp, Muse est le petit personnage blanc. Le rond violet est un autre assistant, qui n'est pas relié à WashBoard.
-- Ce que Muse lit passe par Meta, selon les règles de Meta. Pour couper l'accès : même écran, toucher « WhatsApp, avec Muse », puis « Déconnecter ».
+- Ce que Muse lit passe par Meta, selon les règles de Meta. Pour couper l'accès : même écran, toucher « Muse, l’IA de Meta », puis « Déconnecter ».
 `

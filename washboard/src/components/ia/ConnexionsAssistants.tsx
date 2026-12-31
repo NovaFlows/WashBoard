@@ -6,7 +6,7 @@ import { Check, Copy } from 'lucide-react'
 import { BOUTON, Feuille, PRESSION, corps, corpsFort } from '@/components/dashboard/FeuilleV2'
 import { CarteListe } from '@/components/dashboard/ListeV2'
 import { useT } from '@/components/i18n/I18nProvider'
-import VedetteWhatsApp from './VedetteWhatsApp'
+import VedetteMuse from './VedetteMuse'
 import { FOND_SERVICE, LIBELLE_SERVICE, NOM_SERVICE, SERVICES_IA, type ConnexionIA, type ServiceIA } from '@/lib/ia/services'
 
 // Relier Claude ou ChatGPT : un bouton par assistant et la marche à suivre. Dans « Mon équipe ».
@@ -137,7 +137,7 @@ export default function ConnexionsAssistants({ adresse, connexions, ouvert, onOu
 
   return (
     <>
-      {!feuilleSeule && <>{vedette && <div className="mb-3.5"><VedetteWhatsApp action={t('Connecter')} onClick={() => ouvrir('muse')} /></div>}
+      {!feuilleSeule && <>{vedette && <div className="mb-3.5"><VedetteMuse action={t('Connecter')} onClick={() => ouvrir('muse')} /></div>}
       <CarteListe>
         {services.filter(s => s !== 'muse' || !vedette).map(s => {
           const reliee = connexions.some(c => c.service === s)

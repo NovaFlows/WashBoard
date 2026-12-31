@@ -62,9 +62,9 @@ export const assistantsIA: Dictionnaire = {
   // WashBoard dans WhatsApp, avec Muse (2026-12-30).
   "Notre coup de cœur": "Nuestro favorito",
   "Demandez « J’ai quoi demain ? » en vocal, la réponse arrive dans WhatsApp.": "Pregunta « ¿Qué tengo mañana? » en un audio y la respuesta llega a WhatsApp.",
-  "WhatsApp, avec Muse": "WhatsApp, con Muse",
-  "WhatsApp, Claude et ChatGPT": "WhatsApp, Claude y ChatGPT",
-  "Gérez aussi WashBoard depuis WhatsApp, Claude ou ChatGPT.": "Gestiona también WashBoard desde WhatsApp, Claude o ChatGPT.",
+  "Muse, l’IA de Meta": "Muse, la IA de Meta",
+  "Muse, Claude et ChatGPT": "Muse, Claude y ChatGPT",
+  "Gérez aussi WashBoard depuis Muse, Claude ou ChatGPT.": "Gestiona también WashBoard desde Muse, Claude o ChatGPT.",
   "Votre planning et vos chiffres dans WhatsApp": "Tu agenda y tus cifras en WhatsApp",
   "Installez l’application Muse, de Meta, puis ouvrez-la.": "Instala la aplicación Muse, de Meta, y ábrela.",
   "Collez le message dans la discussion et envoyez-le.": "Pega el mensaje en la conversación y envíalo.",

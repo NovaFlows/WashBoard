@@ -108,8 +108,8 @@ export default function EquipeV2({ equipe, adresse, connexions, slug, usage, lan
         </ul>
         </div>
         <aside className="w-full shrink-0 min-[1180px]:w-[300px]">
-          <TitreSection>{t(museOuvert(slug) ? 'WhatsApp, Claude et ChatGPT' : 'Claude et ChatGPT')}</TitreSection>
-          <p className={`mb-2.5 px-0.5 text-[14px] leading-snug ${corps}`}>{t(museOuvert(slug) ? 'Gérez aussi WashBoard depuis WhatsApp, Claude ou ChatGPT.' : 'Vous pouvez aussi parler à votre équipe depuis Claude ou ChatGPT.')}</p>
+          <TitreSection>{t(museOuvert(slug) ? 'Muse, Claude et ChatGPT' : 'Claude et ChatGPT')}</TitreSection>
+          <p className={`mb-2.5 px-0.5 text-[14px] leading-snug ${corps}`}>{t(museOuvert(slug) ? 'Gérez aussi WashBoard depuis Muse, Claude ou ChatGPT.' : 'Vous pouvez aussi parler à votre équipe depuis Claude ou ChatGPT.')}</p>
           <ConnexionsAssistants proposes={servicesProposes(slug)} voitAdresses={terrainOuvert(slug)} adresse={adresse} connexions={connexions} ouvert={aRelier} onOuvrir={setARelier} />
         </aside>
       </div>

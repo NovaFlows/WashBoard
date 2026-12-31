@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import ConnexionsAssistants from '@/components/ia/ConnexionsAssistants'
-import VedetteWhatsApp from '@/components/ia/VedetteWhatsApp'
+import VedetteMuse from '@/components/ia/VedetteMuse'
 import FeuilleGoogleAgendaV2 from '@/components/dashboard/FeuilleGoogleAgendaV2'
 import FeuillePixelV2 from '@/components/dashboard/FeuillePixelV2'
 import { corps, corpsFort, puce, titre } from '@/components/dashboard/FeuilleV2'
@@ -83,7 +83,7 @@ export default function MesOutilsV2({ etat, slug, liste }: { etat: EtatMesOutils
 
     {seulementBranches && branches.length === 0 && <p className={`mt-6 text-[14.5px] ${corps} ${GRIS}`}>{t('Aucun outil branché pour l’instant.')}</p>}
 
-    {vedette && !seulementBranches && <div className="mt-5"><VedetteWhatsApp action={t('Brancher')} onClick={() => setOuvert('muse')} /></div>}
+    {vedette && !seulementBranches && <div className="mt-5"><VedetteMuse action={t('Brancher')} onClick={() => setOuvert('muse')} /></div>}
 
     {FAMILLES.map(f => {
       const outils = visibles.filter(o => o.famille === f.cle && (!seulementBranches || branches.includes(o.id)))
