@@ -12,6 +12,8 @@ import { useOffre } from '@/components/dashboard/OffreContext'
 import { contratsOuverts } from '@/lib/contrats'
 import { liaisonOuverte } from '@/lib/liaison'
 import TuilesNouvelles from '@/components/dashboard/plus/TuilesNouvelles'
+import { LigneEspaceTest } from '@/components/dashboard/EspaceTest'
+import { aUnEspaceTest } from '@/lib/espaceTest'
 import { PLAN_LABELS, type Plan } from '@/lib/plan'
 import Link from 'next/link'
 import { useRef, useState, useEffect } from 'react'
@@ -253,6 +255,8 @@ export default function ListeReglagesV2({
           )}
         </div>
 
+        {aUnEspaceTest(slug) && <LigneEspaceTest />}
+
         {estEquipeSupport && (
           <div className="px-1.5 text-[14px]">
             <Link href="/dashboard/support" className={`inline-flex items-center gap-2 ${corps} text-[color:var(--v2-color-gris)]`}>
@@ -441,6 +445,7 @@ export default function ListeReglagesV2({
         })}
       </div>
 
+      {aUnEspaceTest(slug) && ongletActif.cle === 'compte' && <div className="mt-4 max-w-sm"><LigneEspaceTest /></div>}
     </nav>
   )
 }
