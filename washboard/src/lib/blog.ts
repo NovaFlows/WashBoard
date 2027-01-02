@@ -58,7 +58,7 @@ export const ARTICLES: Article[] = [
       'Agenda, chiffres, prix, réponses aux clients : ce qu’une IA branchée sur votre activité fait pour un laveur auto, ce qu’elle ne fait pas, et comment commencer en deux minutes.',
     theme: 'auto',
     publishedAt: '2026-12-28',
-    updatedAt: '2026-12-28',
+    updatedAt: '2027-01-02',
     readingMinutes: 4,
   },
   {

@@ -113,7 +113,7 @@ describe('/api/bookings/[id]/supplement', () => {
   })
 
   it.each([
-    ['laveur sans accès', () => { washer = { ...washer, slug: 'autre' } }, 404],
+    ['compte sans page (ouvert à tous les laveurs depuis le 2027-01-02)', () => { washer = { ...washer, slug: null } }, 404],
     ['modifié entre-temps', () => { ecritureAboutit = false }, 409],
     ['rendez-vous verrouillé', () => { verrouillee = true }, 403],
     ['rendez-vous introuvable', () => { booking = null }, 404],

@@ -129,11 +129,11 @@ export default async function Page() {
           <li><strong>{t('Elle ne change rien seule.')}</strong>{' '}{t('Chaque modification attend votre accord.')}</li>
           <li><strong>{t('Elle ne prévient pas votre client.')}</strong>{' '}{t('Si vous déplacez ou annulez un rendez-vous avec elle, elle vous écrit le message, mais c’est vous qui l’envoyez.')}</li>
           <li><strong>{t('Elle ne travaille pas en cachette.')}</strong>{' '}{t('Elle répond quand vous lui parlez. Les rappels et les demandes d’avis automatiques sont une autre partie de WashBoard.')}</li>
-          <li><strong>{t('Elle ne fait pas vos factures.')}</strong>{' '}{t('Clôturer un rendez-vous, facturer ou envoyer un devis se fait dans l’application.')}</li>
+          <li><strong>{t('Elle ne fait pas vos factures.')}</strong>{' '}{t('Elle peut marquer un lavage terminé, mais faire une facture ou envoyer un devis se fait dans l’application.')}</li>
           <li><strong>{t('Elle peut se tromper.')}</strong>{' '}{t('Relisez un prix ou une date avant de valider, comme avec un nouveau collègue.')}</li>
         </UL>
         <Callout>
-          {t('Côté vie privée : quand un collègue lit votre agenda, il ne voit que le prénom de vos clients. Et quand vous parlez dans le micro, l’enregistrement n’est pas gardé, seulement le texte.')}
+          {t('Côté vie privée : quand un collègue lit votre agenda, il voit le prénom de vos clients et l’adresse des lavages à venir, jamais leur nom de famille, leur téléphone ni leur e-mail. Et quand vous parlez dans le micro, l’enregistrement n’est pas gardé, seulement le texte.')}
         </Callout>
 
         <H2>{t('Vous avez déjà Claude ou ChatGPT ?')}</H2>

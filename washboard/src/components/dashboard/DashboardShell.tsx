@@ -14,8 +14,6 @@ import NouveauDevisV2 from './NouveauDevisV2'
 import NouvelleEquipeV2 from '@/components/ia/NouvelleEquipeV2'
 import { CLE_ANNONCE_EQUIPE } from '@/lib/ia/annonce'
 import WashE from '@/components/washE/WashE'
-import { FeuilleRetourCompte } from './EspaceTest'
-import { estEspaceTest } from '@/lib/espaceTest'
 import { SupportBadgesContext } from './SupportBadgesContext'
 import { VisiteContext, type SignalDeVisite } from './VisiteContext'
 import { FicheListeContext } from './FicheListeContext'
@@ -58,6 +56,8 @@ type Props = {
   /** Date de création de la fiche : décide si ce compte suit la règle 2026
    *  (retour sur Découverte à la fin de l'essai) ou l'ancienne (suspension). */
   createdAt?: string | null
+  /** L'équipe est dans ce compte par un accès support : l'icône de SON appareil ne prend pas le chiffre du laveur. */
+  accesSupport?: boolean
   /** Lien public du laveur, pour la liste de bascule anticipée (COMPTES_TEST_RETOUR_GRATUIT). */
   slug?: string | null
   /** Fin de la période payée (colonne écrite par le webhook Stripe) : décide du délai de grâce avant le retour sur Découverte. */
@@ -368,20 +368,6 @@ function NotificationsPwaBanner({ bureau, actif, onDisponibiliteChange, createdA
 
 // Annonce de l'application mobile, en bêta.
 //
-/** Copie d'essai d'un compte (lib/espaceTest) : toujours affiché, jamais fermable, pour ne pas la prendre pour le vrai compte. */
-function BandeauEspaceTest({ bureau }: { bureau: boolean }) {
-  const t = useT()
-  const [retour, setRetour] = useState(false)
-  const texte = t('Vous êtes sur une copie de votre compte, avec des clients inventés.')
-  const props = { etiquette: t('Espace de test'), libelleLien: t('Revenir à mon compte'), action: () => setRetour(true) }
-  return (
-    <>
-      {bureau ? <BandeauBureauV2 {...props}>{texte}</BandeauBureauV2> : <BandeauV2 ton="ambre" {...props}>{texte}</BandeauV2>}
-      {retour && <FeuilleRetourCompte onClose={() => setRetour(false)} />}
-    </>
-  )
-}
-
 // Deux règles pour qu'un bandeau d'annonce ne devienne pas un meuble qu'on ne
 // voit plus :
 //   1. il ne s'affiche pas à qui a DÉJÀ activé les notifications — annoncer une
@@ -658,7 +644,7 @@ function TrialBanner({ trialEndsAt, subscriptionStatus, abonnementStripe, cancel
 
 const RELECTURE_CADRE_MS = 15 * 60_000
 
-export function DashboardShell({ washerName, children, trialEndsAt, subscriptionStatus, plan, grandfathered, abonnementStripe, cancelsAt, createdAt, slug, subscriptionEndsAt, brandColor }: Props) {
+export function DashboardShell({ washerName, children, trialEndsAt, subscriptionStatus, plan, grandfathered, abonnementStripe, cancelsAt, createdAt, slug, subscriptionEndsAt, brandColor, accesSupport = false }: Props) {
   const t = useT()
   const router = useRouter()
   const pathname = usePathname() ?? ''
@@ -756,7 +742,7 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // serveur que pour un compte confirmé de l'équipe (voir useSupportUnreadTeamBadge).
   const unreadTeamCount = useSupportUnreadTeamBadge(estEquipeSupport, slug)
   const devisATraiter = useDemandesDevisATraiter(slug)
-  usePastilleIcone(slug, (devisATraiter ?? 0) + (unreadSupportCount ?? 0))
+  usePastilleIcone(accesSupport ? null : slug, (devisATraiter ?? 0) + (unreadSupportCount ?? 0))
   const supportBadges = useMemo(
     () => ({ estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe, devisATraiter }),
     [estEquipeSupport, unreadSupportCount, unreadTeamCount, reponseEquipe, devisATraiter],
@@ -841,7 +827,6 @@ export function DashboardShell({ washerName, children, trialEndsAt, subscription
   // rail, la carte (BandeauV2) sinon.
   const bandeaux = (
     <>
-      {estEspaceTest(slug) && <BandeauEspaceTest bureau={showRailBureau} />}
       <AvancementLaveursBanner bureau={showRailBureau} actif={offreEffective === 'business'} />
       <TrialBanner
         trialEndsAt={trialEndsAt} subscriptionStatus={subscriptionStatus} abonnementStripe={abonnementStripe}

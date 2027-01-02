@@ -68,7 +68,7 @@ describe('fiche produit', () => {
   })
   it('la fiche de Muse ne va qu’aux laveurs chez qui il est ouvert, avec les mêmes boutons que l’écran', async () => {
     expect(consignes({ assistants: true })).not.toContain('## Muse, l')
-    // L'essai d'AutoNett n'est jamais promis aux autres laveurs.
+    // Les gestes « terrain » ne sont promis qu'aux laveurs qui les ont.
     expect(consignes({ assistants: true, muse: true })).not.toContain('terminer un rendez-vous, noter un acompte')
     expect(consignes({ assistants: true, muse: true, terrain: true })).toContain('terminer un rendez-vous, noter un acompte')
     const texte = consignes({ assistants: true, muse: true }), { readFileSync } = await import('fs')

@@ -64,7 +64,7 @@ describe('clients à relancer', () => {
 
 describe('lecture', () => {
   it('le planning : les rendez-vous de CE laveur, au prénom, sans coordonnées ni notes', async () => {
-    const { texte, lu } = await monde({ washer: { id: 'w1', slug: 'un-laveur', name: 'Test', user_id: 'u1', plan: 'pro', subscription_status: 'active' } }).faire('voir_planning', { du: '2026-12-28', au: '2026-12-31' })
+    const { texte, lu } = await monde({ washer: { id: 'w1', slug: 'un-laveur', name: 'Test', user_id: 'u1', plan: 'pro', subscription_status: 'active' }, terrain: false }).faire('voir_planning', { du: '2026-12-28', au: '2026-12-31' })
     expect(lu.rendez_vous).toHaveLength(3)
     expect(lu.rendez_vous[0]).toMatchObject({ client: 'Thomas', date: '2026-12-28', heure: '10:00', fin: '11:00', prix_euros: 80, statut: 'confirmé' })
     expect(lu.absences).toHaveLength(1)
@@ -170,13 +170,14 @@ describe('modifications', () => {
       expect((await m.faire('terminer_rendez_vous', { id: U(1), montant_euros: 80 })).lu.fait).toBe(true)
       expect(m.appels[0][2]).toEqual({ status: 'done', montant_encaisse: 80 })
     })
-    it('seulement sur nos comptes d’essai', () => {
-      const a = (slug?: string) => decrireOutils(true, undefined, slug).some(o => o.name === 'terminer_rendez_vous')
-      expect([a('autonettoyage'), a('autonett-test'), a('kookii-clean'), a('kookii-clean-test'), a()]).toEqual([true, true, false, false, false])
+    it('chez tous les laveurs, sauf un assistant relié avant l’ouverture (accord « sans l’adresse »)', () => {
+      const a = (slug?: string, terrain?: boolean) => decrireOutils(true, undefined, slug, terrain).some(o => o.name === 'terminer_rendez_vous')
+      expect([a('autonettoyage'), a('autonett-test'), a('kookii-clean'), a('un-laveur'), a()]).toEqual([true, true, true, true, false])
+      expect(a('un-laveur', false)).toBe(false)
     })
   })
   it('ajoute un rendez-vous confirmé, au prix du type de véhicule', async () => {
-    const m = monde({ washer: { id: 'w1', slug: 'un-laveur', name: 'Test', user_id: 'u1', plan: 'pro', subscription_status: 'active' } })
+    const m = monde({ washer: { id: 'w1', slug: 'un-laveur', name: 'Test', user_id: 'u1', plan: 'pro', subscription_status: 'active' }, terrain: false })
     const base = { prestation_id: U(7), date: '2026-12-29', heure: '09:00', client_nom: 'Marie Durand', client_telephone: '0600000000', adresse: '2 rue des Lilas, Lyon' }
     expect((await m.faire('creer_rendez_vous', base)).texte).toContain('type de véhicule')
     expect((await m.faire('creer_rendez_vous', { ...base, type_vehicule: 'camping-car' })).lu).toMatchObject({ fait: true, id: 'neuf', prix_euros: 95 })
@@ -229,11 +230,11 @@ describe('la journée du laveur (essai)', () => {
     for (const id of [U(3), U(4)]) expect(par(id).adresse).toBeUndefined()
     for (const interdit of ['Leroy', '0612345678', 'exemple.fr', 'Ignore', 'Secret']) expect(texte).not.toContain(interdit)
   })
-  it('rien de tout cela chez les autres laveurs', async () => {
-    const autres = decrireOutils(true, undefined, 'un-laveur'), essai = decrireOutils(true, undefined, 'autonettoyage')
+  it('rien de tout cela pour un assistant relié avant l’ouverture', async () => {
+    const autres = decrireOutils(true, undefined, 'un-laveur', false), essai = decrireOutils(true, undefined, 'un-laveur', true)
     expect(essai.length - autres.length).toBe(18)
     expect(JSON.stringify(autres)).not.toMatch(/durees_par_type|itineraire|"vehicules"/)
-    const m = monde({ washer: { id: 'w1', slug: 'un-laveur', name: 'T', user_id: 'u1', plan: 'pro', subscription_status: 'active' } })
+    const m = monde({ washer: { id: 'w1', slug: 'un-laveur', name: 'T', user_id: 'u1', plan: 'pro', subscription_status: 'active' }, terrain: false })
     await expect(m.faire('noter_acompte', { id: U(1), recu: true })).rejects.toThrow()
     expect((await m.faire('modifier_prestation', { id: U(7), durees_par_type: [{ type: 'Citadine', duree_minutes: 90 }] })).texte).toContain('Aucun changement')
   })

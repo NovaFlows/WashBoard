@@ -10,7 +10,7 @@ export default function Confidentialite() {
   return (
     <article className="lg">
       <h1>Politique de confidentialité</h1>
-      <p className="lg-maj">Dernière mise à jour : décembre 2026</p>
+      <p className="lg-maj">Dernière mise à jour : janvier 2027</p>
 
       <Section title="1. Responsable du traitement">
         <p>

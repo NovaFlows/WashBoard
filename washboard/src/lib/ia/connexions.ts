@@ -78,12 +78,13 @@ export async function renouveler(admin: Admin, a: { jeton: string; clientId: str
   return pris?.length ? reponse : null
 }
 
-export type Porteur = { id: string; washer_id: string; user_id: string; service: ServiceIA; peut_modifier: boolean }
+/** `cree_le` : la date de l'accord, qui décide des gestes « terrain » (`terrainPourConnexion`). */
+export type Porteur = { id: string; washer_id: string; user_id: string; service: ServiceIA; peut_modifier: boolean; cree_le: string }
 
 export async function porteurDuJeton(admin: Admin, entete: string | null, maintenant = Date.now()): Promise<Porteur | null> {
   const jeton = /^Bearer (wba_[\w-]{43})$/i.exec(entete ?? '')?.[1]
   if (!jeton) return null
-  const { data: c, error } = await admin.from(T).select('id, washer_id, user_id, service, peut_modifier, acces_expire_le, utilisee_le').eq('acces_hash', empreinte(jeton)).is('revoquee_le', null).maybeSingle()
+  const { data: c, error } = await admin.from(T).select('id, washer_id, user_id, service, peut_modifier, cree_le, acces_expire_le, utilisee_le').eq('acces_hash', empreinte(jeton)).is('revoquee_le', null).maybeSingle()
   if (error) throw error
   if (!c || new Date(c.acces_expire_le).getTime() < maintenant) return null
   if (!c.utilisee_le || maintenant - new Date(c.utilisee_le).getTime() > 60_000) {

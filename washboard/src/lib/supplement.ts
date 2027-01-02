@@ -7,8 +7,8 @@ import type { ServiceAddon } from '@/types'
 // « véhicule très sale : + 40 € ». Rangé dans `selected_addons`, sans nouvelle colonne, et JAMAIS dans les options d'un
 // véhicule : il compte une fois, quel que soit le nombre de véhicules. Pas de durée : la fin du créneau ne bouge pas.
 
-/** Essai : AutoNett seul. Mettre `true` pour ouvrir à tous. */
-const SUPPLEMENT_OUVERT_A_TOUS = false
+/** Ouvert à tous les laveurs le 2027-01-02 (Alexandre), après l'essai sur AutoNett. */
+const SUPPLEMENT_OUVERT_A_TOUS = true
 const SUPPLEMENT_COMPTES_TEST = COMPTES_ESSAI
 
 export function supplementOuvert(slug: string | null | undefined): boolean {

@@ -204,7 +204,7 @@ describe('qui fait quel lavage', () => {
   })
 })
 
-it('aucun de ces outils chez les autres laveurs', () => {
-  const noms = decrireOutils(true, undefined, 'un-laveur').map(o => o.name)
+it('aucun de ces outils pour un assistant relié avant l’ouverture', () => {
+  const noms = decrireOutils(true, undefined, 'un-laveur', false).map(o => o.name)
   for (const n of Object.keys(OUTILS_GESTION)) expect(noms).not.toContain(n)
 })

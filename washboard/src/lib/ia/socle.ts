@@ -14,6 +14,8 @@ type Admin = SupabaseClient<any, any, any>
 export type LaveurIA = { id: string; slug: string; name: string; user_id: string } & Record<string, unknown>
 export type ContexteIA = {
   admin: Admin; washer: LaveurIA; fuseau: string; peutModifier: boolean; maintenant: number
+  /** Les gestes « terrain » pour CE branchement (`terrainPourConnexion`). Absent : ceux du compte (`terrainOuvert`), comme dans « Mon équipe ». */
+  terrain?: boolean
   /** « Mon équipe », sur les comptes où elle est ouverte. */
   equipe?: readonly Membre[]
   agir: <T>(faire: (appeler: AppelRoute) => Promise<T>) => Promise<T>
@@ -33,11 +35,13 @@ export type Outil = {
   faire: (ctx: ContexteIA, a: any) => Promise<unknown>
 }
 
-/** L'outil existe-t-il pour ce compte ? */
-export const outilOuvert = (o: Outil, slug: string | undefined): boolean => o.essai !== 'seul' || terrainOuvert(slug)
-/** Ce que l'assistant de ce compte lit de l'outil. */
-export function outilPour(o: Outil, slug: string | undefined): Pick<Outil, 'description' | 'schema'> {
-  const e = typeof o.essai === 'object' && terrainOuvert(slug) ? o.essai : null
+/** Les gestes « terrain » de ce contexte : ceux du branchement s'il est connu, sinon ceux du compte. */
+export const terrainDe = (ctx: Pick<ContexteIA, 'terrain' | 'washer'>): boolean => ctx.terrain ?? terrainOuvert(ctx.washer.slug)
+/** L'outil existe-t-il pour ce compte (ou ce branchement, `terrain`) ? */
+export const outilOuvert = (o: Outil, slug: string | undefined, terrain: boolean = terrainOuvert(slug)): boolean => o.essai !== 'seul' || terrain
+/** Ce que l'assistant de ce compte (ou de ce branchement) lit de l'outil. */
+export function outilPour(o: Outil, slug: string | undefined, terrain: boolean = terrainOuvert(slug)): Pick<Outil, 'description' | 'schema'> {
+  const e = typeof o.essai === 'object' && terrain ? o.essai : null
   return { description: e?.description ?? o.description, schema: e?.schema ?? o.schema }
 }
 

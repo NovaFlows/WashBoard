@@ -3,6 +3,7 @@ import vm from 'node:vm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CACHE_PASTILLE, CLE_PASTILLE, EVENEMENT_NOTIFICATION, pastilleIconeOuverte, reglerPastilleIcone } from './pastilleIcone'
 import { messageRappel } from './rappelTerminer'
+import { SLUG_DEMO } from './slugDemo'
 
 type Ecouteur = (e: Record<string, unknown>) => void
 
@@ -53,9 +54,10 @@ beforeEach(() => {
 })
 
 describe('chiffre rouge sur l’icône', () => {
-  it('AutoNett seul pour l’instant', () => {
+  it('ouvert à tous les laveurs, jamais sur la démo ni sans compte', () => {
     expect(pastilleIconeOuverte('autonettoyage')).toBe(true)
-    expect(pastilleIconeOuverte('un-autre')).toBe(false)
+    expect(pastilleIconeOuverte('un-autre')).toBe(true)
+    expect(pastilleIconeOuverte(SLUG_DEMO)).toBe(false)
     expect(pastilleIconeOuverte(null)).toBe(false)
   })
 

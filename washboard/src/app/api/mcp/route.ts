@@ -6,7 +6,7 @@ import { lireEquipe } from '@/lib/ia/equipeServeur'
 import { CONSIGNES, OUTILS, appelerOutil, decrireOutils, type LaveurIA } from '@/lib/ia/outils'
 import { traiterMessage } from '@/lib/ia/protocole'
 import { baseSite } from '@/lib/ia/regles'
-import { iaPermise } from '@/lib/ia/services'
+import { iaPermise, terrainPourConnexion } from '@/lib/ia/services'
 import { commeLeLaveur } from '@/lib/ia/session'
 import { logger } from '@/lib/logger'
 import { cleanupRateLimit, rateLimit } from '@/lib/rateLimit'
@@ -40,11 +40,13 @@ export async function POST(req: Request) {
     try { message = JSON.parse(texte) } catch { /* `traiterMessage` refuse un message vide */ }
 
     const equipe = await lireEquipe(admin, washer.id)
+    // Un branchement fait avant l'ouverture des gestes « terrain » garde ce qu'il avait accepté (sans l'adresse).
+    const terrain = terrainPourConnexion(washer.slug, porteur.cree_le)
     const { statut, corps } = await traiterMessage(message, {
-      nom: 'WashBoard', version: '1.0.0', consignes: `${CONSIGNES}\n${consigneEquipe(equipe)}`, outils: decrireOutils(porteur.peut_modifier, equipe, washer.slug),
+      nom: 'WashBoard', version: '1.0.0', consignes: `${CONSIGNES}\n${consigneEquipe(equipe)}`, outils: decrireOutils(porteur.peut_modifier, equipe, washer.slug, terrain),
       appeler: async (nom, args) => {
         const r = await appelerOutil({
-          admin, washer: washer as LaveurIA, fuseau: fuseauDuLaveur(washer), peutModifier: porteur.peut_modifier, maintenant: Date.now(), equipe,
+          admin, washer: washer as LaveurIA, fuseau: fuseauDuLaveur(washer), peutModifier: porteur.peut_modifier, terrain, maintenant: Date.now(), equipe,
           agir: faire => commeLeLaveur(admin, porteur.user_id, faire),
         }, nom, args, e => logger.error('ia.outil_failed', { washerId: washer.id, outil: nom }, e))
         // Trace de ce que l'assistant a fait, sans aucune donnée client.

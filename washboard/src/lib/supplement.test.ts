@@ -61,6 +61,6 @@ describe('supplément du laveur', () => {
   })
 
   it('AutoNett seul pour l’instant', () => {
-    expect([supplementOuvert('autonettoyage'), supplementOuvert('autre'), supplementOuvert(null)]).toEqual([true, false, false])
+    expect([supplementOuvert('autonettoyage'), supplementOuvert('autre'), supplementOuvert(null)]).toEqual([true, true, false])
   })
 })

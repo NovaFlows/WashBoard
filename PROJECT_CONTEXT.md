@@ -1,6 +1,13 @@
 # Contexte partagé — WashBoard
 
-Dernière mise à jour : 2026-12-28.
+Dernière mise à jour : 2027-01-02.
+
+## Ouvertures du 2027-01-02 (Alexandre)
+- **Gestes « terrain » des assistants OUVERTS À TOUS** (`TERRAIN_OUVERT_A_TOUS`, `lib/ia/services.ts`) : adresse des lavages à venir, terminer un rendez-vous, acompte, supplément, contrats, dépenses du mois, promos, horaires de centre, employés (Business). Un assistant relié AVANT `TERRAIN_POUR_LES_BRANCHEMENTS_DES` l'a été sur la promesse « sans l'adresse » : il garde l'ancien périmètre (`terrainPourConnexion`, date `connexions_ia.cree_le`, appliquée dans `/api/mcp`) jusqu'à ce que le laveur le relie de nouveau. « Mon équipe » dans WashBoard a tout. Confidentialité, Wash-E (`FICHE_TERRAIN`) et l'article « assistant IA » à jour. Au 2027-01-02, 5 laveurs (hors AutoNett) avaient un ancien branchement : rien ne leur a été envoyé.
+- **Supplément sur un rendez-vous OUVERT À TOUS** (`SUPPLEMENT_OUVERT_A_TOUS`, `lib/supplement.ts`).
+- **Chiffre rouge sur l'icône OUVERT À TOUS** (`PASTILLE_ICONE_OUVERTE_A_TOUS`, `lib/pastilleIcone.ts`), jamais sur la démo ; pendant un accès support (cookie `wb_acces_support`), l'appareil de l'équipe ne prend pas le chiffre du laveur (`accesSupport`, layout du tableau de bord → `DashboardShell`).
+- **Espace test RETIRÉ** (passage compte réel ⇄ copie de test : `lib/espaceTest.ts`, `/api/espace-test`, `EspaceTest.tsx`, bandeau « Espace de test ») : Alexandre ne le sortira jamais. Les comptes `autonett-test` et `kookii-clean-test` restent des comptes d'essai ordinaires (`COMPTES_ESSAI`).
+- Restent en essai AutoNett : Mon robot (ne pas pousser), Google Agenda dans l'autre sens (`lectureGoogleOuverte`, à rappeler à Alexandre de temps en temps), agenda rapide (`agendaRapideOuvert`).
 
 ## Fiche prestation sur ordinateur (2026-12-29, Yanis)
 - Plus > Ma page, carte « Mes prestations et prix » : « Modifier » ouvre directement la fiche choisie (`?vue=prestations&modifier=<id>`), « + Ajouter une prestation » est à droite (`&ajouter=1`). Même chose pour « + Ajouter des congés » (`horaires#conges`).

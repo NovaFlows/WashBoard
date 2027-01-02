@@ -2,7 +2,7 @@ import { SLUG_DEMO } from '@/lib/slugDemo'
 import { IA_OUVERTE_A_TOUS } from './ouverture'
 import { describe, expect, it } from 'vitest'
 import { adressesDuClient, baseSite, creerClientId, defiRespecte, lireDemande, ressourceAcceptee, retourVers, serviceDeLAdresse } from './regles'
-import { SERVICES_IA, iaOuverte, iaPermise, serviceOuvert, servicesProposes, suiteConnexion, terrainOuvert } from './services'
+import { SERVICES_IA, TERRAIN_POUR_LES_BRANCHEMENTS_DES, iaOuverte, iaPermise, serviceOuvert, servicesProposes, suiteConnexion, terrainOuvert, terrainPourConnexion } from './services'
 import { traiterMessage, type Serveur } from './protocole'
 
 const env = { SUPABASE_SERVICE_ROLE_KEY: 'secret-de-test', NODE_ENV: 'production' }
@@ -52,10 +52,15 @@ describe('demande d’autorisation', () => {
     expect(suiteConnexion('/connecter-ia?a=1&b=%20')).toBe('/connecter-ia?a=1&b=%20')
     for (const v of ['https://pirate.fr', '//pirate.fr', '/dashboard', '/connecter-ia', '/connecter-ia/../x?', '/connecter-ia?a\\b', null]) expect(suiteConnexion(v)).toBeNull()
   })
-  it('Muse : ouvert à tous sauf la démo ; l’essai « terrain » reste sur nos deux comptes AutoNett', () => {
+  it('Muse et les gestes « terrain » : ouverts à tous sauf la démo', () => {
     for (const s of ['autonettoyage', 'un-autre-laveur']) expect(serviceOuvert('muse', s)).toBe(true)
     for (const s of [SLUG_DEMO, '', null]) expect(serviceOuvert('muse', s)).toBe(false)
-    expect(['autonettoyage', 'autonett-test', 'un-autre-laveur', null].map(terrainOuvert)).toEqual([true, true, false, false])
+    expect(['autonettoyage', 'autonett-test', 'un-autre-laveur', null].map(terrainOuvert)).toEqual([true, true, true, false])
+    // Un assistant relié avant l'ouverture l'a été sur la promesse « sans l'adresse » : il garde ce qu'il avait.
+    expect(terrainPourConnexion('un-autre-laveur', '2026-12-31T10:00:00.000Z')).toBe(false)
+    expect(terrainPourConnexion('un-autre-laveur', TERRAIN_POUR_LES_BRANCHEMENTS_DES)).toBe(true)
+    expect(terrainPourConnexion('un-autre-laveur', null)).toBe(false)
+    expect(terrainPourConnexion('autonettoyage', '2026-12-27T10:00:00.000Z')).toBe(true)
     expect(servicesProposes('autonettoyage')).toEqual(['muse', 'claude', 'chatgpt'])
     expect(servicesProposes(null)).toEqual(SERVICES_IA)
     expect(serviceOuvert('claude', 'un-autre-laveur')).toBe(true)

@@ -16,9 +16,8 @@ import { lireDureesParType } from '@/lib/prestation'
 import { toutesLesLignes } from '@/lib/supabase/toutesLesLignes'
 import { BG_THEME_PRESETS } from '@/lib/themes'
 import { VEHICLE_LABELS } from '@/lib/vehicle-labels'
-import { Refus, envoyer, heure, heureCourte, identifiant, jour, ligneDe, lireCategories, lirePrestations, sansAccents, verifierCompta, verifierReponse, type ContexteIA, type Outil, type Rdv } from './socle'
+import { Refus, envoyer, heure, heureCourte, identifiant, jour, ligneDe, lireCategories, lirePrestations, sansAccents, terrainDe, verifierCompta, verifierReponse, type ContexteIA, type Outil, type Rdv } from './socle'
 import { lienReservationPublic } from '@/lib/slug'
-import { terrainOuvert } from './services'
 
 // Tous les réglages du laveur, ouverts à son assistant (Alexandre, 2026-12-26 : « il peut vraiment modifier l'entièreté de ce qu'il veut »).
 //
@@ -531,7 +530,7 @@ export const OUTILS_REGLAGES: Record<string, Outil> = {
     async faire(ctx, a) {
       verifierCompta(ctx)
       // Comme l'écran : les dépenses mensuelles se posent à la lecture. Sans cela, le total les oublierait.
-      if (terrainOuvert(ctx.washer.slug) && a.du <= a.au && a.au <= ajouterJours(a.du, 366)) await materializeRecurring(ctx.admin, ctx.washer.id, a.du, a.au)
+      if (terrainDe(ctx) && a.du <= a.au && a.au <= ajouterJours(a.du, 366)) await materializeRecurring(ctx.admin, ctx.washer.id, a.du, a.au)
       const { data, error } = await toutesLesLignes((x, y) => ctx.admin.from('washer_expenses').select('*').eq('washer_id', ctx.washer.id).gte('date', a.du).lte('date', a.au).order('date').order('id').range(x, y))
       if (error) throw new Error('Lecture des dépenses impossible')
       const d = (data ?? []) as Rdv[]
