@@ -1,8 +1,8 @@
 import { useId } from 'react'
 import type { ApplicationItineraire } from '@/lib/itineraire'
 
-// Icônes des trois applications d'itinéraire, dessinées à la main en SVG (aucun
-// fichier à charger, aucune dépendance) : ce sont des ressemblances simplifiées
+// Icônes des applications d'itinéraire. Waze est sa vraie icône ; Plans et Google Maps
+// sont dessinées à la main en SVG : ce sont des ressemblances simplifiées
 // pour qu'on reconnaisse l'application d'un coup d'œil dans la feuille « Ouvrir
 // avec », pas des reproductions exactes des marques. Chacune tient dans un
 // carré arrondi de 40 × 40, comme une icône d'application.
@@ -30,23 +30,10 @@ function Plans({ id }: { id: string }) {
   )
 }
 
-function Waze({ id }: { id: string }) {
-  return (
-    <svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden>
-      <defs>
-        <clipPath id={id}><rect width="40" height="40" rx="9" /></clipPath>
-      </defs>
-      <g clipPath={`url(#${id})`}>
-        <rect width="40" height="40" fill="#33CCFF" />
-        <path d="M20 8.2c-7.1 0-12.6 5-12.6 11.3 0 2.9 1.2 5.6 3.2 7.6l-.9 4.1 4.2-1.7c1.9.9 4.1 1.4 6.1 1.4 7.1 0 12.6-5 12.6-11.4S27.1 8.2 20 8.2z" fill="#fff" />
-        <circle cx="15.7" cy="17.6" r="1.5" fill="#2B3C4E" />
-        <circle cx="24.3" cy="17.6" r="1.5" fill="#2B3C4E" />
-        <path d="M15.4 21.6c1.2 2.2 3.1 3.2 4.6 3.2s3.4-1 4.6-3.2" stroke="#2B3C4E" strokeWidth="1.7" strokeLinecap="round" fill="none" />
-        <circle cx="14.6" cy="30.6" r="2.5" fill="#2B3C4E" stroke="#fff" strokeWidth="1.4" />
-        <circle cx="25.4" cy="30.6" r="2.5" fill="#2B3C4E" stroke="#fff" strokeWidth="1.4" />
-      </g>
-    </svg>
-  )
+// La vraie icône de l'application, telle que publiée sur l'App Store (demande d'Alexandre, 2027-01-02).
+function Waze() {
+  // eslint-disable-next-line @next/next/no-img-element -- petite icône fixe, rien à optimiser
+  return <img src="/itineraire/waze.png" alt="" width={40} height={40} className="h-full w-full" />
 }
 
 function Google({ id }: { id: string }) {
@@ -79,6 +66,6 @@ export function LogoApplication({ application }: { application: ApplicationItine
   // marcheraient dessus.
   const id = useId().replace(/:/g, '')
   if (application === 'plans') return <Plans id={id} />
-  if (application === 'waze') return <Waze id={id} />
+  if (application === 'waze') return <Waze />
   return <Google id={id} />
 }
